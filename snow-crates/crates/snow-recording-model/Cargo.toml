@@ -1,0 +1,11 @@
+[package]
+name = "snow-recording-model"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[dependencies]
+snow-media = { path = "../snow-media" }
+
+[dev-dependencies]
+proptest = "1.11.0"

@@ -1,0 +1,19 @@
+[package]
+name = "snow-recording-c"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+[lib]
+crate-type = ["staticlib", "rlib"]
+[dependencies]
+snow-webcam = { path = "../snow-webcam" }
+snow-memory = { path = "../snow-memory" }
+snow-media = { path = "../snow-media" }
+snow-capture = { path = "../snow-capture" }
+snow-recording-runtime = { path = "../snow-recording-runtime" }
+snow-recording-model = { path = "../snow-recording-model" }
+snow-audio-recorder = { path = "../snow-audio-recorder" }
+snow-recording-export = { path = "../snow-recording-export" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+snow-macos = { path = "../snow-macos" }

@@ -1,0 +1,25 @@
+[package]
+name = "visual-region-detector"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+
+[features]
+# Only the diagnostic CLI needs image codecs and JSON output.
+default = ["file-io"]
+file-io = ["dep:image", "dep:serde", "dep:serde_json"]
+
+[dependencies]
+snow-core = { path = "../snow-core" }
+snow-memory = { path = "../snow-memory" }
+image = { workspace = true, optional = true, features = ["bmp", "jpeg"] }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[[bin]]
+name = "visual-region-detector"
+path = "src/main.rs"
+required-features = ["file-io"]

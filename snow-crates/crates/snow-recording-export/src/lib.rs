@@ -1,0 +1,42 @@
+#![allow(clippy::too_many_arguments)]
+
+pub(crate) mod codec;
+pub mod config;
+pub mod error;
+#[cfg(windows)]
+pub mod gpu;
+pub mod resize;
+pub mod streaming;
+
+#[cfg(feature = "bench-timing")]
+pub mod bench_timing;
+
+mod animation;
+mod apng_encoder;
+#[doc(hidden)]
+pub mod ffmpeg_util;
+mod frame_converter;
+mod gif_encoder;
+mod gif_palette;
+mod output_scaler;
+mod presets;
+pub(crate) use snow_recording_model::video_quality;
+
+pub use config::{ExportExecutionMode, ExportFormat, ExportPerformanceConfig, VideoCodec};
+pub use error::RecordingExportError;
+pub use snow_recording_model::PlaybackSpeed;
+pub use streaming::{
+    StreamingAudioConfig, StreamingEncoder, StreamingEncoderBuilder, StreamingEncoderConfig,
+    StreamingEncoderReport, VideoFrameReuse, VideoStartupReport, cleanup_stale_staging_files,
+    scaled_output_dimensions,
+};
+
+#[cfg(target_os = "macos")]
+mod videotoolbox;
+
+mod color;
+
+pub mod clip;
+pub(crate) mod decoder;
+pub mod playback;
+pub(crate) mod tempo;
