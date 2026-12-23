@@ -20,8 +20,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / 'snow_shot/packaging/macos/sparkle.json'
 SPARKLE = 'http://www.andymatuschak.org/xml-namespaces/sparkle'
-HOSTS = {'github': 'https://github.com/mg-chao/snow-shot/releases/download',
-         'gitee': 'https://gitee.com/mg-chao/snow-apps/releases/download'}
+HOSTS = {'github': 'https://github.com/asupc/snow-shot/releases/download',
+         'gitee': 'https://gitee.com/asupc/snow-shot/releases/download'}
 ET.register_namespace('sparkle', SPARKLE)
 
 

@@ -6,7 +6,7 @@ name = "snow-shot-updater"
 version = "1.0.7"
 edition = "2024"
 license = "GPL-3.0-only"
-repository = "https://github.com/mg-chao/snow-updater"
+repository = "https://github.com/asupc/snow-shot"
 publish = false
 build = "build.rs"
 

@@ -18,8 +18,8 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 
-GITHUB_REPOSITORY = "mg-chao/snow-shot"
-GITEE_REPOSITORY = "mg-chao/snow-apps"
+GITHUB_REPOSITORY = "asupc/snow-shot"
+GITEE_REPOSITORY = "asupc/snow-shot"
 GITEE_API = f"https://gitee.com/api/v5/repos/{GITEE_REPOSITORY}/releases"
 GITEE_GIT = f"https://gitee.com/{GITEE_REPOSITORY}.git"
 # Use decimal GB so the publication fits either a GB or GiB quota.
@@ -652,7 +652,7 @@ if __name__ == "__main__":
                     token = load_token()
                 if token:
                     check_auth(token)
-                publish(release, assets, token, os.environ.get("GITEE_USERNAME", "mg-chao"),
+                publish(release, assets, token, os.environ.get("GITEE_USERNAME", "asupc"),
                         arguments.verify_only)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Gitee publication failed: {error}\n")

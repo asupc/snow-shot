@@ -13,8 +13,8 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMESPACE = {'s': 'http://www.andymatuschak.org/xml-namespaces/sparkle'}
-REPOSITORIES = {'github': 'https://github.com/mg-chao/snow-shot.git',
-                'gitee': 'https://gitee.com/mg-chao/snow-apps.git'}
+REPOSITORIES = {'github': 'https://github.com/asupc/snow-shot.git',
+                'gitee': 'https://gitee.com/asupc/snow-shot.git'}
 BRANCH = 'sparkle-appcasts'
 
 

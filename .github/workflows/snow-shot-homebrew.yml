@@ -45,7 +45,7 @@ jobs:
           tag = os.environ['RELEASE_TAG']
           helper.tag_version(tag)
           if not os.environ['TAP_TOKEN']:
-              raise SystemExit('Configure HOMEBREW_TAP_TOKEN with contents write access to mg-chao/homebrew-tap.')
+              raise SystemExit('Configure HOMEBREW_TAP_TOKEN with contents write access to asupc/homebrew-tap.')
           PY
       - name: Check out matching release source
         uses: actions/checkout@v4
@@ -56,7 +56,7 @@ jobs:
       - name: Check out tap
         uses: actions/checkout@v4
         with:
-          repository: mg-chao/homebrew-tap
+          repository: asupc/homebrew-tap
           ref: main
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
           path: homebrew-tap

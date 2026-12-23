@@ -60,7 +60,7 @@ jobs:
           brew --version
       - name: Generate an unpublished cask fixture
         run: |
-          export CASK_FIXTURE="$(brew --repository)/Library/Taps/mg-chao/homebrew-preflight/Casks/snow-shot.rb"
+          export CASK_FIXTURE="$(brew --repository)/Library/Taps/asupc/homebrew-preflight/Casks/snow-shot.rb"
           python3 - <<'PY'
           import importlib.util
           import os
@@ -82,16 +82,16 @@ jobs:
           PY
       - name: Check Homebrew style and offline metadata
         run: |
-          brew trust --cask mg-chao/preflight/snow-shot
-          brew style --cask mg-chao/preflight/snow-shot
-          brew audit --cask --arch=all mg-chao/preflight/snow-shot
-          brew trust --cask mg-chao/preflight/snow-shot@beta
-          brew style --cask mg-chao/preflight/snow-shot@beta
-          brew audit --cask --arch=all mg-chao/preflight/snow-shot@beta
+          brew trust --cask asupc/preflight/snow-shot
+          brew style --cask asupc/preflight/snow-shot
+          brew audit --cask --arch=all asupc/preflight/snow-shot
+          brew trust --cask asupc/preflight/snow-shot@beta
+          brew style --cask asupc/preflight/snow-shot@beta
+          brew audit --cask --arch=all asupc/preflight/snow-shot@beta
           for cask in snow-shot-mini snow-shot-mini@beta; do
-            brew trust --cask "mg-chao/preflight/$cask"
-            brew style --cask "mg-chao/preflight/$cask"
-            brew audit --cask --arch=all "mg-chao/preflight/$cask"
+            brew trust --cask "asupc/preflight/$cask"
+            brew style --cask "asupc/preflight/$cask"
+            brew audit --cask --arch=all "asupc/preflight/$cask"
           done
       - name: Verify native installer environment and lifecycle
         run: brew ruby scripts/test-snow-shot-homebrew-installer.rb "$GITHUB_WORKSPACE/scripts/prepare-snow-shot-homebrew.sh"
@@ -103,7 +103,7 @@ jobs:
       - name: Verify configured tap credential
         uses: actions/checkout@v4
         with:
-          repository: mg-chao/homebrew-tap
+          repository: asupc/homebrew-tap
           ref: main
           token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
       - name: Verify tap push authentication without changing the repository
