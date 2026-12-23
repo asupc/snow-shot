@@ -687,14 +687,6 @@
     },
     {
       "variant": "outlined",
-      "symbol": "DocumentRecognition",
-      "name": "document-recognition",
-      "source": "../src/presentation/components/icons/resources/document-recognition.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
       "symbol": "Duplicate",
       "name": "duplicate",
       "source": "../src/presentation/components/icons/resources/duplicate.svg",
@@ -879,38 +871,6 @@
     },
     {
       "variant": "outlined",
-      "symbol": "ImageCompression",
-      "name": "image-compression",
-      "source": "../src/presentation/components/icons/resources/image-compression.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "ImageEditing",
-      "name": "image-editing",
-      "source": "../src/presentation/components/icons/resources/image-editing.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "ImageSplitting",
-      "name": "image-splitting",
-      "source": "../src/presentation/components/icons/resources/image-splitting.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "ImageStitching",
-      "name": "image-stitching",
-      "source": "../src/presentation/components/icons/resources/image-stitching.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
       "symbol": "ImportConfiguration",
       "name": "import-configuration",
       "source": "../src/presentation/components/icons/resources/import-configuration.svg",
@@ -1058,14 +1018,6 @@
       "symbol": "Opacity",
       "name": "opacity",
       "source": "../src/presentation/components/icons/resources/opacity.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "OpenDocumentFile",
-      "name": "open-document-file",
-      "source": "../src/presentation/components/icons/resources/open-document-file.svg",
       "colorModel": "monochrome",
       "fit": "contain"
     },
@@ -1354,14 +1306,6 @@
       "symbol": "ScreenshotCopy",
       "name": "screenshot-copy",
       "source": "../src/presentation/components/icons/resources/screenshot-copy.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "ScreenshotDelay",
-      "name": "screenshot-delay",
-      "source": "../src/presentation/components/icons/resources/screenshot-delay.svg",
       "colorModel": "monochrome",
       "fit": "contain"
     },
@@ -1663,14 +1607,6 @@
     },
     {
       "variant": "outlined",
-      "symbol": "TableRecognition",
-      "name": "table-recognition",
-      "source": "../src/presentation/components/icons/resources/table-recognition.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
       "symbol": "TextRecognition",
       "name": "text-recognition",
       "source": "../src/presentation/components/icons/resources/text-recognition.svg",
@@ -1874,14 +1810,6 @@
       "symbol": "WatermarkGap",
       "name": "watermark-gap",
       "source": "../src/presentation/components/icons/resources/watermark-gap.svg",
-      "colorModel": "monochrome",
-      "fit": "contain"
-    },
-    {
-      "variant": "outlined",
-      "symbol": "WheelMenu",
-      "name": "wheel-menu",
-      "source": "../src/presentation/components/icons/resources/wheel-menu.svg",
       "colorModel": "monochrome",
       "fit": "contain"
     },
