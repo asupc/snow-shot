@@ -2,93 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru" sourcelanguage="en_US">
     <context>
-        <name>ImageCompressionWindow</name>
-        <message>
-            <source>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</source>
-            <translation>Разрешите Snow Shot доступ к Finder в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Автоматизация», затем повторите попытку</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>Отмена</translation>
-        </message>
-        <message>
-            <source>Copy</source>
-            <translation>Копировать</translation>
-        </message>
-        <message>
-            <source>Could not read the selected image files. Please try again</source>
-            <translation>Не удалось прочитать выбранные файлы изображений. Повторите попытку.</translation>
-        </message>
-        <message>
-            <source>Drag an image file here, or choose select image</source>
-            <translation>Перетащите файл изображения сюда или нажмите «Выбрать изображение»</translation>
-        </message>
-        <message>
-            <source>Drop one image file at a time</source>
-            <translation>Перетаскивайте по одному файлу изображения за раз</translation>
-        </message>
-        <message>
-            <source>Drop one image to compress</source>
-            <translation>Перетащите изображение для сжатия</translation>
-        </message>
-        <message>
-            <source>Drop one image to replace the current image</source>
-            <translation>Перетащите изображение, чтобы заменить текущее</translation>
-        </message>
-        <message>
-            <source>Export completed</source>
-            <translation>Экспорт завершён</translation>
-        </message>
-        <message>
-            <source>Image compression</source>
-            <translation>Сжатие изображения</translation>
-        </message>
-        <message>
-            <source>Images</source>
-            <translation>Изображения</translation>
-        </message>
-        <message>
-            <source>Loading image…</source>
-            <translation>Загрузка изображения…</translation>
-        </message>
-        <message>
-            <source>Replace</source>
-            <translation>Заменить</translation>
-        </message>
-        <message>
-            <source>Replace file</source>
-            <translation>Заменить файл</translation>
-        </message>
-        <message>
-            <source>Replace the existing file "%1"?</source>
-            <translation>Заменить существующий файл «%1»?</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Сохранить</translation>
-        </message>
-        <message>
-            <source>Select an image to compress</source>
-            <translation>Выберите изображение для сжатия</translation>
-        </message>
-        <message>
-            <source>Select image</source>
-            <translation>Выбрать изображение</translation>
-        </message>
-        <message>
-            <source>The image could not be copied</source>
-            <translation>Не удалось скопировать изображение</translation>
-        </message>
-        <message>
-            <source>The image could not be loaded</source>
-            <translation>Не удалось загрузить изображение</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>Очередь экспорта скриншотов переполнена</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotAirDropService</name>
         <message>
             <source>AirDrop is unavailable on this Mac</source>
@@ -120,33 +33,6 @@
         <message>
             <source>The clipboard operation was cancelled</source>
             <translation>Операция с буфером обмена отменена</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotCloudUploadJob</name>
-        <message>
-            <source>Cloud upload failed (HTTP %1%2)</source>
-            <translation>Не удалось загрузить в облако (HTTP %1%2)</translation>
-        </message>
-        <message>
-            <source>Cloud upload failed because of a network error or timeout</source>
-            <translation>Не удалось загрузить в облако: ошибка сети или тайм-аут</translation>
-        </message>
-        <message>
-            <source>The cloud upload configuration or image is unavailable</source>
-            <translation>Конфигурация загрузки в облако или изображение недоступны</translation>
-        </message>
-        <message>
-            <source>The image could not be opened for upload</source>
-            <translation>Не удалось открыть изображение для загрузки</translation>
-        </message>
-        <message>
-            <source>The image could not be prepared for upload</source>
-            <translation>Не удалось подготовить изображение к загрузке</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>Очередь экспорта скриншотов переполнена</translation>
         </message>
     </context>
     <context>
@@ -404,17 +290,6 @@
         <message>
             <source>Word document (*.docx);;PDF document (*.pdf);;Markdown document (*.md);;LaTeX document (*.tex)</source>
             <translation>Документ Word (*.docx);;Документ PDF (*.pdf);;Документ Markdown (*.md);;Документ LaTeX (*.tex)</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotRecognizedDocument</name>
-        <message>
-            <source>Document recognition returned no document</source>
-            <translation>Распознавание документа не вернуло результат</translation>
-        </message>
-        <message>
-            <source>[Image unavailable]</source>
-            <translation>[Изображение недоступно]</translation>
         </message>
     </context>
     <context>

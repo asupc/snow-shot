@@ -2,93 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en_US" sourcelanguage="en_US">
     <context>
-        <name>ImageCompressionWindow</name>
-        <message>
-            <source>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</source>
-            <translation>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>Cancel</translation>
-        </message>
-        <message>
-            <source>Copy</source>
-            <translation>Copy</translation>
-        </message>
-        <message>
-            <source>Could not read the selected image files. Please try again</source>
-            <translation>Could not read the selected image files. Please try again</translation>
-        </message>
-        <message>
-            <source>Drag an image file here, or choose select image</source>
-            <translation>Drag an image file here, or choose select image</translation>
-        </message>
-        <message>
-            <source>Drop one image file at a time</source>
-            <translation>Drop one image file at a time</translation>
-        </message>
-        <message>
-            <source>Drop one image to compress</source>
-            <translation>Drop one image to compress</translation>
-        </message>
-        <message>
-            <source>Drop one image to replace the current image</source>
-            <translation>Drop one image to replace the current image</translation>
-        </message>
-        <message>
-            <source>Export completed</source>
-            <translation>Export completed</translation>
-        </message>
-        <message>
-            <source>Image compression</source>
-            <translation>Image compression</translation>
-        </message>
-        <message>
-            <source>Images</source>
-            <translation>Images</translation>
-        </message>
-        <message>
-            <source>Loading image…</source>
-            <translation>Loading image…</translation>
-        </message>
-        <message>
-            <source>Replace</source>
-            <translation>Replace</translation>
-        </message>
-        <message>
-            <source>Replace file</source>
-            <translation>Replace file</translation>
-        </message>
-        <message>
-            <source>Replace the existing file "%1"?</source>
-            <translation>Replace the existing file "%1"?</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>Save</translation>
-        </message>
-        <message>
-            <source>Select an image to compress</source>
-            <translation>Select an image to compress</translation>
-        </message>
-        <message>
-            <source>Select image</source>
-            <translation>Select image</translation>
-        </message>
-        <message>
-            <source>The image could not be copied</source>
-            <translation>The image could not be copied</translation>
-        </message>
-        <message>
-            <source>The image could not be loaded</source>
-            <translation>The image could not be loaded</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>The screenshot export queue is full</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotAirDropService</name>
         <message>
             <source>AirDrop is unavailable on this Mac</source>
@@ -120,33 +33,6 @@
         <message>
             <source>The clipboard operation was cancelled</source>
             <translation>The clipboard operation was cancelled</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotCloudUploadJob</name>
-        <message>
-            <source>Cloud upload failed (HTTP %1%2)</source>
-            <translation>Cloud upload failed (HTTP %1%2)</translation>
-        </message>
-        <message>
-            <source>Cloud upload failed because of a network error or timeout</source>
-            <translation>Cloud upload failed because of a network error or timeout</translation>
-        </message>
-        <message>
-            <source>The cloud upload configuration or image is unavailable</source>
-            <translation>The cloud upload configuration or image is unavailable</translation>
-        </message>
-        <message>
-            <source>The image could not be opened for upload</source>
-            <translation>The image could not be opened for upload</translation>
-        </message>
-        <message>
-            <source>The image could not be prepared for upload</source>
-            <translation>The image could not be prepared for upload</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>The screenshot export queue is full</translation>
         </message>
     </context>
     <context>
@@ -404,17 +290,6 @@
         <message>
             <source>Word document (*.docx);;PDF document (*.pdf);;Markdown document (*.md);;LaTeX document (*.tex)</source>
             <translation>Word document (*.docx);;PDF document (*.pdf);;Markdown document (*.md);;LaTeX document (*.tex)</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotRecognizedDocument</name>
-        <message>
-            <source>Document recognition returned no document</source>
-            <translation>Document recognition returned no document</translation>
-        </message>
-        <message>
-            <source>[Image unavailable]</source>
-            <translation>[Image unavailable]</translation>
         </message>
     </context>
     <context>

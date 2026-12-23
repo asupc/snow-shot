@@ -2,93 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en_US">
     <context>
-        <name>ImageCompressionWindow</name>
-        <message>
-            <source>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</source>
-            <translation>请在“系统设置 &gt; 隐私与安全性 &gt; 自动化”中允许 Snow Shot 访问访达，然后重试</translation>
-        </message>
-        <message>
-            <source>Cancel</source>
-            <translation>取消</translation>
-        </message>
-        <message>
-            <source>Copy</source>
-            <translation>复制</translation>
-        </message>
-        <message>
-            <source>Could not read the selected image files. Please try again</source>
-            <translation>无法读取选中的图像文件，请重试</translation>
-        </message>
-        <message>
-            <source>Drag an image file here, or choose select image</source>
-            <translation>将图像文件拖到此处，或点击“选择图像”</translation>
-        </message>
-        <message>
-            <source>Drop one image file at a time</source>
-            <translation>请一次拖入一个图像文件</translation>
-        </message>
-        <message>
-            <source>Drop one image to compress</source>
-            <translation>拖入一张图像进行压缩</translation>
-        </message>
-        <message>
-            <source>Drop one image to replace the current image</source>
-            <translation>拖入一张图像以替换当前图像</translation>
-        </message>
-        <message>
-            <source>Export completed</source>
-            <translation>导出完成</translation>
-        </message>
-        <message>
-            <source>Image compression</source>
-            <translation>图像压缩</translation>
-        </message>
-        <message>
-            <source>Images</source>
-            <translation>图像</translation>
-        </message>
-        <message>
-            <source>Loading image…</source>
-            <translation>正在加载图像…</translation>
-        </message>
-        <message>
-            <source>Replace</source>
-            <translation>替换</translation>
-        </message>
-        <message>
-            <source>Replace file</source>
-            <translation>替换文件</translation>
-        </message>
-        <message>
-            <source>Replace the existing file "%1"?</source>
-            <translation>是否替换现有文件“%1”？</translation>
-        </message>
-        <message>
-            <source>Save</source>
-            <translation>保存</translation>
-        </message>
-        <message>
-            <source>Select an image to compress</source>
-            <translation>选择要压缩的图像</translation>
-        </message>
-        <message>
-            <source>Select image</source>
-            <translation>选择图像</translation>
-        </message>
-        <message>
-            <source>The image could not be copied</source>
-            <translation>无法复制图像</translation>
-        </message>
-        <message>
-            <source>The image could not be loaded</source>
-            <translation>无法加载图像</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>截图导出队列已满</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotAirDropService</name>
         <message>
             <source>AirDrop is unavailable on this Mac</source>
@@ -120,33 +33,6 @@
         <message>
             <source>The clipboard operation was cancelled</source>
             <translation>剪贴板操作已取消</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotCloudUploadJob</name>
-        <message>
-            <source>Cloud upload failed (HTTP %1%2)</source>
-            <translation>云上传失败（HTTP %1%2）</translation>
-        </message>
-        <message>
-            <source>Cloud upload failed because of a network error or timeout</source>
-            <translation>云上传因网络错误或超时而失败</translation>
-        </message>
-        <message>
-            <source>The cloud upload configuration or image is unavailable</source>
-            <translation>云上传配置或图像不可用</translation>
-        </message>
-        <message>
-            <source>The image could not be opened for upload</source>
-            <translation>无法打开图像进行上传</translation>
-        </message>
-        <message>
-            <source>The image could not be prepared for upload</source>
-            <translation>无法准备要上传的图像</translation>
-        </message>
-        <message>
-            <source>The screenshot export queue is full</source>
-            <translation>截图导出队列已满</translation>
         </message>
     </context>
     <context>
@@ -404,17 +290,6 @@
         <message>
             <source>Word document (*.docx);;PDF document (*.pdf);;Markdown document (*.md);;LaTeX document (*.tex)</source>
             <translation>Word 文档 (*.docx);;PDF 文档 (*.pdf);;Markdown 文档 (*.md);;LaTeX 文档 (*.tex)</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotRecognizedDocument</name>
-        <message>
-            <source>Document recognition returned no document</source>
-            <translation>文档识别未返回文档内容</translation>
-        </message>
-        <message>
-            <source>[Image unavailable]</source>
-            <translation>[图像不可用]</translation>
         </message>
     </context>
     <context>

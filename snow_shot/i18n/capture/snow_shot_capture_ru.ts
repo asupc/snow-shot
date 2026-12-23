@@ -323,13 +323,6 @@
         </message>
     </context>
     <context>
-        <name>ScreenshotMcpServer</name>
-        <message>
-            <source>MCP request failed (%1)</source>
-            <translation>Запрос MCP не выполнен (%1)</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotOverlayWindow</name>
         <message>
             <source>Loading screenshot history</source>
@@ -727,32 +720,6 @@
         <message>
             <source>Could not decode animated image</source>
             <translation>Не удалось декодировать анимированное изображение</translation>
-        </message>
-    </context>
-    <context>
-        <name>snow_shot::app::mcp::ScreenshotMcpServer</name>
-        <message>
-            <source>Another Snow Shot instance owns the MCP endpoint</source>
-            <translation>Конечная точка MCP уже занята другим экземпляром Snow Shot</translation>
-        </message>
-        <message>
-            <source>Could not open the local MCP endpoint</source>
-            <translation>Не удалось открыть локальную конечную точку MCP</translation>
-        </message>
-        <message>
-            <source>Could not secure the MCP runtime directory</source>
-            <translation>Не удалось задать права доступа к рабочему каталогу MCP</translation>
-        </message>
-        <message>
-            <source>Could not write the private MCP descriptor</source>
-            <translation>Не удалось записать приватный дескриптор MCP</translation>
-        </message>
-    </context>
-    <context>
-        <name>snow_shot::app::mcp::ScreenshotMcpSession</name>
-        <message>
-            <source>MCP request failed (%1)</source>
-            <translation>Запрос MCP не выполнен (%1)</translation>
         </message>
     </context>
     <context>
