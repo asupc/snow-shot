@@ -4,16 +4,15 @@
 include("${CMAKE_CURRENT_LIST_DIR}/SnowShotMiniBuildContract.cmake")
 add_library(snow_shot_edition_full INTERFACE)
 target_compile_definitions(snow_shot_edition_full INTERFACE SNOW_SHOT_EDITION_MINI=0)
-foreach(_feature IN ITEMS QR_RECOGNITION TABLE_RECOGNITION IMAGE_CONVERSION
-        LATEX_RECOGNITION DOCUMENT_RECOGNITION TEXT_TRANSLATION API_CONFIGURATION EXTENDED_FEATURES)
-    target_compile_definitions(snow_shot_edition_full INTERFACE SNOW_SHOT_ENABLE_${_feature}=1)
-endforeach()
+target_compile_definitions(snow_shot_edition_full INTERFACE
+    SNOW_SHOT_ENABLE_QR_RECOGNITION=1)
 
 set(_snow_mini_libraries
-    snow_shot_cloud_upload snow_shot_storage snow_shot_main_window_skin snow_shot_settings_catalog snow_shot_settings_search
-    snow_shot_settings snow_shot_collage snow_shot_image_split snow_shot_global_mouse snow_shot_login_item
-    snow_shot_administrator snow_shot_permissions snow_shot_updates
-    snow_shot_diagnostics snow_shot_crash_bridge snow_shot_print snow_shot_airdrop snow_shot_export_scheduling)
+    snow_shot_storage snow_shot_main_window_skin snow_shot_settings_catalog snow_shot_settings_search
+    snow_shot_settings snow_shot_login_item
+    snow_shot_permissions snow_shot_updates
+    snow_shot_diagnostics snow_shot_crash_bridge snow_shot_print snow_shot_airdrop snow_shot_export_scheduling
+    snow_shot_export_tasks)
 
 if(NOT SNOW_APPS_BUILD_SNOW_SHOT_MINI)
     foreach(_original IN LISTS _snow_mini_libraries)
@@ -25,10 +24,8 @@ if(NOT SNOW_APPS_BUILD_SNOW_SHOT_MINI)
 endif()
 add_library(snow_shot_edition_mini INTERFACE)
 target_compile_definitions(snow_shot_edition_mini INTERFACE SNOW_SHOT_EDITION_MINI=1)
-foreach(_feature IN ITEMS QR_RECOGNITION TABLE_RECOGNITION IMAGE_CONVERSION
-        LATEX_RECOGNITION DOCUMENT_RECOGNITION TEXT_TRANSLATION API_CONFIGURATION EXTENDED_FEATURES)
-    target_compile_definitions(snow_shot_edition_mini INTERFACE SNOW_SHOT_ENABLE_${_feature}=0)
-endforeach()
+target_compile_definitions(snow_shot_edition_mini INTERFACE
+    SNOW_SHOT_ENABLE_QR_RECOGNITION=0)
 
 function(_snow_mini_rewrite out value)
     set(_index 0)
@@ -154,12 +151,6 @@ function(_snow_add_mini_helpers)
             add_dependencies(snow-shot-mini-updater-binary_build snow_ocr_diagnostics_bridge)
         endif()
     endif()
-    if(SNOW_SHOT_ENABLE_MCP)
-        snow_add_rust_executable(snow_shot_mini_mcp
-            PACKAGE snow-shot-mcp MANIFEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/rust/snow-shot-mcp"
-            OUTPUT_NAME snow-shot-mcp PRODUCTION_PROFILE release-size
-            FEATURES mini REPRODUCIBLE SIZE_OPTIMIZED)
-    endif()
 endfunction()
 _snow_add_mini_helpers()
 if(WIN32)
@@ -173,13 +164,9 @@ else()
 endif()
 install(TARGETS snow_shot_mini BUNDLE DESTINATION . COMPONENT SnowShotMini
     RUNTIME DESTINATION "${_mini_bindir}" COMPONENT SnowShotMini)
-foreach(_helper IN ITEMS snow-shot-mini-updater-binary snow_shot_mini_mcp)
+foreach(_helper IN ITEMS snow-shot-mini-updater-binary)
     if(TARGET ${_helper})
-        if(_helper STREQUAL snow_shot_mini_mcp)
-            set(_name snow-shot-mini-mcp)
-        else()
-            set(_name snow-shot-mini-updater)
-        endif()
+        set(_name snow-shot-mini-updater)
         if(WIN32)
             string(APPEND _name .exe)
         endif()
@@ -300,24 +287,12 @@ target_link_libraries(snow_shot PRIVATE snow_shot_edition_full)
 target_sources(snow_shot PRIVATE include/snow_shot/app/edition.h)
 
 if(SNOW_SHOT_BUILD_TESTS)
-    add_test(NAME snow-shot-mini-ocr-proxy-startup-tests
-        COMMAND snow_shot_mini --ocr-proxy-startup-tests)
-    set_tests_properties(snow-shot-mini-ocr-proxy-startup-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
     if(WIN32)
         find_program(_snow_launch_test_powershell NAMES pwsh powershell REQUIRED)
         add_test(NAME snow-shot-launcher-tests
             COMMAND "${_snow_launch_test_powershell}" -NoProfile -File
                 "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-run-snow-shot.ps1")
         set_tests_properties(snow-shot-launcher-tests PROPERTIES LABELS "unit;windows" TIMEOUT 15)
-        if(SNOW_SHOT_ENABLE_MCP)
-            add_test(NAME snow-shot-mini-startup-tests
-                COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mini_startup_tests.py"
-                    --application "$<TARGET_FILE:snow_shot_mini>")
-            set_tests_properties(snow-shot-mini-startup-tests PROPERTIES LABELS "unit;windows"
-                TIMEOUT 45)
-        endif()
     endif()
     add_test(NAME snow-shot-mini-build-contract-tests
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/mini_build_contract_tests.py")
@@ -352,18 +327,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
-    get_target_property(_cloud_test_sources snow-shot-cloud-upload-tests SOURCES)
-    list(FILTER _cloud_test_sources EXCLUDE REGEX "/qrc_[^/]+\\.cpp$")
-    add_executable(snow-shot-mini-cloud-upload-tests ${_cloud_test_sources})
-    _snow_mini_copy_build_properties(snow-shot-cloud-upload-tests snow-shot-mini-cloud-upload-tests)
-    target_link_libraries(snow-shot-mini-cloud-upload-tests PRIVATE snow_shot_edition_mini)
-    snow_shot_add_translations(snow-shot-mini-cloud-upload-tests MINI)
-    snow_shot_import_offscreen_platform(snow-shot-mini-cloud-upload-tests)
-    add_test(NAME snow-shot-mini-cloud-upload-tests COMMAND snow-shot-mini-cloud-upload-tests -platform offscreen)
-    set_tests_properties(snow-shot-mini-cloud-upload-tests PROPERTIES LABELS "unit" TIMEOUT 90
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-
     # The Mini regression also restores legacy pins and exercises palette
     # controls, so use the complete pinned-window fixture rather than only the
     # recognition-session sources.
@@ -378,13 +341,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     snow_shot_add_translations(snow-shot-mini-recognition-tests MINI)
     snow_shot_import_offscreen_platform(snow-shot-mini-recognition-tests)
 
-    foreach(_edition IN ITEMS full mini)
-        add_executable(snow-shot-${_edition}-mcp-edition-tests tests/mcp_edition_tests.cpp)
-        snow_shot_set_source_dependency_edition(snow-shot-${_edition}-mcp-edition-tests ${_edition})
-        target_include_directories(snow-shot-${_edition}-mcp-edition-tests PRIVATE include)
-        target_link_libraries(snow-shot-${_edition}-mcp-edition-tests PRIVATE
-            snow_shot_edition_${_edition} Qt6::Gui)
-    endforeach()
     get_target_property(_branding_sources snow-shot-about-page-tests SOURCES)
     list(REMOVE_ITEM _branding_sources tests/about_page_tests.cpp)
     foreach(_edition IN ITEMS full mini)
@@ -413,14 +369,12 @@ if(SNOW_SHOT_BUILD_TESTS)
         add_dependencies(snow-shot-${_edition}-branding-tests ${_branding_translation_target})
     endforeach()
     foreach(_test IN ITEMS snow-shot-mini-edition-tests snow-shot-mini-recognition-tests
-            snow-shot-mini-cloud-upload-tests snow-shot-mini-settings-reset-tests snow-shot-mini-local-shortcut-reset-tests
-            snow-shot-mini-mcp-edition-tests
+            snow-shot-mini-settings-reset-tests snow-shot-mini-local-shortcut-reset-tests
             snow-shot-mini-branding-tests)
         snow_shot_assert_mini_build_contract(${_test})
     endforeach()
     foreach(_test IN ITEMS snow-shot-mini-edition-tests snow-shot-mini-recognition-tests
             snow-shot-mini-settings-reset-tests
-            snow-shot-full-mcp-edition-tests snow-shot-mini-mcp-edition-tests
             snow-shot-full-branding-tests snow-shot-mini-branding-tests)
         add_test(NAME ${_test} COMMAND ${_test})
         set_tests_properties(${_test} PROPERTIES LABELS unit TIMEOUT 60
@@ -431,11 +385,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow-shot-mini-settings-reset-tests
         snow-shot-full-branding-tests snow-shot-mini-branding-tests PROPERTIES
         ENVIRONMENT "${_mini_qpa_environment}")
-    if(Python3_Interpreter_FOUND AND SNOW_SHOT_ENABLE_MCP)
-        add_test(NAME snow-shot-mini-mcp-capabilities-tests
-            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/check_mcp_capabilities.py" --mini)
-        set_tests_properties(snow-shot-mini-mcp-capabilities-tests PROPERTIES LABELS unit TIMEOUT 30)
-    endif()
 endif()
 
 # Keep this after helpers, resources and finalization so transitive link and

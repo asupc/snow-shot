@@ -353,6 +353,12 @@ function(snow_add_rust_static_libraries batch_name)
                 IMPORTED_LOCATION "${_static_library}")
         endif()
         add_dependencies("${_target_name}" "${batch_name}_build")
+        if(WIN32)
+            # Rust std imports Winsock and NT file APIs; expose them to every
+            # consumer instead of repeating the system libraries per test target.
+            set_property(TARGET "${_target_name}" APPEND PROPERTY
+                INTERFACE_LINK_LIBRARIES ntdll ws2_32)
+        endif()
     endforeach()
 endfunction()
 

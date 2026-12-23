@@ -24,6 +24,11 @@ if(DEFINED SNOW_RUNTIME_SEARCH_DIRECTORY AND
     list(APPEND _snow_runtime_search_directories
         "${SNOW_RUNTIME_SEARCH_DIRECTORY}")
 endif()
+if(DEFINED SNOW_RUNTIME_EXTRA_SEARCH_DIRECTORY AND
+   IS_DIRECTORY "${SNOW_RUNTIME_EXTRA_SEARCH_DIRECTORY}")
+    list(APPEND _snow_runtime_search_directories
+        "${SNOW_RUNTIME_EXTRA_SEARCH_DIRECTORY}")
+endif()
 list(REMOVE_DUPLICATES _snow_runtime_search_directories)
 
 file(GET_RUNTIME_DEPENDENCIES

@@ -16,6 +16,7 @@ if(NOT APPLE AND NOT SNOW_SHOT_DISTRIBUTION_CHANNEL STREQUAL "store")
         MANIFEST_DIR "${_snow_shot_updater_manifest_dir}"
         OUTPUT_NAME snow-shot-updater
         PRODUCTION_PROFILE release-size
+        PERFORMANCE_PROFILE
         REPRODUCIBLE
         SIZE_OPTIMIZED
         FEATURES ${SNOW_UPDATER_CRASH_FEATURE}

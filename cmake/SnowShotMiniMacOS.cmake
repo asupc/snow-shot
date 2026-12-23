@@ -62,17 +62,15 @@ include("${CMAKE_CURRENT_LIST_DIR}/SnowRustLicenses.cmake")
 snow_install_rust_licenses(
     COMPONENT SnowShotMini
     DESTINATION "snow_shot_mini.app/Contents/Resources/snow-shot-mini/licenses/third-party/cargo"
-    TARGETS snow_shot_rust_ffi_bundle snow_ocr_process snow_shot_mini_mcp)
+    TARGETS snow_shot_rust_ffi_bundle snow_ocr_process)
 file(READ "${CMAKE_CURRENT_LIST_DIR}/DeploySnowShotMacOS.cmake.in" _mini_deploy)
 string(REPLACE "@SNOW_MACOS_OCR_RUNTIME_ONLY@" "ON" _mini_deploy "${_mini_deploy}")
 string(REPLACE "snow_shot.app" "snow_shot_mini.app" _mini_deploy "${_mini_deploy}")
-string(REPLACE "snow-shot-mcp" "snow-shot-mini-mcp" _mini_deploy "${_mini_deploy}")
 string(REPLACE "snow-shot-updater" "snow-shot-mini-updater" _mini_deploy "${_mini_deploy}")
 string(REPLACE "macos-ocr-verification.json" "macos-mini-ocr-verification.json" _mini_deploy "${_mini_deploy}")
 string(APPEND _mini_deploy [==[
 set(SNOW_SHOT_MINI_APP "${_app}")
 set(SNOW_SHOT_MINI_STATIC @SNOW_SHOT_RELEASE_STATIC@)
-set(SNOW_SHOT_MINI_MCP @SNOW_SHOT_ENABLE_MCP@)
 include("@CMAKE_CURRENT_LIST_DIR@/AssertSnowShotMiniMacOSPayload.cmake")
 ]==])
 string(CONFIGURE "${_mini_deploy}" _mini_deploy @ONLY)

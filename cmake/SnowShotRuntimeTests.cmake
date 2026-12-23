@@ -41,8 +41,6 @@ function(snow_shot_add_ocr_runtime_tests)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test-bin")
     add_executable(snow-shot-ocr-recognition-service-tests
         tests/screenshot_ocr_recognition_service_tests.cpp
-        tests/screenshot_ocr_process_lifecycle_tests.cpp
-        tests/ocr_proxy_configuration_tests.cpp
         include/snow_shot/presentation/screenshotocrpresentation.h
         include/snow_shot/presentation/screenshotocrrecognitionservice.h
         include/snow_shot/presentation/screenshotocrassets.h
@@ -74,8 +72,7 @@ function(snow_shot_add_ocr_runtime_tests)
         )
         target_compile_definitions(snow-shot-ocr-recognition-service-tests PRIVATE
             SNOW_TEST_CRASHPAD_HANDLER="${SNOW_CRASHPAD_HANDLER}")
-        add_test(NAME snow-shot-ocr-crash-tests COMMAND snow-shot-ocr-recognition-service-tests --native-crash)
-        set_tests_properties(snow-shot-ocr-crash-tests PROPERTIES TIMEOUT 60 LABELS "unit;windows")
+
     endif()
     add_test(
         NAME snow-shot-ocr-cpu-recognition-service-tests
@@ -89,10 +86,6 @@ function(snow_shot_add_ocr_runtime_tests)
     add_test(NAME snow-shot-ocr-storage-relocation-tests
         COMMAND snow-shot-ocr-recognition-service-tests --storage-relocation-only)
     set_tests_properties(snow-shot-ocr-storage-relocation-tests PROPERTIES LABELS "unit" TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-ocr-proxy-configuration-tests
-        COMMAND snow-shot-ocr-recognition-service-tests --proxy-configuration-only)
-    set_tests_properties(snow-shot-ocr-proxy-configuration-tests PROPERTIES LABELS "unit" TIMEOUT 30
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_test(NAME snow-shot-ocr-process-lifecycle-tests
         COMMAND snow-shot-ocr-recognition-service-tests --process-lifecycle)
