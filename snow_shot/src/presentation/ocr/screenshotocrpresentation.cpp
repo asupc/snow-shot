@@ -814,9 +814,7 @@ bool ScreenshotOcrPresentation::hasBoxSelectableText(const QRectF& visibleRect) 
     prepareForRendering();
     findLinesIntersectingRectangle(visibleRect);
     return std::any_of(m_boxCandidateScratch.cbegin(), m_boxCandidateScratch.cend(),
-                       [this](int index) {
-                           return !lines.at(index).text.trimmed().isEmpty();
-                       });
+                       [this](int index) { return !lines.at(index).text.trimmed().isEmpty(); });
 }
 
 QRectF ScreenshotOcrPresentation::lineBoxSelectionRect() const {

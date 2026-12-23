@@ -188,10 +188,9 @@ void RecordingClipExportJob::publishExisting() {
     m_publication = std::make_shared<Publication>();
     m_publishFuture =
         std::async(std::launch::async,
-                   snow_shot::runtime::trackRuntimeWork([from = m_reuseFile, to = destinationLease,
-                                                         copy = m_copy, state = m_publication] {
-                       return state->write(*from, *to, copy);
-                   }));
+                   snow_shot::runtime::trackRuntimeWork(
+                       [from = m_reuseFile, to = destinationLease, copy = m_copy,
+                        state = m_publication] { return state->write(*from, *to, copy); }));
 }
 
 RecordingClipExportJob::PublishResult

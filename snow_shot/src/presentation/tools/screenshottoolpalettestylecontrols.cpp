@@ -4607,24 +4607,23 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
                          m_watermarkTemplateCallbackContext, [this, editor]() {
                              m_watermarkTemplateEditCursor = editor->cursorPosition();
                          });
-        QObject::connect(editor, &QLineEdit::textEdited, m_watermarkTemplateCallbackContext,
-                         [this, editor](const QString& summary) {
-                             const QString value = decodeWatermarkToolbarText(summary);
-                             int cursor =
-                                 m_watermarkTemplateEditCursor.value_or(editor->cursorPosition());
-                             m_watermarkTemplateEditCursor.reset();
-                             syncWatermarkTemplateEditorValue(value);
-                             const QString displayed = editor->text();
-                             if (displayed != summary) {
-                                 // A multiline paste can expand the text before the caret.
-                                 const QString prefix =
-                                     decodeWatermarkToolbarText(summary.left(cursor));
-                                 cursor = static_cast<int>(std::min(
-                                     encodeWatermarkToolbarText(prefix).size(), displayed.size()));
-                             }
-                             editor->setCursorPosition(cursor);
-                             setWatermarkTemplateValue(value);
-                         });
+        QObject::connect(
+            editor, &QLineEdit::textEdited, m_watermarkTemplateCallbackContext,
+            [this, editor](const QString& summary) {
+                const QString value = decodeWatermarkToolbarText(summary);
+                int cursor = m_watermarkTemplateEditCursor.value_or(editor->cursorPosition());
+                m_watermarkTemplateEditCursor.reset();
+                syncWatermarkTemplateEditorValue(value);
+                const QString displayed = editor->text();
+                if (displayed != summary) {
+                    // A multiline paste can expand the text before the caret.
+                    const QString prefix = decodeWatermarkToolbarText(summary.left(cursor));
+                    cursor = static_cast<int>(
+                        std::min(encodeWatermarkToolbarText(prefix).size(), displayed.size()));
+                }
+                editor->setCursorPosition(cursor);
+                setWatermarkTemplateValue(value);
+            });
     }
     QObject::connect(m_watermarkTemplateSelect, &adqt::widgets::AdSelect::popupVisibleChanged,
                      m_watermarkTemplateCallbackContext, [this](bool visible) {

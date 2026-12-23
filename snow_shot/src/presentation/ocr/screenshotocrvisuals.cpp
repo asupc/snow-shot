@@ -1143,9 +1143,8 @@ void processColorBatches(qsizetype count, qsizetype threshold, const Process& pr
     qsizetype begin = 0;
     for (int i = 0; i < helpers; ++i) {
         try {
-            threads[static_cast<std::size_t>(i)] = std::jthread([&process, begin, batch] {
-                process(begin, begin + batch);
-            });
+            threads[static_cast<std::size_t>(i)] =
+                std::jthread([&process, begin, batch] { process(begin, begin + batch); });
         } catch (const std::system_error&) {
             // A failed thread launch leaves its batch for the caller.
             break;
@@ -1416,8 +1415,7 @@ void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation& presentation, con
     for (const auto& fill : pending) {
         auto& line = presentation.lines[fill.index];
         line.backgroundFillColor = fill.color;
-        geometry[fill.index] = {line.quad, backgroundFill,
-                                line.sourceTextColor, fill.color};
+        geometry[fill.index] = {line.quad, backgroundFill, line.sourceTextColor, fill.color};
     }
     cache.m_fillColorCanvasRect = normalized;
     cache.m_fillColorImageKey = source.cacheKey();
@@ -1489,8 +1487,7 @@ QRegion screenshotOcrFilterRegion(const ScreenshotOcrPresentation& presentation,
     for (const ScreenshotOcrLine& line : presentation.lines) {
         if (line.quad.size() >= 3)
             region +=
-                imageEraseRegion(line, normalized, pixelSize,
-                                 presentation.solidBackgroundFill);
+                imageEraseRegion(line, normalized, pixelSize, presentation.solidBackgroundFill);
     }
     return region.intersected(QRect(QPoint(), pixelSize));
 }

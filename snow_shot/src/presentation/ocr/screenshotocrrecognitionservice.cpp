@@ -1262,7 +1262,8 @@ class ScreenshotOcrRecognitionService::Impl final {
     quint64 m_sessionOperation = 0, m_bufferGeneration = 0, m_transferSequence = 0;
     bool m_assetPreparing = false, m_reconcileScheduled = false, m_delivering = false;
     std::shared_ptr<Job> m_transferring, m_staged;
-    std::deque<std::shared_ptr<Job>> m_deliveryQueue;};
+    std::deque<std::shared_ptr<Job>> m_deliveryQueue;
+};
 
 ScreenshotOcrRecognitionService::ScreenshotOcrRecognitionService(QObject* parent)
     : ScreenshotOcrRecognitionService(Options{}, parent) {}

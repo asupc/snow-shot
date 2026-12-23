@@ -84,8 +84,7 @@ std::optional<Action> Bindings::match(Category category, Binding binding) const 
     if (binding.kind == Kind::None)
         return {};
     for (const auto& action : kActions) {
-        if (action.category == category &&
-            get(action.action) == binding)
+        if (action.category == category && get(action.action) == binding)
             return action.action;
     }
     return {};

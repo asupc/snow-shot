@@ -35,8 +35,7 @@ struct ScreenshotRecognitionSessionController::CopyJob final : QObject {
     struct PendingDraft {
         std::shared_ptr<ScreenshotOcrTextEditingSession> editor;
     };
-    struct ToolResult {
-    };
+    struct ToolResult {};
     struct SourceImage {
         ScreenshotExportCoordinator::Work render;
         qint64 workingBytes;

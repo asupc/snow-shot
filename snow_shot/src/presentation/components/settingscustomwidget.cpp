@@ -65,11 +65,11 @@
 namespace {
 namespace toolbar_layout = snow_shot::presentation::toolbar_layout;
 
+using snow_shot::presentation::components::kToolbarItemMimeType;
+using snow_shot::presentation::components::kToolbarItemProperty;
 using snow_shot::presentation::components::kToolLayoutButtonSize;
 using snow_shot::presentation::components::kToolLayoutRadius;
 using snow_shot::presentation::components::kToolLayoutSpacing;
-using snow_shot::presentation::components::kToolbarItemMimeType;
-using snow_shot::presentation::components::kToolbarItemProperty;
 using snow_shot::presentation::components::SettingsLayoutUpdate;
 using snow_shot::presentation::components::ToolLayoutDragButton;
 using snow_shot::presentation::components::ToolLayoutEditorView;
@@ -109,7 +109,6 @@ constexpr int kDropIndicatorThickness = 3;
     QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "No hidden tools"),
     QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Hidden screenshot toolbar tools"),
 };
-
 
 [[maybe_unused]] constexpr const char* kPinnedEditorTranslations[] = {
     QT_TRANSLATE_NOOP(

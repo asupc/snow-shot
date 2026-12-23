@@ -1113,9 +1113,7 @@ QImage decodeNativeDib(const ScreenshotClipboardNativeDib& native) {
             const int last = std::min(image.height(), first + rowsPerWorker);
             if (first >= last)
                 break;
-            workers.emplace_back([&, first, last]() {
-                decodeRows(first, last);
-            });
+            workers.emplace_back([&, first, last]() { decodeRows(first, last); });
         }
         for (auto& worker : workers)
             worker.join();

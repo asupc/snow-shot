@@ -2377,8 +2377,8 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
     m_initialTextDisplay.reset();
     if (config.restorePersistentState ? config.persistedRecognitionVisible
                                       : config.recognitionVisible) {
-        m_initialTextDisplay = config.restorePersistentState ? TextDisplaySource::Restore
-                                                             : TextDisplaySource::Capture;
+        m_initialTextDisplay =
+            config.restorePersistentState ? TextDisplaySource::Restore : TextDisplaySource::Capture;
     }
     m_formattedTextDocument = config.formattedTextDocument;
     m_formattedPlainText = config.formattedPlainText;
@@ -3418,8 +3418,7 @@ bool ScreenshotPinnedWindow::executeMenuCommand(MenuCommand command) {
 
 bool ScreenshotPinnedWindow::imageCommandAvailable(const QString& id) const {
     return !m_closing && liveCommandAllowed(id) &&
-           (!id.endsWith(QStringLiteral("_scale")) || !m_ocrMode ||
-            false);
+           (!id.endsWith(QStringLiteral("_scale")) || !m_ocrMode || false);
 }
 
 bool ScreenshotPinnedWindow::executeImageCommand(const QString& id) {
@@ -5138,7 +5137,6 @@ void ScreenshotPinnedWindow::configureEditToolbar(
         return;
     }
 
-
     connect(toolbar, &ScreenshotToolPalette::showOriginalImageRequested, this, [this](bool show) {
         if (m_recognitionSession != nullptr)
             m_recognitionSession->setShowOriginalImage(show);
@@ -5474,9 +5472,9 @@ void ScreenshotPinnedWindow::showRectangularSelectionPrompt() {
 void ScreenshotPinnedWindow::refreshRectangularSelectionPrompt() {
     if (!m_selectionPrompt)
         return;
-    const QString description = tr(
-        "“Show text” is currently active. Dragging from a blank area selects text within a "
-        "rectangle. Would you prefer to move the window by dragging from a blank area instead?");
+    const QString description =
+        tr("“Show text” is currently active. Dragging from a blank area selects text within a "
+           "rectangle. Would you prefer to move the window by dragging from a blank area instead?");
     const QString disable = tr("Disable rectangular text selection");
     const QString select = tr("Keep rectangular text selection");
     m_selectionPrompt->setWindowTitle(tr("Disable dragging to select text in a rectangle"));
@@ -5606,8 +5604,7 @@ void ScreenshotPinnedWindow::handleTextResetRequested() {
     }
 }
 
-void ScreenshotPinnedWindow::handleTextSettingsRequested() {
-}
+void ScreenshotPinnedWindow::handleTextSettingsRequested() {}
 
 void ScreenshotPinnedWindow::handleTextFormattingRequested(const QString& value) {
     if (m_recognitionSession != nullptr) {
@@ -5710,8 +5707,8 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
             if (ScreenshotToolPaletteHost* host = controller->toolbarHost()) {
                 if (mode == static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text)) {
                     host->setActiveTool(ScreenshotToolPalette::Tool::Ocr);
-                } else if (mode == static_cast<int>(
-                                       ScreenshotRecognitionSessionController::Mode::Qr)) {
+                } else if (mode ==
+                           static_cast<int>(ScreenshotRecognitionSessionController::Mode::Qr)) {
                     host->setActiveTool(ScreenshotToolPalette::Tool::Qr);
                 } else if (controller->editMode()) {
                     controller->recognitionDeactivated();
@@ -6591,7 +6588,8 @@ ScreenshotPinnedImageSnapshot ScreenshotPinnedWindow::renderedImageSnapshot(View
                     m_screenshotRenderer->ocrFilteredCanvasRect(), 1.0, size,
                     request.textAnnotations);
                 if (image.size() != size)
-                    snapshot.error = tr("The image is too large or there is not enough memory to load it");
+                    snapshot.error =
+                        tr("The image is too large or there is not enough memory to load it");
                 if (!lifetime || m_closing || m_presentationGeneration != generation ||
                     m_contentReplacementGeneration != replacement)
                     return fail();
@@ -7248,8 +7246,8 @@ void ScreenshotPinnedWindow::requestContentReplacement(
                 }
             } else if (snapshot.has_value()) {
                 Q_UNUSED(clipboardFormula);
-                    *content =
-                        ScreenshotClipboardContentReader::decode(std::move(*snapshot), cancelled);
+                *content =
+                    ScreenshotClipboardContentReader::decode(std::move(*snapshot), cancelled);
             }
             auto* decoded = content->has_value() ? &content->value() : nullptr;
             if (decoded && !ScreenshotClipboardContentReader::prepareAnimationDisplay(
@@ -10671,7 +10669,8 @@ QJsonObject ScreenshotPinnedWindow::automationState() const {
         {QStringLiteral("visible"), isVisible()},
         {QStringLiteral("editing"), editModeActive()},
         {QStringLiteral("active_tool"),
-         m_canvas ? snow_shot::presentation::automationCanvasTools().key(m_canvas->canvasTool()) : QString()},
+         m_canvas ? snow_shot::presentation::automationCanvasTools().key(m_canvas->canvasTool())
+                  : QString()},
         {QStringLiteral("ready"), m_firstContentFramePublished && !m_closing},
         {QStringLiteral("source_size"),
          QJsonArray{m_originalPixelSize.width(), m_originalPixelSize.height()}},

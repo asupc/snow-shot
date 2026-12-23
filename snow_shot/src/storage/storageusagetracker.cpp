@@ -120,9 +120,7 @@ void StorageUsageTracker::ensureWorkerLocked() {
     if (m_worker.joinable()) {
         m_worker.join();
     }
-    m_worker = std::thread(snow_shot::runtime::trackRuntimeWork([this]() {
-        workerLoop();
-    }));
+    m_worker = std::thread(snow_shot::runtime::trackRuntimeWork([this]() { workerLoop(); }));
     m_workerLive = true;
 }
 

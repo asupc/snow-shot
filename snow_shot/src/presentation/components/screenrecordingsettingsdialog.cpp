@@ -28,10 +28,6 @@ settings::SettingsRegistry recordingRegistry() {
             continue;
         }
         auto recordingPage = page;
-        // Recording interaction preferences belong on the main settings page.
-        recordingPage.sections.removeIf([](const settings::SettingsSectionDefinition& section) {
-            return section.id == QStringLiteral("screen-recording-interaction");
-        });
         recordingPage.relatedLinks.clear();
         pages.append(std::move(recordingPage));
     }

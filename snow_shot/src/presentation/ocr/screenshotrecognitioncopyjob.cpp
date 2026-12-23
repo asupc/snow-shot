@@ -71,17 +71,15 @@ ScreenshotRecognitionSessionController::CopyJob::snapshot(Session& owner,
 }
 
 void ScreenshotRecognitionSessionController::detachForCopy(
-    ScreenshotRecognitionCopy intent,
-    ScreenshotClipboardService::PublicationId publication) {
+    ScreenshotRecognitionCopy intent, ScreenshotClipboardService::PublicationId publication) {
     Q_ASSERT(!m_copyJob);
     const bool manual = intent == ScreenshotRecognitionCopy::Result;
     // A new OCR command can retry an earlier failure. A transferred request can still
     // fail synchronously while its view is closing.
     if (!manual || !m_active)
         m_workflowError.clear();
-    m_copyJob = std::make_unique<CopyJob>(
-        *this, publication, CopyJob::Destination::CaptureExport,
-        CopyJob::snapshot(*this, intent));
+    m_copyJob = std::make_unique<CopyJob>(*this, publication, CopyJob::Destination::CaptureExport,
+                                          CopyJob::snapshot(*this, intent));
     const auto copyMode = manual ? m_mode : Mode::Text;
     qApp->removeEventFilter(this);
     retireContentAttachment();
@@ -191,8 +189,7 @@ bool ScreenshotRecognitionSessionController::CopyJob::closeBackgroundMessage() {
 }
 
 void ScreenshotRecognitionSessionController::copyFullTextToClipboard(
-    ScreenshotClipboardService::PublicationId publication,
-    std::function<void(bool)> finished) {
+    ScreenshotClipboardService::PublicationId publication, std::function<void(bool)> finished) {
     const QPointer<ScreenshotRecognitionSessionController> self(this);
     cancelFullTextCopy();
     if (!self || !ScreenshotClipboardService::publicationCurrent(publication)) {

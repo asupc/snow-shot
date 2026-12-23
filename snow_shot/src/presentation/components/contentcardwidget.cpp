@@ -48,8 +48,7 @@ ContentCardWidget::ContentCardWidget(
     applyTheme(m_colorScheme);
 }
 
-ContentCardWidget::~ContentCardWidget() {
-}
+ContentCardWidget::~ContentCardWidget() {}
 
 QString ContentCardWidget::currentRoute() const {
     const auto& catalog = m_registry.catalog();
@@ -131,8 +130,7 @@ void ContentCardWidget::trackPinnedBatchExport(QObject& session) {
 }
 
 void ContentCardWidget::updatePinnedBatchExportActions() {
-    if (auto* pinnedPage =
-            qobject_cast<PinnedWindowManagementPageWidget*>(m_activePage.data())) {
+    if (auto* pinnedPage = qobject_cast<PinnedWindowManagementPageWidget*>(m_activePage.data())) {
         pinnedPage->setBatchExportBusy(!m_pinnedBatchExport.isNull());
     }
 }
@@ -235,8 +233,7 @@ void ContentCardWidget::applyTheme(
     updateBackgroundBrush();
     // Generated settings pages subscribe to the theme themselves, including when
     // used outside this card. Do not deliver a second full-page theme pass.
-    if (auto* pinnedPage =
-            dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
+    if (auto* pinnedPage = dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
         pinnedPage != nullptr) {
         pinnedPage->applyTheme(scheme);
     }
@@ -245,8 +242,7 @@ void ContentCardWidget::applyTheme(
 
 void ContentCardWidget::retranslateUi() {
     // SettingsPageWidget handles its own LanguageChange event.
-    if (auto* pinnedPage =
-            dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
+    if (auto* pinnedPage = dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
         pinnedPage != nullptr) {
         pinnedPage->retranslateUi();
     }

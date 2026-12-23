@@ -66,8 +66,7 @@ bool sameStorageStatus(const storage::StorageStatus& first, const storage::Stora
            first.effectiveMode == second.effectiveMode &&
            first.configurationCompatibility == second.configurationCompatibility &&
            first.readAvailable == second.readAvailable &&
-           first.writeAvailable == second.writeAvailable &&
-           first.appUsage == second.appUsage &&
+           first.writeAvailable == second.writeAvailable && first.appUsage == second.appUsage &&
            first.pinnedPolicyUpdating == second.pinnedPolicyUpdating &&
            first.pinnedClearing == second.pinnedClearing &&
            first.lastPinnedError == second.lastPinnedError &&
@@ -405,7 +404,7 @@ bool SettingsRuntimeSession::reset(SettingsSectionReset resetGroup) {
                 operation.revision = next.revision;
                 operation.fieldError = m_backend.fieldError(descriptor.id);
                 operation.configurationError = beforeStatus.lastConfigurationError;
-                            m_pendingResets.insert(descriptor.id, operation);
+                m_pendingResets.insert(descriptor.id, operation);
             } else {
                 m_pendingResets.remove(descriptor.id);
             }
@@ -1117,9 +1116,9 @@ void SettingsRuntimeSession::refreshOptions(const SettingsFieldDescriptor& descr
 }
 
 void SettingsRuntimeSession::refreshCommandStates() {
-    const SettingsCommandKind kinds[] = {
-        SettingsCommandKind::CaptureScreenshot, SettingsCommandKind::ExecuteQuickAction,
-        SettingsCommandKind::Navigate};
+    const SettingsCommandKind kinds[] = {SettingsCommandKind::CaptureScreenshot,
+                                         SettingsCommandKind::ExecuteQuickAction,
+                                         SettingsCommandKind::Navigate};
     for (SettingsCommandKind kind : kinds) {
         SettingsCommandState next;
         next.enabled = true;

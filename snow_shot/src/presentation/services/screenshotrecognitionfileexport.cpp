@@ -129,13 +129,15 @@ ScreenshotRecognitionFileExport::saveToPath(const ScreenshotRecognitionFileSnaps
     if (!allowOverwrite && QFileInfo::exists(primary))
         return outputAlreadyExists();
     if (!QDir().mkpath(QFileInfo(primary).absolutePath()))
-        return {{}, message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
-                                              "The output directory could not be created"))};
+        return {{},
+                message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
+                                          "The output directory could not be created"))};
     QSaveFile file(primary);
-    if (!file.open(QIODevice::WriteOnly) ||
-        file.write(snapshot.source.toUtf8()) < 0 || !file.commit()) {
-        return {{}, message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
-                                              "The result file could not be published"))};
+    if (!file.open(QIODevice::WriteOnly) || file.write(snapshot.source.toUtf8()) < 0 ||
+        !file.commit()) {
+        return {{},
+                message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
+                                          "The result file could not be published"))};
     }
     return {primary, {}};
 }
@@ -159,8 +161,9 @@ ScreenshotRecognitionFileExport::quickSave(const ScreenshotRecognitionFileSnapsh
                                           "The screenshot filename format is invalid"))};
     const QString target = QDir::cleanPath(directory.trimmed());
     if (!QDir().mkpath(target))
-        return {{}, message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
-                                              "The output directory could not be created"))};
+        return {{},
+                message(QT_TRANSLATE_NOOP("ScreenshotRecognitionFileExport",
+                                          "The output directory could not be created"))};
     for (int suffix = 0; suffix < 1000000; ++suffix) {
         if (cancelled && cancelled())
             return {{}, {}, true};

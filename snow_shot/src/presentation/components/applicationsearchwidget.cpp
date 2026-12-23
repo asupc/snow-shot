@@ -270,8 +270,7 @@ class SearchResultItemDelegate final : public QStyledItemDelegate {
 ApplicationSearchWidget::ApplicationSearchWidget(
     const snow_shot::presentation::settings::SettingsRegistry& registry,
     const snow_shot::presentation::styles::ThemeAliasMetricToken& metric, QWidget* parent)
-    : QWidget(parent), m_index(registry),
-      m_select(new adqt::widgets::AdSelect(this)) {
+    : QWidget(parent), m_index(registry), m_select(new adqt::widgets::AdSelect(this)) {
     auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);

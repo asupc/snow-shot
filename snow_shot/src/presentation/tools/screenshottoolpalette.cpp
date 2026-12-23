@@ -393,8 +393,7 @@ bool filterTypeSupportsIntensity(SnowCanvasFilterType type) {
 bool toolUsesActionToolbar(ScreenshotToolPalette::Tool tool, bool moveOptionsToolbarVisible) {
     return (tool == ScreenshotToolPalette::Tool::Move && moveOptionsToolbarVisible) ||
            tool == ScreenshotToolPalette::Tool::Select ||
-           tool == ScreenshotToolPalette::Tool::Ocr ||
-           tool == ScreenshotToolPalette::Tool::Qr ||
+           tool == ScreenshotToolPalette::Tool::Ocr || tool == ScreenshotToolPalette::Tool::Qr ||
            tool == ScreenshotToolPalette::Tool::ScrollingScreenshot;
 }
 
@@ -1181,8 +1180,7 @@ ScreenshotToolPalette::ScreenshotToolPalette(const Options& options, QWidget* pa
                     if (key == QStringLiteral("drawing/sync_tool_colors") ||
                         key == QStringLiteral("drawing/shared_tool_color"))
                         refreshColor();
-                    if (key ==
-                        QStringLiteral("drawing/always_show_first_toolbar_group_button")) {
+                    if (key == QStringLiteral("drawing/always_show_first_toolbar_group_button")) {
                         refreshShortcutTooltips();
                     } else if (key.startsWith(QStringLiteral("screenshot_shortcuts/")) ||
                                key.startsWith(QStringLiteral("drawing_shortcuts/")) ||
@@ -3144,8 +3142,8 @@ void ScreenshotToolPalette::refreshTextEditingControls() {
         m_textSettingsButton->setEnabled(text.available);
     if (m_textResetButton)
         m_textResetButton->setEnabled(text.available && text.editing());
-    const auto syncTransform = [enabled = text.available](
-                                   adqt::widgets::AdSelect* select, const QString& value) {
+    const auto syncTransform = [enabled = text.available](adqt::widgets::AdSelect* select,
+                                                          const QString& value) {
         if (!select)
             return;
         select->setEnabled(enabled);
@@ -9849,17 +9847,13 @@ void ScreenshotToolPalette::updateToolbarRowGeometry(bool styleToolbarVisible) {
 void ScreenshotToolPalette::setActiveToolButton(adqt::widgets::AdButton* activeButton) {
     m_activeToolButton = activeButton;
     adqt::widgets::AdButton* buttons[] = {
-        m_moveButton,        m_selectButton,
-        m_shapeButton,       m_speechBubbleButton,
-        m_arrowButton,       m_distanceButton,
-        m_angleButton,       m_bracketButton,
-        m_lineButton,        m_brushButton,
-        m_highlighterButton, m_spotlightButton,
-        m_magnifierButton,   m_eraserButton,
-        m_filterButton,      m_watermarkButton,
-        m_textButton,        m_sequenceNumberButton,
-        m_ocrButton,         m_qrButton,
-        m_scrollingScreenshotButton,
+        m_moveButton,         m_selectButton,      m_shapeButton,
+        m_speechBubbleButton, m_arrowButton,       m_distanceButton,
+        m_angleButton,        m_bracketButton,     m_lineButton,
+        m_brushButton,        m_highlighterButton, m_spotlightButton,
+        m_magnifierButton,    m_eraserButton,      m_filterButton,
+        m_watermarkButton,    m_textButton,        m_sequenceNumberButton,
+        m_ocrButton,          m_qrButton,          m_scrollingScreenshotButton,
     };
 
     for (adqt::widgets::AdButton* button : buttons) {

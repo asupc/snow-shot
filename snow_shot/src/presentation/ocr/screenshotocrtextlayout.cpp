@@ -563,10 +563,12 @@ bool ScreenshotOcrTextLayout::updateColors(const ScreenshotOcrLine& line,
     return true;
 }
 
-void ScreenshotOcrTextLayout::configure(
-    const QString& text, const QFont& font, const QColor& textColor,
-    const ScreenshotOcrTextRange& selection, ScreenshotOcrTextDirection direction,
-    qreal targetAspectRatio, bool paragraph, const SourceRows& sourceRows) {
+void ScreenshotOcrTextLayout::configure(const QString& text, const QFont& font,
+                                        const QColor& textColor,
+                                        const ScreenshotOcrTextRange& selection,
+                                        ScreenshotOcrTextDirection direction,
+                                        qreal targetAspectRatio, bool paragraph,
+                                        const SourceRows& sourceRows) {
     m_sourceWords = sourceRows.words;
     m_sourceRowColors.clear();
     targetAspectRatio = std::max<qreal>(0.0, targetAspectRatio);

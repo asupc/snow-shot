@@ -76,8 +76,8 @@ class TitleBarBottomShadowWidget final : public QWidget {
 MainWindow::MainWindow(const snow_shot::presentation::settings::SettingsRegistry& registry,
                        snow_shot::presentation::settings::SettingsRuntimeSession& runtimeSession,
                        QWidget* parent)
-    : QMainWindow(parent), m_settingsRegistry(registry),
-      m_runtimeSession(runtimeSession), m_geometryMemory(this) {
+    : QMainWindow(parent), m_settingsRegistry(registry), m_runtimeSession(runtimeSession),
+      m_geometryMemory(this) {
 #ifdef Q_OS_MACOS
     setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
     setAttribute(Qt::WA_LayoutOnEntireRect);

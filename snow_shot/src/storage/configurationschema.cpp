@@ -330,8 +330,8 @@ constexpr SchemaString defaultActionToolbarPositionsGroup2[] = {u"pin-window-to-
                                                                 u"pin-to-screen"};
 constexpr SchemaString defaultActionToolbarPositionsGroup3[] = {u"text-recognition"};
 constexpr SchemaString defaultActionToolbarPositionsGroup4[] = {u"scrolling-screenshot"};
-constexpr SchemaString defaultActionToolbarPositionsGroup5[] = {
-    u"airdrop", u"print", u"quick-save", u"save-as-file"};
+constexpr SchemaString defaultActionToolbarPositionsGroup5[] = {u"airdrop", u"print", u"quick-save",
+                                                                u"save-as-file"};
 constexpr SchemaString defaultActionToolbarPositionsGroup6[] = {u"separator"};
 constexpr SchemaString defaultActionToolbarPositionsGroup7[] = {u"cancel"};
 constexpr SchemaString defaultActionToolbarPositionsGroup8[] = {u"copy"};
@@ -350,16 +350,9 @@ QVector<QStringList> defaultActionToolbarPositions() {
                                                   std::size(defaultActionToolbarPositionsData)));
 }
 
-constexpr SchemaString kPinnedActionToolbarItemIdsData[] = {u"barcode-recognition",
-                                                            u"text-recognition",
-                                                            u"separator",
-                                                            u"print",
-                                                            u"airdrop",
-                                                            u"quick-save",
-                                                            u"save-as-file",
-                                                            u"copy",
-                                                            u"confirm",
-                                                            u"confirm-separator"};
+constexpr SchemaString kPinnedActionToolbarItemIdsData[] = {
+    u"barcode-recognition", u"text-recognition", u"separator", u"print",   u"airdrop",
+    u"quick-save",          u"save-as-file",     u"copy",      u"confirm", u"confirm-separator"};
 const QStringList kPinnedActionToolbarItemIds =
     editionActionIds(schemaStrings(kPinnedActionToolbarItemIdsData));
 
@@ -662,7 +655,7 @@ constexpr SchemaAllowedValues kSchemaAllowed71 = {kSchemaStrings140, std::size(k
 constexpr SchemaString kSchemaStrings141[] = {u"msaa", u"uia"};
 constexpr SchemaString kPinnedWindowViewModes[] = {u"list", u"grid"};
 constexpr SchemaAllowedValues kPinnedWindowViewModeValues = {kPinnedWindowViewModes,
-                                                        std::size(kPinnedWindowViewModes)};
+                                                             std::size(kPinnedWindowViewModes)};
 constexpr SchemaAllowedValues kSchemaAllowed72 = {kSchemaStrings141, std::size(kSchemaStrings141)};
 constexpr ConfigurationIntegerRange kSchemaRange24{PinnedWindowPolicy::MinimumRetentionDays,
                                                    PinnedWindowPolicy::MaximumRetentionDays, 1};
@@ -1851,12 +1844,12 @@ ConfigurationNormalization normalizeFilenameFormat(const QJsonValue& value) {
     return {normalized, true, normalized != original};
 }
 
-
-ConfigurationNormalization
-normalizeToolbarLayout(const QJsonValue& value, const QStringList& itemIds,
-                       const QVector<QStringList>& defaultPositions,
-                       const QStringList& defaultHidden = {},
-                       bool legacyDefaults = true, const QStringList& standaloneItemIds = {}) {
+ConfigurationNormalization normalizeToolbarLayout(const QJsonValue& value,
+                                                  const QStringList& itemIds,
+                                                  const QVector<QStringList>& defaultPositions,
+                                                  const QStringList& defaultHidden = {},
+                                                  bool legacyDefaults = true,
+                                                  const QStringList& standaloneItemIds = {}) {
     if (!value.isObject()) {
         return {};
     }
@@ -2238,7 +2231,8 @@ ConfigurationNormalization ConfigurationSchema::normalize(const QString& key,
                                       defaultPinnedActionToolbarPositions());
     }
     if (key == QStringLiteral("screenshot_toolbar/action_tools_layout")) {
-        return normalizeToolbarLayout(value, kActionToolbarItemIds, defaultActionToolbarPositions());
+        return normalizeToolbarLayout(value, kActionToolbarItemIds,
+                                      defaultActionToolbarPositions());
     }
     if (key == QStringLiteral("screen_recording/action_tools_layout")) {
         return normalizeToolbarLayout(value, kRecordingActionToolbarItemIds,

@@ -37,14 +37,11 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
-
 #include <algorithm>
 #include <utility>
 
 namespace {
 using ActionOutcome = ScreenshotActionResult::Outcome;
-
-
 
 std::shared_ptr<ScreenshotOcrPresentation>
 copyTextPresentation(const std::shared_ptr<ScreenshotOcrPresentation>& presentation) {
@@ -59,7 +56,6 @@ copyTextPresentation(const std::shared_ptr<ScreenshotOcrPresentation>& presentat
     copy->prepareForRendering();
     return copy;
 }
-
 
 bool backgroundFillEnabled() {
     return snow_shot::storage::ApplicationStorage::instance()
@@ -242,7 +238,6 @@ void ScreenshotRecognitionSessionController::seedRecognitionResults(
         m_textCache.insert(m_target.key, std::move(entry));
         textInserted = true;
     }
-
 
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (results.qr.has_value() && results.qr->error.isEmpty() && !results.qr->contents.isEmpty() &&
@@ -822,8 +817,7 @@ bool ScreenshotRecognitionSessionController::busy(Mode mode) const {
 bool ScreenshotRecognitionSessionController::hasPendingWork(Mode mode) const {
     switch (mode) {
     case Mode::Text:
-        return m_textRequestToken != 0 ||
-               (!detachedForCopy() && m_textRenderRequestToken != 0);
+        return m_textRequestToken != 0 || (!detachedForCopy() && m_textRenderRequestToken != 0);
     case Mode::Qr:
         return m_qrRequestToken != 0;
     }
@@ -1253,7 +1247,6 @@ ScreenshotRecognitionSessionController::fileExportSnapshot() {
     return std::nullopt;
 }
 
-
 std::unique_ptr<QMimeData> ScreenshotRecognitionSessionController::recognitionClipboardMimeData(
     const ScreenshotOcrPresentation* displayedPresentation, bool copyFullTextResult) {
     return captureClipboardContent(displayedPresentation, copyFullTextResult);
@@ -1663,8 +1656,7 @@ void ScreenshotRecognitionSessionController::handleQrOutput(quint64 generation, 
         m_qrCacheKey = key;
         if (!notify(&ScreenshotRecognitionSessionController::applyQrContents, result.contents))
             return;
-        if (result.contents.isEmpty() &&
-            !showStatus(tr("No barcode was recognized"), false))
+        if (result.contents.isEmpty() && !showStatus(tr("No barcode was recognized"), false))
             return;
     }
     if (!hideRecognitionMessage())

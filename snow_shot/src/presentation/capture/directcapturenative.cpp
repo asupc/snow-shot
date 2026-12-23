@@ -36,8 +36,7 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
     targetRequest.monitor_utf8 = focusedWindow ? nullptr : monitorIdentity.constData();
     targetRequest.pixel_format = SNOW_CAPTURE_PIXEL_FORMAT_BGRA8;
     if (!focusedWindow)
-        targetRequest.capture_backend =
-            capture::nativeBackendForNormalScreenshot(request.apiMode);
+        targetRequest.capture_backend = capture::nativeBackendForNormalScreenshot(request.apiMode);
 
     struct Admission {
         const DirectCaptureRequest& request;
@@ -93,9 +92,8 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
                                ? capture::FrameAlphaMode::Premultiplied
                                : capture::FrameAlphaMode::Preserve;
         result.image = capture::imageFromFrameLease(
-            snow_capture_screenshot_result_focused_window_retain(snapshot.get()),
-            info.rgba_bytes, info.rgba_len, info.width, info.height, info.stride_bytes,
-            info.pixel_format, alpha);
+            snow_capture_screenshot_result_focused_window_retain(snapshot.get()), info.rgba_bytes,
+            info.rgba_len, info.width, info.height, info.stride_bytes, info.pixel_format, alpha);
         if (targetCursor == CursorHandling::Retain) {
             result.cursor =
                 capture::cursorPatch(snapshot.get(), request.cursorSnapshot.get(), result.image,
@@ -140,8 +138,8 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
             result.failure = lastCaptureFailure();
             return result;
         }
-        const QRect physicalBounds(
-            info.x, info.y, static_cast<int>(info.width), static_cast<int>(info.height));
+        const QRect physicalBounds(info.x, info.y, static_cast<int>(info.width),
+                                   static_cast<int>(info.height));
         const QString stableId = QString::fromUtf8(info.stable_id);
         const QString name = QString::fromUtf8(info.name);
         bool currentMonitor = name == request.monitorName || stableId == request.monitorName;
@@ -157,15 +155,14 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
         }
         const auto candidate = capture::logicalFrameRect(geometry);
         if (!candidate) {
-            result.failure = QCoreApplication::translate("DirectCaptureController",
-                                                         "The captured display geometry is invalid");
+            result.failure = QCoreApplication::translate(
+                "DirectCaptureController", "The captured display geometry is invalid");
             return result;
         }
         logicalBounds = *candidate;
         nativeDisplayId = geometry.display_id;
-        currentMonitor =
-            currentMonitor ||
-            request.monitorName == QStringLiteral("display:%1").arg(nativeDisplayId);
+        currentMonitor = currentMonitor ||
+                         request.monitorName == QStringLiteral("display:%1").arg(nativeDisplayId);
 #endif
         if (!currentMonitor)
             continue;
@@ -175,9 +172,8 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
         result.identity = stableId;
         result.backend = info.backend_kind;
         if (targetCursor == CursorHandling::Retain) {
-            result.cursor =
-                capture::cursorPatch(snapshot.get(), request.cursorSnapshot.get(), result.image,
-                                     index);
+            result.cursor = capture::cursorPatch(snapshot.get(), request.cursorSnapshot.get(),
+                                                 result.image, index);
         }
         return result;
     }

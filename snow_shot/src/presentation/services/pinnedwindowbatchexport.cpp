@@ -35,8 +35,7 @@ using BatchExport = ScreenshotBatchFileExport;
 constexpr qint64 kCopyWorkingBytes = 1024 * 1024;
 
 QString loadError() {
-    return QCoreApplication::translate("PinnedWindowManagement",
-                                       "The image could not be loaded");
+    return QCoreApplication::translate("PinnedWindowManagement", "The image could not be loaded");
 }
 
 ScreenshotExportTaskResult loadFailure(QString error, const ScreenshotExportCancellation& cancel) {
@@ -80,8 +79,8 @@ BatchExport::File savedPin(QString id, const ScreenshotPinnedRenderPreparation& 
                            const ScreenshotBatchFileOptions& options) {
     return {{u'.' + ScreenshotImageFileService::extension(options.format)},
             kCopyWorkingBytes,
-            [id = std::move(id), preparation,
-             options](const QString& path, const QString& fileName, const auto& cancel) {
+            [id = std::move(id), preparation, options](const QString& path, const QString& fileName,
+                                                       const auto& cancel) {
                 const auto source = readImageImportPinnedRecord(
                     id, [&] { return cancel.isCancellationRequested(); },
                     [&](qint64 bytes) { return cancel.reserveWorkingBytes(bytes); }, preparation,
@@ -94,8 +93,8 @@ BatchExport::File savedPin(QString id, const ScreenshotPinnedRenderPreparation& 
             }};
 }
 
-std::shared_ptr<ScreenshotExportArtifact> artifactFromSnapshot(
-    ScreenshotPinnedImageSnapshot snapshot, QString* error) {
+std::shared_ptr<ScreenshotExportArtifact>
+artifactFromSnapshot(ScreenshotPinnedImageSnapshot snapshot, QString* error) {
     if (!snapshot.error.isEmpty() || !snapshot.source.isValid()) {
         if (error)
             *error = snapshot.error.isEmpty() ? loadError() : std::move(snapshot.error);
@@ -113,14 +112,15 @@ class PinnedWindowBatchExportSession final : public QObject {
           m_copyFiles(m_request.action == PinnedWindowBatchExportAction::CopyFiles),
           m_options(ScreenshotBatchFileOptions::fromSettings(m_copyFiles)),
           m_renderPreparation(captureScreenshotPinnedRenderPreparation()),
-          m_export(m_options, m_request.recordIds.size(),
-                   m_copyFiles ? ScreenshotClipboardService::reservePublication(
-                                     QApplication::clipboard())
-                               : 0,
-                   [this](qsizetype index, BatchExport::ItemReady ready) {
-                       load(index, std::move(ready));
-                   },
-                   [this](BatchExport::Result result) { showResult(std::move(result)); }) {
+          m_export(
+              m_options, m_request.recordIds.size(),
+              m_copyFiles
+                  ? ScreenshotClipboardService::reservePublication(QApplication::clipboard())
+                  : 0,
+              [this](qsizetype index, BatchExport::ItemReady ready) {
+                  load(index, std::move(ready));
+              },
+              [this](BatchExport::Result result) { showResult(std::move(result)); }) {
         QTimer::singleShot(0, this, [this] { begin(); });
     }
 
@@ -136,8 +136,8 @@ class PinnedWindowBatchExportSession final : public QObject {
         if (!m_copyFiles) {
             const storage::ScreenshotSettings settings;
             folder = QFileDialog::getExistingDirectory(
-                m_owner, QCoreApplication::translate("PinnedWindowManagement",
-                                                     "Save selected images"),
+                m_owner,
+                QCoreApplication::translate("PinnedWindowManagement", "Save selected images"),
                 ScreenshotImageFileService::saveDialogDirectory(settings.lastManualSaveDirectory(),
                                                                 settings.imageSaveDirectory()));
             if (!guard)
@@ -222,22 +222,22 @@ class PinnedWindowBatchExportSession final : public QObject {
     QPointer<AdMessageHandle> m_loading;
 };
 
-ScreenshotExportJobHandle requestPinnedDragImage(
-    QObject& receiver, PinnedWindowGroupManager* pins, const QString& id,
-    ScreenshotPinnedDragExport::ItemReady ready) {
+ScreenshotExportJobHandle requestPinnedDragImage(QObject& receiver, PinnedWindowGroupManager* pins,
+                                                 const QString& id,
+                                                 ScreenshotPinnedDragExport::ItemReady ready) {
     if (auto* pin = pins ? pins->liveWindow(id) : nullptr) {
         pin->requestRenderedImageSnapshot(
-            [guard = QPointer(&receiver), ready = std::move(ready)](
-                ScreenshotPinnedImageSnapshot snapshot) mutable {
+            [guard = QPointer(&receiver),
+             ready = std::move(ready)](ScreenshotPinnedImageSnapshot snapshot) mutable {
                 if (!guard)
                     return;
                 QString error;
                 auto artifact = artifactFromSnapshot(std::move(snapshot), &error);
-                QTimer::singleShot(0, guard, [ready = std::move(ready),
-                                               artifact = std::move(artifact),
-                                               error = std::move(error)]() mutable {
-                    ready(std::move(artifact), std::move(error));
-                });
+                QTimer::singleShot(0, guard,
+                                   [ready = std::move(ready), artifact = std::move(artifact),
+                                    error = std::move(error)]() mutable {
+                                       ready(std::move(artifact), std::move(error));
+                                   });
             },
             ScreenshotPinnedRenderMode::SourceResolution);
         return {};
@@ -266,9 +266,9 @@ ScreenshotExportJobHandle requestPinnedDragImage(
         [loaded, ready = std::move(ready)](ScreenshotExportTaskResult result) mutable {
             if (!result.succeeded()) {
                 ready({}, result.failureStage == ScreenshotExportFailureStage::Source &&
-                                   !result.error.isEmpty()
-                               ? std::move(result.error)
-                               : loadError());
+                                  !result.error.isEmpty()
+                              ? std::move(result.error)
+                              : loadError());
                 return;
             }
             ready(std::make_shared<ScreenshotExportArtifact>(
@@ -276,8 +276,7 @@ ScreenshotExportJobHandle requestPinnedDragImage(
                   {});
         });
     if (!job.isValid())
-        QTimer::singleShot(0, &receiver,
-                           [ready = std::move(ready)] { ready({}, loadError()); });
+        QTimer::singleShot(0, &receiver, [ready = std::move(ready)] { ready({}, loadError()); });
     return job;
 }
 } // namespace

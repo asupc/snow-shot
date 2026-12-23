@@ -195,8 +195,7 @@ void pruneConfigurationExports(const QString& directory, const QString& currentA
     }
 }
 
-bool applyNativeStartupSettings(bool enabled,
-                                platform::macos::LoginItemService* loginItems,
+bool applyNativeStartupSettings(bool enabled, platform::macos::LoginItemService* loginItems,
                                 platform::macos::LoginItemService::Completion completion) {
 #ifdef Q_OS_MACOS
     Q_UNUSED(completion);
@@ -331,7 +330,6 @@ void BuiltInSettingsBackend::connectSkinControllerIfNeeded() {
     m_skinStatusConnection = connect(controller, &MainWindowSkinController::statusChanged, this,
                                      &SettingsBackend::synchronized);
 }
-
 
 void BuiltInSettingsBackend::requestSelectOptions(SettingsSelectBinding binding) {
     Q_UNUSED(binding);
@@ -645,8 +643,7 @@ bool BuiltInSettingsBackend::switchEnabled(SettingsSwitchBinding binding) const 
                QStringLiteral("always");
     if (binding == SettingsSwitchBinding::ScreenshotShowSaveResult)
         return storage::ScreenshotSettings().saveAsFileDialog() == QStringLiteral("snow_shot");
-    if (app::distribution::isStoreManaged() &&
-        binding == SettingsSwitchBinding::AutoStartAtBoot) {
+    if (app::distribution::isStoreManaged() && binding == SettingsSwitchBinding::AutoStartAtBoot) {
         const auto state = platform::windows::AutoStartRegistration::snapshot().state;
         return platform::windows::AutoStartRegistration::canChangeState(state);
     }
@@ -1510,7 +1507,6 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
     return false;
 }
 
-
 bool BuiltInSettingsBackend::importConfigurationSnapshot(
     const QMap<QString, QJsonValue>& inputValues, int schemaVersion,
     std::shared_future<storage::StorageResult>* completion,
@@ -1671,21 +1667,19 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
         return resetValues(defaults);
     }
     case SettingsSectionReset::ScreenshotShortcuts:
-        return resetKeys(
-            {"global_shortcuts/screenshot",
-             "global_shortcuts/screenshot_fixed", "global_shortcuts/screenshot_ocr",
-             "global_shortcuts/screenshot_ocr_copy", "global_shortcuts/screenshot_scrolling",
-             "global_shortcuts/screenshot_copy", "global_shortcuts/screenshot_save",
-             "global_shortcuts/screenshot_quick_save",
-             "global_shortcuts/screenshot_pin_window_to_screen",
-             "global_shortcuts/screenshot_full_screen",
-             "global_shortcuts/screenshot_focused_window"});
+        return resetKeys({"global_shortcuts/screenshot", "global_shortcuts/screenshot_fixed",
+                          "global_shortcuts/screenshot_ocr", "global_shortcuts/screenshot_ocr_copy",
+                          "global_shortcuts/screenshot_scrolling",
+                          "global_shortcuts/screenshot_copy", "global_shortcuts/screenshot_save",
+                          "global_shortcuts/screenshot_quick_save",
+                          "global_shortcuts/screenshot_pin_window_to_screen",
+                          "global_shortcuts/screenshot_full_screen",
+                          "global_shortcuts/screenshot_focused_window"});
     case SettingsSectionReset::OtherShortcuts:
-        return resetKeys(
-            {"global_shortcuts/global_canvas",
-             "global_shortcuts/toggle_window_under_cursor_always_on_top",
-             "global_shortcuts/toggle_global_hotkeys",
-             "global_shortcuts/toggle_disable_on_focused_fullscreen_window"});
+        return resetKeys({"global_shortcuts/global_canvas",
+                          "global_shortcuts/toggle_window_under_cursor_always_on_top",
+                          "global_shortcuts/toggle_global_hotkeys",
+                          "global_shortcuts/toggle_disable_on_focused_fullscreen_window"});
     case SettingsSectionReset::GlobalPinToScreenShortcuts:
         return resetKeys({"global_shortcuts/pin_clipboard_content",
                           "global_shortcuts/restore_last_closed_windows",
@@ -1943,8 +1937,7 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
 #endif
         if (!result)
             emit operationMessage(
-                QCoreApplication::translate("SettingsBackend",
-                                            "Could not update the login item"),
+                QCoreApplication::translate("SettingsBackend", "Could not update the login item"),
                 false);
         emit synchronized();
         return resetResult;

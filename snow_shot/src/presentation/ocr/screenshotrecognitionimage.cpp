@@ -93,8 +93,7 @@ QImage renderScreenshotRecognitionImage(const ScreenshotRecognitionImageSnapshot
     if (!painter.isActive())
         return {};
     painter.setClipRect(image.rect());
-    if (!paintScreenshotRecognitionOverlay(painter, snapshot, canvasToPixels,
-                                           cancelled))
+    if (!paintScreenshotRecognitionOverlay(painter, snapshot, canvasToPixels, cancelled))
         return {};
     if (std::isfinite(snapshot.outputOpacity) && snapshot.outputOpacity < 1.0) {
         painter.setCompositionMode(QPainter::CompositionMode_DestinationIn);

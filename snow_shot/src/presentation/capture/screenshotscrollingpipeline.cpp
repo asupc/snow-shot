@@ -597,9 +597,8 @@ class ScreenshotScrollingCaptureProducer final : public QObject {
         }
         logScrollingEvent("scrolling.source_ready", generation, m_diagnostics.fields());
         m_active.store(true);
-        m_consumer = std::thread(snow_shot::runtime::trackRuntimeWork([this, generation]() {
-            consume(generation);
-        }));
+        m_consumer = std::thread(
+            snow_shot::runtime::trackRuntimeWork([this, generation]() { consume(generation); }));
     }
     void reset(quint64 generation) {
         m_active.store(false);

@@ -112,7 +112,6 @@ QIcon withShortcutsDisabledBadge(const QIcon& base, bool templateIcon) {
     return result;
 }
 
-
 // QSystemTrayIcon only reports that some balloon was clicked. macOS uses a native
 // notification payload instead, because multiple delivered notifications coexist.
 enum class BalloonKind { None, Capture, Warning, Update, RecordingExport };
@@ -432,30 +431,28 @@ class SystemTrayController::Impl {
                          &SystemTrayController::notificationDeliveryFinished);
         updateIcon();
 
-
         // Cocoa opens an attached menu on left-click too. Handle Context explicitly there.
-        QObject::connect(trayIcon, &QSystemTrayIcon::activated, &q,
-                         [this](QSystemTrayIcon::ActivationReason reason) {
+        QObject::connect(
+            trayIcon, &QSystemTrayIcon::activated, &q,
+            [this](QSystemTrayIcon::ActivationReason reason) {
 #ifdef Q_OS_MACOS
-                             // AppKit/Qt emits another activation when our attached menu starts
-                             // tracking. It is presentation, not another user click.
-                             if (trayIcon->contextMenu()) {
-                                 return;
-                             }
+                // AppKit/Qt emits another activation when our attached menu starts
+                // tracking. It is presentation, not another user click.
+                if (trayIcon->contextMenu()) {
+                    return;
+                }
 #endif
-                             if (reason == QSystemTrayIcon::Trigger) {
-                                 emit q.screenshotRequested();
-                             } else if (reason == QSystemTrayIcon::MiddleClick) {
-                                 emit q.quickActionRequested(
-                                     GlobalShortcutAction::ScreenshotPinToScreen);
-                             } else if (reason == QSystemTrayIcon::Context) {
-                                 if (menu && menu->isPopupVisible())
-                                     return;
-                                 auto* popup = createMenu();
-                                 popup->popupAt(
-                                     systemTrayMenuPosition(trayIcon->geometry(), QCursor::pos()));
-                             }
-                         });
+                if (reason == QSystemTrayIcon::Trigger) {
+                    emit q.screenshotRequested();
+                } else if (reason == QSystemTrayIcon::MiddleClick) {
+                    emit q.quickActionRequested(GlobalShortcutAction::ScreenshotPinToScreen);
+                } else if (reason == QSystemTrayIcon::Context) {
+                    if (menu && menu->isPopupVisible())
+                        return;
+                    auto* popup = createMenu();
+                    popup->popupAt(systemTrayMenuPosition(trayIcon->geometry(), QCursor::pos()));
+                }
+            });
 #ifndef Q_OS_MACOS
         QObject::connect(trayIcon, &QSystemTrayIcon::messageClicked, &q,
                          [this]() { activateMessage(lastBalloonKind, lastBalloonFilePath); });
@@ -502,7 +499,6 @@ class SystemTrayController::Impl {
         retranslateUi();
         return menu;
     }
-
 
     void activateMessage(BalloonKind kind, const QString& filePath) {
 #ifndef Q_OS_MACOS
@@ -729,7 +725,6 @@ class SystemTrayController::Impl {
         }
         requestGroupMenuRefresh();
     }
-
 
     void updateIcon() {
         const bool dedicatedDarkIcon =

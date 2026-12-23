@@ -2367,11 +2367,10 @@ struct ScreenRecordingController::Impl {
         syncUi();
         // Destroy cancels capture and removes only the session's private staging
         // files. It can join native workers, so retain ownership off the GUI thread.
-        discardFuture = std::async(
-            std::launch::async,
-            snow_shot::runtime::trackRuntimeWork([session = std::move(recordingSession)]() mutable {
-                session.reset();
-            }));
+        discardFuture =
+            std::async(std::launch::async,
+                       snow_shot::runtime::trackRuntimeWork(
+                           [session = std::move(recordingSession)]() mutable { session.reset(); }));
         finalizationPollTimer.start();
     }
 

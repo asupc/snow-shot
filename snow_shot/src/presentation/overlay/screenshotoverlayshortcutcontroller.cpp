@@ -117,8 +117,7 @@ struct ScreenshotOverlayShortcutController::Impl {
         const bool copyFromRecognition = actionId == QStringLiteral("text_recognition_copy") &&
                                          recognitionTool(interaction.activeTool());
         return !shortcutManager.inputSuspended() && !interaction.inactive() &&
-               !inputHandler.effectDragActive() &&
-               !inputHandler.regionOperationActive() &&
+               !inputHandler.effectDragActive() && !inputHandler.regionOperationActive() &&
                (copyFromRecognition && event && actions.recognitionCopyInputAllowed
                     ? actions.recognitionCopyInputAllowed(*event)
                     : actions.localShortcutInputAllowed()) &&

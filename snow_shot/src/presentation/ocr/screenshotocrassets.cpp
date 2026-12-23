@@ -166,10 +166,9 @@ bool parseFiles(const QJsonArray& values, QList<FileDescriptor>* destination, QS
         auto parsed = parseFile(value.toObject(), error);
         if (!parsed.has_value())
             return false;
-        if (std::any_of(destination->cbegin(), destination->cend(),
-                        [&](const auto& existing) {
-                            return existing.name.compare(parsed->name, Qt::CaseInsensitive) == 0;
-                        })) {
+        if (std::any_of(destination->cbegin(), destination->cend(), [&](const auto& existing) {
+                return existing.name.compare(parsed->name, Qt::CaseInsensitive) == 0;
+            })) {
             if (error != nullptr)
                 *error = QStringLiteral("duplicate OCR asset descriptor");
             return false;
@@ -190,7 +189,8 @@ std::optional<Descriptor> loadDescriptor(const QString& root, QString* error) {
     QFile file(QDir(root).filePath(QString::fromLatin1(kManifestName)));
     if (!file.open(QIODevice::ReadOnly)) {
         if (error != nullptr)
-            *error = formatError(QStringLiteral("OCR asset manifest is missing"), file.errorString());
+            *error =
+                formatError(QStringLiteral("OCR asset manifest is missing"), file.errorString());
         return std::nullopt;
     }
     QJsonParseError parseError;
@@ -214,13 +214,11 @@ std::optional<Descriptor> loadDescriptor(const QString& root, QString* error) {
     result.executable = result.bundled
                             ? QStringLiteral("snow-ocr-process")
                             : QStringLiteral("snow-ocr-process-%1-%2.exe")
-                                  .arg(result.runtimeVersion,
-                                       QString::fromLatin1(kPlatform));
+                                  .arg(result.runtimeVersion, QString::fromLatin1(kPlatform));
     if (rootObject.value(QStringLiteral("schema")).toInt() != (result.bundled ? 3 : 2) ||
         result.runtimeVersion != QLatin1StringView(protocol::kRuntimeVersion) ||
         result.platform != QString::fromLatin1(kPlatform) ||
-        rootObject.value(QStringLiteral("default_model")).toString() !=
-            QStringLiteral("small")) {
+        rootObject.value(QStringLiteral("default_model")).toString() != QStringLiteral("small")) {
         if (error != nullptr)
             *error = QStringLiteral("unsupported OCR asset manifest version");
         return std::nullopt;
@@ -399,8 +397,8 @@ class ScreenshotOcrAssets::Impl final {
         m_thread->requestInterruption();
         m_thread->quit();
         if (!m_thread->wait(kShutdownJoinTimeoutMs)) {
-            qWarning() << "the OCR asset worker is still running after"
-                       << kShutdownJoinTimeoutMs << "ms; waiting for it to finish";
+            qWarning() << "the OCR asset worker is still running after" << kShutdownJoinTimeoutMs
+                       << "ms; waiting for it to finish";
             m_thread->wait();
         }
         delete m_thread;
@@ -424,20 +422,19 @@ class ScreenshotOcrAssets::Impl final {
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
             QMetaObject::invokeMethod(
                 owner,
-                snow_shot::runtime::trackRuntimeWork(
-                    [this, owner, success, assets, error]() {
-                        if (owner == nullptr)
-                            return;
-                        if (success) {
-                            setStatus(
-                                {ScreenshotOcrAssetPhase::ReadyOffline, QStringLiteral("assets"), {}});
-                            emit owner->ready(assets);
-                        } else {
-                            setStatus({ScreenshotOcrAssetPhase::Failed,
-                                       QStringLiteral("assets"), error});
-                            emit owner->failed(error);
-                        }
-                    }),
+                snow_shot::runtime::trackRuntimeWork([this, owner, success, assets, error]() {
+                    if (owner == nullptr)
+                        return;
+                    if (success) {
+                        setStatus(
+                            {ScreenshotOcrAssetPhase::ReadyOffline, QStringLiteral("assets"), {}});
+                        emit owner->ready(assets);
+                    } else {
+                        setStatus(
+                            {ScreenshotOcrAssetPhase::Failed, QStringLiteral("assets"), error});
+                        emit owner->failed(error);
+                    }
+                }),
                 Qt::QueuedConnection);
         }));
         QObject::connect(m_thread, &QThread::finished, m_owner, [this]() {
@@ -465,7 +462,8 @@ class ScreenshotOcrAssets::Impl final {
         const QString runtimeRoot =
             descriptor->bundled
                 ? (options.bundledRuntimeRoot.isEmpty()
-                       ? QDir::cleanPath(QDir(options.offlineRoot).absoluteFilePath(QStringLiteral("../..")))
+                       ? QDir::cleanPath(
+                             QDir(options.offlineRoot).absoluteFilePath(QStringLiteral("../..")))
                        : options.bundledRuntimeRoot)
                 : options.offlineRoot;
         QString validationError;
@@ -523,9 +521,8 @@ class ScreenshotOcrAssets::Impl final {
                 *error = formatError(QStringLiteral("OCR model is unavailable"), validationError);
             return false;
         }
-        if (storeManaged &&
-            !verifyComponentIntegrity(modelDirectory(modelsRoot, model.id), model.files,
-                                      &validationError)) {
+        if (storeManaged && !verifyComponentIntegrity(modelDirectory(modelsRoot, model.id),
+                                                      model.files, &validationError)) {
             if (error != nullptr)
                 *error = formatError(QStringLiteral("OCR model integrity check failed"),
                                      validationError);

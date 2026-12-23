@@ -65,8 +65,8 @@ ScreenshotOverlayInputHandler::~ScreenshotOverlayInputHandler() {
 }
 
 bool ScreenshotOverlayInputHandler::selectionPointerActive() const {
-    return m_context.interaction.dragging() ||
-           m_context.intelligentSelection.pressActive() || m_freehandPressed;
+    return m_context.interaction.dragging() || m_context.intelligentSelection.pressActive() ||
+           m_freehandPressed;
 }
 
 bool ScreenshotOverlayInputHandler::selectionTransactionActive() const {
@@ -1019,8 +1019,7 @@ bool ScreenshotOverlayInputHandler::activateKeepSelectionAspectRatioShortcut(
 }
 
 bool ScreenshotOverlayInputHandler::canActivateSelectionAspectRatioSnapShortcut() const {
-    if (effectDragActive() ||
-        m_context.selection.regionType() != ScreenshotRegionType::Rectangle ||
+    if (effectDragActive() || m_context.selection.regionType() != ScreenshotRegionType::Rectangle ||
         m_context.selection.regionOperationActive() ||
         recognitionTool(m_context.interaction.activeTool()) ||
         !m_context.actions.localShortcutInputAllowed()) {
@@ -1237,9 +1236,8 @@ bool ScreenshotOverlayInputHandler::selectCurrentScreen() {
 }
 
 bool ScreenshotOverlayInputHandler::canPrepareSelectionForToolbarShortcut() const {
-    return m_context.interaction.selecting() &&
-           !m_context.selection.constructionActive() && !regionOperationActive() &&
-           m_context.selection.hasPixelSelection();
+    return m_context.interaction.selecting() && !m_context.selection.constructionActive() &&
+           !regionOperationActive() && m_context.selection.hasPixelSelection();
 }
 
 bool ScreenshotOverlayInputHandler::activateToolbarShortcutForSelection(
@@ -1356,8 +1354,8 @@ bool ScreenshotOverlayInputHandler::confirmSelection(
 
 bool ScreenshotOverlayInputHandler::allowMouseCompletionBeforeSelection(
     ScreenshotOverlayWindow* overlay, const QPointF& position) const {
-    return !m_canvasColorSamplingArmed && !customRegionInputActive() &&
-           !m_consumeRegionRelease && !effectDragActive() &&
+    return !m_canvasColorSamplingArmed && !customRegionInputActive() && !m_consumeRegionRelease &&
+           !effectDragActive() &&
            effectHandleAt(overlay, position) == ScreenshotSelectionEffectHandle::None &&
            (m_context.interaction.selecting() || m_context.interaction.movingSelection());
 }
@@ -1371,8 +1369,8 @@ void ScreenshotOverlayInputHandler::handleMouseCompletion(snow_shot::mouse::Acti
         m_context.actions.cancelCapture();
         return;
     }
-    if (effectDragActive() || customRegionInputActive() ||
-        m_consumeRegionRelease || m_canvasColorSamplingArmed)
+    if (effectDragActive() || customRegionInputActive() || m_consumeRegionRelease ||
+        m_canvasColorSamplingArmed)
         return;
     const bool smartPreview = m_context.interaction.intelligentSelecting();
     if (smartPreview) {

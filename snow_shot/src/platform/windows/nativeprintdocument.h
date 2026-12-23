@@ -27,9 +27,9 @@ class ScreenshotWindowsPrintDocument
                           std::make_shared<ScreenshotWindowsPrintLifecycle>());
 
     void releasePreview();
-    HRESULT __stdcall GetPreviewPageCollection(
-        IPrintDocumentPackageTarget* target,
-        IPrintPreviewPageCollection** collection) noexcept override;
+    HRESULT __stdcall
+    GetPreviewPageCollection(IPrintDocumentPackageTarget* target,
+                             IPrintPreviewPageCollection** collection) noexcept override;
     HRESULT __stdcall Paginate(UINT32 currentJobPage, ::IInspectable* options) noexcept override;
     HRESULT __stdcall MakePage(UINT32 pageNumber, FLOAT width, FLOAT height) noexcept override;
     HRESULT __stdcall MakeDocument(::IInspectable* options,

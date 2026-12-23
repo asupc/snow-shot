@@ -361,10 +361,9 @@ using snow_shot::update::UpdateState;
 - (void)showUpdatePermissionRequest:(SPUUpdatePermissionRequest*)request
                               reply:(void (^)(SUUpdatePermissionResponse*))reply {
     (void)request;
-    reply([[SUUpdatePermissionResponse alloc]
-        initWithAutomaticUpdateChecks:YES
-           automaticUpdateDownloading:YES
-                    sendSystemProfile:NO]);
+    reply([[SUUpdatePermissionResponse alloc] initWithAutomaticUpdateChecks:YES
+                                                 automaticUpdateDownloading:YES
+                                                          sendSystemProfile:NO]);
 }
 - (void)showUserInitiatedUpdateCheckWithCancellation:(void (^)(void))cancellation {
     if (!owner) {

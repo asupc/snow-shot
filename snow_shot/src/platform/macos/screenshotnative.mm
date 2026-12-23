@@ -399,16 +399,16 @@ class ScreenshotStackingPolicy final : public QObject {
                 });
         NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
         // Native panels bypass Qt show/expose events, including in exec().
-        m_panelShown =
-            [center addObserverForName:NSWindowDidBecomeKeyNotification
-                                object:nil
-                                 queue:nil
-                            usingBlock:^(NSNotification* notification) {
-                              NSWindow* window = static_cast<NSWindow*>(notification.object);
-                              if ([window isKindOfClass:[NSSavePanel class]] ||
-                                  window.sheetParent || window.parentWindow)
-                                  synchronizeScreenshotLayers();
-                            }];
+        m_panelShown = [center addObserverForName:NSWindowDidBecomeKeyNotification
+                                           object:nil
+                                            queue:nil
+                                       usingBlock:^(NSNotification* notification) {
+                                         NSWindow* window =
+                                             static_cast<NSWindow*>(notification.object);
+                                         if ([window isKindOfClass:[NSSavePanel class]] ||
+                                             window.sheetParent || window.parentWindow)
+                                             synchronizeScreenshotLayers();
+                                       }];
         m_panelClosed = [center
             addObserverForName:NSWindowWillCloseNotification
                         object:nil

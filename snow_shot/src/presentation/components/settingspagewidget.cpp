@@ -389,12 +389,11 @@ class SettingsPageWidget::Impl {
         const bool twoColumnItemGrid =
             itemLayout == settings::SettingsSectionItemLayout::TwoColumnGrid;
         const bool dividedItemList = itemLayout == settings::SettingsSectionItemLayout::DividedList;
-        listLayout->setSpacing(twoColumnItemGrid
-                                   ? 0
-                                   : (dividedItemList ? 0
-                                      : page->id == QStringLiteral("global-hotkeys")
-                                          ? metric.padding
-                                          : metric.paddingLG));
+        listLayout->setSpacing(twoColumnItemGrid ? 0
+                                                 : (dividedItemList ? 0
+                                                    : page->id == QStringLiteral("global-hotkeys")
+                                                        ? metric.padding
+                                                        : metric.paddingLG));
 
         QGridLayout* itemGrid = nullptr;
         if (twoColumnItemGrid) {
@@ -1072,10 +1071,9 @@ class SettingsPageWidget::Impl {
 
     snow_shot::presentation::AppPermissions relevantMissingPermissions() const {
         auto* service = runtimeSession.appPermissions();
-        return service
-                   ? service->missing(snow_shot::presentation::pagePermissions(
-                         false, service->microphoneEnabled(), false))
-                   : snow_shot::presentation::AppPermissions{};
+        return service ? service->missing(snow_shot::presentation::pagePermissions(
+                             false, service->microphoneEnabled(), false))
+                       : snow_shot::presentation::AppPermissions{};
     }
     void syncMousePermission() {
         if (!permissionBanner)

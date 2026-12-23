@@ -10,7 +10,6 @@
 #include "snow_shot/storage/configurationstore.h"
 #include "snow_shot/storage/pinnedimageexportoptions.h"
 
-
 #include <QDir>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -45,7 +44,7 @@ PinnedWindowViewMode pinnedWindowViewMode(const QString& key) {
 
 bool setPinnedWindowViewMode(const QString& key, PinnedWindowViewMode mode) {
     return cache().setValue(key, mode == PinnedWindowViewMode::Grid ? QStringLiteral("grid")
-                                                               : QStringLiteral("list"));
+                                                                    : QStringLiteral("list"));
 }
 
 QStringList stringList(const QJsonValue& value) {
@@ -447,12 +446,6 @@ QString colorToRgbaString(const QColor& color) {
         .toUpper();
 }
 
-
-
-
-
-
-
 QColor InterfaceSettings::themePrimaryColor() const {
     return colorValue(QStringLiteral("interface/theme_primary_color"));
 }
@@ -579,7 +572,8 @@ PinnedWindowViewMode InterfaceSettings::pinnedWindowManagementViewMode() const {
 }
 
 bool InterfaceSettings::setPinnedWindowManagementViewMode(PinnedWindowViewMode mode) const {
-    return setPinnedWindowViewMode(QStringLiteral("interface/pinned_window_management_view_mode"), mode);
+    return setPinnedWindowViewMode(QStringLiteral("interface/pinned_window_management_view_mode"),
+                                   mode);
 }
 
 std::optional<PersistedWindowGeometry> WindowMemorySettings::mainWindowGeometry() const {
@@ -592,8 +586,6 @@ bool WindowMemorySettings::setMainWindowGeometry(const QRect& normalGeometry,
     return cache().setValue(QStringLiteral("interface/main_window_geometry"),
                             windowGeometryToJson(normalGeometry, maximized));
 }
-
-
 
 shortcuts::ShortcutBindingList ShortcutSettings::screenshot() const {
     return shortcutValue(QStringLiteral("global_shortcuts/screenshot"));
@@ -627,8 +619,6 @@ shortcuts::ShortcutBindingList ShortcutSettings::screenshotOcrCopy() const {
 bool ShortcutSettings::setScreenshotOcrCopy(const shortcuts::ShortcutBindingList& bindings) const {
     return setShortcutValue(QStringLiteral("global_shortcuts/screenshot_ocr_copy"), bindings);
 }
-
-
 
 shortcuts::ShortcutBindingList ShortcutSettings::screenshotScrolling() const {
     return shortcutValue(QStringLiteral("global_shortcuts/screenshot_scrolling"));
@@ -771,14 +761,6 @@ bool ShortcutSettings::setToggleDisableOnFocusedFullscreenWindow(
     return setShortcutValue(
         QStringLiteral("global_shortcuts/toggle_disable_on_focused_fullscreen_window"), bindings);
 }
-
-
-
-
-
-
-
-
 
 shortcuts::ShortcutBindingList ShortcutSettings::toggleWindowUnderCursorAlwaysOnTop() const {
 #ifdef Q_OS_WIN
@@ -2416,17 +2398,6 @@ ScreenshotToolbarLayout ScreenshotToolbarSettings::layout(ScreenshotToolbarLayou
     return {stringListArray(object.value(QStringLiteral("positions"))),
             stringList(object.value(QStringLiteral("hidden")))};
 }
-
-
-
-
-
-
-
-
-
-
-
 
 bool ScreenshotToolbarSettings::setLayout(ScreenshotToolbarLayoutKind kind,
                                           const ScreenshotToolbarLayout& layout) const {

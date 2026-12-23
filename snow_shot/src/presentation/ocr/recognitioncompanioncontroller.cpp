@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <utility>
 
-
 RecognitionCompanionController::RecognitionCompanionController(ScreenshotRecognitionWindow& owner)
     : m_owner(owner), m_host(&owner) {
     auto& storage = snow_shot::storage::ApplicationStorage::instance();
@@ -180,8 +179,7 @@ void RecognitionCompanionController::present() {
                 dismiss();
         });
     }
-    m_preview->setAccessibleName(
-        ScreenshotRecognitionWindow::tr("Original image preview"));
+    m_preview->setAccessibleName(ScreenshotRecognitionWindow::tr("Original image preview"));
     if (!m_preview->present(*state))
         dismiss();
 }

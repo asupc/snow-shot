@@ -163,7 +163,6 @@ void reconcileLocalShortcutDefaults(MaterializedConfiguration& result,
     }
 }
 
-
 MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValue>& overlay,
                                                    const QMap<QString, QJsonValue>& defaults,
                                                    QJsonObject document, int schemaVersion,

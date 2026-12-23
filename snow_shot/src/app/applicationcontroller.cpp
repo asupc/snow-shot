@@ -100,15 +100,15 @@ storage::PinnedWindowRepository* initializedPinnedWindowRepository() {
     if (!applicationStorage.isInitialized())
         return nullptr;
     auto& pins = applicationStorage.pinnedWindows();
-    pins.setLegacyTextRenderer(
-        [](const storage::PinnedWindowRecord& pin, const std::function<bool(qint64)>& allocate,
-           const std::function<bool()>& cancelled) {
-            const ScreenshotClipboardOriginalContent original{
-                pin.originalHtml, pin.originalText, {}, pin.textStyle, pin.textFormat};
-            const auto content = ScreenshotClipboardContentReader::renderOriginalText(
-                original, pin.firstCreationTextDpi, {.allocate = allocate, .cancelled = cancelled});
-            return content ? content->image : QImage{};
-        });
+    pins.setLegacyTextRenderer([](const storage::PinnedWindowRecord& pin,
+                                  const std::function<bool(qint64)>& allocate,
+                                  const std::function<bool()>& cancelled) {
+        const ScreenshotClipboardOriginalContent original{
+            pin.originalHtml, pin.originalText, {}, pin.textStyle, pin.textFormat};
+        const auto content = ScreenshotClipboardContentReader::renderOriginalText(
+            original, pin.firstCreationTextDpi, {.allocate = allocate, .cancelled = cancelled});
+        return content ? content->image : QImage{};
+    });
     return &pins;
 }
 } // namespace
@@ -712,16 +712,15 @@ class ApplicationController::Impl {
                 paths.append(arguments.at(index + 1));
         }
         auto ready = completion.take();
-        if (paths.isEmpty() || !actionGate.dispatch(
-                                    [this, paths = std::move(paths), ready]() mutable {
-                                        if (auto* controller = ensureScreenshotController()) {
-                                            controller->pinFilesToScreen(std::move(paths),
-                                                                         std::move(ready), false);
-                                            return;
-                                        }
-                                        if (ready)
-                                            ready();
-                                    })) {
+        if (paths.isEmpty() ||
+            !actionGate.dispatch([this, paths = std::move(paths), ready]() mutable {
+                if (auto* controller = ensureScreenshotController()) {
+                    controller->pinFilesToScreen(std::move(paths), std::move(ready), false);
+                    return;
+                }
+                if (ready)
+                    ready();
+            })) {
             if (ready)
                 ready();
         }
@@ -772,12 +771,11 @@ class ApplicationController::Impl {
                     presentation::appPermissionId(missing.first()));
         });
         permissions.refresh();
-        QObject::connect(
-            &app, &QGuiApplication::applicationStateChanged, &q,
-            [this](Qt::ApplicationState state) {
-                if (state == Qt::ApplicationActive)
-                    permissions.refresh();
-            });
+        QObject::connect(&app, &QGuiApplication::applicationStateChanged, &q,
+                         [this](Qt::ApplicationState state) {
+                             if (state == Qt::ApplicationActive)
+                                 permissions.refresh();
+                         });
 #endif
         systemTray.show();
         globalShortcutManager.initialize();
@@ -803,8 +801,8 @@ class ApplicationController::Impl {
 
     ScreenshotController* ensureScreenshotController() {
         if (screenshotController == nullptr) {
-            screenshotController = std::make_unique<ScreenshotController>(
-                &q, &groupManager, ocrRecognition.get());
+            screenshotController =
+                std::make_unique<ScreenshotController>(&q, &groupManager, ocrRecognition.get());
             screenshotController->setCaptureSuspended(applicationSuspended());
 #ifdef Q_OS_MACOS
             screenshotController->setCaptureBackgroundWindow(mainWindow);
@@ -908,42 +906,38 @@ class ApplicationController::Impl {
                                                      CaptureOrigin::GlobalShortcut);
                              });
             auto* recordDrag = new ScreenshotPinnedDragExport(mainWindow);
-            QObject::connect(mainWindow, &MainWindow::imageDragRequested, recordDrag,
-                             [this, recordDrag](QObject* gesture, QStringList recordIds) {
-                                 presentation::startPinnedWindowImageDrag(
-                                     *recordDrag, std::move(recordIds), groupManager,
-                                     [window = QPointer(mainWindow)](QString error) {
-                                         if (error.isEmpty() || !window)
-                                             return;
-                                         adqt::widgets::AdMessage::Request message;
-                                         message.content =
-                                             QCoreApplication::translate(
-                                                 "ScreenshotController",
-                                                 "The screenshot could not be saved: %1")
-                                                 .arg(error);
-                                         adqt::widgets::AdMessageService::error(std::move(message),
-                                                                                window);
-                                     },
-                                     [] {
-                                         return QApplication::mouseButtons().testFlag(
-                                             Qt::LeftButton);
-                                     },
-                                     gesture);
-                             });
             QObject::connect(
-                mainWindow, &MainWindow::pinnedWindowBatchExportRequested, &q,
-                [this](presentation::PinnedWindowBatchExportRequest request) {
-                    static_cast<void>(actionGate.dispatch([this, request]() mutable {
-                        if (mainWindow && !pinnedBatchExport) {
-                            pinnedBatchExport = presentation::startPinnedWindowBatchExport(
-                                mainWindow, std::move(request),
-                                pinnedImageSnapshotRequest(
-                                    ScreenshotPinnedRenderMode::SourceResolution));
-                            if (pinnedBatchExport)
-                                mainWindow->trackPinnedBatchExport(*pinnedBatchExport);
-                        }
-                    }));
+                mainWindow, &MainWindow::imageDragRequested, recordDrag,
+                [this, recordDrag](QObject* gesture, QStringList recordIds) {
+                    presentation::startPinnedWindowImageDrag(
+                        *recordDrag, std::move(recordIds), groupManager,
+                        [window = QPointer(mainWindow)](QString error) {
+                            if (error.isEmpty() || !window)
+                                return;
+                            adqt::widgets::AdMessage::Request message;
+                            message.content =
+                                QCoreApplication::translate("ScreenshotController",
+                                                            "The screenshot could not be saved: %1")
+                                    .arg(error);
+                            adqt::widgets::AdMessageService::error(std::move(message), window);
+                        },
+                        [] { return QApplication::mouseButtons().testFlag(Qt::LeftButton); },
+                        gesture);
                 });
+            QObject::connect(mainWindow, &MainWindow::pinnedWindowBatchExportRequested, &q,
+                             [this](presentation::PinnedWindowBatchExportRequest request) {
+                                 static_cast<void>(actionGate.dispatch([this, request]() mutable {
+                                     if (mainWindow && !pinnedBatchExport) {
+                                         pinnedBatchExport =
+                                             presentation::startPinnedWindowBatchExport(
+                                                 mainWindow, std::move(request),
+                                                 pinnedImageSnapshotRequest(
+                                                     ScreenshotPinnedRenderMode::SourceResolution));
+                                         if (pinnedBatchExport)
+                                             mainWindow->trackPinnedBatchExport(*pinnedBatchExport);
+                                     }
+                                 }));
+                             });
         }
         return *mainWindow;
     }
@@ -987,14 +981,13 @@ class ApplicationController::Impl {
                              QuickActionRouting routing = QuickActionRouting::Default,
                              CaptureOrigin origin = CaptureOrigin::Other) {
         runtime::RuntimeActivityTracker::shared().markActivity();
-        static_cast<void>(actionGate.dispatch(
-            [this, action, routing, origin] {
-                dispatchAvailableQuickAction(action, routing, origin);
-            },
-            [this, action] {
-                return allowPermissions(
-                    presentation::requiredPermissions(action, permissions.microphoneEnabled()));
-            }));
+        static_cast<void>(
+            actionGate.dispatch([this, action, routing,
+                                 origin] { dispatchAvailableQuickAction(action, routing, origin); },
+                                [this, action] {
+                                    return allowPermissions(presentation::requiredPermissions(
+                                        action, permissions.microphoneEnabled()));
+                                }));
     }
 
     void dispatchAvailableQuickAction(presentation::GlobalShortcutAction action,

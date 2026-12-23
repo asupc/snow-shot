@@ -430,8 +430,7 @@ struct UpdateService::Impl {
                 pendingOperation = Operation::None;
             }
             armAutomaticInterval();
-        } else if (activeOperation == Operation::Download &&
-                   activeTrigger == Trigger::Automatic) {
+        } else if (activeOperation == Operation::Download && activeTrigger == Trigger::Automatic) {
             armAutomaticInterval();
         }
         if ((activeOperation == Operation::Check ||

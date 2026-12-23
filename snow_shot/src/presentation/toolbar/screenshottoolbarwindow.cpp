@@ -410,8 +410,8 @@ void ScreenshotToolbarWindow::resetForNewCapture() {
     resetPhysicalSizeInvariant();
     if (ScreenshotToolPaletteHost* host = paletteHost()) {
         const QSignalBlocker blocker(host);
-        host->setScaleContext(adqt::widgets::AdControlScaleContext::fromDprsAndContentScale(
-            1.0, 1.0, 1.0));
+        host->setScaleContext(
+            adqt::widgets::AdControlScaleContext::fromDprsAndContentScale(1.0, 1.0, 1.0));
         host->setShadowMargins(ScreenshotToolPaletteHost::defaultShadowMargins());
         setStyleToolbarAboveMain(false);
         host->setStyleToolbarVisible(false);

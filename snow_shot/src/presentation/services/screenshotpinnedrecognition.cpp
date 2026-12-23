@@ -47,29 +47,30 @@ std::shared_ptr<ScreenshotOcrPresentation> transformScreenshotPinnedOcrPresentat
     return result;
 }
 
-ScreenshotRecognitionResults decodeScreenshotPinnedRecognition(const QByteArray& bytes) {
-    ScreenshotRecognitionResults results;
-    if (bytes.isEmpty())
-        return results;
-    QDataStream stream(bytes);
+namespace {
+bool readPinnedRecognitionPayload(QDataStream& stream, bool legacyTableFlag,
+                                  ScreenshotRecognitionResults& results) {
     stream.setVersion(QDataStream::Qt_6_11);
-    quint8 hasText = 0, hasQr = 0;
-    stream >> results.key >> hasText >> hasQr;
+    quint8 hasText = 0, hasTable = 0, hasQr = 0;
+    stream >> results.key >> hasText;
+    if (legacyTableFlag)
+        stream >> hasTable;
+    stream >> hasQr;
     if (stream.status() != QDataStream::Ok)
-        return {};
+        return false;
     if (hasText) {
         auto presentation = std::make_shared<ScreenshotOcrPresentation>();
         qint64 lineCount = 0;
         QString textError;
         stream >> textError >> presentation->selection >> lineCount;
         if (stream.status() != QDataStream::Ok || lineCount < 0 || lineCount > 10000)
-            return {};
+            return false;
         for (int index = 0; index < lineCount; ++index) {
             ScreenshotOcrLine line;
             quint8 direction = 0;
             stream >> line.text >> line.confidence >> line.quad >> direction;
             if (stream.status() != QDataStream::Ok)
-                return {};
+                return false;
             line.direction = direction != 0 ? ScreenshotOcrTextDirection::Vertical
                                             : ScreenshotOcrTextDirection::Horizontal;
             presentation->lines.push_back(std::move(line));
@@ -80,12 +81,19 @@ ScreenshotRecognitionResults decodeScreenshotPinnedRecognition(const QByteArray&
         text.error = std::move(textError);
         results.text = std::move(text);
     }
+    if (hasTable) {
+        QString html, error, code;
+        qint32 httpStatus = 0;
+        stream >> html >> error >> code >> httpStatus;
+        if (stream.status() != QDataStream::Ok)
+            return false;
+    }
     if (hasQr) {
         QStringList contents;
         QString error;
         stream >> contents >> error;
         if (stream.status() != QDataStream::Ok)
-            return {};
+            return false;
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
         ScreenshotQrRecognitionResult qr;
         qr.contents = std::move(contents);
@@ -93,7 +101,22 @@ ScreenshotRecognitionResults decodeScreenshotPinnedRecognition(const QByteArray&
         results.qr = std::move(qr);
 #endif
     }
-    return results;
+    return stream.status() == QDataStream::Ok && stream.atEnd();
+}
+} // namespace
+
+ScreenshotRecognitionResults decodeScreenshotPinnedRecognition(const QByteArray& bytes) {
+    ScreenshotRecognitionResults results;
+    if (bytes.isEmpty())
+        return results;
+    QDataStream stream(bytes);
+    if (readPinnedRecognitionPayload(stream, false, results))
+        return results;
+    results = {};
+    QDataStream legacyStream(bytes);
+    if (readPinnedRecognitionPayload(legacyStream, true, results))
+        return results;
+    return {};
 }
 
 ScreenshotRecognitionResults

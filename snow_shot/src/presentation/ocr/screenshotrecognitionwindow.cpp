@@ -1203,7 +1203,6 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
     };
     static_cast<void>(m_shortcutManager->addBinding(this, std::move(cancel)));
 
-
     const auto recognitionCommandsAllowed =
         [this](const ShortcutManager::ActivationContext& context) {
             QWidget* focus = context.focusWidget;
@@ -1616,7 +1615,28 @@ void ScreenshotRecognitionWindow::populateOcrContextMenu(adqt::widgets::AdContex
 }
 
 void ScreenshotRecognitionWindow::showQrContextMenu(const QPoint& globalPosition) {
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
+    if (m_qrBrowser == nullptr) {
+        return;
+    }
+    auto* menu = new adqt::widgets::AdContextMenu(this);
+    menu->setDeleteOnHide();
+    menu->setObjectName(QStringLiteral("screenshotQrContextMenu"));
+    QAction* copy = menu->addItem(tr("Copy"), adqt::icons::antd::outlined::Copy());
+    QAction* selectAll = menu->addItem(tr("Select all"), adqt::icons::antd::outlined::Select());
+    const auto owner = m_sessionOwner;
+    const auto token = m_attachmentToken;
+    copy->setEnabled(commandAttachmentMatches(owner, token));
+    selectAll->setEnabled(!m_qrBrowser->document()->isEmpty());
+    connect(copy, &QAction::triggered, this, [this, owner, token] {
+        if (commandAttachmentMatches(owner, token))
+            static_cast<void>(copyVisibleContentToClipboard());
+    });
+    connect(selectAll, &QAction::triggered, m_qrBrowser, &QTextBrowser::selectAll);
+    menu->popupAt(globalPosition);
+#else
     Q_UNUSED(globalPosition)
+#endif
 }
 
 void ScreenshotRecognitionWindow::showTextEditorContextMenu(const QPoint& globalPosition) {
@@ -2080,8 +2100,7 @@ bool ScreenshotRecognitionWindow::boxSelectionEnabled() const {
 }
 
 bool ScreenshotRecognitionWindow::hasBoxSelectableText() const {
-    return boxSelectionEnabled() &&
-           m_ocrPresentation->hasBoxSelectableText(m_canvasSelection);
+    return boxSelectionEnabled() && m_ocrPresentation->hasBoxSelectableText(m_canvasSelection);
 }
 
 bool ScreenshotRecognitionWindow::lineBoxSelectionActive() const {

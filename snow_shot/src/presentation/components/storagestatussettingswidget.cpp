@@ -167,10 +167,10 @@ StorageStatusSettingsWidget::StorageStatusSettingsWidget(
 void StorageStatusSettingsWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     m_colorScheme = scheme;
-    const QVector<QLabel*> valueLabels{
-        m_totalValue,         m_pinnedValue,   m_ocrValue,       m_recordingTempValue,
-        m_otherValue,         m_locationValue, m_modeValue,      m_errorValue,
-        m_diagnosticsValue,   m_logLocationValue, m_logStatusValue};
+    const QVector<QLabel*> valueLabels{m_totalValue,         m_pinnedValue,   m_ocrValue,
+                                       m_recordingTempValue, m_otherValue,    m_locationValue,
+                                       m_modeValue,          m_errorValue,    m_diagnosticsValue,
+                                       m_logLocationValue,   m_logStatusValue};
     QVector<QLabel*> labels = valueLabels;
     if (m_directoryModal)
         labels << m_directoryProgressLabel;
@@ -544,8 +544,7 @@ void StorageStatusSettingsWidget::updateDirectoryProgress() {
                    .arg(m_directoryProgress.total);
         break;
     case Stage::Copying:
-        text = m_directoryProgress.category == u"pinned"
-                   ? tr("Migrating pinned windows — %1/%2")
+        text = m_directoryProgress.category == u"pinned" ? tr("Migrating pinned windows — %1/%2")
                : m_directoryProgress.category == u"ocr"  ? tr("Migrating OCR assets — %1/%2")
                : m_directoryProgress.category == u"logs" ? tr("Migrating logs — %1/%2")
                                                          : tr("Migrating other data — %1/%2");

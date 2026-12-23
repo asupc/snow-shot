@@ -58,11 +58,11 @@ struct TrayActionPresentation {
     bool checkable = false;
 };
 
-SettingsItemDefinition
-quickActionItem(const QString& id, const char* title, const char* description,
-                QVector<TranslatableText> aliases, GlobalShortcutAction shortcutAction,
-                std::function<adqt::icons::IconRef()> iconFactory,
-                TrayActionPresentation tray = {}) {
+SettingsItemDefinition quickActionItem(const QString& id, const char* title,
+                                       const char* description, QVector<TranslatableText> aliases,
+                                       GlobalShortcutAction shortcutAction,
+                                       std::function<adqt::icons::IconRef()> iconFactory,
+                                       TrayActionPresentation tray = {}) {
     SettingsShortcutActionDefinition payload;
     payload.shortcutAction = shortcutAction;
     payload.command = {
@@ -884,7 +884,6 @@ SettingsItemDefinition trayDarkCustomIconItem() {
                 "Image files (*.png *.ico);;PNG images (*.png);;Icon files (*.ico)"))}};
 }
 
-
 #ifdef Q_OS_WIN
 #endif
 
@@ -1106,9 +1105,7 @@ SettingsItemDefinition screenshotCompressionLevelItem() {
     return fixedSelectItem(
         QStringLiteral("screenshot-output.compression-level"),
         QT_TRANSLATE_NOOP("SettingsCatalog", "Compression level"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Choose the compression effort used for image output"),
+        QT_TRANSLATE_NOOP("SettingsCatalog", "Choose the compression effort used for image output"),
         QStringLiteral("screenshot/compression_level"),
         SettingsSelectBinding::ScreenshotCompressionLevel,
         {{QStringLiteral("low"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Low"))},
@@ -1647,13 +1644,12 @@ SettingsItemDefinition saveRecognitionResultAsImageItem() {
 }
 
 SettingsItemDefinition showOriginalImagePreviewItem() {
-    return switchItem(
-        QStringLiteral("text-recognition.show-original-image-preview"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Show original image preview"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Display the original image beside recognition results"),
-        QStringLiteral("text_recognition/show_original_image_preview"),
-        SettingsSwitchBinding::ShowOriginalImagePreview);
+    return switchItem(QStringLiteral("text-recognition.show-original-image-preview"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog", "Show original image preview"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog",
+                                        "Display the original image beside recognition results"),
+                      QStringLiteral("text_recognition/show_original_image_preview"),
+                      SettingsSwitchBinding::ShowOriginalImagePreview);
 }
 
 QVector<SettingsOptionDefinition> ocrSelectOptions(const QVector<OcrTextOption>& options) {
@@ -1864,19 +1860,16 @@ SettingsItemDefinition pinIgnoredExportImageProcessingItem() {
     };
 }
 
-
 #ifndef Q_OS_MACOS
 #endif
 
-
 QVector<SettingsItemDefinition> screenRecordingAnimationItems() {
-    return {
-        switchItem(QStringLiteral("screen-recording.loop-animated-images"),
-                   QT_TRANSLATE_NOOP("SettingsCatalog", "Loop animated images"),
-                   QT_TRANSLATE_NOOP("SettingsCatalog",
-                                     "Play saved GIF, APNG, and WebP recordings repeatedly"),
-                   QStringLiteral("screen_recording/loop_animated_images"),
-                   SettingsSwitchBinding::LoopAnimatedImages)};
+    return {switchItem(QStringLiteral("screen-recording.loop-animated-images"),
+                       QT_TRANSLATE_NOOP("SettingsCatalog", "Loop animated images"),
+                       QT_TRANSLATE_NOOP("SettingsCatalog",
+                                         "Play saved GIF, APNG, and WebP recordings repeatedly"),
+                       QStringLiteral("screen_recording/loop_animated_images"),
+                       SettingsSwitchBinding::LoopAnimatedImages)};
 }
 SettingsItemDefinition fullscreenShortcutSuppressionItem() {
     return switchItem(
@@ -1914,12 +1907,12 @@ SettingsItemDefinition autoStartItem() {
                                             "Start Snow Shot in the background when you log in"),
                           QStringLiteral("system/auto_start_at_boot"),
                           SettingsSwitchBinding::AutoStartAtBoot);
-    return switchItem(
-        QStringLiteral("system.auto-start-at-boot"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Auto start at boot"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Start Snow Shot in the background when Windows starts"),
-        QStringLiteral("system/auto_start_at_boot"), SettingsSwitchBinding::AutoStartAtBoot);
+    return switchItem(QStringLiteral("system.auto-start-at-boot"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog", "Auto start at boot"),
+                      QT_TRANSLATE_NOOP("SettingsCatalog",
+                                        "Start Snow Shot in the background when Windows starts"),
+                      QStringLiteral("system/auto_start_at_boot"),
+                      SettingsSwitchBinding::AutoStartAtBoot);
 }
 
 #ifdef Q_OS_WIN
@@ -2348,9 +2341,9 @@ QVector<SettingsItemDefinition> pinToScreenShortcutItems() {
 }
 
 SettingsItemDefinition integerItem(const QString& id, TranslatableText title,
-                                          TranslatableText description, const QString& key,
-                                          SettingsIntegerBinding binding, TranslatableText suffix,
-                                          QVector<TranslatableText> aliases = {}) {
+                                   TranslatableText description, const QString& key,
+                                   SettingsIntegerBinding binding, TranslatableText suffix,
+                                   QVector<TranslatableText> aliases = {}) {
     return {
         id, title, description, aliases, key, SettingsIntegerDefinition{binding, suffix},
     };
@@ -2572,7 +2565,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionBorderColor{
     .description = settingsText(
         QT_TRANSLATE_NOOP("SettingsCatalog", "Set the border color of the screenshot selection")),
     .key = u"screenshot_ui/selection_border_color",
-    .binding = int(SettingsColorBinding ::SelectionBorderColor),
+    .binding = int(SettingsColorBinding::SelectionBorderColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionMaskColor{
@@ -2582,7 +2575,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionMaskColor{
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Set the color and opacity outside the screenshot selection")),
     .key = u"screenshot_ui/selection_mask_color",
-    .binding = int(SettingsColorBinding ::SelectionMaskColor),
+    .binding = int(SettingsColorBinding::SelectionMaskColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotCursorGuideLineColor{
@@ -2592,7 +2585,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotCursorGuideLineColor{
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Draw a dashed crosshair at the pointer while guides are enabled")),
     .key = u"screenshot_ui/cursor_guide_line_color",
-    .binding = int(SettingsColorBinding ::CursorGuideLineColor),
+    .binding = int(SettingsColorBinding::CursorGuideLineColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionCenterGuideLineColor{
@@ -2602,7 +2595,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionCenterGuideLi
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Draw a solid crosshair at the screenshot selection center")),
     .key = u"screenshot_ui/selection_center_guide_line_color",
-    .binding = int(SettingsColorBinding ::SelectionCenterGuideLineColor),
+    .binding = int(SettingsColorBinding::SelectionCenterGuideLineColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionGridGuideLineColor{
@@ -2612,7 +2605,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionGridGuideLine
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Draw solid grid lines along the screenshot selection edges")),
     .key = u"screenshot_ui/selection_grid_guide_line_color",
-    .binding = int(SettingsColorBinding ::SelectionGridGuideLineColor),
+    .binding = int(SettingsColorBinding::SelectionGridGuideLineColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotMonitorCenterGuideLineColor{
@@ -2623,7 +2616,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotMonitorCenterGuideLine
         QT_TRANSLATE_NOOP("SettingsCatalog", "Draw a solid crosshair at the active monitor center "
                                              "while guides are enabled")),
     .key = u"screenshot_ui/monitor_center_guide_line_color",
-    .binding = int(SettingsColorBinding ::MonitorCenterGuideLineColor),
+    .binding = int(SettingsColorBinding::MonitorCenterGuideLineColor),
 };
 
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotColorPickerCenterGuideLineColor{
@@ -2634,7 +2627,7 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotColorPickerCenterGuide
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Draw four guide segments around the sampled center pixel")),
     .key = u"screenshot_ui/color_picker_center_guide_line_color",
-    .binding = int(SettingsColorBinding ::ColorPickerCenterGuideLineColor),
+    .binding = int(SettingsColorBinding::ColorPickerCenterGuideLineColor),
 };
 
 #if defined(Q_OS_MACOS)
@@ -2645,7 +2638,7 @@ constexpr CatalogInlineItem catalogItemScreenRecording{
     .description = settingsText(QT_TRANSLATE_NOOP(
         "SettingsCatalog", "Capture screenshots and record your screen and system audio")),
     .key = {},
-    .binding = int(SettingsCustomRenderer ::PermissionScreenRecording),
+    .binding = int(SettingsCustomRenderer::PermissionScreenRecording),
 };
 
 #endif
@@ -2654,10 +2647,10 @@ constexpr CatalogInlineItem catalogItemAccessibility{
     .kind = CatalogItemKind::Custom,
     .id = u"accessibility",
     .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Accessibility")),
-    .description = settingsText(
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Select individual window elements for smart selection")),
+    .description = settingsText(QT_TRANSLATE_NOOP(
+        "SettingsCatalog", "Select individual window elements for smart selection")),
     .key = {},
-    .binding = int(SettingsCustomRenderer ::PermissionAccessibility),
+    .binding = int(SettingsCustomRenderer::PermissionAccessibility),
 };
 
 #endif
@@ -2670,22 +2663,15 @@ constexpr CatalogInlineItem catalogItemMicrophone{
         QT_TRANSLATE_NOOP("SettingsCatalog", "Optional. Record your microphone when microphone "
                                              "audio is enabled for recording")),
     .key = {},
-    .binding = int(SettingsCustomRenderer ::PermissionMicrophone),
+    .binding = int(SettingsCustomRenderer::PermissionMicrophone),
 };
 
 #endif
 constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionScreenshotItems[] = {
-    {screenshotItem},
-    {screenshotPinToScreenItem},
-    {screenshotOcrItem},
-    {screenshotOcrCopyItem},
-    {screenshotScrollingItem},
-    {screenshotCopyItem},
-    {screenshotSaveItem},
-    {screenshotQuickSaveItem},
-    {screenshotPinWindowToScreenItem},
-    {screenshotFullScreenItem},
-    {screenshotFocusedWindowItem},
+    {screenshotItem},           {screenshotPinToScreenItem},   {screenshotOcrItem},
+    {screenshotOcrCopyItem},    {screenshotScrollingItem},     {screenshotCopyItem},
+    {screenshotSaveItem},       {screenshotQuickSaveItem},     {screenshotPinWindowToScreenItem},
+    {screenshotFullScreenItem}, {screenshotFocusedWindowItem},
 };
 
 constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionPinToScreenItems[] = {
@@ -2784,7 +2770,7 @@ constexpr CatalogSectionRecord catalogPageGeneralSections[] = {
         .id = u"language",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language")),
         .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Application language")),
-        .reset = SettingsSectionReset ::Language,
+        .reset = SettingsSectionReset::Language,
         .items = catalogPageGeneralSectionLanguageItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2795,7 +2781,7 @@ constexpr CatalogSectionRecord catalogPageGeneralSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Startup")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "General system integration settings")),
-        .reset = SettingsSectionReset ::SystemGeneral,
+        .reset = SettingsSectionReset::SystemGeneral,
         .items = catalogPageGeneralSectionSystemGeneralItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2817,9 +2803,8 @@ constexpr CatalogSectionRecord catalogPageGeneralAppearanceSections[] = {
     {
         .id = u"general",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme configuration")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Theme and accent color")),
-        .reset = SettingsSectionReset ::GeneralSettings,
+        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme and accent color")),
+        .reset = SettingsSectionReset::GeneralSettings,
         .items = catalogPageGeneralAppearanceSectionGeneralItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2830,7 +2815,7 @@ constexpr CatalogSectionRecord catalogPageGeneralAppearanceSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Skins")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Customize the main interface, toolbar rows and custom tray menu")),
-        .reset = SettingsSectionReset ::Skin,
+        .reset = SettingsSectionReset::Skin,
         .items = {},
         .factory = skinItems,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2915,7 +2900,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Interaction")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot selection behavior")),
-        .reset = SettingsSectionReset ::ScreenshotSettings,
+        .reset = SettingsSectionReset::ScreenshotSettings,
         .items = catalogPageScreenshotsSectionScreenshotSettingsItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2926,7 +2911,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture interface")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Screenshot interface and visual guidance settings")),
-        .reset = SettingsSectionReset ::ScreenshotInterfaceSettings,
+        .reset = SettingsSectionReset::ScreenshotInterfaceSettings,
         .items = catalogPageScreenshotsSectionInterfaceScreenshotItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2937,7 +2922,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Customize the screenshot action toolbar")),
-        .reset = SettingsSectionReset ::ScreenshotActionToolbar,
+        .reset = SettingsSectionReset::ScreenshotActionToolbar,
         .items = catalogPageScreenshotsSectionScreenshotActionToolbarItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2948,7 +2933,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation tools")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Configure annotation tools and the screenshot annotation toolbar")),
-        .reset = SettingsSectionReset ::DrawingQuickSelection,
+        .reset = SettingsSectionReset::DrawingQuickSelection,
         .items = catalogPageScreenshotsSectionDrawingSettingsItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2959,7 +2944,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation toolbar")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Configure annotation tools and the screenshot annotation toolbar")),
-        .reset = SettingsSectionReset ::DrawingToolbar,
+        .reset = SettingsSectionReset::DrawingToolbar,
         .items = catalogPageScreenshotsSectionDrawingItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2970,7 +2955,7 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture content")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Include the pointer and capture controls in screenshots")),
-        .reset = SettingsSectionReset ::ScreenshotCaptureBehavior,
+        .reset = SettingsSectionReset::ScreenshotCaptureBehavior,
         .items = catalogPageScreenshotsSectionScreenshotCaptureItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -2982,10 +2967,10 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Advanced capture")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Capture APIs, window detection and color compatibility")),
-        .reset = SettingsSectionReset ::ScreenshotCaptureCompatibility,
+        .reset = SettingsSectionReset::ScreenshotCaptureCompatibility,
         .items = catalogPageScreenshotsSectionCaptureCompatibilityItems,
         .factory = nullptr,
-        .layout = SettingsSectionItemLayout ::VerticalList,
+        .layout = SettingsSectionItemLayout::VerticalList,
         .collapsed = false,
     },
 #endif
@@ -3050,7 +3035,7 @@ constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Interaction")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Pinned window behavior settings")),
-        .reset = SettingsSectionReset ::PinToScreenBehavior,
+        .reset = SettingsSectionReset::PinToScreenBehavior,
         .items = catalogPagePinnedWindowsSectionPinToScreenSettingsItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3061,7 +3046,7 @@ constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Window interface")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Pinned window appearance settings")),
-        .reset = SettingsSectionReset ::PinToScreen,
+        .reset = SettingsSectionReset::PinToScreen,
         .items = catalogPagePinnedWindowsSectionPinToScreenItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3072,7 +3057,7 @@ constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text style")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Defaults for newly pinned text; source formatting is preserved")),
-        .reset = SettingsSectionReset ::PinTextStyle,
+        .reset = SettingsSectionReset::PinTextStyle,
         .items = {},
         .factory = pinTextStyleItems,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3094,7 +3079,7 @@ constexpr CatalogSectionRecord catalogPagePinnedWindowsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Customize the pinned window toolbar")),
-        .reset = SettingsSectionReset ::PinToScreenToolbar,
+        .reset = SettingsSectionReset::PinToScreenToolbar,
         .items = catalogPagePinnedWindowsSectionPinToScreenToolbarItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3113,17 +3098,18 @@ constexpr CatalogRelatedLinkRecord catalogPagePinnedWindowsLinks[] = {
      {}},
 };
 
-constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems[] = {
-    {recordingToolbarEditorItem},
+constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems[] =
+    {
+        {recordingToolbarEditorItem},
 };
 
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
     {
         .id = u"animated-images",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Animated images")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "GIF, APNG and WebP looping")),
-        .reset = SettingsSectionReset ::ScreenRecordingAnimation,
+        .description =
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "GIF, APNG and WebP looping")),
+        .reset = SettingsSectionReset::ScreenRecordingAnimation,
         .items = {},
         .factory = screenRecordingAnimationItems,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3134,7 +3120,7 @@ constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Customize the screen recording action toolbar")),
-        .reset = SettingsSectionReset ::ScreenRecordingActionToolbar,
+        .reset = SettingsSectionReset::ScreenRecordingActionToolbar,
         .items = catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3158,18 +3144,16 @@ constexpr TranslatableText catalogPageScreenRecordingAliases[] = {
     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Record video")),
 };
 
-constexpr CatalogItemFactory
-    catalogPageTextRecognitionSectionTextRecognitionSettingsItems[] = {
-        {saveRecognitionResultAsImageItem},
-        {defaultOcrFormattingItem},
-        {defaultOcrPunctuationItem},
-        {showOriginalImagePreviewItem},
+constexpr CatalogItemFactory catalogPageTextRecognitionSectionTextRecognitionSettingsItems[] = {
+    {saveRecognitionResultAsImageItem},
+    {defaultOcrFormattingItem},
+    {defaultOcrPunctuationItem},
+    {showOriginalImagePreviewItem},
 };
 
-constexpr CatalogItemFactory
-    catalogPageTextRecognitionSectionInterfaceTextRecognitionItems[] = {
-        {ocrFillStyleItem},
-        {showTextHighlightingItem},
+constexpr CatalogItemFactory catalogPageTextRecognitionSectionInterfaceTextRecognitionItems[] = {
+    {ocrFillStyleItem},
+    {showTextHighlightingItem},
 };
 
 constexpr CatalogSectionRecord catalogPageTextRecognitionSections[] = {
@@ -3178,7 +3162,7 @@ constexpr CatalogSectionRecord catalogPageTextRecognitionSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Recognition output")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text recognition output settings")),
-        .reset = SettingsSectionReset ::TextRecognitionBehavior,
+        .reset = SettingsSectionReset::TextRecognitionBehavior,
         .items = catalogPageTextRecognitionSectionTextRecognitionSettingsItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3189,7 +3173,7 @@ constexpr CatalogSectionRecord catalogPageTextRecognitionSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text background")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text recognition appearance")),
-        .reset = SettingsSectionReset ::TextRecognitionInterfaceSettings,
+        .reset = SettingsSectionReset::TextRecognitionInterfaceSettings,
         .items = catalogPageTextRecognitionSectionInterfaceTextRecognitionItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3214,10 +3198,10 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshots")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Shortcut keys for screenshot tools and cursor movement")),
-        .reset = SettingsSectionReset ::ScreenshotEditorShortcuts,
+        .reset = SettingsSectionReset::ScreenshotEditorShortcuts,
         .items = {},
         .factory = screenshotShortcutItems,
-        .layout = SettingsSectionItemLayout ::TwoColumnGrid,
+        .layout = SettingsSectionItemLayout::TwoColumnGrid,
         .collapsed = false,
     },
     {
@@ -3225,10 +3209,10 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for annotation tools")),
-        .reset = SettingsSectionReset ::DrawingShortcuts,
+        .reset = SettingsSectionReset::DrawingShortcuts,
         .items = {},
         .factory = drawingShortcutItems,
-        .layout = SettingsSectionItemLayout ::TwoColumnGrid,
+        .layout = SettingsSectionItemLayout::TwoColumnGrid,
         .collapsed = false,
     },
     {
@@ -3236,10 +3220,10 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for pinned-to-screen windows")),
-        .reset = SettingsSectionReset ::PinToScreenShortcuts,
+        .reset = SettingsSectionReset::PinToScreenShortcuts,
         .items = {},
         .factory = pinToScreenShortcutItems,
-        .layout = SettingsSectionItemLayout ::TwoColumnGrid,
+        .layout = SettingsSectionItemLayout::TwoColumnGrid,
         .collapsed = false,
     },
     {
@@ -3247,10 +3231,10 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for recording controls")),
-        .reset = SettingsSectionReset ::ScreenRecordingShortcuts,
+        .reset = SettingsSectionReset::ScreenRecordingShortcuts,
         .items = {},
         .factory = screenRecordingShortcutItems,
-        .layout = SettingsSectionItemLayout ::TwoColumnGrid,
+        .layout = SettingsSectionItemLayout::TwoColumnGrid,
         .collapsed = false,
     },
     {
@@ -3258,10 +3242,10 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image recognition")),
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for image recognition tools")),
-        .reset = SettingsSectionReset ::ScreenshotOtherShortcuts,
+        .reset = SettingsSectionReset::ScreenshotOtherShortcuts,
         .items = {},
         .factory = screenshotOtherShortcutItems,
-        .layout = SettingsSectionItemLayout ::TwoColumnGrid,
+        .layout = SettingsSectionItemLayout::TwoColumnGrid,
         .collapsed = false,
     },
 };
@@ -3295,8 +3279,8 @@ constexpr CatalogSectionRecord catalogPageDesktopToolsSections[] = {
     {
         .id = u"tray",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "System tray icon and appearance")),
+        .description =
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "System tray icon and appearance")),
         .reset = SettingsSectionReset::Tray,
         .items = catalogPageDesktopToolsSectionTrayItems,
         .factory = nullptr,
@@ -3387,7 +3371,7 @@ constexpr CatalogSectionRecord catalogPageAppPermissionsSections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "App permissions")),
         .description =
             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Permission status and access")),
-        .reset = SettingsSectionReset ::None,
+        .reset = SettingsSectionReset::None,
         .items = catalogPageAppPermissionsSectionPermissionsItems,
         .factory = nullptr,
         .layout = SettingsSectionItemLayout::VerticalList,
@@ -3414,7 +3398,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Browse, restore, and delete pinned windows")),
         .sections = {},
-        .kind = SettingsPageKind ::PinnedWindowManagement,
+        .kind = SettingsPageKind::PinnedWindowManagement,
         .links = {},
         .aliases = {},
     },
@@ -3422,10 +3406,9 @@ constexpr CatalogPageRecord catalogPages[] = {
         .id = u"general",
         .route = u"/settings/general",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "General")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language and startup")),
+        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language and startup")),
         .sections = catalogPageGeneralSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
         .aliases = catalogPageGeneralAliases,
     },
@@ -3433,10 +3416,10 @@ constexpr CatalogPageRecord catalogPages[] = {
         .id = u"general-appearance",
         .route = u"/settings/general-appearance",
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Appearance")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Theme, skins and toolbar layout")),
+        .description =
+            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme, skins and toolbar layout")),
         .sections = catalogPageGeneralAppearanceSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
         .aliases = catalogPageGeneralAppearanceAliases,
     },
@@ -3447,7 +3430,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Selection, capture guides and annotation tools")),
         .sections = catalogPageScreenshotsSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageScreenshotsLinks,
         .aliases = catalogPageScreenshotsAliases,
     },
@@ -3458,7 +3441,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Pinned window behavior, appearance and tools")),
         .sections = catalogPagePinnedWindowsSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPagePinnedWindowsLinks,
         .aliases = {},
     },
@@ -3469,7 +3452,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Video, audio and animated-image recording preferences")),
         .sections = catalogPageScreenRecordingSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageScreenRecordingLinks,
         .aliases = catalogPageScreenRecordingAliases,
     },
@@ -3480,7 +3463,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Recognized text and OCR output settings")),
         .sections = catalogPageTextRecognitionSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageTextRecognitionLinks,
         .aliases = catalogPageTextRecognitionAliases,
     },
@@ -3491,7 +3474,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Keyboard shortcuts used within Snow Shot tools")),
         .sections = catalogPageShortcutsMouseSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageShortcutsMouseLinks,
         .aliases = catalogPageShortcutsMouseAliases,
     },
@@ -3502,7 +3485,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Desktop access to your capture tools")),
         .sections = catalogPageDesktopToolsSections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageDesktopToolsLinks,
         .aliases = {},
     },
@@ -3513,7 +3496,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog", "Save locations, clipboard behavior, and cleanup")),
         .sections = catalogPageFilesHistorySections,
-        .kind = SettingsPageKind ::GeneratedSettings,
+        .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
         .aliases = catalogPageFilesHistoryAliases,
     },
@@ -3537,7 +3520,7 @@ constexpr CatalogPageRecord catalogPages[] = {
         .description = settingsText(
             QT_TRANSLATE_NOOP("SettingsCatalog", "Software version and license information")),
         .sections = {},
-        .kind = SettingsPageKind ::About,
+        .kind = SettingsPageKind::About,
         .links = {},
         .aliases = {},
     },
@@ -3580,8 +3563,8 @@ Q_NEVER_INLINE SettingsItemDefinition catalogInlineItem(const CatalogInlineItem&
     }
     case CatalogItemKind::Integer:
         return integerItem(id, record.title, record.description, key,
-                                  SettingsIntegerBinding(record.binding), record.suffix,
-                                  catalogTexts(record.aliases));
+                           SettingsIntegerBinding(record.binding), record.suffix,
+                           catalogTexts(record.aliases));
     case CatalogItemKind::Text:
         return textFormatItem(id, record.title.source, record.description.source, key,
                               SettingsTextBinding(record.binding));
@@ -3667,8 +3650,7 @@ QVector<SettingsNavigationNode> builtInNavigation() {
          []() { return custom_outlined_icons::PinToScreen(); }},
         {QStringLiteral("nav.screen-recording"), QStringLiteral("screen-recording"),
          []() { return custom_outlined_icons::RecordScreen(); }},
-        {QStringLiteral("nav.text-recognition"),
-         QStringLiteral("text-recognition"),
+        {QStringLiteral("nav.text-recognition"), QStringLiteral("text-recognition"),
          []() { return custom_outlined_icons::TextRecognition(); }},
         {QStringLiteral("nav.shortcuts-mouse"), QStringLiteral("shortcuts-mouse"),
          []() { return custom_outlined_icons::Keyboard(); }},
@@ -3691,8 +3673,7 @@ QVector<SettingsNavigationNode> builtInNavigation() {
     pinned.id = QStringLiteral("nav.pin-to-screen-management");
     pinned.pageId = QString::fromLatin1(PINNED_PAGE_ID);
     pinned.iconFactory = []() { return custom_outlined_icons::PinToScreenManagement(); };
-    return {globalShortcuts, pinned,
-            settingsGroup,   about};
+    return {globalShortcuts, pinned, settingsGroup, about};
 }
 
 QString locationText(const SettingsLocation& location) {
@@ -3918,13 +3899,13 @@ QString TrayCommandManifest::shortcutActionTitle(GlobalShortcutAction action) co
 // full settings hierarchy into the always-on application bootstrap.
 TrayCommandManifest buildBuiltInTrayCommandManifest() {
     TrayCommandManifest manifest;
-    const auto quick =
-        [](const QString& id, const char* title, GlobalShortcutAction action,
-           std::function<adqt::icons::IconRef()> iconFactory, bool checkable = false) {
-            return SettingsTrayMenuOptionDefinition{
-                id,     {"SettingsCatalog", title}, SettingsTrayMenuOptionKind::QuickAction,
-                action, std::move(iconFactory),     checkable};
-        };
+    const auto quick = [](const QString& id, const char* title, GlobalShortcutAction action,
+                          std::function<adqt::icons::IconRef()> iconFactory,
+                          bool checkable = false) {
+        return SettingsTrayMenuOptionDefinition{
+            id,     {"SettingsCatalog", title}, SettingsTrayMenuOptionKind::QuickAction,
+            action, std::move(iconFactory),     checkable};
+    };
 
     manifest.groups = {
         {QStringLiteral("screenshot"),
@@ -4383,7 +4364,8 @@ QStringList SettingsCatalog::validationErrors() const {
                     case SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard:
                         expectedKey = QStringLiteral("screenshot/copy_image_file_to_clipboard");
                         break;
-                    case SettingsSwitchBinding::ScreenshotKeepAnnotationsEditableAfterPinningToScreen:
+                    case SettingsSwitchBinding::
+                        ScreenshotKeepAnnotationsEditableAfterPinningToScreen:
                         expectedKey = QStringLiteral(
                             "screenshot/keep_annotations_editable_after_pinning_to_screen");
                         break;

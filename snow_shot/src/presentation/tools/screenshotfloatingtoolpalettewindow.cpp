@@ -124,7 +124,6 @@ ScreenshotFloatingToolPaletteWindow::ScreenshotFloatingToolPaletteWindow(
             [this]() { finishPaletteDrag(true); });
     connect(m_paletteHost, &ScreenshotToolPaletteHost::visibleContentChanged, this,
             &ScreenshotFloatingToolPaletteWindow::handlePaletteContentChange);
-
 }
 
 ScreenshotFloatingToolPaletteWindow::~ScreenshotFloatingToolPaletteWindow() {
@@ -908,8 +907,8 @@ void ScreenshotFloatingToolPaletteWindow::syncPalettePhysicalScale() {
     if (m_dpiController != nullptr && !m_dpiController->hasBaseline()) {
         // Establish the requested pixel extent before moving/resizing can deliver
         // DPI messages. Measuring an intermediate placement would freeze the old size.
-        const QSize physicalExtent = adqt::widgets::scaleControlSize(
-            kToolbarWindowPresetSize, referenceDpr * 1.0);
+        const QSize physicalExtent =
+            adqt::widgets::scaleControlSize(kToolbarWindowPresetSize, referenceDpr * 1.0);
         m_dpiController->captureBaseline(referenceDpr, physicalExtent);
     }
 #endif

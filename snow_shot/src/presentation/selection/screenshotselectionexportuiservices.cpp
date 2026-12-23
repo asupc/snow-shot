@@ -572,11 +572,11 @@ class ScreenshotPendingPinCoordinator final : public QObject {
 };
 
 namespace {
-bool presentPinnedWindowAndSynchronize(
-    ScreenshotPinnedWindowPool* pool, ScreenshotPinnedWindow* window,
-    const ScreenshotPinnedWindow::Config& requestedConfig,
-    const std::function<void()>& showMainWindowRequested,
-    std::function<void(bool, QImage)> completion = {}) {
+bool presentPinnedWindowAndSynchronize(ScreenshotPinnedWindowPool* pool,
+                                       ScreenshotPinnedWindow* window,
+                                       const ScreenshotPinnedWindow::Config& requestedConfig,
+                                       const std::function<void()>& showMainWindowRequested,
+                                       std::function<void(bool, QImage)> completion = {}) {
     ScreenshotPinnedWindow::Config config = requestedConfig;
     // Runtime preferences also apply when saved pins are recreated by a group switch or restore.
     applyPinRuntimeSettings(&config);
@@ -859,9 +859,9 @@ bool ScreenshotSelectionExportUiServices::presentPinnedArtifact(
             completion(success, std::move(output));
         };
     trackSourceWindow(pinnedWindow, config.sourceIdentity);
-    const bool presented = presentPinnedWindowAndSynchronize(
-        m_windowPool.get(), pinnedWindow, config, m_showMainWindowRequested,
-        std::move(synchronizedCompletion));
+    const bool presented = presentPinnedWindowAndSynchronize(m_windowPool.get(), pinnedWindow,
+                                                             config, m_showMainWindowRequested,
+                                                             std::move(synchronizedCompletion));
     if (!presented) {
         artifact->cancel();
         m_pendingPinCoordinator->cancel(config.persistenceId);
@@ -949,9 +949,9 @@ bool ScreenshotSelectionExportUiServices::presentPinnedImageArtifact(
             }
         };
     trackSourceWindow(pinnedWindow, config.sourceIdentity);
-    const bool presented = presentPinnedWindowAndSynchronize(
-        m_windowPool.get(), pinnedWindow, config, m_showMainWindowRequested,
-        std::move(synchronizedCompletion));
+    const bool presented = presentPinnedWindowAndSynchronize(m_windowPool.get(), pinnedWindow,
+                                                             config, m_showMainWindowRequested,
+                                                             std::move(synchronizedCompletion));
     if (!presented) {
         artifact->cancel();
         m_pendingPinCoordinator->cancel(config.persistenceId);
@@ -1055,11 +1055,11 @@ bool ScreenshotSelectionExportUiServices::presentCompositedSelectionImage(
         return false;
     }
     const auto appearance = screenshotSelectionBorderAppearance(request);
-    return presentPinnedImageOnCanvas(
-        image, request.screen.data(), request.geometry.nativeGeometry, request.initialWindowSize,
-        request.surfaceCanvasRect, {}, {}, 1.0, {}, {}, std::move(completion), appearance,
-        screenshotSelectionNeedsCheckerboard(appearance),
-        snow_shot::storage::PinnedWindowCreationSource::Screenshot);
+    return presentPinnedImageOnCanvas(image, request.screen.data(), request.geometry.nativeGeometry,
+                                      request.initialWindowSize, request.surfaceCanvasRect, {}, {},
+                                      1.0, {}, {}, std::move(completion), appearance,
+                                      screenshotSelectionNeedsCheckerboard(appearance),
+                                      snow_shot::storage::PinnedWindowCreationSource::Screenshot);
 }
 
 bool ScreenshotSelectionExportUiServices::presentPinnedImageOnCanvas(
@@ -1192,9 +1192,9 @@ bool ScreenshotSelectionExportUiServices::presentPinnedImageOnCanvas(
         };
     if (!persistOnly)
         trackSourceWindow(pinnedWindow, config.sourceIdentity);
-    const bool presented = presentPinnedWindowAndSynchronize(
-        m_windowPool.get(), pinnedWindow, config, m_showMainWindowRequested,
-        std::move(synchronizedCompletion));
+    const bool presented = presentPinnedWindowAndSynchronize(m_windowPool.get(), pinnedWindow,
+                                                             config, m_showMainWindowRequested,
+                                                             std::move(synchronizedCompletion));
     if (!presented) {
         artifact->cancel();
         m_pendingPinCoordinator->cancel(config.persistenceId);

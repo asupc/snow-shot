@@ -136,8 +136,7 @@ std::optional<PreviewRenderPlan> previewRenderPlan(const ScreenshotOriginalImage
                                                    qreal scale, qreal dpr, bool physical) {
     const qreal density = physical ? 1.0 : dpr;
     if (!state.isValid() || !target.contains(client) || !std::isfinite(dpr) || dpr <= 0 ||
-        !std::isfinite(scale) || scale <= 0 ||
-        !fits(client.size(), density, kMaximumImagePixels))
+        !std::isfinite(scale) || scale <= 0 || !fits(client.size(), density, kMaximumImagePixels))
         return std::nullopt;
 
     PreviewRenderPlan plan;

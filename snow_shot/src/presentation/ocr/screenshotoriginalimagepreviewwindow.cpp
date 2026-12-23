@@ -594,8 +594,8 @@ void ScreenshotOriginalImagePreviewWindow::resizeEvent(QResizeEvent* event) {
     if (m_applyingGeometry)
         return;
 #if defined(Q_OS_WIN) || defined(_WIN32)
-    if (usesPhysicalGeometry() && m_targetGeometry.isValid() &&
-        !m_state.image.isNull() && !m_adjustingPaintSurface) {
+    if (usesPhysicalGeometry() && m_targetGeometry.isValid() && !m_state.image.isNull() &&
+        !m_adjustingPaintSurface) {
         // QWidgetWindow rounds native extents onto its logical grid before forwarding this
         // event. Keep the paint surface large enough for every physical row and column; the
         // native client retains its independently committed content extent.
