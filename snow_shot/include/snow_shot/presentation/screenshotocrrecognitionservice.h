@@ -57,30 +57,6 @@ struct ScreenshotOcrColorSource {
     std::shared_ptr<ScreenshotOcrPresentation> presentation;
 };
 
-enum class ScreenshotOcrTextDetectionProcessing { AccuracyFirst, SpeedFirst };
-
-[[nodiscard]] inline ScreenshotOcrTextDetectionProcessing
-screenshotOcrTextDetectionProcessingFromValue(const QString& value) {
-    return value == QStringLiteral("speed_first")
-               ? ScreenshotOcrTextDetectionProcessing::SpeedFirst
-               : ScreenshotOcrTextDetectionProcessing::AccuracyFirst;
-}
-
-struct ScreenshotOcrRuntimeConfiguration {
-    ScreenshotOcrModelType modelType = ScreenshotOcrModelType::Small;
-    bool residentProcess = false;
-    bool modelHotStart = false;
-    ScreenshotOcrTextDetectionProcessing textDetectionProcessing =
-        ScreenshotOcrTextDetectionProcessing::AccuracyFirst;
-    bool hardwareAcceleration = false;
-    bool operator==(const ScreenshotOcrRuntimeConfiguration& other) const {
-        return modelType == other.modelType && residentProcess == other.residentProcess &&
-               modelHotStart == other.modelHotStart &&
-               textDetectionProcessing == other.textDetectionProcessing &&
-               hardwareAcceleration == other.hardwareAcceleration;
-    }
-};
-
 struct ScreenshotOcrRequest {
     QImage image;
     QRectF canvasRect;
@@ -93,10 +69,6 @@ struct ScreenshotOcrRequest {
     bool prepareVisualColors = false;
     // Pinned windows rasterize transformed geometry but sample the original pixels.
     std::optional<ScreenshotOcrColorSource> colorSource = {};
-    // Keep a nonresident worker through callback delivery when the caller may enqueue follow-up
-    // OCR.
-    bool retainProcessThroughCompletion = false;
-
     [[nodiscard]] bool rendersBackground() const {
         return rendering == ScreenshotOcrRendering::TextAndBackground;
     }
@@ -146,7 +118,7 @@ class ScreenshotOcrRecognitionPort : public QObject {
         return true;
     }
     virtual ScreenshotOcrAssetStatus assetStatus() const {
-        return {ScreenshotOcrAssetPhase::ReadyCached};
+        return {ScreenshotOcrAssetPhase::ReadyOffline};
     }
 };
 
@@ -155,15 +127,9 @@ class ScreenshotOcrRecognitionService final : public ScreenshotOcrRecognitionPor
 
   public:
     struct Options {
-        // Packaged descriptor/offline payload and writable online component cache.
+        // Packaged descriptor and offline payload.
         QString offlineRoot;
-        QString cacheRoot;
-        // Resolved proxy URL for component downloads. Empty means direct access.
-        QString proxyUrl;
-        ScreenshotOcrModelType modelType = ScreenshotOcrModelType::Small;
-        ScreenshotOcrTextDetectionProcessing textDetectionProcessing =
-            ScreenshotOcrTextDetectionProcessing::AccuracyFirst;
-        bool hardwareAcceleration = false;
+        QString bundledRuntimeRoot;
         // Explicit local assets, primarily for tests and development builds.
         QString processPath;
         QString detectorModelPath;
@@ -172,12 +138,9 @@ class ScreenshotOcrRecognitionService final : public ScreenshotOcrRecognitionPor
         // Bound on waiting for in-flight local rendering at shutdown before
         // the render pool is abandoned.
         int shutdownTimeoutMilliseconds = 5000;
-        // Injectable timing scale for deterministic lifecycle tests.
-        int retryTimeUnitMilliseconds = 1000;
         // Optional worker-side barrier for deterministic rendering/lifecycle tests.
         std::function<void()> beforeLocalRender;
         QString paragraphModelPath;
-        bool tryCachedFallbackAtStartup = false;
     };
 
     explicit ScreenshotOcrRecognitionService(QObject* parent = nullptr);
@@ -197,23 +160,11 @@ class ScreenshotOcrRecognitionService final : public ScreenshotOcrRecognitionPor
     bool reprioritize(RequestToken token, ScreenshotOcrRequestPriority priority) override;
     [[nodiscard]] bool modelFilesReady() const override;
     [[nodiscard]] ScreenshotOcrAssetStatus assetStatus() const override;
-    [[nodiscard]] QString proxyUrl() const;
-    void setProxyUrl(const QString& proxyUrl);
-    void setModelType(ScreenshotOcrModelType modelType);
-    void setTextDetectionProcessing(ScreenshotOcrTextDetectionProcessing processing);
-    void setHardwareAcceleration(bool enabled);
-    // Owner-thread desired configuration. Changes made during storage suspension are retained;
-    // resumed resources use this value while any previous worker remains fully drained.
-    [[nodiscard]] ScreenshotOcrRuntimeConfiguration runtimeConfiguration() const {
-        return m_runtimeConfiguration;
-    }
-    void setRuntimeConfiguration(const ScreenshotOcrRuntimeConfiguration& configuration,
-                                 bool deferModelDownload = false);
     [[nodiscard]] int liveWorkerCount() const;
     [[nodiscard]] bool storageBusy() const;
     void suspendStorage();
     void drainStorage();
-    void resumeStorage(const QString& cacheRoot);
+    void resumeStorage();
     // Application-thread snapshots; the QProcess itself belongs to the transport thread.
     [[nodiscard]] qint64 processId() const;
     [[nodiscard]] QString processPath() const;
@@ -224,8 +175,6 @@ class ScreenshotOcrRecognitionService final : public ScreenshotOcrRecognitionPor
     std::unique_ptr<Impl> m_suspendedImpl;
     RequestToken m_nextToken = 0;
     Options m_storageOptions;
-    ScreenshotOcrRuntimeConfiguration m_runtimeConfiguration;
-    bool m_deferModelDownload = false;
 
   signals:
 };

@@ -1,5 +1,4 @@
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_shot/shortcuts/shortcutresolver.h"
 #include "snow_shot/presentation/screenshotqrcontroller.h"
@@ -399,7 +398,6 @@ void ScreenshotQrController::recognize(Snapshot snapshot) {
                         finish(generation, {}, {{}, tr("QR code recognition failed"), {}});
                 }
             }));
-    snow_shot::platform::configureApplicationQoSThread(worker);
     worker->start();
 }
 

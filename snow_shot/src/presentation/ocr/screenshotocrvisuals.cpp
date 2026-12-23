@@ -2,7 +2,6 @@
 #include "snow_shot/presentation/screenshotocrvisuals.h"
 
 #include "snow_draw_qt/snow_canvas_region_filter.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/screenshotimagesource.h"
 #include "screenshotocrsourcepartition.h"
 #include "screenshotocrluminance.h"
@@ -1145,7 +1144,6 @@ void processColorBatches(qsizetype count, qsizetype threshold, const Process& pr
     for (int i = 0; i < helpers; ++i) {
         try {
             threads[static_cast<std::size_t>(i)] = std::jthread([&process, begin, batch] {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 process(begin, begin + batch);
             });
         } catch (const std::system_error&) {
@@ -1182,7 +1180,7 @@ QPolygon imagePolygonForQuad(const QPolygonF& quad, const QRectF& canvasRect,
 
 QRegion imageEraseRegion(const ScreenshotOcrLine& line, const QRectF& canvasRect,
                          const QSize& pixelSize, bool solidFill) {
-    const bool hasSourceRows = line.smartMergeTranslation && !line.sourceLineQuads.isEmpty();
+    const bool hasSourceRows = !line.sourceLineQuads.isEmpty();
     const QPolygon block =
         imagePolygonForQuad(line.quad, canvasRect, pixelSize, !hasSourceRows, solidFill);
     QRegion region(block);
@@ -1231,7 +1229,7 @@ void ScreenshotOcrColorCache::applyTextColors(QVector<ScreenshotOcrLine>& lines,
         if (count == 0) {
             ink = m_sourceRows.at(next).ink;
         } else {
-            // Preserve the first largest valid row even when the translation reorders rows.
+            // Preserve the first largest valid row when grouped rows use reordered indices.
             qreal largest = -1;
             for (qsizetype j = 0; j < count; ++j) {
                 const auto& row = rowAt(j);
@@ -1337,18 +1335,15 @@ void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation& presentation, con
         return;
     const QRectF normalized = canvasRect.normalized();
     const auto& lines = std::as_const(presentation.lines);
-    const bool hasSolidFill =
-        backgroundFill || std::ranges::any_of(lines, &ScreenshotOcrLine::smartMergeTranslation);
     const bool valid =
-        hasSolidFill && !source.isNull() && normalized.isValid() && !normalized.isEmpty();
+        backgroundFill && !source.isNull() && normalized.isValid() && !normalized.isEmpty();
     auto& cache = presentation.colorCache;
     if (!valid) {
         presentation.solidBackgroundFill = backgroundFill;
         cache.m_fillColorImageKey = 0;
         cache.m_fillColorGeometry.clear();
         for (qsizetype index = 0; index < presentation.lines.size(); ++index) {
-            if (presentation.lines.at(index).backgroundFillColor.isValid() &&
-                !presentation.lines.at(index).smartMergeTranslation)
+            if (presentation.lines.at(index).backgroundFillColor.isValid())
                 presentation.lines[index].backgroundFillColor = QColor();
         }
         return;
@@ -1363,7 +1358,7 @@ void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation& presentation, con
         std::equal(lines.cbegin(), lines.cend(), geometry.cbegin(), geometry.cend(),
                    [](const auto& line, const auto& entry) { return line.quad == entry.quad; });
     const auto reusable = [backgroundFill](const auto& line, const auto& entry) {
-        const bool solid = backgroundFill || line.smartMergeTranslation;
+        const bool solid = backgroundFill;
         return solid == entry.solid && (!solid || line.sourceTextColor == entry.sourceTextColor) &&
                line.backgroundFillColor == entry.fill;
     };
@@ -1405,7 +1400,7 @@ void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation& presentation, con
                     return;
                 auto& fill = pending[static_cast<std::size_t>(i)];
                 const auto& line = lines.at(fill.index);
-                if (backgroundFill || line.smartMergeTranslation) {
+                if (backgroundFill) {
                     const auto quad = colorSampleQuad(line.quad, normalized, source.size());
                     fill.color = estimateBackground(pixels, quad, getRegions, line.sourceTextColor);
                 }
@@ -1421,7 +1416,7 @@ void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation& presentation, con
     for (const auto& fill : pending) {
         auto& line = presentation.lines[fill.index];
         line.backgroundFillColor = fill.color;
-        geometry[fill.index] = {line.quad, backgroundFill || line.smartMergeTranslation,
+        geometry[fill.index] = {line.quad, backgroundFill,
                                 line.sourceTextColor, fill.color};
     }
     cache.m_fillColorCanvasRect = normalized;
@@ -1495,7 +1490,7 @@ QRegion screenshotOcrFilterRegion(const ScreenshotOcrPresentation& presentation,
         if (line.quad.size() >= 3)
             region +=
                 imageEraseRegion(line, normalized, pixelSize,
-                                 presentation.solidBackgroundFill || line.smartMergeTranslation);
+                                 presentation.solidBackgroundFill);
     }
     return region.intersected(QRect(QPoint(), pixelSize));
 }
@@ -1552,7 +1547,7 @@ QImage renderScreenshotOcrFilteredImage(const QImage& source, const QRectF& canv
         if (line.quad.size() < 3) {
             continue;
         }
-        const bool solidFill = presentation.solidBackgroundFill || line.smartMergeTranslation;
+        const bool solidFill = presentation.solidBackgroundFill;
         if (solidFill || line.backgroundFillColor.isValid()) {
             QRegion region =
                 imageEraseRegion(line, normalized, source.size(), solidFill).intersected(imageRect);
@@ -1707,7 +1702,7 @@ ScreenshotOcrBackground renderScreenshotOcrBackground(const QImage& source,
     if (!display.solidBackgroundFill) {
         for (qsizetype i = 0; i < display.lines.size(); ++i) {
             const auto& line = display.lines.at(i);
-            if (!line.smartMergeTranslation && !line.backgroundFillColor.isValid())
+            if (!line.backgroundFillColor.isValid())
                 result.luminance[i] =
                     ScreenshotOcrLuminanceRange::sample(result.image, result.canvasRect, line.quad);
         }

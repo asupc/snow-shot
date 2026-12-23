@@ -8,7 +8,6 @@
 #include <optional>
 
 class ScreenshotRecognitionWindow;
-class LatexPreviewPresenter;
 
 // Owned by one recognition view. The view can be a capture window or an
 // embedded child of a pin, independently of the companion's transient owner.
@@ -34,11 +33,6 @@ class RecognitionCompanionController final : public QObject {
     bool watches(QObject* object) const;
     bool isPreview(QObject* object) const;
     void handleHostEvent(QEvent::Type type);
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    void cancelFormula();
-    void resetFormula(bool keepImage = false);
-    void scheduleFormula();
-#endif
 
   private:
     Provider m_provider;
@@ -60,9 +54,6 @@ class RecognitionCompanionController final : public QObject {
     QPointer<QWindow> m_handle;
     QMetaObject::Connection m_screenChanged;
     bool m_pending = false;
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    std::unique_ptr<LatexPreviewPresenter> m_formula;
-#endif
 };
 
 #endif

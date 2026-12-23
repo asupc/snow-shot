@@ -1,5 +1,4 @@
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_shot/presentation/screenshotqrrecognitionservice.h"
 
@@ -398,7 +397,6 @@ class ScreenshotQrRecognitionService::Impl final {
             m_worker = new QrWorker(m_modelsDirectory);
             m_worker->moveToThread(m_workerThread);
             QObject::connect(m_workerThread, &QThread::finished, m_worker, &QObject::deleteLater);
-            snow_shot::platform::configureApplicationQoSThread(m_workerThread);
             m_workerThread->start();
         }
         if (request->sessionBound)

@@ -1,5 +1,4 @@
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_shot/presentation/screenshotocrrecognitionservice.h"
 #include "screenshotocrlinegeometry.h"
@@ -64,13 +63,7 @@ class ScreenshotOcrRecognitionService::Impl final {
     Impl(ScreenshotOcrRecognitionService* owner, const Options& options)
         : m_owner(owner),
           m_shutdownTimeoutMilliseconds(std::max(1, options.shutdownTimeoutMilliseconds)),
-          m_retryTimeUnit(std::max(1, options.retryTimeUnitMilliseconds)),
-          m_beforeLocalRender(options.beforeLocalRender), m_modelType(options.modelType),
-          m_tryCachedFallbackAtStartup(options.tryCachedFallbackAtStartup),
-          m_deferIdleDownload(options.tryCachedFallbackAtStartup) {
-        m_configuration.modelType = options.modelType;
-        m_configuration.textDetectionProcessing = options.textDetectionProcessing;
-        m_configuration.hardwareAcceleration = options.hardwareAcceleration;
+          m_beforeLocalRender(options.beforeLocalRender) {
         m_queueClock.start();
         m_localPool->setMaxThreadCount(1);
         if (!options.processPath.trimmed().isEmpty() &&
@@ -78,71 +71,37 @@ class ScreenshotOcrRecognitionService::Impl final {
             !options.recognizerModelPath.trimmed().isEmpty() &&
             !options.dictionaryPath.trimmed().isEmpty()) {
             m_assets.runtimeVersion = QString::fromLatin1(kRuntimeVersion);
-            m_assets.modelType = options.modelType;
-            m_assets.modelId = screenshotOcrModelTypeValue(options.modelType);
+            m_assets.modelId = QStringLiteral("ppocrv6-small-463ea9f");
             m_assets.processPath = options.processPath;
             m_assets.runtimeDirectory = QFileInfo(options.processPath).absolutePath();
             m_assets.detectorModelPath = options.detectorModelPath;
             m_assets.recognizerModelPath = options.recognizerModelPath;
             m_assets.dictionaryPath = options.dictionaryPath;
-            m_assetStatus = {ScreenshotOcrAssetPhase::ReadyCached, QStringLiteral("assets")};
+            m_assetStatus = {ScreenshotOcrAssetPhase::ReadyOffline, QStringLiteral("assets"), {}};
         } else {
             const QString offlineRoot = options.offlineRoot.trimmed().isEmpty()
                                             ? QDir(QCoreApplication::applicationDirPath())
                                                   .filePath(QStringLiteral("assets/ocr"))
                                             : options.offlineRoot;
-            m_modelAssetOptions = {offlineRoot, options.cacheRoot, options.proxyUrl,
-                                   options.modelType};
-            m_assetManager = std::make_unique<ScreenshotOcrAssets>(m_modelAssetOptions, owner);
+            const ScreenshotOcrAssets::Options modelAssetOptions{
+                .offlineRoot = offlineRoot,
+                .bundledRuntimeRoot = options.bundledRuntimeRoot,
+                .paragraphGrouping = false,
+            };
+            m_assetManager = std::make_unique<ScreenshotOcrAssets>(modelAssetOptions, owner);
             connect(m_assetManager.get(), &ScreenshotOcrAssets::statusChanged, owner,
-                    [this](const ScreenshotOcrAssetStatus& status) {
-                        if (!m_assetProbeOnly ||
-                            status.phase == ScreenshotOcrAssetPhase::ReadyOffline ||
-                            status.phase == ScreenshotOcrAssetPhase::ReadyCached)
-                            m_assetStatus = status;
+                    [this](const ScreenshotOcrAssetStatus& status) { m_assetStatus = status; });
+            connect(m_assetManager.get(), &ScreenshotOcrAssets::ready, owner,
+                    [this](const ScreenshotOcrResolvedAssets& assets) {
+                        m_assetPreparing = false;
+                        m_assets = assets;
+                        scheduleReconcile();
                     });
-            connect(
-                m_assetManager.get(), &ScreenshotOcrAssets::ready, owner,
-                [this](const ScreenshotOcrResolvedAssets& assets) {
-                    m_assetPreparing = false;
-                    m_assetProbeOnly = false;
-                    if (assets.modelType != m_modelType) {
-                        if (!m_deferIdleDownload) {
-                            // A local choice superseded the startup cache probe.
-                            scheduleReconcile();
-                            return;
-                        }
-                        if (!m_deferredModel) {
-                            probeDeferredModel(m_modelType, false);
-                        } else if (m_deferredModel == assets.modelType) {
-                            m_deferredModel.reset();
-                        }
-                        auto configuration = m_configuration;
-                        configuration.modelType = assets.modelType;
-                        applyRuntimeConfiguration(configuration, &assets);
-                        if (std::any_of(m_pending.cbegin(), m_pending.cend(), [](const auto& job) {
-                                return !job->paragraph && !job->cancelled.load() &&
-                                       job->request.priority ==
-                                           ScreenshotOcrRequestPriority::Interactive;
-                            })) {
-                            prepareDeferredModelForUse();
-                        }
-                        return;
-                    }
-                    m_assets = assets;
-                    m_assetRetryCount = 0;
-                    scheduleReconcile();
-                });
             connect(m_assetManager.get(), &ScreenshotOcrAssets::failed, owner,
                     [this](const QString& error) {
                         m_assetPreparing = false;
-                        if (std::exchange(m_assetProbeOnly, false)) {
-                            scheduleReconcile();
-                            return;
-                        }
                         qWarning().noquote() << "OCR asset preparation failed:" << error;
                         failPendingForAssetError();
-                        scheduleAssetRetry();
                     });
         }
         if (!options.processPath.isEmpty() && !options.paragraphModelPath.isEmpty()) {
@@ -157,8 +116,7 @@ class ScreenshotOcrRecognitionService::Impl final {
                                                ? QDir(QCoreApplication::applicationDirPath())
                                                      .filePath(QStringLiteral("assets/ocr"))
                                                : options.offlineRoot;
-            paragraphOptions.cacheRoot = options.cacheRoot;
-            paragraphOptions.proxyUrl = options.proxyUrl;
+            paragraphOptions.bundledRuntimeRoot = options.bundledRuntimeRoot;
             paragraphOptions.paragraphGrouping = true;
             m_paragraphAssetManager =
                 std::make_unique<ScreenshotOcrAssets>(paragraphOptions, owner);
@@ -180,11 +138,7 @@ class ScreenshotOcrRecognitionService::Impl final {
     }
 
     bool storageBusy() const {
-        return !m_jobs.isEmpty() || m_assetPreparing || m_paragraphPreparing ||
-               m_deferredAssetPreparing;
-    }
-    ScreenshotOcrRuntimeConfiguration configuration() const {
-        return m_configuration;
+        return !m_jobs.isEmpty() || m_assetPreparing || m_paragraphPreparing;
     }
     ~Impl() {
         shutdown();
@@ -217,8 +171,6 @@ class ScreenshotOcrRecognitionService::Impl final {
                 return 0;
             }
             job->queuedAtMilliseconds = m_queueClock.elapsed();
-            if (m_pending.empty() && m_runningCount == 0)
-                ++m_idleGeneration;
             m_jobs.insert(token, job);
             m_pending.push_back(job);
         }
@@ -234,8 +186,6 @@ class ScreenshotOcrRecognitionService::Impl final {
             });
             return token;
         }
-        if (job->request.priority == ScreenshotOcrRequestPriority::Interactive)
-            prepareForInteractiveUse(*job);
         if (m_sessionState == SessionState::Failed)
             m_sessionState = SessionState::Empty;
         if (!screenshotOcrImageWithinPixelLimit(job->imageSize)) {
@@ -279,7 +229,6 @@ class ScreenshotOcrRecognitionService::Impl final {
         const auto alive = m_alive;
         m_localPool->start(QRunnable::create([service, job, alive,
                                               beforeRender = m_beforeLocalRender]() {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             if (alive->load(std::memory_order_acquire) &&
                 !job->cancelled.load(std::memory_order_acquire) && beforeRender)
                 beforeRender();
@@ -341,7 +290,7 @@ class ScreenshotOcrRecognitionService::Impl final {
         }
         if (job->processSubmitted) {
             sendFrame(makeFrame(kCancel, token));
-            if (!m_configuration.residentProcess && !job->residentSubmission && m_pending.empty()) {
+            if (m_pending.empty()) {
                 m_processState = ProcessState::Stopping;
                 m_active.reset();
                 m_runningCount = 0;
@@ -364,10 +313,6 @@ class ScreenshotOcrRecognitionService::Impl final {
         if (it == m_jobs.end() || it.value()->cancelled.load())
             return false;
         it.value()->request.priority = priority;
-        if (priority == ScreenshotOcrRequestPriority::Interactive) {
-            it.value()->request.retainProcessThroughCompletion = true;
-            prepareForInteractiveUse(*it.value());
-        }
         scheduleReconcile();
         return true;
     }
@@ -383,82 +328,6 @@ class ScreenshotOcrRecognitionService::Impl final {
         request.backgroundColor = request.rendersBackground() ? backgroundColor : QColor();
         request.backgroundFill = request.rendersBackground() && backgroundFill;
         return true;
-    }
-
-    void setProxyUrl(const QString& proxyUrl) {
-        m_modelAssetOptions.proxyUrl = proxyUrl;
-        if (m_paragraphAssetManager)
-            m_paragraphAssetManager->setProxyUrl(proxyUrl);
-        if (m_assetManager != nullptr)
-            m_assetManager->setProxyUrl(proxyUrl);
-        if (m_deferredAssetManager != nullptr)
-            m_deferredAssetManager->setProxyUrl(proxyUrl);
-    }
-
-    void setRuntimeConfiguration(ScreenshotOcrRuntimeConfiguration configuration,
-                                 bool deferModelDownload = false) {
-        if (m_deferIdleDownload != deferModelDownload) {
-            m_deferIdleDownload = deferModelDownload;
-            scheduleReconcile();
-        }
-        if (!deferModelDownload)
-            m_tryCachedFallbackAtStartup = false;
-        if (deferModelDownload && !screenshotOcrModelIsLanguageSpecific(configuration.modelType) &&
-            configuration.modelType != m_modelType && m_assetManager) {
-            if (m_deferredModel != configuration.modelType)
-                probeDeferredModel(configuration.modelType);
-            configuration.modelType = m_modelType;
-        } else {
-            m_deferredModel.reset();
-        }
-        applyRuntimeConfiguration(configuration);
-    }
-
-    void applyRuntimeConfiguration(const ScreenshotOcrRuntimeConfiguration& configuration,
-                                   const ScreenshotOcrResolvedAssets* preparedAssets = nullptr) {
-        if (m_configuration == configuration)
-            return;
-        const bool modelChanged = m_modelType != configuration.modelType;
-        const bool sessionChanged =
-            modelChanged ||
-            m_configuration.textDetectionProcessing != configuration.textDetectionProcessing ||
-            m_configuration.hardwareAcceleration != configuration.hardwareAcceleration;
-        const bool accelerationChanged =
-            m_configuration.hardwareAcceleration != configuration.hardwareAcceleration;
-        if (sessionChanged)
-            ++m_configurationGeneration;
-        if (m_configuration.modelHotStart &&
-            (!configuration.modelHotStart || !configuration.residentProcess))
-            m_invalidateWarmSession = true;
-        m_configuration = configuration;
-        if (accelerationChanged && processReady())
-            configureAcceleration();
-        if (!configuration.hardwareAcceleration)
-            m_accelerationReadyPending = false;
-        m_modelType = configuration.modelType;
-        if (modelChanged) {
-            if (m_assetManager != nullptr) {
-                m_assetPreparing = false;
-                m_assetProbeOnly = false;
-                m_assetProbeAttempted = false;
-                m_assetManager->setModelType(m_modelType);
-                if (preparedAssets != nullptr) {
-                    m_assets = *preparedAssets;
-                    m_assetStatus = {m_assets.offline ? ScreenshotOcrAssetPhase::ReadyOffline
-                                                      : ScreenshotOcrAssetPhase::ReadyCached,
-                                     QStringLiteral("assets")};
-                }
-            } else {
-                m_assets.modelType = m_modelType;
-                m_assets.modelId = screenshotOcrModelTypeValue(m_modelType);
-            }
-        }
-        ++m_retryGeneration;
-        m_retryPending = false;
-        m_assetRetryCount = 0;
-        if (m_sessionState == SessionState::Failed)
-            m_sessionState = SessionState::Empty;
-        scheduleReconcile();
     }
 
     int liveWorkerCount() const {
@@ -484,53 +353,8 @@ class ScreenshotOcrRecognitionService::Impl final {
     }
 
   private:
-    void probeDeferredModel(ScreenshotOcrModelType modelType, bool probeCache = true) {
-        m_deferredModel = modelType;
-        m_deferredDownloadStarted = false;
-        if (!m_deferredAssetManager) {
-            m_deferredAssetManager =
-                std::make_unique<ScreenshotOcrAssets>(m_modelAssetOptions, m_owner);
-            connect(m_deferredAssetManager.get(), &ScreenshotOcrAssets::statusChanged, m_owner,
-                    [this](const ScreenshotOcrAssetStatus& status) {
-                        m_deferredAssetPreparing =
-                            status.phase == ScreenshotOcrAssetPhase::Verifying ||
-                            status.phase == ScreenshotOcrAssetPhase::Downloading;
-                    });
-            connect(m_deferredAssetManager.get(), &ScreenshotOcrAssets::ready, m_owner,
-                    [this](const ScreenshotOcrResolvedAssets& assets) {
-                        if (m_stopping || m_deferredModel != assets.modelType)
-                            return;
-                        m_deferredModel.reset();
-                        auto configuration = m_configuration;
-                        configuration.modelType = assets.modelType;
-                        applyRuntimeConfiguration(configuration, &assets);
-                    });
-            connect(m_deferredAssetManager.get(), &ScreenshotOcrAssets::failed, m_owner,
-                    [this](const QString&) { m_deferredDownloadStarted = false; });
-        }
-        m_deferredAssetManager->setModelType(modelType);
-        if (probeCache)
-            m_deferredAssetManager->prepare(false);
-    }
-
-    void prepareDeferredModelForUse() {
-        if (!m_deferredModel || m_deferredDownloadStarted)
-            return;
-        if (assetsReady()) {
-            // Continue servicing recognition with the current model while the newly selected
-            // components use the ordinary downloader and become available for later requests.
-            m_deferredDownloadStarted = true;
-            m_deferredAssetManager->prepare();
-        } else {
-            auto configuration = m_configuration;
-            configuration.modelType = *m_deferredModel;
-            m_deferredModel.reset();
-            applyRuntimeConfiguration(configuration);
-        }
-    }
-
     enum class ProcessState { Absent, Starting, Ready, Stopping };
-    enum class SessionState { Empty, Preparing, Ready, Releasing, Failed };
+    enum class SessionState { Empty, Preparing, Ready, Failed };
     enum class BufferState { Empty, Attaching, Ready, Detaching };
 
     struct Job {
@@ -553,21 +377,12 @@ class ScreenshotOcrRecognitionService::Impl final {
         bool running = false;
         bool processSubmitted = false;
         bool localRendering = false;
-        bool processContinuationPending = false;
         qint64 submittedAt = -1;
         qint64 completedAt = -1;
         qint64 childPid = 0;
         qint64 queuedAtMilliseconds = 0;
-        bool residentSubmission = false;
         std::optional<ScreenshotOcrRecognitionResult> result;
     };
-
-    void prepareForInteractiveUse(const Job& job) {
-        rearmResidency();
-        if (!job.paragraph && !job.request.renderOnly &&
-            screenshotOcrImageWithinPixelLimit(job.imageSize))
-            prepareDeferredModelForUse();
-    }
 
     std::shared_ptr<Job> makeJob(RequestToken token, ScreenshotOcrRequest request,
                                  QObject* receiver, Completion completion) {
@@ -591,13 +406,12 @@ class ScreenshotOcrRecognitionService::Impl final {
             return false;
         if (m_transport != nullptr)
             return !processStopping();
-        if (m_pending.empty() && !residentEffective())
+        if (m_pending.empty())
             return true;
         m_processState = ProcessState::Starting;
         m_slotBytes = 0;
         m_sessionState = SessionState::Empty;
         m_bufferState = BufferState::Empty;
-        m_sessionUsed = false;
         m_staged.reset();
         m_transferring.reset();
         m_readBuffer.clear();
@@ -631,7 +445,7 @@ class ScreenshotOcrRecognitionService::Impl final {
                      processFailed(stage.toLatin1().constData(), error, std::move(fields));
              }});
         // Each transport owns one child-process lifetime. Retiring its thread
-        // also releases the I/O stack when nonresident OCR returns to idle.
+        // also releases the I/O stack when OCR returns to idle.
         m_transportThreads.erase(std::remove_if(m_transportThreads.begin(),
                                                 m_transportThreads.end(),
                                                 [](const auto& thread) { return thread.isNull(); }),
@@ -643,7 +457,6 @@ class ScreenshotOcrRecognitionService::Impl final {
         QObject::connect(m_transportThread, &QThread::finished, m_transport, &QObject::deleteLater);
         QObject::connect(m_transportThread, &QThread::finished, m_transportThread,
                          &QObject::deleteLater);
-        snow_shot::platform::configureApplicationQoSThread(m_transportThread);
         m_transportThread->start();
         const auto& diagnostics = snow_shot::diagnostics::DiagnosticsService::instance();
         const auto environment = diagnostics.childProcessEnvironment();
@@ -722,20 +535,6 @@ class ScreenshotOcrRecognitionService::Impl final {
     bool processStopping() const {
         return m_processState == ProcessState::Stopping;
     }
-    bool residentEffective() const {
-        return m_configuration.residentProcess && !m_residentSuspended;
-    }
-    bool hotEffective() const {
-        return residentEffective() && m_configuration.modelHotStart;
-    }
-    void rearmResidency() {
-        if (!m_residentSuspended && !m_retryPending)
-            return;
-        m_residentSuspended = false;
-        m_crashes.clear();
-        m_retryPending = false;
-        ++m_retryGeneration;
-    }
     void scheduleReconcile() {
         if (m_reconcileScheduled || m_stopping)
             return;
@@ -747,69 +546,26 @@ class ScreenshotOcrRecognitionService::Impl final {
             reconcile();
         });
     }
-    void scheduleRetry(int seconds) {
-        if (!residentEffective() || m_stopping)
-            return;
-        m_retryPending = true;
-        const auto generation = ++m_retryGeneration;
-        QTimer::singleShot(
-            seconds * m_retryTimeUnit, m_owner, [this, generation, alive = m_alive]() {
-                if (!alive->load())
-                    return;
-                if (generation != m_retryGeneration || !residentEffective() || m_stopping)
-                    return;
-                m_retryPending = false;
-                scheduleReconcile();
-            });
-    }
-    void scheduleAssetRetry() {
-        const int seconds = m_assetRetryCount == 0 ? 5 : m_assetRetryCount == 1 ? 15 : 60;
-        ++m_assetRetryCount;
-        scheduleRetry(seconds);
-    }
-    void prepareAssets(bool hasRecognitionDemand) {
+    void prepareAssets() {
         if (m_assetManager == nullptr) {
             failPendingForAssetError();
-            if (!m_retryPending)
-                scheduleAssetRetry();
             return;
         }
-        const bool allowDownload =
-            !m_tryCachedFallbackAtStartup && (hasRecognitionDemand || !m_deferIdleDownload);
-        if (m_assetPreparing || (!allowDownload && m_assetProbeAttempted))
+        if (m_assetPreparing)
             return;
-        const bool tryCachedFallback = std::exchange(m_tryCachedFallbackAtStartup, false);
         m_assetPreparing = true;
-        m_assetProbeOnly = !allowDownload;
-        m_assetProbeAttempted = true;
-        m_assetManager->prepare(allowDownload, tryCachedFallback);
+        m_assetManager->prepare();
     }
-    void releaseSession() {
-        m_sessionState = SessionState::Releasing;
-        sendFrame(makeFrame(kReleaseSession, ++m_sessionOperation));
-    }
-    void prepareSession(bool warm) {
+    void prepareSession() {
         m_sessionState = SessionState::Preparing;
-        m_sessionGeneration = m_configurationGeneration;
-        m_sessionWarm = warm;
-        m_sessionIdleGeneration = m_idleGeneration;
-        m_invalidateWarmSession = false;
         QByteArray payload;
         appendU8(payload, 0); // Reserved protocol 8 resize field.
-        appendU8(payload, m_configuration.textDetectionProcessing ==
-                                  ScreenshotOcrTextDetectionProcessing::SpeedFirst
-                              ? 1
-                              : 0);
-        appendU8(payload, m_configuration.hardwareAcceleration ? 1 : 0);
+        appendU8(payload, 0); // Fixed accuracy-first detector policy.
+        appendU8(payload, 0); // Fixed CPU execution.
         appendString(payload, m_assets.detectorModelPath);
         appendString(payload, m_assets.recognizerModelPath);
         appendString(payload, m_assets.dictionaryPath);
         sendFrame(makeFrame(kPrepareSession, ++m_sessionOperation, payload));
-    }
-    void configureAcceleration() {
-        QByteArray payload;
-        appendU8(payload, m_configuration.hardwareAcceleration ? 1 : 0);
-        sendFrame(makeFrame(kConfigureAcceleration, 0, payload));
     }
     void releaseBuffer() {
         if (m_bufferState != BufferState::Ready || m_transferring != nullptr)
@@ -824,16 +580,8 @@ class ScreenshotOcrRecognitionService::Impl final {
     void reconcile() {
         if (m_stopping || processStopping())
             return;
-        const bool demand = !m_pending.empty() || m_runningCount != 0;
-        // Do not discard CPU preparation for queued requests when discovery finishes.
-        // Promote a resident session only after existing requests have drained.
-        if (!demand && m_accelerationReadyPending) {
-            m_accelerationReadyPending = false;
-            ++m_configurationGeneration;
-        }
-        if (!demand && !residentEffective()) {
-            // The OCR completion callback may synchronously enqueue paragraph recognition.
-            if (m_processContinuations == 0 && m_transport != nullptr) {
+        if (m_pending.empty() && m_runningCount == 0) {
+            if (m_transport != nullptr) {
                 m_processState = ProcessState::Stopping;
                 stopTransport(ScreenshotOcrTransport::StopReason::Shutdown);
             }
@@ -845,8 +593,6 @@ class ScreenshotOcrRecognitionService::Impl final {
             });
         if (!undelivered && m_transferring == nullptr)
             releaseBuffer();
-        if (m_retryPending && !demand)
-            return;
         const bool paragraph = (m_active && m_active->paragraph.has_value()) ||
                                (!m_pending.empty() && m_pending.front()->paragraph.has_value());
         if (paragraph && !m_paragraphAssets.valid()) {
@@ -859,10 +605,7 @@ class ScreenshotOcrRecognitionService::Impl final {
             return;
         }
         if (!paragraph && !assetsReady()) {
-            // Old inference may drain while the next model is being acquired.
-            if (m_runningCount == 0 && m_sessionState == SessionState::Ready)
-                releaseSession();
-            prepareAssets(demand);
+            prepareAssets();
             return;
         }
         if (!ensureProcess() || !processReady())
@@ -915,33 +658,15 @@ class ScreenshotOcrRecognitionService::Impl final {
                 }
             }
         }
-        if (m_runningCount != 0 || m_sessionState == SessionState::Preparing ||
-            m_sessionState == SessionState::Releasing)
+        if (m_runningCount != 0 || m_sessionState == SessionState::Preparing)
             return;
-        const bool idle = m_pending.empty();
-        if (!paragraph && m_sessionState == SessionState::Ready &&
-            (m_sessionGeneration != m_configurationGeneration ||
-             (m_sessionWarm && m_invalidateWarmSession) ||
-             (idle && (m_sessionUsed || !m_sessionWarm ||
-                       m_sessionIdleGeneration != m_idleGeneration || !hotEffective())))) {
-            if (idle && hotEffective() && !m_invalidateWarmSession &&
-                m_sessionGeneration == m_configurationGeneration) {
-                // Replace mutable inference storage while retaining immutable models.
-                // Like initial warm-up, reset starts only after the mapping is detached.
-                if (m_bufferState == BufferState::Empty)
-                    prepareSession(true);
-                return;
-            }
-            releaseSession();
+        if (m_pending.empty())
+            return;
+        if (!paragraph && m_sessionState == SessionState::Empty) {
+            prepareSession();
             return;
         }
-        if (!paragraph && m_sessionState == SessionState::Empty && (!idle || hotEffective())) {
-            // Idle warm-up begins only after the image mapping is completely detached.
-            if (!idle || m_bufferState == BufferState::Empty)
-                prepareSession(idle);
-            return;
-        }
-        if (!idle && (paragraph || m_sessionState == SessionState::Ready) && m_staged != nullptr) {
+        if (m_staged != nullptr && (paragraph || m_sessionState == SessionState::Ready)) {
             const auto job = m_staged;
             if (m_pending.front() != job) {
                 processFailed("queue_order");
@@ -951,14 +676,9 @@ class ScreenshotOcrRecognitionService::Impl final {
             m_staged.reset();
             m_active = job;
             job->running = job->processSubmitted = true;
-            job->residentSubmission = m_configuration.residentProcess;
             job->submittedAt = job->elapsed.elapsed();
             job->childPid = m_childPid;
             m_runningCount = 1;
-            if (!paragraph) {
-                m_sessionUsed = true;
-                m_sessionWarm = false;
-            }
             auto fields = jobFields(job);
             fields.insert(QStringLiteral("pending_count"), static_cast<int>(m_pending.size()));
             snow_shot::diagnostics::logEvent(QStringLiteral("snow_shot.ocr"),
@@ -966,7 +686,7 @@ class ScreenshotOcrRecognitionService::Impl final {
             if (job->paragraph) {
                 QByteArray payload;
                 appendString(payload, m_paragraphAssets.paragraphModelPath);
-                appendU8(payload, m_configuration.hardwareAcceleration ? 1 : 0);
+                appendU8(payload, 0); // Fixed CPU execution.
                 appendU32(payload, static_cast<quint32>(job->paragraph->quads.size()));
                 const auto rect = job->request.canvasRect;
                 for (const auto& quad : job->paragraph->quads)
@@ -985,7 +705,6 @@ class ScreenshotOcrRecognitionService::Impl final {
             scheduleReconcile();
         }
     }
-
     void readProcessOutput(const QByteArray& bytes) {
         const auto generation = m_processGeneration;
         m_readBuffer.append(bytes);
@@ -1040,10 +759,8 @@ class ScreenshotOcrRecognitionService::Impl final {
     }
 
     void handleControl(quint16 kind, quint64 id, const QByteArray& payload) {
-        if (kind == kAccelerationReady && id == 0 && payload.isEmpty()) {
-            m_accelerationReadyPending = m_configuration.hardwareAcceleration;
-        } else if (kind == kBufferAttached && id == m_bufferGeneration &&
-                   m_bufferState == BufferState::Attaching) {
+        if (kind == kBufferAttached && id == m_bufferGeneration &&
+            m_bufferState == BufferState::Attaching) {
             m_bufferState = BufferState::Ready;
         } else if (kind == kBufferDetached && id == m_bufferGeneration &&
                    m_bufferState == BufferState::Detaching) {
@@ -1079,13 +796,8 @@ class ScreenshotOcrRecognitionService::Impl final {
             }
             const bool ok = payload.at(0) == 1;
             m_sessionState = ok ? SessionState::Ready : SessionState::Failed;
-            m_sessionUsed = false;
             if (!ok && !m_pending.empty())
                 failPendingForAssetError();
-        } else if (kind == kSessionReleased && id == m_sessionOperation &&
-                   m_sessionState == SessionState::Releasing) {
-            m_sessionState = SessionState::Empty;
-            m_sessionUsed = false;
         } else if (kind != 7) {
             processFailed("control_ack");
             return;
@@ -1114,12 +826,8 @@ class ScreenshotOcrRecognitionService::Impl final {
              {QStringLiteral("outcome"), QStringLiteral("ready")}});
 
         m_processState = ProcessState::Ready;
-        m_accelerationReadyPending = false;
-        configureAcceleration();
         if (assetsReady())
-            m_assetStatus = {m_assets.offline ? ScreenshotOcrAssetPhase::ReadyOffline
-                                              : ScreenshotOcrAssetPhase::ReadyCached,
-                             QStringLiteral("assets")};
+            m_assetStatus = {ScreenshotOcrAssetPhase::ReadyOffline, QStringLiteral("assets"), {}};
         flushPending();
         maybeShutdownProcess();
     }
@@ -1254,10 +962,6 @@ class ScreenshotOcrRecognitionService::Impl final {
             if (prepareLines) {
                 job->localRendering = true;
                 ++m_localRenderingCount;
-                if (job->request.retainProcessThroughCompletion) {
-                    job->processContinuationPending = true;
-                    ++m_processContinuations;
-                }
             }
         }
         if (job->localRendering) {
@@ -1272,7 +976,6 @@ class ScreenshotOcrRecognitionService::Impl final {
                 QRunnable::create([service, job, alive, beforeRender = m_beforeLocalRender,
                                    result = std::move(result), source, canvasRect, background,
                                    rendering, backgroundFill]() mutable {
-                    snow_shot::platform::applyApplicationQoSToCurrentThread();
                     if (alive->load(std::memory_order_acquire) &&
                         !job->cancelled.load(std::memory_order_acquire) && beforeRender)
                         beforeRender();
@@ -1355,17 +1058,8 @@ class ScreenshotOcrRecognitionService::Impl final {
                 else if (job->completion)
                     job->completion(std::move(result));
             }
-            releaseProcessContinuation(job);
         }
         m_delivering = false;
-    }
-
-    void releaseProcessContinuation(const std::shared_ptr<Job>& job) {
-        if (!job->processContinuationPending)
-            return;
-        job->processContinuationPending = false;
-        if (m_processContinuations > 0)
-            --m_processContinuations;
     }
 
     void finishLocalJob(const std::shared_ptr<Job>& job, ScreenshotOcrRecognitionResult result) {
@@ -1439,16 +1133,6 @@ class ScreenshotOcrRecognitionService::Impl final {
         m_sessionState = SessionState::Empty;
         m_bufferState = BufferState::Empty;
         m_slotBytes = 0;
-        const qint64 now = m_queueClock.elapsed();
-        while (!m_crashes.empty() && now - m_crashes.front() >= 60LL * m_retryTimeUnit)
-            m_crashes.pop_front();
-        m_crashes.push_back(now);
-        if (m_configuration.residentProcess) {
-            if (m_crashes.size() >= 3)
-                m_residentSuspended = true;
-            else
-                scheduleRetry(static_cast<int>(m_crashes.size()));
-        }
         const QString message =
             error.isEmpty() || qstrcmp(stage, "start_failed") != 0
                 ? QCoreApplication::translate("ScreenshotOcrController",
@@ -1475,9 +1159,6 @@ class ScreenshotOcrRecognitionService::Impl final {
                       "ScreenshotOcrController",
                       "The bundled text recognition runtime is damaged or incompatible. Reinstall "
                       "Snow Shot for this Mac")
-            : m_assetStatus.error == QStringLiteral("ocr_model_requires_new_runtime")
-                ? QCoreApplication::translate("ScreenshotOcrController",
-                                              "Update Snow Shot to use this text recognition model")
                 : QCoreApplication::translate("ScreenshotOcrController",
                                               "Text recognition components could not be prepared");
         const auto failed = m_pending;
@@ -1487,7 +1168,7 @@ class ScreenshotOcrRecognitionService::Impl final {
     }
 
     bool assetsReady() const {
-        return m_assets.valid() && m_assets.modelType == m_modelType;
+        return m_assets.valid();
     }
 
     void maybeShutdownProcess() {
@@ -1517,13 +1198,11 @@ class ScreenshotOcrRecognitionService::Impl final {
             m_jobs.clear();
             m_pending.clear();
             m_localRenderingCount = 0;
-            m_processContinuations = 0;
             releaseTransport(ScreenshotOcrTransport::StopReason::Shutdown);
         }
     }
 
     void drainShutdown() {
-        m_deferredAssetManager.reset();
         // Deleting the pool would wait for in-flight renders unconditionally;
         // orphan it past the deadline. Its runnables hold only shared state, a
         // QPointer to the service and the liveness flag, so completing after
@@ -1554,22 +1233,13 @@ class ScreenshotOcrRecognitionService::Impl final {
 
     ScreenshotOcrRecognitionService* m_owner = nullptr;
     const int m_shutdownTimeoutMilliseconds;
-    const int m_retryTimeUnit;
     const std::function<void()> m_beforeLocalRender;
-    ScreenshotOcrModelType m_modelType = ScreenshotOcrModelType::Small;
-    bool m_tryCachedFallbackAtStartup = false;
-    bool m_deferIdleDownload = false;
     ScreenshotOcrResolvedAssets m_assets;
     ScreenshotOcrResolvedAssets m_paragraphAssets;
     std::unique_ptr<ScreenshotOcrAssets> m_paragraphAssetManager;
     bool m_paragraphPreparing = false;
     ScreenshotOcrAssetStatus m_assetStatus;
     std::unique_ptr<ScreenshotOcrAssets> m_assetManager;
-    ScreenshotOcrAssets::Options m_modelAssetOptions;
-    std::unique_ptr<ScreenshotOcrAssets> m_deferredAssetManager;
-    std::optional<ScreenshotOcrModelType> m_deferredModel;
-    bool m_deferredDownloadStarted = false;
-    bool m_deferredAssetPreparing = false;
     QHash<RequestToken, std::shared_ptr<Job>> m_jobs;
     std::vector<std::shared_ptr<Job>> m_pending;
     std::shared_ptr<Job> m_active;
@@ -1580,37 +1250,26 @@ class ScreenshotOcrRecognitionService::Impl final {
     std::vector<QPointer<QThread>> m_transportThreads;
     ScreenshotOcrTransport* m_transport = nullptr;
     qsizetype m_slotBytes = 0;
-    int m_runningCount = 0, m_localRenderingCount = 0, m_processContinuations = 0;
+    int m_runningCount = 0, m_localRenderingCount = 0;
     QByteArray m_readBuffer;
     QString m_childRuntimeVersion;
     qint64 m_childPid = 0;
     bool m_stopping = false;
     quint64 m_processGeneration = 0;
-    ScreenshotOcrRuntimeConfiguration m_configuration;
     ProcessState m_processState = ProcessState::Absent;
     SessionState m_sessionState = SessionState::Empty;
     BufferState m_bufferState = BufferState::Empty;
-    quint64 m_configurationGeneration = 1, m_sessionGeneration = 0, m_sessionOperation = 0;
-    quint64 m_bufferGeneration = 0, m_transferSequence = 0, m_retryGeneration = 0;
-    quint64 m_idleGeneration = 0, m_sessionIdleGeneration = 0;
-    bool m_sessionUsed = false, m_sessionWarm = false, m_invalidateWarmSession = false;
-    bool m_accelerationReadyPending = false;
-    bool m_residentSuspended = false, m_retryPending = false, m_assetPreparing = false;
-    bool m_assetProbeOnly = false, m_assetProbeAttempted = false;
-    bool m_reconcileScheduled = false, m_delivering = false;
-    int m_assetRetryCount = 0;
-    std::deque<qint64> m_crashes;
+    quint64 m_sessionOperation = 0, m_bufferGeneration = 0, m_transferSequence = 0;
+    bool m_assetPreparing = false, m_reconcileScheduled = false, m_delivering = false;
     std::shared_ptr<Job> m_transferring, m_staged;
-    std::deque<std::shared_ptr<Job>> m_deliveryQueue;
-};
+    std::deque<std::shared_ptr<Job>> m_deliveryQueue;};
 
 ScreenshotOcrRecognitionService::ScreenshotOcrRecognitionService(QObject* parent)
     : ScreenshotOcrRecognitionService(Options{}, parent) {}
 ScreenshotOcrRecognitionService::ScreenshotOcrRecognitionService(const Options& options,
                                                                  QObject* parent)
     : ScreenshotOcrRecognitionPort(parent), m_impl(std::make_unique<Impl>(this, options)),
-      m_storageOptions(options), m_runtimeConfiguration(m_impl->configuration()),
-      m_deferModelDownload(options.tryCachedFallbackAtStartup) {}
+      m_storageOptions(options) {}
 ScreenshotOcrRecognitionService::~ScreenshotOcrRecognitionService() = default;
 
 ScreenshotOcrRecognitionPort::RequestToken ScreenshotOcrRecognitionService::groupParagraphs(
@@ -1685,51 +1344,8 @@ ScreenshotOcrAssetStatus ScreenshotOcrRecognitionService::assetStatus() const {
     return m_impl != nullptr ? m_impl->assetStatus() : ScreenshotOcrAssetStatus{};
 }
 
-QString ScreenshotOcrRecognitionService::proxyUrl() const {
-    return m_storageOptions.proxyUrl;
-}
-
-void ScreenshotOcrRecognitionService::setProxyUrl(const QString& proxyUrl) {
-    if (m_storageOptions.proxyUrl == proxyUrl)
-        return;
-    m_storageOptions.proxyUrl = proxyUrl;
-    if (m_impl != nullptr)
-        m_impl->setProxyUrl(proxyUrl);
-}
-void ScreenshotOcrRecognitionService::setModelType(ScreenshotOcrModelType modelType) {
-    auto configuration = m_runtimeConfiguration;
-    configuration.modelType = modelType;
-    setRuntimeConfiguration(configuration);
-}
-void ScreenshotOcrRecognitionService::setTextDetectionProcessing(
-    ScreenshotOcrTextDetectionProcessing processing) {
-    auto configuration = m_runtimeConfiguration;
-    configuration.textDetectionProcessing = processing;
-    setRuntimeConfiguration(configuration, m_deferModelDownload);
-}
 int ScreenshotOcrRecognitionService::liveWorkerCount() const {
     return m_impl != nullptr ? m_impl->liveWorkerCount() : 0;
-}
-
-qint64 ScreenshotOcrRecognitionService::processId() const {
-    return m_impl != nullptr ? m_impl->processId() : 0;
-}
-QString ScreenshotOcrRecognitionService::processPath() const {
-    return m_impl != nullptr ? m_impl->processPath() : QString();
-}
-
-void ScreenshotOcrRecognitionService::setRuntimeConfiguration(
-    const ScreenshotOcrRuntimeConfiguration& configuration, bool deferModelDownload) {
-    m_runtimeConfiguration = configuration;
-    m_deferModelDownload = deferModelDownload;
-    if (m_impl != nullptr)
-        m_impl->setRuntimeConfiguration(configuration, deferModelDownload);
-}
-
-void ScreenshotOcrRecognitionService::setHardwareAcceleration(bool enabled) {
-    auto configuration = m_runtimeConfiguration;
-    configuration.hardwareAcceleration = enabled;
-    setRuntimeConfiguration(configuration, m_deferModelDownload);
 }
 
 bool ScreenshotOcrRecognitionService::storageBusy() const {
@@ -1738,7 +1354,6 @@ bool ScreenshotOcrRecognitionService::storageBusy() const {
 void ScreenshotOcrRecognitionService::suspendStorage() {
     if (!m_impl)
         return;
-    m_storageOptions.modelType = m_impl->configuration().modelType;
     m_impl->beginShutdown();
     m_suspendedImpl = std::move(m_impl);
 }
@@ -1746,11 +1361,14 @@ void ScreenshotOcrRecognitionService::drainStorage() {
     if (m_suspendedImpl)
         m_suspendedImpl->drainShutdown();
 }
-void ScreenshotOcrRecognitionService::resumeStorage(const QString& cacheRoot) {
+void ScreenshotOcrRecognitionService::resumeStorage() {
     m_suspendedImpl.reset();
-    m_storageOptions.cacheRoot = cacheRoot;
-    if (!m_deferModelDownload)
-        m_storageOptions.modelType = m_runtimeConfiguration.modelType;
     m_impl = std::make_unique<Impl>(this, m_storageOptions);
-    m_impl->setRuntimeConfiguration(m_runtimeConfiguration, m_deferModelDownload);
+}
+
+qint64 ScreenshotOcrRecognitionService::processId() const {
+    return m_impl != nullptr ? m_impl->processId() : 0;
+}
+QString ScreenshotOcrRecognitionService::processPath() const {
+    return m_impl != nullptr ? m_impl->processPath() : QString();
 }

@@ -6,30 +6,22 @@
 #include "snow_shot/presentation/screenshotclipboardservice.h"
 #include "snow_shot/presentation/screenshotocrtextlayout.h"
 #include <QAbstractTextDocumentLayout>
-#include <QAbstractItemDelegate>
 #include <QScrollBar>
-#include <QTableView>
-#include <QStyleOptionViewItem>
 #include <QPainter>
 #include <QSet>
 
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-#include "snow_shot/presentation/screenshotimageconversionview.h"
-#endif
 #include "snow_shot/platform/screenshotnative.h"
 
 #include "snow_shot/presentation/screenshotocrpresentation.h"
 #include "snow_shot/presentation/screenshotocrtexttransform.h"
 #include "snow_shot/presentation/screenshotocrtextlayer.h"
 #include "snow_shot/storage/settingsadapters.h"
-#include "snow_shot/presentation/screenshottableeditor.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
 #include "antd_icons.h"
 #include "theme/theme_manager.h"
 #include "widgets/context_menu.h"
 #include "widgets/input_text_edit.h"
 #include "widgets/scroll_area.h"
-#include "widgets/spin.h"
 #include "widgets/alert.h"
 #include "widgets/button.h"
 
@@ -58,7 +50,7 @@
 #include <QStackedLayout>
 #include <QStyleOptionGraphicsItem>
 #include <QTimer>
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
 #include <QTextBrowser>
 #endif
 #include <QTextCharFormat>
@@ -67,7 +59,6 @@
 #include <QTextBoundaryFinder>
 #include <QTextCursor>
 #include <QTextDocument>
-#include "snow_shot/presentation/screenshotrecognizeddocument.h"
 #include <QTextDocumentFragment>
 #include <QTextEdit>
 #include <QUrl>
@@ -107,7 +98,7 @@ void applyTextEditorContainerBackground(QWidget* container) {
     container->setAutoFillBackground(true);
 }
 
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
 bool isHttpUrl(const QString& text, QUrl* result = nullptr) {
     const QUrl url(text, QUrl::StrictMode);
     const QString scheme = url.scheme().toLower();
@@ -500,10 +491,6 @@ ScreenshotRecognitionWindow::ScreenshotRecognitionWindow(
 
     registerWindowShortcuts();
     installEventFilter(this);
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    connect(&adqt::theme::ThemeManager::instance(), &adqt::theme::ThemeManager::themeChanged, this,
-            [this] { refreshOriginalImagePreview(); });
-#endif
 }
 
 ScreenshotRecognitionWindow::~ScreenshotRecognitionWindow() {
@@ -514,17 +501,11 @@ ScreenshotRecognitionWindow::~ScreenshotRecognitionWindow() {
     if (callbacks.cancelCopy)
         callbacks.cancelCopy();
     cancelLineBoxSelection();
-    clearLatexPreview();
     m_companion->dismiss();
     clearFormattedText();
     if (m_textEditor != nullptr) {
         const QSignalBlocker blocker(m_textEditor);
         m_textEditor->setDocument(nullptr);
-    }
-    if (m_tableEditor != nullptr) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        m_tableEditor->clearSession();
-#endif
     }
 }
 
@@ -679,7 +660,6 @@ ScreenshotRecognitionImageSnapshot ScreenshotRecognitionWindow::ocrImageSnapshot
     if (m_ocrPresentation != nullptr) {
         snapshot.lines = m_ocrPresentation->lines;
         snapshot.colorCache = m_ocrPresentation->colorCache;
-        snapshot.translationSpace = m_ocrPresentation->translationSpace;
     }
     snapshot.font = QApplication::font();
     snapshot.textColor = ocrTextColor();
@@ -695,11 +675,8 @@ ScreenshotRecognitionWindow::attachSession(QObject* owner, SessionCallbacks call
     m_sessionAttached = true;
     m_textLayer->setTextColorChangedCallback(std::move(callbacks.textColorChanged));
     m_sessionCallbacks = std::move(callbacks);
-    const QPointer<ScreenshotRecognitionWindow> view(this);
     if (retire)
         retire();
-    if (view && view->m_attachmentToken == token)
-        view->setModelThinking(false);
     return token;
 }
 
@@ -720,7 +697,7 @@ void ScreenshotRecognitionWindow::detachSession(const QObject* owner, Attachment
         return;
     m_previewCommit.cancel();
     auto retire = std::move(m_sessionCallbacks.cancelCopy);
-    const auto detached = ++m_attachmentToken;
+    ++m_attachmentToken;
     m_sessionOwner.clear();
     m_sessionAttached = false;
     m_textLayer->setTextColorChangedCallback({});
@@ -728,39 +705,6 @@ void ScreenshotRecognitionWindow::detachSession(const QObject* owner, Attachment
     const QPointer<ScreenshotRecognitionWindow> view(this);
     if (retire)
         retire();
-    if (view && view->m_attachmentToken == detached)
-        view->setModelThinking(false);
-}
-
-bool ScreenshotRecognitionWindow::translationCopyActive() const {
-    const QPointer<const ScreenshotRecognitionWindow> lifetime(this);
-    const auto owner = m_sessionOwner;
-    const auto token = m_attachmentToken;
-    const auto active = m_sessionCallbacks.translationActive;
-    const bool result = owner && active && active();
-    return lifetime && lifetime->ownsAttachment(owner, token) && result;
-}
-
-QImage ScreenshotRecognitionWindow::translationDocumentImage() const {
-    if (!m_textEditor || m_textEditor->document()->isEmpty())
-        return {};
-    return translationDocumentStyle().render(m_textEditor->document()->toPlainText());
-}
-
-ScreenshotTranslationDocumentStyle ScreenshotRecognitionWindow::translationDocumentStyle() const {
-    auto style = ScreenshotTranslationDocumentStyle::applicationDefault();
-    style.devicePixelRatio = devicePixelRatioF();
-    style.width = std::max(1, m_textEditor ? m_textEditor->viewport()->width() : width());
-    style.palette = m_textEditor ? m_textEditor->palette() : palette();
-    style.background = m_textEditorContainer ? m_textEditorContainer->palette().window().color()
-                                             : style.palette.window().color();
-    if (m_textEditor) {
-        const auto* document = m_textEditor->document();
-        style.font = document->defaultFont();
-        style.margin = document->documentMargin();
-        style.textOption = document->defaultTextOption();
-    }
-    return style;
 }
 
 QImage ScreenshotRecognitionWindow::printViewportSnapshot(
@@ -779,12 +723,6 @@ QImage ScreenshotRecognitionWindow::printViewportSnapshot(
             }
         }
     }
-    auto* table = qobject_cast<QTableView*>(content);
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (table && table == m_tableEditor && m_tableEditor->isEditingCell() &&
-        !m_tableEditor->commitActiveEdit())
-        return {};
-#endif
     QWidget* viewport = content;
     if (auto* scroll = qobject_cast<QAbstractScrollArea*>(content))
         viewport = scroll->viewport();
@@ -839,35 +777,6 @@ QImage ScreenshotRecognitionWindow::printViewportSnapshot(
         context.palette = text->palette();
         text->document()->documentLayout()->draw(&painter, context);
         painter.restore();
-    } else if (table && table->model()) {
-        painter.fillRect(viewport->rect(), table->palette().base());
-        QSet<QModelIndex> painted;
-        const int firstRow = std::max(0, table->rowAt(0));
-        const int firstColumn = std::max(0, table->columnAt(0));
-        const int bottom = table->rowAt(viewport->height() - 1);
-        const int right = table->columnAt(viewport->width() - 1);
-        const int lastRow = bottom < 0 ? table->model()->rowCount() - 1 : bottom;
-        const int lastColumn = right < 0 ? table->model()->columnCount() - 1 : right;
-        for (int row = firstRow; row <= lastRow; ++row) {
-            for (int column = firstColumn; column <= lastColumn; ++column) {
-                const auto index = table->model()->index(row, column);
-                const QRect rect = table->visualRect(index);
-                const QRect visible = rect.intersected(viewport->rect());
-                if (visible.isEmpty())
-                    continue;
-                const auto anchor = table->indexAt(visible.center());
-                if (!anchor.isValid() || painted.contains(anchor))
-                    continue;
-                painted.insert(anchor);
-                QStyleOptionViewItem option;
-                option.initFrom(table);
-                option.state = QStyle::State_Enabled;
-                option.rect = table->visualRect(anchor);
-                option.font = table->font();
-                option.widget = table;
-                table->itemDelegate()->paint(&painter, option, anchor);
-            }
-        }
     } else {
         viewport->render(&painter);
     }
@@ -927,10 +836,8 @@ void ScreenshotRecognitionWindow::setOcrPresentation(
         compatibleOcrSelection(*m_ocrPresentation, *presentation)) {
         presentation->copyCommittedSelectionFrom(*m_ocrPresentation);
     }
-    clearImageConversion();
     hideTextEditor();
     clearFormattedText();
-    clearTableSession();
     clearQrContents();
     m_selectionOnly = selectionOnly;
     m_ocrPresentation = std::move(presentation);
@@ -1050,33 +957,11 @@ void ScreenshotRecognitionWindow::cancelPointerTextSelection() {
 }
 
 std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::textSelectionClipboardMimeData() const {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (m_conversionView && m_stack->currentWidget() == m_conversionView &&
-        m_conversionView->hasTextSelection())
-        return m_conversionView->clipboardMimeData();
-#endif
     if (m_textEditor && m_stack->currentWidget() == m_textEditorContainer) {
         const auto cursor = m_textEditor->textCursor();
         if (!cursor.hasSelection())
             return {};
         auto mime = std::make_unique<QMimeData>();
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        if (m_latexDocument) {
-            mime->setText(currentLatexSource(cursor.selectionStart(), cursor.selectionEnd()));
-            return mime;
-        }
-#endif
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-        if (m_recognizedDocument) {
-            auto selection = *m_recognizedDocument;
-            selection.preparedClipboard.reset();
-            selection.html = QTextDocumentFragment(cursor).toHtml();
-            const auto clipboard = selection.clipboardContent();
-            mime->setHtml(clipboard.html);
-            mime->setText(clipboard.text);
-            return mime;
-        }
-#endif
         mime->setText(QTextDocumentFragment(cursor).toPlainText());
         return mime;
     }
@@ -1090,7 +975,7 @@ std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::textSelectionClipboardMi
         mime->setHtml(fragment.toHtml());
         return mime;
     }
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (m_qrBrowser && m_stack->currentWidget() == m_qrBrowser) {
         const auto cursor = m_qrBrowser->textCursor();
         if (!cursor.hasSelection())
@@ -1113,8 +998,7 @@ std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::textSelectionClipboardMi
 void ScreenshotRecognitionWindow::updateOcrText(int lineIndex, const QString& text) {
     if (!m_ocrPresentation)
         return;
-    m_ocrPresentation->setLineText(lineIndex, text, ScreenshotOcrTextState::Source);
-    (void)m_ocrPresentation->clearTranslationRects({lineIndex});
+    m_ocrPresentation->setLineText(lineIndex, text);
     refreshOcrLines({lineIndex});
 }
 
@@ -1152,10 +1036,8 @@ void ScreenshotRecognitionWindow::showFormattedText(std::shared_ptr<QTextDocumen
     if (document == nullptr) {
         return;
     }
-    clearImageConversion();
     hideTextEditor();
     clearOcrPresentation();
-    clearTableSession();
     clearQrContents();
     m_selectionOnly = mode == ScreenshotOcrTextLayer::RenderingMode::SelectionOnly;
     if (m_formattedTextLayer == nullptr) {
@@ -1186,360 +1068,25 @@ void ScreenshotRecognitionWindow::clearFormattedText() {
     notifyTextSelectionChanged();
 }
 
-void ScreenshotRecognitionWindow::setTableSession(
-    std::shared_ptr<ScreenshotTableEditingSession> session) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    const bool preservePreview = m_tablePreview && m_tableEditor;
-    const int vertical = preservePreview ? m_tableEditor->verticalScrollBar()->value() : 0;
-    const int horizontal = preservePreview ? m_tableEditor->horizontalScrollBar()->value() : 0;
-    QVector<int> widths;
-    if (preservePreview)
-        widths = tableColumnWidths();
-    clearImageConversion();
-    hideTextEditor();
-    clearFormattedText();
-    clearOcrPresentation();
-    clearQrContents();
-    if (m_tableEditor == nullptr) {
-        m_tableEditor = new ScreenshotTableEditor(this);
-        m_stack->addWidget(m_tableEditor);
-        installSelectionResizeEventFilters(m_tableEditor);
-        connect(m_tableEditor, &ScreenshotTableEditor::commandStateChanged, this,
-                [this](const ScreenshotTableCommandState& state) {
-                    const auto callback = m_actions.handleTableCommandStateChanged;
-                    const auto payload = state;
-                    if (callback) {
-                        callback(payload);
-                    }
-                });
-        connect(m_tableEditor, &ScreenshotTableEditor::operationRejected, this,
-                [this](const QString& message) {
-                    const auto callback = m_actions.handleTableOperationRejected;
-                    const QString payload = message;
-                    callback(payload);
-                });
-        m_tableEditor->setCopyRequestHandler(
-            [this](ScreenshotRecognitionCopy intent) { return requestCopy(intent); });
-    }
-    // Showing and focusing a table scrolls its current cell into view. Do that while unbound,
-    // then let session restoration apply the model's independent selection and scroll position.
-    m_tablePreview = false;
-    m_tableEditor->setPreviewOnly(false);
-    m_stack->setCurrentWidget(m_tableEditor);
-    if (!m_showOriginalImage) {
-        m_tableEditor->setFocus(Qt::OtherFocusReason);
-    }
-    m_tableEditor->setSession(std::move(session));
-    if (preservePreview) {
-        for (int column = 0;
-             column < std::min(widths.size(), qsizetype(m_tableEditor->model()->columnCount()));
-             ++column)
-            m_tableEditor->setColumnWidth(column, widths[column]);
-        m_tableEditor->horizontalScrollBar()->setValue(horizontal);
-        m_tableEditor->verticalScrollBar()->setValue(vertical);
-    }
-#else
-    Q_UNUSED(session)
-#endif
-}
-
-void ScreenshotRecognitionWindow::showTablePreview(const ScreenshotTableDocument& document) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    const QPointer<ScreenshotRecognitionWindow> guard(this);
-    if (!m_tablePreview || !m_tableEditor)
-        setTableSession({});
-    if (!guard)
-        return;
-    m_tablePreview = true;
-    m_stack->setCurrentWidget(m_tableEditor);
-    m_tableEditor->setPreview(document);
-#else
-    Q_UNUSED(document)
-#endif
-}
-
-void ScreenshotRecognitionWindow::setModelThinking(bool active) {
-    m_modelThinkingActive = active;
-    if (!active) {
-        if (m_modelThinkingReadout)
-            m_modelThinkingReadout->dismiss();
-        return;
-    }
-    if (!m_modelThinkingReadout) {
-        m_modelThinkingReadout = new CanvasStatusReadout(m_contentContainer);
-        m_modelThinkingReadout->setObjectName(QStringLiteral("screenshotModelThinkingReadout"));
-        m_modelThinkingReadout->setMessage(CanvasStatusReadout::Message::Thinking);
-        m_contentContainer->installEventFilter(this);
-    }
-    if (m_modelThinkingReadout->isHidden()) {
-        m_modelThinkingReadout->layoutIn(m_contentContainer->rect());
-        m_modelThinkingReadout->showPersistent();
-    }
-}
-
-void ScreenshotRecognitionWindow::clearTableSession(bool retainEditor) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor == nullptr) {
-        return;
-    }
-    m_tablePreview = false;
-    m_tableEditor->setPreviewOnly(false);
-    m_tableEditor->clearSession();
-    if (!retainEditor) {
-        m_stack->removeWidget(m_tableEditor);
-        delete m_tableEditor;
-        m_tableEditor = nullptr;
-    }
-    m_stack->setCurrentWidget(m_textLayer);
-#else
-    Q_UNUSED(retainEditor)
-#endif
-}
-
-ScreenshotTableCommandState ScreenshotRecognitionWindow::tableCommandState() const {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    return m_tableEditor != nullptr ? m_tableEditor->commandState() : ScreenshotTableCommandState{};
-#else
-    return {};
-#endif
-}
-
-void ScreenshotRecognitionWindow::mergeTableSelection() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        m_tableEditor->mergeSelection();
-    }
-#endif
-}
-
-void ScreenshotRecognitionWindow::splitTableSelection() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        m_tableEditor->splitSelection();
-    }
-#endif
-}
-
-void ScreenshotRecognitionWindow::resetTable() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        m_tableEditor->resetDocument();
-    }
-#endif
-}
-
-void ScreenshotRecognitionWindow::undoTableEdit() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        m_tableEditor->undoEdit();
-    }
-#endif
-}
-
-void ScreenshotRecognitionWindow::redoTableEdit() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        m_tableEditor->redoEdit();
-    }
-#endif
-}
-
-QVector<int> ScreenshotRecognitionWindow::tableColumnWidths() const {
-    QVector<int> widths;
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor && m_tableEditor->model()) {
-        const int columns = m_tableEditor->model()->columnCount();
-        widths.reserve(columns);
-        for (int column = 0; column < columns; ++column)
-            widths.append(m_tableEditor->columnWidth(column));
-    }
-#endif
-    return widths;
-}
-
-void ScreenshotRecognitionWindow::commitActiveTableEdit() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor != nullptr) {
-        static_cast<void>(m_tableEditor->commitActiveEdit());
-    }
-#endif
-}
-
 bool ScreenshotRecognitionWindow::companionPreviewEnabled() const {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    // Formula previews remain available while the selection displays the original image.
-    if (m_latexPreviewEnabled)
-        return true;
-#endif
     return m_companion->enabled() && !m_showOriginalImage;
 }
 
-void ScreenshotRecognitionWindow::setLatexPreviewEnabled(bool enabled) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (m_latexPreviewEnabled == enabled)
-        return;
-    m_latexPreviewEnabled = enabled;
-    if (!enabled)
-        m_companion->cancelFormula();
-    refreshOriginalImagePreview();
-#else
-    Q_UNUSED(enabled)
-#endif
-}
-
-void ScreenshotRecognitionWindow::clearLatexPreview() {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    m_latexStreaming = false;
-    const bool enabled = std::exchange(m_latexPreviewEnabled, false);
-    if (enabled && m_textEditor)
-        m_textEditor->setAccessibleName({});
-    disconnect(m_latexDocumentConnection);
-    m_latexDocument = nullptr;
-    m_latexSource = {};
-    m_companion->resetFormula();
-    if (enabled)
-        refreshOriginalImagePreview();
-#endif
-}
-
-void ScreenshotRecognitionWindow::showLatexEditor(QTextDocument* document,
-                                                  std::function<QString()> source, bool streaming) {
-    showLatexEditorWithOwner(document, {}, std::move(source), streaming);
-}
-
-void ScreenshotRecognitionWindow::showLatexEditor(std::shared_ptr<QTextDocument> document,
-                                                  std::function<QString()> source, bool streaming) {
-    auto* borrowedDocument = document.get();
-    showLatexEditorWithOwner(borrowedDocument, std::move(document), std::move(source), streaming);
-}
-
-void ScreenshotRecognitionWindow::showLatexEditorWithOwner(
-    QTextDocument* document, std::shared_ptr<QTextDocument> documentOwner,
-    std::function<QString()> source, bool streaming) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    const QPointer<ScreenshotRecognitionWindow> lifetime(this);
-    const bool completingStream = m_latexStreaming && !streaming && document && m_textEditor;
-    if (completingStream) {
-        // Rebind the validated editing baseline without dropping the passive companion or
-        // its last valid image. Retire work which still refers to the provisional document.
-        disconnect(m_latexDocumentConnection);
-        m_companion->resetFormula(true);
-    }
-    showTextEditorWithOwner(document, std::move(documentOwner), streaming, streaming,
-                            completingStream);
-    if (!lifetime)
-        return;
-    if (!document || !m_textEditor)
-        return;
-    m_textEditor->setAccessibleName(tr("LaTeX formula source"));
-    m_latexStreaming = streaming;
-    m_latexDocument = document;
-    m_latexSource = std::move(source);
-    m_latexDocumentConnection = connect(document, &QTextDocument::contentsChanged, this,
-                                        [this] { m_companion->scheduleFormula(); });
-    setLatexPreviewEnabled(true);
-    if (completingStream)
-        refreshOriginalImagePreview();
-#else
-    Q_UNUSED(document)
-    Q_UNUSED(documentOwner)
-    Q_UNUSED(source)
-    Q_UNUSED(streaming)
-#endif
-}
-
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-QString ScreenshotRecognitionWindow::currentLatexSource() const {
-    if (!m_latexDocument)
-        return {};
-    return m_latexSource ? m_latexSource() : m_latexDocument->toPlainText();
-}
-
-QString ScreenshotRecognitionWindow::currentLatexSource(int selectionStart,
-                                                        int selectionEnd) const {
-    const QString source = currentLatexSource();
-    qsizetype sourceStart = source.size();
-    qsizetype sourceEnd = source.size();
-    qsizetype documentPosition = 0;
-    for (qsizetype index = 0; index < source.size(); ++index) {
-        if (documentPosition == selectionStart)
-            sourceStart = index;
-        if (documentPosition == selectionEnd) {
-            sourceEnd = index;
-            break;
-        }
-        // QTextDocument stores a CRLF pair as one paragraph position. Other source
-        // characters, including NBSP and Unicode separators, each retain their position.
-        if (source.at(index) == QLatin1Char('\r') && index + 1 < source.size() &&
-            source.at(index + 1) == QLatin1Char('\n')) {
-            ++index;
-        }
-        ++documentPosition;
-    }
-    return source.mid(sourceStart, sourceEnd - sourceStart);
-}
-
-#endif
-
-void ScreenshotRecognitionWindow::showDocument(
-    std::shared_ptr<const ScreenshotRecognizedDocument> document,
-    std::shared_ptr<QTextDocument> preview) {
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-    if (!document || !preview)
-        return;
-    if (m_textEditor && m_textEditor->document() == preview.get() &&
-        m_stack->currentWidget() == m_textEditorContainer) {
-        m_recognizedDocument = std::move(document);
-        m_textEditor->viewport()->update();
-        return;
-    }
-    const QPointer<ScreenshotRecognitionWindow> guard(this);
-    const auto text = preview;
-    showTextEditor(std::move(preview), true);
-    if (guard) {
-        text->setLayoutEnabled(true);
-        if (!guard || !m_textEditor || m_textEditor->document() != text.get())
-            return;
-        m_recognizedDocument = std::move(document);
-        if (m_textEditor) {
-            m_textEditor->setReadOnly(true);
-            m_textEditor->setAccessibleName(tr("Recognized document"));
-        }
-    }
-#else
-    Q_UNUSED(document)
-    Q_UNUSED(preview)
-#endif
-}
-
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-QString ScreenshotRecognitionWindow::documentSelectionHtml() const {
-    if (!m_recognizedDocument || !m_textEditor || m_stack->currentWidget() != m_textEditorContainer)
-        return {};
-    const auto cursor = m_textEditor->textCursor();
-    return cursor.hasSelection() ? QTextDocumentFragment(cursor).toHtml() : QString{};
-}
-#endif
-
-void ScreenshotRecognitionWindow::showTextEditor(QTextDocument* document, bool readOnly,
-                                                 bool streaming) {
-    showTextEditorWithOwner(document, {}, readOnly, streaming);
+void ScreenshotRecognitionWindow::showTextEditor(QTextDocument* document, bool readOnly) {
+    showTextEditorWithOwner(document, {}, readOnly);
 }
 
 void ScreenshotRecognitionWindow::showTextEditor(std::shared_ptr<QTextDocument> document,
-                                                 bool readOnly, bool streaming) {
+                                                 bool readOnly) {
     auto* borrowedDocument = document.get();
-    showTextEditorWithOwner(borrowedDocument, std::move(document), readOnly, streaming);
+    showTextEditorWithOwner(borrowedDocument, std::move(document), readOnly);
 }
 
 void ScreenshotRecognitionWindow::showTextEditorWithOwner(
-    QTextDocument* document, std::shared_ptr<QTextDocument> documentOwner, bool readOnly,
-    bool streaming, bool preserveLatexPreview) {
+    QTextDocument* document, std::shared_ptr<QTextDocument> documentOwner, bool readOnly) {
     if (document == nullptr) {
-        clearLatexPreview();
         return;
     }
-    m_recognizedDocument.reset();
     if (!documentOwner && m_textEditorDocumentOwner.get() == document)
         documentOwner = m_textEditorDocumentOwner;
     [[maybe_unused]] const auto activeOwner = documentOwner;
@@ -1548,16 +1095,10 @@ void ScreenshotRecognitionWindow::showTextEditorWithOwner(
     // and the replacement owner for as long as the editor displays that document.
     [[maybe_unused]] const auto previousOwner =
         std::exchange(m_textEditorDocumentOwner, std::move(documentOwner));
-    if (!preserveLatexPreview)
-        clearLatexPreview();
-    if (!lifetime)
-        return;
-    clearImageConversion();
     if (!lifetime)
         return;
     clearOcrPresentation();
     clearFormattedText();
-    clearTableSession();
     clearQrContents();
     if (m_textEditor == nullptr) {
         m_textEditorContainer = new QWidget(this);
@@ -1574,11 +1115,6 @@ void ScreenshotRecognitionWindow::showTextEditorWithOwner(
         m_textEditor->setAcceptRichText(false);
         m_textEditor->setContextMenuPolicy(Qt::CustomContextMenu);
         editorLayout->addWidget(editor);
-        m_textEditorSpin = new adqt::widgets::AdSpin(m_textEditorContainer);
-        m_textEditorSpin->setObjectName(QStringLiteral("screenshotOcrTranslationSpin"));
-        m_textEditorSpin->setSizeClass(adqt::widgets::AdSpin::SizeClass::Small);
-        m_textEditorSpin->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-        m_textEditorSpin->hide();
         applyTextEditorContainerBackground(m_textEditorContainer);
         connect(&adqt::theme::ThemeManager::instance(), &adqt::theme::ThemeManager::themeChanged,
                 m_textEditorContainer, [container = m_textEditorContainer]() {
@@ -1587,16 +1123,6 @@ void ScreenshotRecognitionWindow::showTextEditorWithOwner(
         m_stack->addWidget(m_textEditorContainer);
         installSelectionResizeEventFilters(m_textEditorContainer);
         connect(editor, &adqt::widgets::AdTextEdit::textEdited, this, [this](const QString& text) {
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-            if (m_recognizedDocument)
-                return;
-#endif
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            // The formula session observes the document directly and preserves source
-            // whitespace. AdTextEdit's plain-text notification normalizes that source.
-            if (m_latexDocument)
-                return;
-#endif
             const auto callback = m_actions.handleTextEdited;
             const QString payload = text;
             callback(payload);
@@ -1633,9 +1159,6 @@ void ScreenshotRecognitionWindow::showTextEditorWithOwner(
     m_stack->setCurrentWidget(m_textEditorContainer);
     if (!lifetime)
         return;
-    setTextEditorStreaming(streaming);
-    if (!lifetime)
-        return;
     if (!readOnly && m_textEditorEditingEnabled && !m_showOriginalImage) {
         static_cast<adqt::widgets::AdTextEdit*>(m_textEditor)->focusEditor();
     }
@@ -1669,12 +1192,7 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
     cancel.priority = ShortcutManager::StandardPriority::WindowCommand;
     cancel.activationTrigger = ShortcutManager::Binding::ActivationTrigger::Release;
     cancel.canActivate = [this](const ShortcutManager::ActivationContext& context) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        return context.scopeWindow == this && isVisible() &&
-               (m_tableEditor == nullptr || !m_tableEditor->isEditingCell());
-#else
         return context.scopeWindow == this && isVisible();
-#endif
     };
     cancel.activate = [this](const auto&) {
         // Cancel and Copy can synchronously destroy this window and its action storage.
@@ -1685,21 +1203,6 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
     };
     static_cast<void>(m_shortcutManager->addBinding(this, std::move(cancel)));
 
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    ShortcutManager::Binding cancelEdit;
-    cancelEdit.id = QStringLiteral("recognition.cancel_edit");
-    cancelEdit.shortcuts = {
-        snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::NoModifier, Qt::Key_Escape))};
-    cancelEdit.priority = ShortcutManager::StandardPriority::WindowCommand + 1;
-    cancelEdit.canActivate = [this](const auto& context) {
-        return context.scopeWindow == this && isVisible() && !m_showOriginalImage &&
-               m_tableEditor && m_tableEditor->isEditingCell();
-    };
-    cancelEdit.activate = [this](const auto&) { return m_tableEditor->cancelActiveEdit(); };
-    cancelEdit.release = [](const auto&) { return true; };
-    cancelEdit.cancel = [] {};
-    static_cast<void>(m_shortcutManager->addBinding(this, std::move(cancelEdit)));
-#endif
 
     const auto recognitionCommandsAllowed =
         [this](const ShortcutManager::ActivationContext& context) {
@@ -1709,15 +1212,12 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
             }
 
             // OCR's canvas and QR's read-only browser are recognition surfaces. The
-            // editable/table/formatted-text pages retain native Qt command handling.
-            if (m_conversionView != nullptr) {
-                return focusInside(m_conversionView, focus);
-            }
+            // editable/formatted-text pages retain native Qt command handling.
             if (m_qrBrowser != nullptr) {
                 return focusInside(m_qrBrowser, focus);
             }
             return m_ocrPresentation != nullptr && !focusInside(m_textEditorContainer, focus) &&
-                   !focusInside(m_tableEditor, focus) && !focusInside(m_formattedTextLayer, focus);
+                   !focusInside(m_formattedTextLayer, focus);
         };
 
     const auto copyCommandsAllowed = [this](const ShortcutManager::ActivationContext& context) {
@@ -1726,22 +1226,12 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
             return false;
         }
         QWidget* focus = context.focusWidget;
-        if (m_conversionView || m_recognizedDocument) {
-            return context.scopeWindow == window() && focusInside(this, focus);
-        }
         if (context.scopeWindow != this) {
             return false;
         }
         if (m_showOriginalImage) {
-            return m_tableEditor != nullptr || m_textEditor != nullptr || m_qrBrowser != nullptr ||
+            return m_textEditor != nullptr || m_qrBrowser != nullptr ||
                    m_ocrPresentation != nullptr;
-        }
-        if (m_tableEditor != nullptr) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-            if (m_tableEditor->isEditingCell())
-                return false;
-#endif
-            return focusInside(m_tableEditor, focus);
         }
         if (m_textEditor != nullptr) {
             if (!focusInside(m_textEditor, focus))
@@ -1751,11 +1241,6 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
             const auto* event = context.event;
             if (!event || m_textEditor->isReadOnly())
                 return true;
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            // Preview Copy preserves the exact LaTeX source, including selected line endings.
-            if (m_latexDocument && event->matches(QKeySequence::Copy))
-                return true;
-#endif
 #ifdef Q_OS_WIN
             if (snow_shot::shortcuts::commandKey(*event) == Qt::Key_0)
                 return true; // Consume the reserved keypad Insert below.
@@ -1778,13 +1263,7 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
     selectAll.priority = ShortcutManager::StandardPriority::WindowCommand;
     selectAll.canActivate = recognitionCommandsAllowed;
     selectAll.activate = [this](const auto&) {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-        if (m_conversionView != nullptr) {
-            m_conversionView->selectAll();
-            return true;
-        }
-#endif
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
         if (m_qrBrowser != nullptr) {
             m_qrBrowser->selectAll();
             return true;
@@ -1821,17 +1300,7 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
             return true;
         }
 #endif
-        // A selection in a rendered preview uses its own clipboard format.
-        const bool preview = (m_recognizedDocument && m_textEditor->textCursor().hasSelection())
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-                             || (m_conversionView && m_conversionView->hasTextSelection())
-#endif
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-                             || m_latexDocument
-#endif
-            ;
-        static_cast<void>(requestCopy(preview ? ScreenshotRecognitionCopy::Preview
-                                              : ScreenshotRecognitionCopy::Result));
+        static_cast<void>(requestCopy(ScreenshotRecognitionCopy::Result));
         return true;
     };
     static_cast<void>(m_shortcutManager->addBinding(this, std::move(copy)));
@@ -1839,30 +1308,12 @@ void ScreenshotRecognitionWindow::registerWindowShortcuts() {
 
 void ScreenshotRecognitionWindow::setTextEditorEditingEnabled(bool enabled) {
     m_textEditorEditingEnabled = enabled;
-    if (m_textEditor != nullptr) {
-        m_textEditor->setReadOnly(m_recognizedDocument || !enabled || m_textEditorStreaming);
-    }
-}
-
-void ScreenshotRecognitionWindow::setTextEditorStreaming(bool streaming) {
-    m_textEditorStreaming = streaming;
-    if (m_textEditor != nullptr) {
-        m_textEditor->setReadOnly(m_recognizedDocument || streaming || !m_textEditorEditingEnabled);
-    }
-    if (m_textEditorSpin != nullptr) {
-        m_textEditorSpin->setSpinning(streaming);
-        m_textEditorSpin->setVisible(streaming);
-        if (streaming) {
-            updateTextEditorSpinGeometry();
-            m_textEditorSpin->raise();
-        }
-    }
+    if (m_textEditor != nullptr)
+        m_textEditor->setReadOnly(!enabled);
 }
 
 void ScreenshotRecognitionWindow::hideTextEditor() {
-    m_recognizedDocument.reset();
     [[maybe_unused]] const auto previousOwner = std::exchange(m_textEditorDocumentOwner, {});
-    clearLatexPreview();
     if (m_textEditor == nullptr) {
         return;
     }
@@ -1876,19 +1327,19 @@ void ScreenshotRecognitionWindow::hideTextEditor() {
     delete m_textEditorContainer;
     m_textEditorContainer = nullptr;
     m_textEditor = nullptr;
-    m_textEditorSpin = nullptr;
     m_stack->setCurrentWidget(m_textLayer);
 }
 
 void ScreenshotRecognitionWindow::showQrContents(const QStringList& contents, bool detectLinks) {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (detectLinks && !snow_shot::app::edition::qrRecognition)
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
+    if (!snow_shot::app::edition::qrRecognition) {
+        Q_UNUSED(contents)
+        Q_UNUSED(detectLinks)
         return;
-    clearImageConversion();
+    }
     hideTextEditor();
     clearFormattedText();
     clearOcrPresentation();
-    clearTableSession();
     if (m_qrBrowser == nullptr) {
         m_qrBrowser = new QTextBrowser(this);
         m_qrBrowser->setObjectName(QStringLiteral("screenshotQrContents"));
@@ -1927,8 +1378,7 @@ void ScreenshotRecognitionWindow::showQrContents(const QStringList& contents, bo
             .arg(contentMargins.left()));
 
     m_qrDetectLinks = detectLinks;
-    m_qrBrowser->setAccessibleName(detectLinks ? tr("Barcode recognition result")
-                                               : tr("LaTeX formula source"));
+    m_qrBrowser->setAccessibleName(tr("Barcode recognition result"));
     QTextDocument* document = m_qrBrowser->document();
     document->clear();
     m_qrSource = contents.join(QLatin1Char('\n'));
@@ -1955,12 +1405,9 @@ void ScreenshotRecognitionWindow::showQrContents(const QStringList& contents, bo
         const QString content = contents.at(index);
         const qsizetype sourceOffset = m_qrSourceOffsets.constLast();
         for (qsizetype position = 0; position < content.size(); ++position) {
-            // QTextDocument stores CRLF as one position and preserves other character
-            // positions. Map each payload separately from the inserted separator.
             if (content.at(position) == QLatin1Char('\r') && position + 1 < content.size() &&
-                content.at(position + 1) == QLatin1Char('\n')) {
+                content.at(position + 1) == QLatin1Char('\n'))
                 ++position;
-            }
             m_qrSourceOffsets.append(sourceOffset + position + 1);
         }
         const QString trimmed = content.trimmed();
@@ -1977,21 +1424,17 @@ void ScreenshotRecognitionWindow::showQrContents(const QStringList& contents, bo
     }
     cursor.movePosition(QTextCursor::Start);
     m_qrBrowser->setTextCursor(cursor);
-    // Present the decoded payload fully selected so a plain Ctrl+C copies
-    // every payload without requiring a manual Select All first.
     m_qrBrowser->selectAll();
     m_stack->setCurrentWidget(m_qrBrowser);
-    if (!m_showOriginalImage) {
+    if (!m_showOriginalImage)
         m_qrBrowser->setFocus(Qt::OtherFocusReason);
-    }
 #else
     Q_UNUSED(contents)
     Q_UNUSED(detectLinks)
 #endif
 }
-
 void ScreenshotRecognitionWindow::clearQrContents() {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (m_qrBrowser == nullptr) {
         return;
     }
@@ -2001,54 +1444,6 @@ void ScreenshotRecognitionWindow::clearQrContents() {
     m_qrSource.clear();
     m_qrSourceOffsets.clear();
     m_stack->setCurrentWidget(m_textLayer);
-#endif
-}
-
-void ScreenshotRecognitionWindow::showImageConversion(SnowShotImageConversionFormat format,
-                                                      const QString& source, bool busy,
-                                                      const QString& error) {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (m_conversionView == nullptr) {
-        hideTextEditor();
-        clearFormattedText();
-        clearOcrPresentation();
-        clearTableSession();
-        clearQrContents();
-        m_conversionView = new ScreenshotImageConversionView(this);
-        m_conversionView->setCopyRequestHandler(
-            [this] { return requestCopy(ScreenshotRecognitionCopy::Preview); });
-        m_stack->addWidget(m_conversionView);
-        installSelectionResizeEventFilters(m_conversionView);
-        connect(m_conversionView, &ScreenshotImageConversionView::retryRequested, this,
-                &ScreenshotRecognitionWindow::imageConversionRetryRequested);
-        connect(m_conversionView, &ScreenshotImageConversionView::linkActivated, this,
-                [this](const QUrl& url) {
-                    const auto callback = m_actions.handleLinkActivated;
-                    const QUrl payload = url;
-                    callback(payload);
-                });
-        if (!m_showOriginalImage) {
-            m_conversionView->setFocus(Qt::OtherFocusReason);
-        }
-    }
-    m_conversionView->setContent(format, source, busy, error);
-    m_stack->setCurrentWidget(m_conversionView);
-#else
-    Q_UNUSED(format)
-    Q_UNUSED(source)
-    Q_UNUSED(busy)
-    Q_UNUSED(error)
-#endif
-}
-
-void ScreenshotRecognitionWindow::clearImageConversion() {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (m_conversionView != nullptr) {
-        m_stack->removeWidget(m_conversionView);
-        delete m_conversionView;
-        m_conversionView = nullptr;
-        m_stack->setCurrentWidget(m_textLayer);
-    }
 #endif
 }
 
@@ -2112,17 +1507,9 @@ bool ScreenshotRecognitionWindow::requestCopy(ScreenshotRecognitionCopy intent) 
         return false;
     const auto publication = ScreenshotClipboardService::reservePublication(clipboard);
     m_previewCommit.cancel();
-    const auto active = m_sessionCallbacks.translationActive;
-    const auto provider = m_sessionCallbacks.translationClipboard;
-    const bool translating =
-        intent != ScreenshotRecognitionCopy::TableSelection && owner && active && active();
     if (!self || !commandAttachmentMatches(owner, token))
         return false;
-    std::unique_ptr<QMimeData> mime;
-    if (intent == ScreenshotRecognitionCopy::TableSelection)
-        mime = tableSelectionClipboardMimeData();
-    else
-        mime = translating ? (provider ? provider() : nullptr) : previewClipboardMimeData();
+    std::unique_ptr<QMimeData> mime = previewClipboardMimeData();
     if (!self || !commandAttachmentMatches(owner, token) || !mime)
         return false;
     auto handle = ScreenshotClipboardService::publishMimeData(
@@ -2138,35 +1525,14 @@ bool ScreenshotRecognitionWindow::requestCopy(ScreenshotRecognitionCopy intent) 
     return true;
 }
 
-std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::tableSelectionClipboardMimeData() const {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (!m_showOriginalImage && m_tableEditor && m_stack->currentWidget() == m_tableEditor)
-        return m_tableEditor->selectedCellsClipboardMimeData();
-#endif
-    return {};
-}
-
 std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::previewClipboardMimeData() const {
     if (m_recognitionErrorPage)
         return {};
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (m_conversionView)
-        return m_conversionView->clipboardMimeData();
-#endif
     if (auto selected = textSelectionClipboardMimeData()) {
-        if (m_textEditor && m_stack->currentWidget() == m_textEditorContainer &&
-            !m_recognizedDocument
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            && !m_latexDocument
-#endif
-        )
+        if (m_textEditor && m_stack->currentWidget() == m_textEditorContainer)
             selected->setHtml(QTextDocumentFragment(m_textEditor->textCursor()).toHtml());
         return selected;
     }
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEditor)
-        return m_tableEditor->clipboardMimeData();
-#endif
     const auto textMime = [](const QString& text) {
         auto mime = std::make_unique<QMimeData>();
         mime->setText(text);
@@ -2177,17 +1543,10 @@ std::unique_ptr<QMimeData> ScreenshotRecognitionWindow::previewClipboardMimeData
     if (m_textEditor != nullptr) {
         contentAvailable = true;
         const QTextCursor cursor = m_textEditor->textCursor();
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        if (m_latexDocument) {
-            return textMime(cursor.hasSelection()
-                                ? currentLatexSource(cursor.selectionStart(), cursor.selectionEnd())
-                                : currentLatexSource());
-        }
-#endif
         text = cursor.hasSelection() ? QTextDocumentFragment(cursor).toPlainText()
                                      : m_textEditor->toPlainText();
     }
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     else if (m_qrBrowser != nullptr) {
         return textMime(m_qrSource);
     }
@@ -2215,9 +1574,8 @@ bool ScreenshotRecognitionWindow::activeContentOwnsContextMenu(const QObject* wa
     const auto* widget = qobject_cast<const QWidget*>(watched);
     return widget != nullptr &&
            ((widget == this && !m_showOriginalImage && m_ocrPresentation != nullptr) ||
-            focusInside(m_conversionView, widget) || focusInside(m_qrBrowser, widget) ||
-            (m_textEditorEditingEnabled && focusInside(m_textEditor, widget)) ||
-            focusInside(m_tableEditor, widget));
+            focusInside(m_qrBrowser, widget) ||
+            (m_textEditorEditingEnabled && focusInside(m_textEditor, widget)));
 }
 
 void ScreenshotRecognitionWindow::showOcrContextMenu(const QPoint& globalPosition) {
@@ -2258,28 +1616,7 @@ void ScreenshotRecognitionWindow::populateOcrContextMenu(adqt::widgets::AdContex
 }
 
 void ScreenshotRecognitionWindow::showQrContextMenu(const QPoint& globalPosition) {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (m_qrBrowser == nullptr) {
-        return;
-    }
-    auto* menu = new adqt::widgets::AdContextMenu(this);
-    menu->setDeleteOnHide();
-    menu->setObjectName(QStringLiteral("screenshotQrContextMenu"));
-    QAction* copy = menu->addItem(tr("Copy"), adqt::icons::antd::outlined::Copy());
-    QAction* selectAll = menu->addItem(tr("Select all"), adqt::icons::antd::outlined::Select());
-    const auto owner = m_sessionOwner;
-    const auto token = m_attachmentToken;
-    copy->setEnabled(commandAttachmentMatches(owner, token));
-    selectAll->setEnabled(!m_qrBrowser->document()->isEmpty());
-    connect(copy, &QAction::triggered, this, [this, owner, token] {
-        if (commandAttachmentMatches(owner, token))
-            static_cast<void>(copyVisibleContentToClipboard());
-    });
-    connect(selectAll, &QAction::triggered, m_qrBrowser, &QTextBrowser::selectAll);
-    menu->popupAt(globalPosition);
-#else
     Q_UNUSED(globalPosition)
-#endif
 }
 
 void ScreenshotRecognitionWindow::showTextEditorContextMenu(const QPoint& globalPosition) {
@@ -2312,10 +1649,9 @@ void ScreenshotRecognitionWindow::populateTextEditorContextMenu(
     const auto token = m_attachmentToken;
     const bool hasSelection = m_textEditor->textCursor().hasSelection();
     const bool writable = !m_textEditor->isReadOnly();
-    const bool translationCopy = translationCopyActive();
     if (!lifetime || !commandAttachmentMatches(owner, token))
         return;
-    copy->setEnabled(hasSelection || (translationCopy && !m_textEditor->document()->isEmpty()));
+    copy->setEnabled(hasSelection);
     cut->setEnabled(writable && hasSelection);
     paste->setEnabled(writable && m_textEditor->canPaste());
     remove->setEnabled(writable && hasSelection);
@@ -2567,12 +1903,6 @@ bool ScreenshotRecognitionWindow::eventFilter(QObject* watched, QEvent* event) {
     if (m_presentationMode == PresentationMode::EmbeddedChild && m_embeddedPointerEventHandler &&
         m_embeddedPointerEventHandler(watched, event))
         return true;
-    if (event != nullptr && event->type() == QEvent::Resize && watched == m_contentContainer &&
-        m_modelThinkingActive && m_modelThinkingReadout) {
-        m_modelThinkingReadout->layoutIn(m_contentContainer->rect());
-        if (m_modelThinkingReadout->isHidden())
-            m_modelThinkingReadout->showPersistent();
-    }
     if (event != nullptr &&
         (watched == this || watched == window() || m_companion->watches(watched))) {
         switch (event->type()) {
@@ -2749,9 +2079,9 @@ bool ScreenshotRecognitionWindow::boxSelectionEnabled() const {
     return m_boxSelectionAllowed && ocrTextVisible();
 }
 
-bool ScreenshotRecognitionWindow::hasBoxSelectableText(bool translatedOnly) const {
+bool ScreenshotRecognitionWindow::hasBoxSelectableText() const {
     return boxSelectionEnabled() &&
-           m_ocrPresentation->hasBoxSelectableText(m_canvasSelection, translatedOnly);
+           m_ocrPresentation->hasBoxSelectableText(m_canvasSelection);
 }
 
 bool ScreenshotRecognitionWindow::lineBoxSelectionActive() const {
@@ -2877,7 +2207,6 @@ void ScreenshotRecognitionWindow::resizeEvent(QResizeEvent* event) {
     cancelLineBoxSelection();
     QWidget::resizeEvent(event);
     synchronizeTextLayer();
-    updateTextEditorSpinGeometry();
 }
 
 QPointF
@@ -2918,37 +2247,16 @@ void ScreenshotRecognitionWindow::synchronizeTextLayer() {
     emit textSelectionGeometryChanged();
 }
 
-void ScreenshotRecognitionWindow::updateTextEditorSpinGeometry() {
-    if (m_textEditorContainer == nullptr || m_textEditorSpin == nullptr) {
-        return;
-    }
-    const QSize spinSize = m_textEditorSpin->sizeHint().expandedTo(QSize(20, 20));
-    constexpr int margin = 12;
-    m_textEditorSpin->setGeometry(m_textEditorContainer->width() - spinSize.width() - margin,
-                                  m_textEditorContainer->height() - spinSize.height() - margin,
-                                  spinSize.width(), spinSize.height());
-}
-
 void ScreenshotRecognitionWindow::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
     if (event->type() == QEvent::LanguageChange && m_recognitionRetry) {
         m_recognitionRetry->setText(tr("Retry"));
         m_recognitionRetry->setAccessibleName(tr("Retry recognition"));
     }
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (event->type() == QEvent::LanguageChange && m_qrBrowser) {
-        m_qrBrowser->setAccessibleName(m_qrDetectLinks ? tr("Barcode recognition result")
-                                                       : tr("LaTeX formula source"));
+        m_qrBrowser->setAccessibleName(tr("Barcode recognition result"));
     }
-#endif
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (event->type() == QEvent::LanguageChange && m_latexPreviewEnabled && m_latexDocument &&
-        m_textEditor)
-        m_textEditor->setAccessibleName(tr("LaTeX formula source"));
-#endif
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-    if (event->type() == QEvent::LanguageChange && m_recognizedDocument && m_textEditor)
-        m_textEditor->setAccessibleName(tr("Recognized document"));
 #endif
     if (event->type() == QEvent::LanguageChange && companionPreviewEnabled())
         refreshOriginalImagePreview();

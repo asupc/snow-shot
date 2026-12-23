@@ -3,7 +3,6 @@
 
 #include "snow_shot/presentation/screenshotoriginalimagepreviewwindow.h"
 
-#include <QFont>
 #include <functional>
 #include <optional>
 
@@ -17,17 +16,10 @@ struct PreviewRenderPlan final {
         bool linear = false;
         bool operator==(const Image&) const = default;
     };
-    struct Formula {
-        FormulaPreviewContent content;
-        qreal statusDpr = 0;
-        std::optional<QFont> statusFont;
-        bool operator==(const Formula&) const = default;
-    };
-
     qint64 sourceKey = 0;
     QSize pixelSize;
     QRectF destinationPixels;
-    std::variant<Image, Formula> layer{Image{}};
+    Image layer{};
     bool operator==(const PreviewRenderPlan&) const = default;
 };
 
@@ -37,7 +29,7 @@ struct PreviewRenderPlan final {
 // desktop-clipped portion of that target for very large images.
 [[nodiscard]] std::optional<PreviewRenderPlan>
 previewRenderPlan(const ScreenshotOriginalImagePreviewState& state, const QRect& target,
-                  const QRect& client, qreal scale, qreal dpr, bool physical, const QFont& font);
+                  const QRect& client, qreal scale, qreal dpr, bool physical);
 
 class PreviewOverlay final {
   public:

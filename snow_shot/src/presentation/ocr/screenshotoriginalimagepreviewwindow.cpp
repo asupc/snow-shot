@@ -227,20 +227,6 @@ ScreenshotOriginalImagePreviewWindow::placementInputs(const RecognitionCompanion
             anchor.preferLeft};
 }
 
-ScreenshotOriginalImagePreviewWindow::Output ScreenshotOriginalImagePreviewWindow::formulaOutput(
-    const RecognitionCompanionAnchor& anchor) const {
-    const auto inputs = placementInputs(anchor);
-    if (!inputs.screen)
-        return {devicePixelRatioF(), 1};
-    if (isVisible() && (m_dragOffset || m_placement == inputs))
-        return {devicePixelRatioF(), scaleFactor()};
-    // The automatically placed preview can land on a different screen than the result.
-    const auto automatic = inputs.automatic();
-    const auto destination = placementContext(automatic.geometry);
-    const auto* screen = destination.screen ? destination.screen : inputs.screen.data();
-    return {screen->devicePixelRatio(), automatic.scale};
-}
-
 bool ScreenshotOriginalImagePreviewWindow::present(
     const ScreenshotOriginalImagePreviewState& state) {
     const auto notifyHidden = qScopeGuard([this] {
@@ -276,7 +262,6 @@ bool ScreenshotOriginalImagePreviewWindow::present(
         m_state.staysOnTop != state.staysOnTop)
         m_siblingStackedAbove = false;
     m_state = state;
-    setAccessibleDescription(state.formula() ? state.formula()->status : QString{});
     refreshStacking();
     if (!isVisible()) {
         show();
@@ -393,7 +378,7 @@ bool ScreenshotOriginalImagePreviewWindow::presentFrame(
     const bool physical = usesPhysicalGeometry();
     const qreal dpr = destination.screen->devicePixelRatio();
     QRect client = target;
-    if (!state.formula() && !previewFitsRaster(target.size(), physical ? 1.0 : dpr))
+    if (!previewFitsRaster(target.size(), physical ? 1.0 : dpr))
         client = target.intersected(desktopBounds(*destination.screen));
 
     // Stage the pixels first. Allocation failures do not move the window,
@@ -401,7 +386,7 @@ bool ScreenshotOriginalImagePreviewWindow::presentFrame(
     auto candidate = *m_frame;
     const auto prepare = [&](qreal density) {
         const auto plan =
-            previewRenderPlan(state, target, client, percent / 100, density, physical, font());
+            previewRenderPlan(state, target, client, percent / 100, density, physical);
         return plan && candidate.prepare(*plan, state.image, density);
     };
     if (!prepare(dpr))
@@ -610,7 +595,7 @@ void ScreenshotOriginalImagePreviewWindow::resizeEvent(QResizeEvent* event) {
         return;
 #if defined(Q_OS_WIN) || defined(_WIN32)
     if (usesPhysicalGeometry() && m_targetGeometry.isValid() &&
-        (m_state.formula() || !m_state.image.isNull()) && !m_adjustingPaintSurface) {
+        !m_state.image.isNull() && !m_adjustingPaintSurface) {
         // QWidgetWindow rounds native extents onto its logical grid before forwarding this
         // event. Keep the paint surface large enough for every physical row and column; the
         // native client retains its independently committed content extent.
@@ -639,9 +624,7 @@ bool ScreenshotOriginalImagePreviewWindow::event(QEvent* event) {
         m_siblingStackedAbove = false;
     if (event &&
         (event->type() == QEvent::DevicePixelRatioChange ||
-         event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::WinIdChange ||
-         (event->type() == QEvent::FontChange && m_state.formula() &&
-          !m_state.formula()->status.isEmpty())) &&
+         event->type() == QEvent::ScreenChangeInternal || event->type() == QEvent::WinIdChange) &&
         !m_applyingGeometry)
         scheduleRefresh();
     return handled;
@@ -684,13 +667,13 @@ void ScreenshotOriginalImagePreviewWindow::reconcileNativeGeometry() {
 }
 
 void ScreenshotOriginalImagePreviewWindow::scheduleRefresh() {
-    if (m_refreshPending || !isVisible() || (!m_state.formula() && m_state.image.isNull()))
+    if (m_refreshPending || !isVisible() || m_state.image.isNull())
         return;
     m_refreshPending = true;
     QTimer::singleShot(0, this, [this] {
         m_refreshPending = false;
         // A drag or a parent hide may suppress the preview before this queued update runs.
-        if (!isVisible() || (!m_state.formula() && m_state.image.isNull()))
+        if (!isVisible() || m_state.image.isNull())
             return;
         const auto state = m_state;
         if (present(state))

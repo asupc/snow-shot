@@ -192,7 +192,7 @@ quint64 hitTestCellKey(qint32 x, qint32 y) {
 }
 
 qreal normalizedLineOffset(const ScreenshotOcrLine& line, const QPointF& canvasPosition) {
-    const auto quad = line.displayQuad();
+    const auto quad = line.quad;
     if (quad.size() == 4) {
         const QPolygonF normalizedQuad({
             QPointF(0.0, 0.0),
@@ -278,57 +278,6 @@ void ScreenshotOcrPresentation::prepareForRendering() {
     m_geometryPrepared = true;
 }
 
-QPolygonF ScreenshotOcrLine::displayQuad() const {
-    if (translationRect.isEmpty() || quad.size() != 4)
-        return quad;
-    QTransform map;
-    if (!QTransform::squareToQuad(quad, map))
-        return quad;
-    return map.map(QPolygonF{translationRect.topLeft(), translationRect.topRight(),
-                             translationRect.bottomRight(), translationRect.bottomLeft()});
-}
-
-template <typename Indices, typename RectAt>
-QVector<int> ScreenshotOcrPresentation::updateTranslationRects(const Indices& indices,
-                                                               RectAt rectAt) {
-    QVector<int> moved;
-    for (int i : indices) {
-        if (i < 0 || i >= lines.size())
-            continue;
-        const QRectF rect = rectAt(i);
-        if (lines.at(i).translationRect == rect)
-            continue;
-        if (moved.isEmpty())
-            beginSelectionChange();
-        lines[i].translationRect = rect;
-        if (m_geometryPrepared && m_cachedLineGeometry.size() == lines.size())
-            indexLine(i, true);
-        markSelectionLineChanged(i);
-        moved.append(i);
-    }
-    // Re-evaluate the stationary pointer only after the whole batch has been indexed.
-    if (!moved.isEmpty() && m_lineBoxDragging)
-        refreshLineBoxPreview();
-    return moved;
-}
-
-QVector<int> ScreenshotOcrPresentation::applyTranslationRects(const QVector<QRectF>& rects) {
-    if (rects.size() != lines.size())
-        return {};
-    return updateTranslationRects(std::views::iota(0, static_cast<int>(lines.size())),
-                                  [&](int i) { return rects.at(i); });
-}
-
-void ScreenshotOcrPresentation::copyTranslationRects(const ScreenshotOcrPresentation& source,
-                                                     const QVector<int>& indices) {
-    if (source.lines.size() == lines.size())
-        updateTranslationRects(indices, [&](int i) { return source.lines.at(i).translationRect; });
-}
-
-QVector<int> ScreenshotOcrPresentation::clearTranslationRects(const QVector<int>& indices) {
-    return updateTranslationRects(indices, [](int) { return QRectF{}; });
-}
-
 void ScreenshotOcrPresentation::indexLine(int lineIndex, bool replacing) {
     const auto visitCells = [this, lineIndex](const QRectF& bounds, bool remove) {
         const qint32 leftCell = hitTestCellCoordinate(bounds.left());
@@ -361,7 +310,7 @@ void ScreenshotOcrPresentation::indexLine(int lineIndex, bool replacing) {
     };
     auto& geometry = m_cachedLineGeometry[lineIndex];
     const auto& line = lines.at(lineIndex);
-    const auto quad = line.displayQuad();
+    const auto quad = line.quad;
     const bool wasValid = geometry.hasPositiveQuadArea;
     if (replacing && wasValid)
         visitCells(geometry.bounds, true);
@@ -429,14 +378,8 @@ bool ScreenshotOcrPresentation::applyPreparedColors(const ScreenshotOcrPresentat
     return changed;
 }
 
-void ScreenshotOcrPresentation::setLineText(int lineIndex, const QString& text,
-                                            ScreenshotOcrTextState state) {
-    if (lineIndex < 0 || lineIndex >= lines.size() ||
-        (lines.at(lineIndex).text == text && lines.at(lineIndex).textState == state))
-        return;
-    const bool changedText = lines.at(lineIndex).text != text;
-    lines[lineIndex].textState = state;
-    if (!changedText)
+void ScreenshotOcrPresentation::setLineText(int lineIndex, const QString& text) {
+    if (lineIndex < 0 || lineIndex >= lines.size() || lines.at(lineIndex).text == text)
         return;
     lines[lineIndex].text = text;
     const QVector<int> boundaries = graphemeBoundaries(text);
@@ -482,7 +425,7 @@ int ScreenshotOcrPresentation::lineAt(const QPointF& canvasPosition) const {
         int matchingLine = -1;
         const auto considerLine = [this, &canvasPosition, &matchingLine](int lineIndex) {
             if ((matchingLine < 0 || lineIndex < matchingLine) &&
-                lines.at(lineIndex).displayQuad().containsPoint(canvasPosition, Qt::OddEvenFill)) {
+                lines.at(lineIndex).quad.containsPoint(canvasPosition, Qt::OddEvenFill)) {
                 matchingLine = lineIndex;
             }
         };
@@ -501,7 +444,7 @@ int ScreenshotOcrPresentation::lineAt(const QPointF& canvasPosition) const {
 
     const int lineCount = static_cast<int>(lines.size());
     for (int lineIndex = 0; lineIndex < lineCount; ++lineIndex) {
-        if (lines.at(lineIndex).displayQuad().containsPoint(canvasPosition, Qt::OddEvenFill)) {
+        if (lines.at(lineIndex).quad.containsPoint(canvasPosition, Qt::OddEvenFill)) {
             return lineIndex;
         }
     }
@@ -515,7 +458,7 @@ int ScreenshotOcrPresentation::closestLine(const QPointF& canvasPosition) const 
     for (int lineIndex = 0; lineIndex < lineCount; ++lineIndex) {
         const QRectF bounds = m_geometryPrepared && m_cachedLineGeometry.size() == lines.size()
                                   ? m_cachedLineGeometry.at(lineIndex).bounds
-                                  : lines.at(lineIndex).displayQuad().boundingRect();
+                                  : lines.at(lineIndex).quad.boundingRect();
         const QPointF delta = bounds.center() - canvasPosition;
         const qreal distance = delta.x() * delta.x() + delta.y() * delta.y();
         if (distance < closestDistance) {
@@ -867,15 +810,12 @@ bool ScreenshotOcrPresentation::lineBoxSelectionActive() const {
     return m_lineBoxDragging;
 }
 
-bool ScreenshotOcrPresentation::hasBoxSelectableText(const QRectF& visibleRect,
-                                                     bool translatedOnly) {
+bool ScreenshotOcrPresentation::hasBoxSelectableText(const QRectF& visibleRect) {
     prepareForRendering();
     findLinesIntersectingRectangle(visibleRect);
     return std::any_of(m_boxCandidateScratch.cbegin(), m_boxCandidateScratch.cend(),
-                       [this, translatedOnly](int index) {
-                           const auto& line = lines.at(index);
-                           return (!translatedOnly || line.hasTranslationOutput()) &&
-                                  !line.text.trimmed().isEmpty();
+                       [this](int index) {
+                           return !lines.at(index).text.trimmed().isEmpty();
                        });
 }
 
@@ -931,7 +871,7 @@ void ScreenshotOcrPresentation::findLinesIntersectingRectangle(const QRectF& rec
         const auto& geometry = m_cachedLineGeometry.at(lineIndex);
         if (geometry.hasPositiveQuadArea && positiveRectangleOverlap(geometry.bounds, rectangle) &&
             (geometry.axisAlignedQuad || rectangle.contains(geometry.bounds) ||
-             positiveQuadRectangleOverlap(lines.at(lineIndex).displayQuad(), rectangle))) {
+             positiveQuadRectangleOverlap(lines.at(lineIndex).quad, rectangle))) {
             m_boxCandidateScratch.push_back(lineIndex);
         }
     };

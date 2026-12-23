@@ -10,7 +10,6 @@
 
 namespace {
 namespace resize_geometry = screenshot_pinned_resize_geometry;
-constexpr qint64 kMaximumFormulaPixels = 16'000'000;
 // Bound a single premultiplied ARGB frame to 256 MiB. Larger original
 // images use a viewport into the requested zoom level.
 constexpr qint64 kMaximumImagePixels = 64LL * 1024 * 1024;
@@ -45,7 +44,7 @@ bool fits(const QSize& size, qreal density, qint64 limit) {
 } // namespace
 
 bool ScreenshotOriginalImagePreviewState::isValid() const {
-    if (!resultRect.isValid() || (!formula() && image.isNull()))
+    if (!resultRect.isValid() || image.isNull())
         return false;
     const QRect source = sourcePixels();
     return source.isValid() ? image.rect().contains(source) : finiteRect(imageRectInViewport);
@@ -53,7 +52,7 @@ bool ScreenshotOriginalImagePreviewState::isValid() const {
 
 bool ScreenshotOriginalImagePreviewState::setSourceRegion(const QRectF& imageCanvas,
                                                           const QRectF& visibleCanvas,
-                                                          Qt::TransformationMode upscaling) {
+                                                          Qt::TransformationMode filterMode) {
     if (image.isNull() || !finiteRect(imageCanvas) || !finiteRect(visibleCanvas))
         return false;
     const QRectF visible = imageCanvas.intersected(visibleCanvas);
@@ -66,7 +65,8 @@ bool ScreenshotOriginalImagePreviewState::setSourceRegion(const QRectF& imageCan
                              .intersected(image.rect());
     if (pixels.isEmpty())
         return false;
-    content = OriginalImageContent{pixels, upscaling};
+    sourcePixelRect = pixels;
+    upscaling = filterMode;
     imageRectInViewport = {};
     return true;
 }
@@ -133,13 +133,11 @@ bool previewFitsRaster(const QSize& extent, qreal pixelsPerUnit) {
 
 std::optional<PreviewRenderPlan> previewRenderPlan(const ScreenshotOriginalImagePreviewState& state,
                                                    const QRect& target, const QRect& client,
-                                                   qreal scale, qreal dpr, bool physical,
-                                                   const QFont& font) {
+                                                   qreal scale, qreal dpr, bool physical) {
     const qreal density = physical ? 1.0 : dpr;
-    const auto* formula = state.formula();
     if (!state.isValid() || !target.contains(client) || !std::isfinite(dpr) || dpr <= 0 ||
         !std::isfinite(scale) || scale <= 0 ||
-        !fits(client.size(), density, formula ? kMaximumFormulaPixels : kMaximumImagePixels))
+        !fits(client.size(), density, kMaximumImagePixels))
         return std::nullopt;
 
     PreviewRenderPlan plan;
@@ -169,21 +167,9 @@ std::optional<PreviewRenderPlan> previewRenderPlan(const ScreenshotOriginalImage
     if (!finiteRect(plan.destinationPixels))
         return std::nullopt;
 
-    if (formula) {
-        auto& layer = plan.layer.emplace<PreviewRenderPlan::Formula>();
-        layer.content = *formula;
-        if (!formula->status.isEmpty()) {
-            layer.statusDpr = dpr;
-            layer.statusFont = font;
-            layer.statusFont->setPixelSize(std::max(1, qRound(12 * dpr)));
-        }
-    } else {
-        auto& layer = std::get<PreviewRenderPlan::Image>(plan.layer);
-        layer.sourcePixels = slice.isValid() ? slice : state.image.rect();
-        layer.linear = pinnedImageUsesLinearFiltering(
-            layer.sourcePixels.size().toSize(), plan.destinationPixels.size(),
-            std::get<OriginalImageContent>(state.content).upscaling);
-    }
+    plan.layer.sourcePixels = slice.isValid() ? slice : state.image.rect();
+    plan.layer.linear = pinnedImageUsesLinearFiltering(
+        plan.layer.sourcePixels.size().toSize(), plan.destinationPixels.size(), state.upscaling);
     return plan;
 }
 } // namespace snow_shot::presentation
