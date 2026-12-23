@@ -365,8 +365,8 @@ class TstModalWindow : public QObject {
         QCOMPARE(NSMinX(frame), x);
         QCOMPARE(NSMaxY(content) - NSMidY(frame), height / 2.0);
         NSView* root = view.superview;
-        const NSPoint center = [root convertPoint:NSMakePoint(NSMidX(frame), NSMidY(frame))
-                                         fromView:nil];
+        const NSPoint center =
+            [root convertPoint:NSMakePoint(NSMidX(frame), NSMidY(frame)) fromView:nil];
         QVERIFY([[root hitTest:center] isDescendantOf:button]);
         x = NSMaxX(frame) + 6;
       }

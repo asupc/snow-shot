@@ -109,26 +109,25 @@ class CocoaModalSession final : public MacModalSession {
             NSEventMaskOtherMouseDragged | NSEventMaskMouseMoved | NSEventMaskScrollWheel |
             NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskMagnify | NSEventMaskRotate |
             NSEventMaskSwipe;
-        eventMonitor_ =
-            [NSEvent addLocalMonitorForEventsMatchingMask:input
-                                                  handler:^NSEvent*(NSEvent* event) {
-                                                    if (!blocks(event.window))
-                                                        return event;
-                                                    switch (event.type) {
-                                                    case NSEventTypeLeftMouseDown:
-                                                    case NSEventTypeRightMouseDown:
-                                                    case NSEventTypeOtherMouseDown:
-                                                        attachToNativeOwner();
-                                                        NSBeep();
-                                                        [[fallthrough]];
-                                                    case NSEventTypeKeyDown:
-                                                        activateSurface();
-                                                        break;
-                                                    default:
-                                                        break;
-                                                    }
-                                                    return nil;
-                                                  }];
+        eventMonitor_ = [NSEvent addLocalMonitorForEventsMatchingMask:input
+                                                              handler:^NSEvent*(NSEvent* event) {
+                                                                if (!blocks(event.window))
+                                                                    return event;
+                                                                switch (event.type) {
+                                                                case NSEventTypeLeftMouseDown:
+                                                                case NSEventTypeRightMouseDown:
+                                                                case NSEventTypeOtherMouseDown:
+                                                                    attachToNativeOwner();
+                                                                    NSBeep();
+                                                                    [[fallthrough]];
+                                                                case NSEventTypeKeyDown:
+                                                                    activateSurface();
+                                                                    break;
+                                                                default:
+                                                                    break;
+                                                                }
+                                                                return nil;
+                                                              }];
         activationObserver_ = [NSNotificationCenter.defaultCenter
             addObserverForName:NSWindowDidBecomeKeyNotification
                         object:nil
