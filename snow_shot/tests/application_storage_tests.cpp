@@ -579,6 +579,36 @@ void markerResolutionAndStatus() {
             "missing marker did not select application data storage");
 
     const QString marker = QDir(executable).filePath(QStringLiteral("__data_directory"));
+    if (!snow_shot::app::distribution::isStoreManaged()) {
+        const auto defaultExecutable =
+            storage::ApplicationStorage::resolveDirectory({executable, {}, 60000});
+        require(defaultExecutable.effectiveDirectory == QDir::cleanPath(executable) &&
+                    defaultExecutable.paths.defaultDirectory == QDir::cleanPath(executable) &&
+                    defaultExecutable.paths.deviceStateDirectory ==
+                        QDir(executable).filePath(QStringLiteral(".snow-shot-device-state")) &&
+                    defaultExecutable.mode == storage::StorageMode::Portable,
+                "standalone startup without marker stores data in the executable directory");
+
+        const QString blockingExe = QDir(temporary.path()).filePath(QStringLiteral("not-a-dir"));
+        writeBytes(blockingExe, QByteArrayLiteral("file"));
+        const auto unwritableExecutable =
+            storage::ApplicationStorage::resolveDirectory({blockingExe, {}, 60000});
+        require(unwritableExecutable.effectiveDirectory ==
+                        QDir::cleanPath(
+                            QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)) &&
+                    unwritableExecutable.mode == storage::StorageMode::ApplicationData &&
+                    !unwritableExecutable.fallbackReason.isEmpty(),
+                "unwritable executable directory falls back to application data");
+
+        writeBytes(marker, QByteArrayLiteral("."));
+        auto& sameDirPortable = initialize(executable, fallback);
+        require(sameDirPortable.configurationDirectory() == QDir::cleanPath(executable) &&
+                    sameDirPortable.deviceStateDirectory() ==
+                        QDir(executable).filePath(QStringLiteral(".snow-shot-device-state")) &&
+                    sameDirPortable.status().effectiveMode == storage::StorageMode::Portable,
+                "dot marker selects the executable directory itself");
+    }
+
     writeBytes(marker, QByteArrayLiteral("portable"));
     auto& portable = initialize(executable, fallback);
     if (snow_shot::app::distribution::isStoreManaged()) {

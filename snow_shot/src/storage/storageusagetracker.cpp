@@ -1,5 +1,7 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_shot/app/distribution.h"
+#include "snow_shot/app/edition.h"
+#include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/storageusagetracker.h"
 
 #include "snow_shot/storage/storagelogging.h"
@@ -32,7 +34,29 @@ QString defaultCacheDirectory() {
         return localState.isEmpty() ? QString()
                                     : QDir(localState).filePath(QStringLiteral("cache"));
     }
+    auto& storage = ApplicationStorage::instance();
+    const QString baseDirectory =
+        storage.isInitialized() && !storage.configurationDirectory().isEmpty()
+            ? storage.configurationDirectory()
+            : ApplicationStorage::resolveDirectory().effectiveDirectory;
+    if (!baseDirectory.isEmpty()) {
+        return QDir(baseDirectory).filePath(QStringLiteral("cache"));
+    }
     return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+}
+
+bool isBundledExecutableEntry(const QFileInfo& entry) {
+    const QString name = entry.fileName();
+    if (entry.isDir()) {
+        return name.compare(u"audios", Qt::CaseInsensitive) == 0 ||
+               name.compare(u"translations", Qt::CaseInsensitive) == 0;
+    }
+    return name.compare(app::edition::portableMarkerName(), Qt::CaseInsensitive) == 0 ||
+           name.compare(u"snow-shot-installation.json", Qt::CaseInsensitive) == 0 ||
+           name.compare(u"snow-shot-mini-installation.json", Qt::CaseInsensitive) == 0 ||
+           name.endsWith(u".exe", Qt::CaseInsensitive) ||
+           name.endsWith(u".dll", Qt::CaseInsensitive) ||
+           name.endsWith(u".pdb", Qt::CaseInsensitive);
 }
 
 QString failureMessage(StorageCacheKind kind) {
@@ -43,6 +67,7 @@ QString failureMessage(StorageCacheKind kind) {
 
 StorageUsageTracker::StorageUsageTracker(StorageUsageTrackerOptions options)
     : m_appDataDirectory(cleanDirectory(options.appDataDirectory)),
+      m_executableDirectory(cleanDirectory(options.executableDirectory)),
       m_recordingTempDirectory(cleanDirectory(options.recordingTempDirectory)),
       m_diagnosticsDirectories(std::move(options.diagnosticsDirectories)),
       m_activeFileCutoff(options.activeFileCutoff),
@@ -185,8 +210,14 @@ AppStorageUsage StorageUsageTracker::scanNow() {
             : QDir(m_appDataDirectory)
                   .entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden |
                                  QDir::System);
+    const bool scanningExecutableDirectory =
+        !m_appDataDirectory.isEmpty() && !m_executableDirectory.isEmpty() &&
+        m_appDataDirectory.compare(m_executableDirectory, Qt::CaseInsensitive) == 0;
     for (const QFileInfo& entry : entries) {
         if (storageLink(entry)) {
+            continue;
+        }
+        if (scanningExecutableDirectory && isBundledExecutableEntry(entry)) {
             continue;
         }
         const QString name = entry.fileName();

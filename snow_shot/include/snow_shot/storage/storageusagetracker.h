@@ -20,6 +20,7 @@ namespace snow_shot::storage {
 
 struct StorageUsageTrackerOptions {
     QString appDataDirectory;
+    QString executableDirectory;
     QString recordingTempDirectory;
     QStringList diagnosticsDirectories;
     // Entries in the recording-temp directory modified at or after this
@@ -72,6 +73,7 @@ class StorageUsageTracker final {
     [[nodiscard]] StorageResult clearNow(StorageCacheKind kind);
 
     QString m_appDataDirectory;
+    QString m_executableDirectory;
     QString m_recordingTempDirectory;
     QStringList m_diagnosticsDirectories;
     QDateTime m_activeFileCutoff;

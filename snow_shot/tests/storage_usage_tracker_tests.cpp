@@ -1,3 +1,4 @@
+#include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/storageusagetracker.h"
 #include "snow_shot/app/distribution.h"
 
@@ -247,14 +248,12 @@ void nestedCachesAreCountedOnce() {
 void defaultCachesFollowTheDistributionPolicy() {
     namespace distribution = snow_shot::app::distribution;
     if (!distribution::isStoreManaged()) {
-        const QString root = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-        const QString recordingRoot =
-            root.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::TempLocation) : root;
-        require(storage::StorageUsageTracker::defaultRecordingTempDirectory() ==
-                    (recordingRoot.isEmpty()
-                         ? QString()
-                         : QDir(recordingRoot).filePath(QStringLiteral("recordings"))),
-                "standalone recording cache default must retain its native path");
+        const QString storageRoot =
+            storage::ApplicationStorage::resolveDirectory().effectiveDirectory;
+        require(!storageRoot.isEmpty() &&
+                    storage::StorageUsageTracker::defaultRecordingTempDirectory() ==
+                        QDir(storageRoot).filePath(QStringLiteral("cache/recordings")),
+                "standalone recording cache default must live under the executable data directory");
         return;
     }
     QTemporaryDir temporary;
@@ -383,6 +382,27 @@ void recordingTempClearHonorsActiveCutoff() {
     require(tracker.usage().recordingTempBytes == 40,
             "usage must reflect only the active session after the clear");
 }
+void executableDirectoryScanSkipsBundledBinaries() {
+    QTemporaryDir temporary;
+    require(temporary.isValid(), "failed to create executable scan directory");
+    const QString root = temporary.path();
+    writeBytes(QDir(root).filePath(QStringLiteral("snow_shot.exe")), 4096);
+    writeBytes(QDir(root).filePath(QStringLiteral("helper.dll")), 1024);
+    writeBytes(QDir(root).filePath(QStringLiteral("audios/shutter.mp3")), 512);
+    writeBytes(QDir(root).filePath(QStringLiteral("__data_directory")), 1);
+    writeBytes(QDir(root).filePath(QStringLiteral("config.json")), 128);
+    writeBytes(QDir(root).filePath(QStringLiteral("pinned_windows_v2/index.json")), 64);
+
+    storage::StorageUsageTrackerOptions options;
+    options.appDataDirectory = root;
+    options.executableDirectory = root;
+    storage::StorageUsageTracker tracker(options);
+    tracker.requestRefresh();
+    tracker.drain();
+    const auto usage = tracker.usage();
+    require(usage.otherBytes == 128 && usage.pinnedWindowBytes == 64,
+            "executable directory usage scan must exclude bundled binaries and runtime assets");
+}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -395,6 +415,7 @@ int main(int argc, char** argv) {
     if (application.arguments().contains(QStringLiteral("--distribution-paths-only")))
         return 0;
     scanCategorizesAppOwnedLocations();
+    executableDirectoryScanSkipsBundledBinaries();
     legacyLogsOutsideConfiguredRootsAreNotScanned();
     constructionDefersScanningUntilRefresh();
     workerRestartsAfterGoingIdle();

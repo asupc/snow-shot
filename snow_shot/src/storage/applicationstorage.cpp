@@ -200,39 +200,37 @@ ApplicationStorage::resolveDirectory(const StorageInitializationOptions& options
 #endif
     }
     executableDirectory = QDir::cleanPath(executableDirectory);
+    const bool storeManaged = app::distribution::isStoreManaged();
+    const bool explicitAppData = !options.appDataDirectory.isEmpty();
     const QString requestedAppData =
-        options.appDataDirectory.isEmpty()
-            ? (app::distribution::isStoreManaged()
-                   ? app::distribution::writableDataDirectory()
-                   : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
-            : options.appDataDirectory;
+        explicitAppData
+            ? options.appDataDirectory
+            : (storeManaged ? app::distribution::writableDataDirectory()
+                            : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    const QString fallbackAppData =
+        requestedAppData.isEmpty() ? QString() : QDir::cleanPath(requestedAppData);
+    const QString defaultDirectory =
+        (storeManaged || explicitAppData || executableDirectory.isEmpty()) ? fallbackAppData
+                                                                           : executableDirectory;
     StorageDirectorySelection selection;
     selection.paths.executableDirectory = executableDirectory;
-    if (requestedAppData.isEmpty()) {
+    if (defaultDirectory.isEmpty()) {
         selection.fallbackReason = QCoreApplication::translate(
             "StorageDirectoryChange", "The storage directory path is empty");
         return selection;
     }
-    const QString appDataDirectory = QDir::cleanPath(requestedAppData);
-    selection.paths.defaultDirectory = appDataDirectory;
-    const QString localDirectory =
-        options.appDataDirectory.isEmpty() && !app::distribution::isStoreManaged()
-            ? QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)
-            : appDataDirectory;
-    if (!localDirectory.isEmpty())
-        selection.paths.deviceStateDirectory = QDir(localDirectory).filePath(kDeviceStateDirectory);
+    selection.paths.defaultDirectory = defaultDirectory;
 
     bool markerPresent = false;
     QString markerError;
     QString markerDirectory =
-        app::distribution::isStoreManaged()
-            ? QString()
-            : markerSelection(executableDirectory, &markerPresent, &markerError);
+        storeManaged ? QString()
+                     : markerSelection(executableDirectory, &markerPresent, &markerError);
     bool savedSelection = false;
 #ifdef Q_OS_WIN
     QString recoveryWarning;
     const QString saved =
-        savedStorageDirectory(appDataDirectory, executableDirectory, &recoveryWarning);
+        savedStorageDirectory(defaultDirectory, executableDirectory, &recoveryWarning);
     if (!saved.isEmpty()) {
         markerDirectory = saved;
         markerPresent = true;
@@ -241,10 +239,13 @@ ApplicationStorage::resolveDirectory(const StorageInitializationOptions& options
     }
 #endif
     const bool customRequested = markerPresent && !markerDirectory.isEmpty();
-    selection.requestedDirectory = customRequested ? markerDirectory : appDataDirectory;
+    selection.requestedDirectory = customRequested ? markerDirectory : defaultDirectory;
 
     QString effectiveDirectory;
     StorageMode requestedMode = StorageMode::ApplicationData;
+    const bool defaultIsExecutable = !storeManaged && !explicitAppData &&
+                                     !executableDirectory.isEmpty() &&
+                                     defaultDirectory == executableDirectory;
     if (!markerError.isEmpty()) {
         selection.fallbackReason = markerError;
     } else if (customRequested) {
@@ -257,12 +258,20 @@ ApplicationStorage::resolveDirectory(const StorageInitializationOptions& options
         } else {
             selection.fallbackReason = custom.error;
         }
+    } else if (defaultIsExecutable) {
+        const DirectoryCheck primary = ensureWritableDirectory(defaultDirectory);
+        if (primary.available) {
+            effectiveDirectory = defaultDirectory;
+            requestedMode = StorageMode::Portable;
+        } else {
+            selection.fallbackReason = primary.error;
+        }
     }
 
-    if (effectiveDirectory.isEmpty()) {
-        const DirectoryCheck fallback = ensureWritableDirectory(appDataDirectory);
+    if (effectiveDirectory.isEmpty() && !fallbackAppData.isEmpty()) {
+        const DirectoryCheck fallback = ensureWritableDirectory(fallbackAppData);
         if (fallback.available) {
-            effectiveDirectory = appDataDirectory;
+            effectiveDirectory = fallbackAppData;
             requestedMode = StorageMode::ApplicationData;
         } else {
             if (!selection.fallbackReason.isEmpty()) {
@@ -272,6 +281,13 @@ ApplicationStorage::resolveDirectory(const StorageInitializationOptions& options
                 QStringLiteral("The AppDataLocation fallback is unavailable: ") + fallback.error;
         }
     }
+
+    const QString deviceStateBase =
+        storeManaged ? defaultDirectory
+                     : (!effectiveDirectory.isEmpty() ? effectiveDirectory : defaultDirectory);
+    if (!deviceStateBase.isEmpty())
+        selection.paths.deviceStateDirectory =
+            QDir(deviceStateBase).filePath(kDeviceStateDirectory);
 
 #ifdef Q_OS_WIN
     if (!recoveryWarning.isEmpty()) {
@@ -416,8 +432,12 @@ void ApplicationStorage::createUsageTracker() {
     const auto generation = ++m_usageGeneration;
     StorageUsageTrackerOptions usageOptions;
     usageOptions.appDataDirectory = m_status.effectiveDirectory;
+    usageOptions.executableDirectory = m_status.paths.executableDirectory;
     if (!m_isolateAuxiliaryStorage) {
-        usageOptions.recordingTempDirectory = StorageUsageTracker::defaultRecordingTempDirectory();
+        usageOptions.recordingTempDirectory =
+            (!app::distribution::isStoreManaged() && !m_status.effectiveDirectory.isEmpty())
+                ? QDir(m_status.effectiveDirectory).filePath(QStringLiteral("cache/recordings"))
+                : StorageUsageTracker::defaultRecordingTempDirectory();
         usageOptions.diagnosticsDirectories =
             diagnostics::DiagnosticsService::instance().directories();
     }

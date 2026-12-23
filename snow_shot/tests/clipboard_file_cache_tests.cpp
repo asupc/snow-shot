@@ -172,8 +172,9 @@ void defaultRootFollowsTheDistributionPolicy() {
     namespace distribution = snow_shot::app::distribution;
     if (!distribution::isStoreManaged()) {
         require(ClipboardFileCache::defaultRootDirectory() ==
-                    QDir::temp().filePath(QStringLiteral("snow-shot-clipboard")),
-                "standalone clipboard cache must retain its native temporary root");
+                    QDir(QCoreApplication::applicationDirPath())
+                        .filePath(QStringLiteral("cache/clipboard")),
+                "standalone clipboard cache must live under the executable directory");
         return;
     }
     QTemporaryDir root;

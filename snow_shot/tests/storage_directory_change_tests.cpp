@@ -1096,6 +1096,55 @@ void liveSwitch(bool migrate) {
     }
     app.shutdown();
 }
+void executableDirectoryMigrationPreservesBundledFiles() {
+    QTemporaryDir dir;
+    const QString bin = dir.filePath(QStringLiteral("bin"));
+    const QString target = dir.filePath(QStringLiteral("custom-data"));
+    require(QDir().mkpath(bin), "create executable storage root");
+    write(QDir(bin).filePath(QStringLiteral("snow_shot.exe")), "binary");
+    write(QDir(bin).filePath(QStringLiteral("__data_directory")), ".");
+    write(QDir(bin).filePath(QStringLiteral("audios/camera_shutter.mp3")), "audio");
+    write(QDir(bin).filePath(QStringLiteral("assets/ocr/asset-manifest.json")), "ocr");
+    write(QDir(bin).filePath(QStringLiteral("cache/recordings/temp.pcm")), "cache");
+    write(QDir(bin).filePath(QStringLiteral("config.json")), "settings");
+    write(QDir(bin).filePath(QStringLiteral("pinned_windows_v2/index.json")), "pins");
+
+    storage::StorageDirectoryChangeOptions moveAway;
+    moveAway.source = bin;
+    moveAway.destination = target;
+    moveAway.paths.executableDirectory = bin;
+    moveAway.paths.defaultDirectory = bin;
+    moveAway.paths.deviceStateDirectory =
+        QDir(bin).filePath(QStringLiteral(".snow-shot-device-state"));
+    moveAway.migrate = true;
+
+    const auto awayResult = storage::changeStorageDirectory(moveAway);
+    require(awayResult.success, "migrating away from executable directory succeeds");
+    require(read(QDir(target).filePath(QStringLiteral("config.json"))) == "settings" &&
+                read(QDir(target).filePath(QStringLiteral("pinned_windows_v2/index.json"))) ==
+                    "pins" &&
+                !QFileInfo::exists(QDir(bin).filePath(QStringLiteral("config.json"))) &&
+                !QFileInfo::exists(QDir(bin).filePath(QStringLiteral("pinned_windows_v2"))),
+            "user data migrates out of executable directory");
+    require(read(QDir(bin).filePath(QStringLiteral("snow_shot.exe"))) == "binary" &&
+                read(QDir(bin).filePath(QStringLiteral("__data_directory"))) == "." &&
+                read(QDir(bin).filePath(QStringLiteral("audios/camera_shutter.mp3"))) == "audio" &&
+                read(QDir(bin).filePath(QStringLiteral("assets/ocr/asset-manifest.json"))) ==
+                    "ocr" &&
+                read(QDir(bin).filePath(QStringLiteral("cache/recordings/temp.pcm"))) == "cache" &&
+                !QFileInfo::exists(QDir(target).filePath(QStringLiteral("snow_shot.exe"))) &&
+                !QFileInfo::exists(QDir(target).filePath(QStringLiteral("audios"))),
+            "bundled executables, assets, and caches remain untouched in executable directory");
+
+    storage::StorageDirectoryChangeOptions moveBack = moveAway;
+    moveBack.source = target;
+    moveBack.destination = bin;
+    const auto backResult = storage::changeStorageDirectory(moveBack);
+    require(backResult.success &&
+                read(QDir(bin).filePath(QStringLiteral("config.json"))) == "settings" &&
+                read(QDir(bin).filePath(QStringLiteral("snow_shot.exe"))) == "binary",
+            "returning to executable directory succeeds alongside bundled files");
+}
 } // namespace
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
@@ -1115,6 +1164,7 @@ int main(int argc, char** argv) {
     transactions();
     returnToDefaultRecoversAbandonedLock();
     returnToDefaultProtectsRetainedFiles();
+    executableDirectoryMigrationPreservesBundledFiles();
     crossVolumeCopy();
     failures();
     transactionExceptionsRespectCommit();

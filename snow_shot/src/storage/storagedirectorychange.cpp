@@ -112,10 +112,29 @@ bool isDiagnosticsDirectory(const QFileInfo& entry) {
     return entry.fileName().compare(u"logs", Qt::CaseInsensitive) == 0 && entry.isDir();
 }
 
+bool isExecutableStorageRoot(const StorageDirectoryPaths& paths, const QString& directory) {
+    return !paths.executableDirectory.isEmpty() && !directory.isEmpty() &&
+           normalized(directory) == normalized(paths.executableDirectory);
+}
+
+bool isManagedExecutableStorageEntry(const QFileInfo& entry) {
+    const QString name = entry.fileName();
+    if (entry.isDir()) {
+        return name.compare(u"pinned_windows_v2", Qt::CaseInsensitive) == 0 ||
+               name.compare(u"logs", Qt::CaseInsensitive) == 0;
+    }
+    return name.compare(u"config.json", Qt::CaseInsensitive) == 0 ||
+           (name.startsWith(u"config.json.corrupt.", Qt::CaseInsensitive) &&
+            name.endsWith(u".json", Qt::CaseInsensitive));
+}
+
 bool retainAtSource(const StorageDirectoryChangeOptions& options, const QFileInfo& entry) {
     const auto name = entry.fileName();
     if (name.startsWith(u".snow-shot-storage-", Qt::CaseInsensitive) ||
         name.compare(kDeviceStateDirectory, Qt::CaseInsensitive) == 0)
+        return true;
+    if (isExecutableStorageRoot(options.paths, options.source) &&
+        !isManagedExecutableStorageEntry(entry))
         return true;
     if (isPackageState(entry) &&
         (options.paths.isDefault(options.source) || options.paths.isDefault(options.destination)))
@@ -239,6 +258,8 @@ StorageResult validateContents(const StorageDirectoryPaths& paths, const QString
         }
         if (isPackageState(child) || isDiagnosticsDirectory(child) ||
             (child.isDir() && path == deviceState))
+            continue;
+        if (isExecutableStorageRoot(paths, destination) && !isManagedExecutableStorageEntry(child))
             continue;
         return StorageResult::failure(
             message(QT_TRANSLATE_NOOP("StorageDirectoryChange",

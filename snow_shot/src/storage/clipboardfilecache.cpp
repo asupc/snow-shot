@@ -41,6 +41,12 @@ QString ClipboardFileCache::defaultRootDirectory() {
         return localState.isEmpty() ? QString()
                                     : QDir(localState).filePath(QStringLiteral("cache/clipboard"));
     }
+    if (QCoreApplication::instance() != nullptr) {
+        const QString executableDirectory = QCoreApplication::applicationDirPath();
+        if (!executableDirectory.isEmpty()) {
+            return QDir(executableDirectory).filePath(QStringLiteral("cache/clipboard"));
+        }
+    }
     return QDir::temp().filePath(QStringLiteral("snow-shot-clipboard"));
 }
 
