@@ -5,14 +5,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/SnowShotTranslationRelease.cmake")
 set(_snow_shot_catalog_dir "${CMAKE_CURRENT_SOURCE_DIR}/i18n")
 set(_snow_shot_catalog_tool "${CMAKE_CURRENT_SOURCE_DIR}/scripts/translation_catalogs.py")
 set(_snow_shot_merged_dir "${CMAKE_CURRENT_BINARY_DIR}/i18n/merged")
-set(_snow_shot_update_dir "${CMAKE_CURRENT_BINARY_DIR}/i18n/update")
 file(GLOB_RECURSE TS_FILES CONFIGURE_DEPENDS "${_snow_shot_catalog_dir}/*.ts")
 list(SORT TS_FILES)
 set(_snow_shot_merged_ts)
-set(_snow_shot_update_ts)
 foreach(_locale IN ITEMS en_US zh_CN zh_TW ru)
     list(APPEND _snow_shot_merged_ts "${_snow_shot_merged_dir}/snow_shot_${_locale}.ts")
-    list(APPEND _snow_shot_update_ts "${_snow_shot_update_dir}/snow_shot_${_locale}.ts")
 endforeach()
 
 # Qt reads the TS language during configuration when merging its own catalogs.
@@ -78,61 +75,4 @@ function(snow_shot_add_translations target)
         FILES ${_qm_files}
     )
     add_dependencies(${target} ${_release_target})
-
-    # Test targets consume the complete catalogs but must never extract their
-    # partial source lists back into application translations.
-    if(NOT target STREQUAL "snow_shot")
-        return()
-    endif()
-
-    add_custom_target(snow_shot_prepare_translation_update
-        COMMAND "${Python3_EXECUTABLE}" "${_snow_shot_catalog_tool}" merge
-            --catalog-dir "${_snow_shot_catalog_dir}" --output-dir "${_snow_shot_update_dir}"
-        VERBATIM
-    )
-    qt_add_lupdate(
-        SOURCE_TARGETS
-            snow_draw_qt
-            snow_shot_canvas_status_readout
-            snow_shot_login_item
-            snow_shot
-            snow_shot_storage
-            snow_shot_shortcuts
-            snow_shot_clipboard_files
-            snow_shot_image_codec
-            snow_shot_main_window_skin
-            snow_shot_settings_catalog
-            snow_shot_settings_search
-            snow_shot_settings
-            snow_shot_permissions
-            snow_shot_print
-            snow_shot_airdrop
-            snow_shot_diagnostics
-            snow_shot_updates
-        # Include companion-preview sources defined after this translation target.
-        # Preserve macOS-only messages when extracting on Windows as well.
-        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/include/snow_shot/presentation/recordinginputs.h"
-                "${CMAKE_CURRENT_SOURCE_DIR}/include/snow_shot/presentation/screenshotoriginalimagepreviewwindow.h"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/ocr/screenshotoriginalimagepreviewwindow.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos/loginitembackend.mm"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/update/macosupdateservice.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/update/sparkleupdatedriver.mm"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/update/updateservice.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/nativeprint.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos/nativeprint.mm"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos/nativeairdrop.mm"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned/livewindowsource.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/windows/livewindownative.cpp"
-                "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/macos/livewindownative.mm"
-        TS_FILES ${_snow_shot_update_ts}
-        LUPDATE_TARGET snow_shot_update_translations
-        OPTIONS -no-obsolete -locations none
-    )
-    add_dependencies(snow_shot_update_translations snow_shot_prepare_translation_update)
-    add_custom_command(TARGET snow_shot_update_translations POST_BUILD
-        COMMAND "${Python3_EXECUTABLE}" "${_snow_shot_catalog_tool}" split
-            --catalog-dir "${_snow_shot_catalog_dir}" --input-dir "${_snow_shot_update_dir}"
-        COMMENT "Updating Snow Shot feature translation catalogs"
-        VERBATIM
-    )
 endfunction()

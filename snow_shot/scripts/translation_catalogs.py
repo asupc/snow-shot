@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministically split/merge Qt TS catalogs; lupdate owns message extraction."""
+"""Deterministically split, merge, and validate Qt TS catalogs."""
 
 import argparse
 from collections import Counter
@@ -199,8 +199,7 @@ def split(directory, source):
         for context in root.findall("context"):
             name = context.findtext("name")
             if name not in owners:
-                raise ValueError(f"Unassigned context {name!r}; add it to i18n/modules.json "
-                                 "and run snow_shot_update_translations again")
+                raise ValueError(f"Unassigned context {name!r}; add it to i18n/modules.json")
             fragments[owners[name]].append(context)
         for module, fragment in fragments.items():
             outputs[directory / module / f"snow_shot_{module}_{locale}.ts"] = canonical_bytes(fragment)
@@ -236,7 +235,7 @@ def check(directory):
                         raise ValueError(f"en_US must be identity: {message.findtext('source')}")
     for path in directory.rglob("*.ts"):
         if path.read_bytes() != canonical_bytes(ET.parse(path).getroot()):
-            raise ValueError(f"{path}: noncanonical catalog; run snow_shot_update_translations")
+            raise ValueError(f"{path}: noncanonical catalog")
 
 
 def main():

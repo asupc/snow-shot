@@ -179,23 +179,22 @@ target_precompile_headers(ant_design_qt PRIVATE
 # Widget sources reuse common anonymous-namespace helper names extensively,
 # which makes this target unsafe to combine into unity translation units.
 
-set(QT_I18N_SOURCE_LANGUAGE en_US)
 file(GLOB ADQT_TS_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/packages/ant_design_qt/i18n/ant_design_qt_*.ts"
 )
 list(SORT ADQT_TS_FILES)
-qt_add_translations(
-    ant_design_qt
+qt_add_lrelease(
     TS_FILES ${ADQT_TS_FILES}
-    SOURCE_TARGETS ant_design_qt
-    SOURCES examples/theme-demo/progress_docs_page.cpp examples/theme-demo/progress_docs_page.h
-        examples/theme-demo/result_docs_page.cpp examples/theme-demo/result_docs_page.h
-    RESOURCE_PREFIX "/ant_design_qt/i18n"
-    LUPDATE_TARGET ant_design_qt_update_translations
-    LUPDATE_OPTIONS -no-obsolete
     LRELEASE_TARGET ant_design_qt_release_translations
-    LRELEASE_OPTIONS
+    QM_FILES_OUTPUT_VARIABLE ADQT_QM_FILES
+    QM_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 )
+qt_add_resources(ant_design_qt "ant_design_qt_translations"
+    PREFIX "/ant_design_qt/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES ${ADQT_QM_FILES}
+)
+add_dependencies(ant_design_qt ant_design_qt_release_translations)
 
 if(WIN32)
     target_compile_definitions(ant_design_qt PRIVATE NOMINMAX)
