@@ -52,39 +52,29 @@ values are independent of UI wording and must not be renamed with these labels.
 `modules.json` assigns each Qt translation context to exactly one feature. Keep
 the same context and source text when moving messages between files: catalog
 paths are not part of Qt's translation lookup key. New contexts must be assigned
-explicitly; an unassigned context fails extraction before any source catalog is
-written. Empty feature catalogs are retained so every feature has all languages.
+explicitly; an unassigned context fails validation. Empty feature catalogs are
+retained so every feature has all languages.
 
 ## Updating translations
 
-After changing translatable C++ strings, use the existing target:
-
-```powershell
-cmake --build --preset build-windows-msvc-debug --target snow_shot_update_translations
-```
-
-The target merges the current feature catalogs into temporary files, runs Qt
-`lupdate` against the complete application source targets, then distributes the
-result back to the feature catalogs. Qt retains responsibility for extraction,
-translation reuse, plural handling, and obsolete-message removal. If extraction
-reports an unassigned context, add it to `modules.json` and rerun the target.
+Edit the feature catalogs for all four languages whenever translatable C++
+strings change. New or changed messages must keep identical contexts, source
+text, and comments across catalogs. Assign new contexts in `modules.json`.
+Qt Linguist can open each feature catalog directly.
 
 Fill all unfinished translations in all four languages, preserving `%1`, `%n`,
-and other Qt placeholders. Qt Linguist can open each feature catalog directly.
-Then validate and compile:
+and other Qt placeholders. Then validate and compile:
 
 ```powershell
 python snow_shot/scripts/translation_catalogs.py check
 cmake --build --preset build-windows-msvc-debug --target snow_shot_release_translations
-ctest --preset test-windows-msvc-debug -R '^snow-shot-(translation-catalog|language-manager)-tests$'
 ```
 
 Build `snow-shot-language-manager-tests` before running its CTest entry if it is
-not already built. The catalog tooling tests require only the Python standard
-library and can also run directly:
+not already built:
 
 ```powershell
-python snow_shot/tests/translation_catalog_tests.py
+ctest --preset test-windows-msvc-debug -R '^snow-shot-language-manager-tests$' --output-on-failure
 ```
 
 Catalogs use stable context/message ordering, LF line endings, and no source
@@ -101,14 +91,8 @@ merges Qt's own translations, and retains `-fail-on-unfinished`. Applications an
 tests embed the existing `:/i18n/snow_shot_<locale>.qm` resources, so language
 discovery and switching require no special handling for feature catalogs.
 
-Only the application-wide update target extracts strings. Test executables
-consume the complete catalogs and do not have separate update targets that could
-remove messages outside their partial source lists. The global Qt
-`update_translations` target also runs the complete merge/extract/split workflow.
-
 Generated aggregate `.ts` and `.qm` files belong in the build directory and must
-not be committed. Do not run `lupdate` against all feature catalogs directly:
-that would copy the whole application's messages into every feature file.
+not be committed.
 
 To reassign an existing context, first run `translation_catalogs.py merge` with
 `--output-dir` pointing to a temporary build directory, change its assignment in

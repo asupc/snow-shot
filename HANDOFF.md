@@ -492,11 +492,11 @@ cmake --build --preset build-windows-msvc-debug --target `
 1. `snow-all` 构建通过
 2. `snow_shot`、`snow_shot_mini` 构建通过
 3. 只跑相关定向 CTest，避免无过滤全量 CTest
-4. 翻译更新：
+4. 翻译校验：
 
 ```powershell
-cmake --build --preset build-windows-msvc-debug --target snow_shot_update_translations
-rg -n 'type="unfinished"' snow_shot/i18n
+python snow_shot/scripts/translation_catalogs.py check
+rg -n 'type="unfinished"' snow_shot/i18n ant_design_qt
 ```
 
 5. 图标校验：

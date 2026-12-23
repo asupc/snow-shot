@@ -98,8 +98,7 @@ Use `setFieldEnabled` and `setFieldVisible` to affect the entire field.
 Translated metadata and managed choices refresh on `LanguageChange` without changing values.
 Runtime choice text can use `Choice::text`; use `Choice::label` for translatable options and a
 stable `Choice::value` for identity. Keep the same translation contexts when migrating existing
-copy. Assign new contexts in `i18n/modules.json`, extract with `snow_shot_update_translations`,
-and fill all three catalogs. Callers can retain ownership of dynamically rebuilt options and
+copy. Assign new contexts in `i18n/modules.json`, and fill all four catalogs. Callers can retain ownership of dynamically rebuilt options and
 provider-specific labels; refresh them in their existing retranslation path.
 
 ## Settings binding

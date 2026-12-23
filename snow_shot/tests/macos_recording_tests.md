@@ -224,8 +224,8 @@ The arm64 debug application build and bundle deployment passed. All nine focused
 CTest checks passed, including the Cocoa checks. After the shutdown change, all
 four controller/exclusion checks passed again. Rust checks passed: 29 C facade,
 100 recording runtime, 41 effects, 22 streaming-export tests (one existing ignored),
-and five native desktop geometry tests. Clippy, formatting, translation extraction
-and catalog completeness checks passed. The full test suite was not run.
+and five native desktop geometry tests. Clippy, formatting, and catalog
+completeness checks passed. The full test suite was not run.
 
 - MP4 hardware H.264, software H.264 and hardware HEVC export completed. On this
   display MP4 output is 320×238; the capture region remains 321×239 points.

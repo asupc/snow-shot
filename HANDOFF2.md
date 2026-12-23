@@ -235,12 +235,12 @@ $env:Path='C:\Qt\bin;D:\github\snow-shot\build\windows-msvc-debug\snow_shot\Debu
 
 1. `snow-all`、`snow_shot`、`snow_shot_mini` 构建全部通过。
 2. 只跑定向 CTest（`ctest --preset test-windows-msvc-debug -R <regex>`），**禁止**无过滤全量。
-3. 翻译更新与校验：
+3. 翻译校验：
    ```powershell
-   cmake --build --preset build-windows-msvc-debug --target snow_shot_update_translations
-   rg -n 'type="unfinished"' snow_shot/i18n
+   python snow_shot/scripts/translation_catalogs.py check
+   rg -n 'type="unfinished"' snow_shot/i18n ant_design_qt
    ```
-   所有 catalog（含 `snow_shot_<feature>_{en_US,zh_CN,zh_TW,ru}.ts` 与 `ant_design_qt` 各 catalog）补齐翻译、排序无 source location，不留 `unfinished`。
+   所有 catalog（含 `snow_shot_<feature>_{en_US,zh_CN,zh_TW,ru}.ts` 与 `ant_design_qt` 各 catalog）直接维护，排序无 source location，不留 `unfinished`。
 4. 图标校验：
    ```powershell
    python snow_shot/tools/build_icon_manifest.py --check

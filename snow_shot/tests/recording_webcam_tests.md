@@ -68,7 +68,6 @@ ctest --preset test-windows-msvc-debug -R '^snow-shot-(screen-recording-toolbar|
 ctest --preset test-windows-msvc-debug -R '^snow-shot-recording-webcam-(preview|settings|interaction)-tests$' --output-on-failure
 # Interactive pointer check; run on an idle desktop (skips if pointer injection is unavailable).
 ctest --test-dir build/windows-msvc-debug -C Debug -R '^snow-shot-recording-webcam-native-tests$' --output-on-failure
-cmake --build --preset build-windows-msvc-debug --target snow_shot_update_translations
 ```
 
 From `snow-crates`, with repository FFmpeg and libclang configured:
