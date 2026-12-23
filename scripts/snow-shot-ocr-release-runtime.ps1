@@ -12,7 +12,7 @@ function Assert-SnowPackagedOcrRuntimeVersion {
     $supported = @($current.Groups[1].Value) + @(
         [regex]::Matches($legacy.Groups[1].Value, '"([0-9.]+)"') | ForEach-Object { $_.Groups[1].Value })
     if ($Version -cnotin $supported) {
-        throw "Pinned OCR runtime '$Version' must support all five recognition models. Supported versions: $($supported -join ', ')."
+        throw "Pinned OCR runtime '$Version' must support the Small recognition model. Supported versions: $($supported -join ', ')."
     }
 }
 
@@ -135,8 +135,8 @@ function New-SnowOcrAssetManifest {
     $platform = "windows-$Architecture"
     $template = Get-Content -LiteralPath $TemplatePath -Raw | ConvertFrom-Json
     if ($template.schema -ne 2 -or $template.default_model -cne 'small' -or
-        ($template.models.type -join ',') -cne 'extra_small,small,medium,russian_v5,korean_v5') {
-        throw 'The trusted model template must describe schema 2 and all five recognition models.'
+        ($template.models.type -join ',') -cne 'small') {
+        throw 'The trusted model template must describe schema 2 and the Small recognition model.'
     }
     $archivePathResolved = (Resolve-Path -LiteralPath $ArchivePath).Path
     $zip = [IO.Compression.ZipFile]::OpenRead($archivePathResolved)

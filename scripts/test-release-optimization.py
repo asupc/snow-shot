@@ -258,32 +258,15 @@ foreach(target IN LISTS SNOW_SHOT_RELEASE_SPEED_TARGETS SNOW_SHOT_RELEASE_SIZE_T
     set_target_properties(${{target}} PROPERTIES LINKER_LANGUAGE CXX)
 endforeach()
 target_sources(snow_shot_storage PRIVATE ${{SNOW_SHOT_RELEASE_SIZE_STORAGE_SOURCES}}
-    src/storage/preparedpngimage.cpp src/storage/capturehistoryrepository.cpp)
+    src/storage/preparedpngimage.cpp)
 target_sources(snow_shot_settings PRIVATE ${{SNOW_SHOT_RELEASE_SIZE_SETTINGS_SOURCES}}
     src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-    src/presentation/components/thumbnailcache.cpp
     src/presentation/services/globalshortcutmanager.cpp)
 target_sources(snow_shot PRIVATE ${{SNOW_SHOT_RELEASE_SIZE_SHELL_SOURCES}}
     src/presentation/capture/screenshotcaptureworker.cpp
     src/presentation/overlay/screenshotcanvasrenderer.cpp
     src/presentation/recording/recordingrenderjob.cpp
-    src/presentation/ocr/screenshottableconversioncontroller.cpp
-    src/presentation/ocr/screenshottabledocument.cpp
     src/presentation/services/screenshotpdfexport.cpp)
-target_sources(snow_shot_collage PRIVATE ${{SNOW_SHOT_RELEASE_SIZE_COLLAGE_SOURCES}}
-    src/presentation/collage/collageeditorwidget.cpp
-    src/presentation/collage/collagepdfpagegrid.cpp
-    src/presentation/collage/collagepdfexport.cpp)
-target_sources(snow_shot_collage_core PRIVATE
-    src/presentation/collage/collagedocument.cpp
-    src/presentation/collage/collagetransformedrows_p.h
-    src/presentation/collage/collageresourcebudget.cpp)
-target_sources(snow_shot_image_split PRIVATE ${{SNOW_SHOT_RELEASE_SIZE_IMAGE_SPLIT_SOURCES}}
-    src/presentation/imagesplit/imagespliteditorwidget.cpp
-    src/presentation/imagesplit/imagesplitimagepreparation_p.cpp
-    src/presentation/imagesplit/imagesplitexport.cpp)
-target_sources(snow_shot_image_split_core PRIVATE
-    src/presentation/imagesplit/imagesplitdocument.cpp)
 get_property(targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(target IN LISTS targets)
     get_target_property(sources ${{target}} SOURCES)
@@ -298,16 +281,11 @@ include("{POLICY.as_posix()}")
 # streaming table parser, renderer or export pixel loops into it.
 get_target_property(settings_cold snow_shot_settings SNOW_RELEASE_SIZE_SOURCES)
 foreach(source IN ITEMS
-        src/presentation/components/clouduploadsettingswidget.cpp
         src/presentation/components/screenrecordingsettingsdialog.cpp)
     if(NOT source IN_LIST settings_cold)
         message(FATAL_ERROR "Settings dialog is missing the cold policy: ${{source}}")
     endif()
 endforeach()
-get_target_property(shell_cold snow_shot SNOW_RELEASE_SIZE_SOURCES)
-if(NOT "src/presentation/components/screenshottranslationsettingsdialog.cpp" IN_LIST shell_cold)
-    message(FATAL_ERROR "Translation settings must use the cold policy")
-endif()
 foreach(target IN LISTS SNOW_SHOT_RELEASE_SPEED_TARGETS)
     get_target_property(named_policy ${{target}} SNOW_RELEASE_OPTIMIZATION_POLICY)
     if(NOT named_policy STREQUAL "speed")
@@ -321,8 +299,7 @@ foreach(target IN LISTS SNOW_SHOT_RELEASE_SIZE_TARGETS)
     endif()
 endforeach()
 foreach(source IN LISTS SNOW_SHOT_RELEASE_SIZE_STORAGE_SOURCES
-        SNOW_SHOT_RELEASE_SIZE_SETTINGS_SOURCES SNOW_SHOT_RELEASE_SIZE_SHELL_SOURCES
-        SNOW_SHOT_RELEASE_SIZE_COLLAGE_SOURCES SNOW_SHOT_RELEASE_SIZE_IMAGE_SPLIT_SOURCES)
+        SNOW_SHOT_RELEASE_SIZE_SETTINGS_SOURCES SNOW_SHOT_RELEASE_SIZE_SHELL_SOURCES)
     get_source_file_property(options "${{source}}" COMPILE_OPTIONS)
     if(NOT "$<$<CONFIG:Release>:/O1>" IN_LIST options)
         message(FATAL_ERROR "Cold source is missing its size option: ${{source}}")
@@ -333,26 +310,12 @@ foreach(source IN LISTS SNOW_SHOT_RELEASE_SIZE_STORAGE_SOURCES
     endif()
 endforeach()
 foreach(source IN ITEMS src/storage/preparedpngimage.cpp
-        src/storage/capturehistoryrepository.cpp
         src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-        src/presentation/components/thumbnailcache.cpp
         src/presentation/services/globalshortcutmanager.cpp
         src/presentation/capture/screenshotcaptureworker.cpp
         src/presentation/overlay/screenshotcanvasrenderer.cpp
         src/presentation/recording/recordingrenderjob.cpp
-        src/presentation/ocr/screenshottableconversioncontroller.cpp
-        src/presentation/ocr/screenshottabledocument.cpp
-        src/presentation/services/screenshotpdfexport.cpp
-        src/presentation/collage/collagedocument.cpp
-        src/presentation/collage/collagetransformedrows_p.h
-        src/presentation/collage/collageresourcebudget.cpp
-        src/presentation/collage/collageeditorwidget.cpp
-        src/presentation/collage/collagepdfpagegrid.cpp
-        src/presentation/collage/collagepdfexport.cpp
-        src/presentation/imagesplit/imagesplitdocument.cpp
-        src/presentation/imagesplit/imagespliteditorwidget.cpp
-        src/presentation/imagesplit/imagesplitimagepreparation_p.cpp
-        src/presentation/imagesplit/imagesplitexport.cpp)
+        src/presentation/services/screenshotpdfexport.cpp)
     get_source_file_property(options "${{source}}" COMPILE_OPTIONS)
     if(options)
         message(FATAL_ERROR "Hot source unexpectedly has size options: ${{source}}")
@@ -366,24 +329,6 @@ endforeach()
         self.configure(fixture=fixture)
         self.configure(compiler="AppleClang", apple=True,
                        fixture=fixture.replace(":/O1>", ":-Os>"))
-
-    def test_formula_renderer_keeps_speed_and_microtex_remains_strippable(self):
-        self.configure(fixture=f'''
-set(SNOW_SHOT_ENABLE_AGGRESSIVE_RELEASE_OPTIMIZATION OFF)
-set(SNOW_SHOT_RELEASE_STATIC OFF)
-include("{POLICY.as_posix()}")
-if(NOT snow_shot_latex_renderer IN_LIST SNOW_SHOT_RELEASE_SPEED_TARGETS OR
-        NOT snow_shot_microtex IN_LIST SNOW_SHOT_RELEASE_SIZE_TARGETS)
-    message(FATAL_ERROR "Formula rendering must preserve speed and reduce dependency size")
-endif()
-snow_apply_release_options(probe POLICY size)
-get_target_property(options probe COMPILE_OPTIONS)
-foreach(flag IN ITEMS /O1 /Gw /Gy /GL)
-    if(NOT "$<$<CONFIG:Release>:${{flag}}>" IN_LIST options)
-        message(FATAL_ERROR "MicroTeX must retain release dead-code elimination: ${{flag}}")
-    endif()
-endforeach()
-''')
 
     def test_shipping_presets_enable_size_and_other_presets_preserve_speed(self):
         presets = json.loads((REPOSITORY / "CMakePresets.json").read_text(encoding="utf-8"))

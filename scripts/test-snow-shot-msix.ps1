@@ -22,8 +22,7 @@ function Write-Pe([string]$Path, [string]$Architecture) {
     [IO.File]::WriteAllBytes($Path, $bytes)
 }
 function New-Fixture([string]$Stage, [string]$Architecture) {
-    $files = @('bin/snow_shot.exe', 'bin/snow-shot-mcp.exe', 'bin/crashpad_handler.exe',
-        'bin/SnowShotExplorerCommand.dll',
+    $files = @('bin/snow_shot.exe', 'bin/crashpad_handler.exe',
         'bin/audios/camera_shutter.mp3', 'share/snow-shot/licenses/LICENSES.txt',
         'bin/assets/qrcode/detect.prototxt', 'bin/assets/qrcode/detect.caffemodel',
         'bin/assets/qrcode/sr.prototxt', 'bin/assets/qrcode/sr.caffemodel',
@@ -189,6 +188,7 @@ include("@ROOT@/CMakeLists.txt")
         $guardFixture = @'
 cmake_minimum_required(VERSION 4.2)
 set(APPLE FALSE)
+set(CMAKE_CURRENT_SOURCE_DIR "@SNOW_SHOT_SOURCE_DIR@")
 set(SNOW_SHOT_DISTRIBUTION_CHANNEL "@CHANNEL@")
 set(SNOW_SHOT_BUILD_UPDATE_TESTS OFF)
 set(helper_built FALSE)
@@ -221,7 +221,8 @@ elseif(NOT helper_built OR NOT helper_installed)
 endif()
 '@
         $guardPath = Join-Path $testRoot "$channel-helper-guard.cmake"
-        [IO.File]::WriteAllText($guardPath, $guardFixture.Replace('@CHANNEL@', $channel).Replace('@MODULE@', $module))
+        $snowShotSource = (Join-Path $script:SnowMsixRepoRoot 'snow_shot').Replace('\', '/')
+        [IO.File]::WriteAllText($guardPath, $guardFixture.Replace('@CHANNEL@', $channel).Replace('@MODULE@', $module).Replace('@SNOW_SHOT_SOURCE_DIR@', $snowShotSource))
         & cmake -P $guardPath
         if ($LASTEXITCODE -ne 0) { throw "Updater build/install channel regression: $channel" }
     }
@@ -276,15 +277,6 @@ endif()
     Write-Audit $stage $audit $architecture
     Reject { Assert-SnowMsixAuditedStage $stage $audit $architecture } 'Loose license files must fail.'
     Remove-Item -LiteralPath $legacyNotice
-    Write-Audit $stage $audit $architecture
-    $shellExtension = Join-Path $stage 'bin/SnowShotExplorerCommand.dll'
-    Remove-Item -LiteralPath $shellExtension
-    Write-Audit $stage $audit $architecture
-    Reject { Assert-SnowMsixAuditedStage $stage $audit $architecture } 'Store stage requires the packaged Explorer command DLL.'
-    Write-Pe $shellExtension 'arm64'
-    Write-Audit $stage $audit $architecture
-    Reject { Assert-SnowMsixAuditedStage $stage $audit $architecture } 'Explorer command architecture must match the package.'
-    Write-Pe $shellExtension $architecture
     Write-Audit $stage $audit $architecture standalone
     Reject { Assert-SnowMsixAuditedStage $stage $audit $architecture } 'Standalone stage must not be accepted as Store.'
     Write-Audit $stage $audit $architecture
@@ -340,38 +332,18 @@ endif()
     $ns = [Xml.XmlNamespaceManager]::new($manifest.NameTable)
     $ns.AddNamespace('m', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     $ns.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
-    $ns.AddNamespace('uap2', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/2')
     $ns.AddNamespace('uap3', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/3')
-    $ns.AddNamespace('desktop4', 'http://schemas.microsoft.com/appx/manifest/desktop/windows10/4')
-    $ns.AddNamespace('desktop5', 'http://schemas.microsoft.com/appx/manifest/desktop/windows10/5')
-    $ns.AddNamespace('com', 'http://schemas.microsoft.com/appx/manifest/com/windows10')
     $types = @($manifest.SelectNodes('//uap:FileType', $ns) | ForEach-Object InnerText)
     Require (($types -join ',') -ceq ((Get-SnowMsixFileExtensions) -join ',')) 'File associations must follow supportedPinFileExtensions.'
     Require ($types -ccontains '.tif' -and $types -ccontains '.tiff') 'Both TIFF suffixes must be registered for file activation.'
     $association = $manifest.SelectSingleNode('//uap3:FileTypeAssociation', $ns)
     Require ($association.Parameters -ceq '--edit-with-snow-shot "%1"' -and
         $association.MultiSelectModel -ceq 'Document') 'Open with and default file activation must retain typed file arguments.'
-    Require ($manifest.SelectNodes('//uap2:SupportedVerbs', $ns).Count -eq 0) 'Only the native Explorer command should contribute an edit menu entry, including when Snow Shot is the default app.'
-    $commands = @($manifest.SelectNodes('//desktop4:FileExplorerContextMenus/desktop5:ItemType', $ns))
-    Require ($commands.Count -eq 1 -and $commands[0].Type -ceq '*') 'One packaged association exposes the scoped commands on mixed selections without duplicate modern actions.'
-    $classes = @($manifest.SelectNodes('//com:SurrogateServer/com:Class', $ns))
-    Require ($classes.Count -eq 7) 'Each action and the submenu parent need a distinct registered class.'
-    foreach ($command in $commands) {
-        $verbs = @($command.SelectNodes('desktop5:Verb', $ns))
-        $expectedIds = 'Pin,Annotate,Stitch,Split,Edit,Compress,Menu'
-        Require (($verbs.Id -join ',') -ceq $expectedIds) "Unexpected Explorer actions for $($command.Type)."
-        for ($index = 0; $index -lt $verbs.Count; $index++) {
-            Require ($verbs[$index].Clsid -ceq "3F1E90A2-7D4B-4F21-9D8A-6B0C5E2F70A$index") 'Each file action must resolve to its own Explorer command.'
-            $class = $classes | Where-Object Id -CEQ $verbs[$index].Clsid
-            Require ($class.Path -ceq 'bin\SnowShotExplorerCommand.dll' -and $class.ThreadingModel -ceq 'STA' -and
-                (Test-Path -LiteralPath (Join-Path $stage $class.Path) -PathType Leaf)) 'Explorer must activate the staged native command.'
-        }
-    }
     $minimum = $manifest.SelectSingleNode('//m:TargetDeviceFamily', $ns).MinVersion
     Require ($minimum -ceq '10.0.19041.0') 'The x64 Store package must retain its Windows 10 baseline.'
     $manifestText = $manifest.OuterXml
     Require ($manifestText.Contains('--autostart') -and $manifestText.Contains('SnowShotStartup') -and
-        $manifestText.Contains('snow-shot-store-mcp.exe') -and $manifestText.Contains('mediumIL') -and
+        $manifestText.Contains('mediumIL') -and
         $manifestText.Contains('runFullTrust') -and $manifestText.Contains('microphone') -and
         $manifestText.Contains('webcam')) 'Packaged launch integrations/capabilities must be declared.'
     $identity.PublisherDisplayName = 'Snow & Apps'
@@ -396,14 +368,18 @@ endif()
     Require ($languages -ccontains 'ru-RU') 'The MSIX manifest must declare Russian.'
     foreach ($language in $languages) {
         $resources = [xml](Get-Content -LiteralPath (Join-Path $stage "Strings/$language/Resources.resw") -Raw)
-        foreach ($name in @('DisplayName', 'Description', 'FileTypesDisplayName', 'PinAction', 'AnnotateAction', 'StitchAction', 'SplitAction', 'EditAction', 'CompressAction')) {
+        foreach ($name in @('DisplayName', 'Description', 'FileTypesDisplayName')) {
             $resource = $resources.SelectSingleNode("/root/data[@name='$name']/value")
             Require ($resource -and -not [string]::IsNullOrWhiteSpace($resource.InnerText)) "Missing $language resource for $name."
         }
     }
     $assetRoot = Join-Path $script:SnowMsixRepoRoot 'snow_shot/packaging/msix/Assets'
     $source = Get-Content -LiteralPath (Join-Path $assetRoot 'source.json') -Raw | ConvertFrom-Json
-    Require ($source.sha256 -ceq (Get-FileHash -LiteralPath (Join-Path $script:SnowMsixRepoRoot $source.source) -Algorithm SHA256).Hash.ToLowerInvariant()) 'Regenerate Store assets after an SVG change.'
+    $sourceText = [Text.Encoding]::UTF8.GetString(
+        [IO.File]::ReadAllBytes((Join-Path $script:SnowMsixRepoRoot $source.source))).Replace("`r`n", "`n")
+    $sourceHash = [Convert]::ToHexString(
+        [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($sourceText))).ToLowerInvariant()
+    Require ($source.sha256 -ceq $sourceHash) 'Regenerate Store assets after an SVG change.'
     foreach ($item in @(@('StoreLogo.png', 50), @('Square44x44Logo.png', 44), @('Square150x150Logo.png', 150))) {
         $bytes = [IO.File]::ReadAllBytes((Join-Path $assetRoot $item[0]))
         $size = [Net.IPAddress]::NetworkToHostOrder([BitConverter]::ToInt32($bytes, 16))

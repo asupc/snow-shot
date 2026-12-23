@@ -52,8 +52,7 @@ function Start-Headless([string]$Path, [string]$HeldFile) {
 foreach ($edition in 'Full', 'Mini') {
     $appName = if ($edition -eq 'Mini') { 'snow_shot_mini' } else { 'snow_shot' }
     $updaterName = if ($edition -eq 'Mini') { 'snow-shot-mini-updater' } else { 'snow-shot-updater' }
-    $mcpName = if ($edition -eq 'Mini') { 'snow-shot-mini-mcp' } else { 'snow-shot-mcp' }
-    $helpers = @($mcpName, $updaterName, 'crashpad_handler')
+    $helpers = @($updaterName, 'crashpad_handler')
     if ($edition -eq 'Full') { $helpers += 'snow-ocr-process' }
     foreach ($helper in $helpers) {
         $destination = Join-Path $testRoot "$edition $helper 安"
@@ -73,7 +72,7 @@ foreach ($edition in 'Full', 'Mini') {
             $arguments = @('/V2', "/DOUTPUT=$output", "/DDESTINATION=$destination",
                 "/DPAYLOAD=$fixture", "/DPACKAGING=$repoRoot/snow_shot/packaging",
                 "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$appName", "/DSNOW_SHOT_INSTALLER_UPDATER=$updaterName",
-                "/DSNOW_SHOT_INSTALLER_MCP=$mcpName", "/DHELPER=$helper")
+                "/DHELPER=$helper")
             if ($answer -ne 'silent') { $arguments += "/DANSWER=$answer" }
             & $compiler @arguments "$repoRoot/snow_shot/tests/installer_owned_processes_tests.nsi"
             if ($LASTEXITCODE -ne 0) { throw 'Owned process installer compilation failed.' }
@@ -116,7 +115,7 @@ foreach ($edition in 'Full', 'Mini') {
         # Preserve the existing Restart Manager contract: acceptance also closes
         # a resource holder reading this installation's file, even if its image
         # lives elsewhere. Only the forced fallback is restricted to our image.
-        if ($helper -eq $mcpName) {
+        if ($helper -eq $updaterName) {
             if ((Run-Fixture $installers.closeApp) -ne 0) { throw 'Resource holder fixture setup failed.' }
             Copy-Item -LiteralPath $fixture -Destination $helperPath
             Copy-Item -LiteralPath $updater -Destination (Join-Path $binaries "$updaterName.exe")
@@ -136,7 +135,7 @@ foreach ($edition in 'Full', 'Mini') {
         $setup = Join-Path $testRoot "$edition-$helper-setup.exe"
         & $compiler /V2 "/DOUTPUT=$setup" "/DDESTINATION=$destination" "/DPAYLOAD=$fixture" `
             "/DPACKAGING=$repoRoot/snow_shot/packaging" "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$appName" `
-            "/DSNOW_SHOT_INSTALLER_UPDATER=$updaterName" "/DSNOW_SHOT_INSTALLER_MCP=$mcpName" `
+            "/DSNOW_SHOT_INSTALLER_UPDATER=$updaterName" `
             "/DHELPER=$helper" /DCHECK_SETUP "$repoRoot/snow_shot/tests/installer_owned_processes_tests.nsi"
         if ($LASTEXITCODE -ne 0) { throw 'Setup guard compilation failed.' }
         Copy-Item -LiteralPath $fixture -Destination $helperPath

@@ -73,12 +73,11 @@ exit 0
 
 function Test-PackageDependencyCase {
     param([string]$Name, [string]$Architecture, [int]$Machine,
-        [string[]]$Imports, [string]$ExpectedFailure, [switch]$MissingSystemFile,
-        [string]$BinaryName = 'snow_shot.exe')
+        [string[]]$Imports, [string]$ExpectedFailure, [switch]$MissingSystemFile)
 
     $caseRoot = Join-Path $testRoot $Name
     $null = New-Item -ItemType Directory -Path $caseRoot
-    $image = Join-Path $caseRoot $BinaryName
+    $image = Join-Path $caseRoot 'snow_shot.exe'
     $bytes = [byte[]]::new(128)
     [BitConverter]::GetBytes([uint16]0x5a4d).CopyTo($bytes, 0)
     [BitConverter]::GetBytes([uint32]64).CopyTo($bytes, 0x3c)
@@ -106,7 +105,7 @@ function Test-PackageDependencyCase {
 
 function Test-PackageStageCase {
     param([string]$Name, [bool]$Store, [string]$ExpectedFailure,
-        [switch]$AddExtension, [switch]$MissingExtension)
+        [string]$ExtraBinary, [string]$MissingBinary)
 
     $installDirectory = Join-Path $testRoot $Name
     $policy = & $stagePolicy
@@ -115,10 +114,13 @@ function Test-PackageStageCase {
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
         [IO.File]::WriteAllText($path, 'staged fixture')
     }
-    $extension = Join-Path $installDirectory 'bin\SnowShotExplorerCommand.dll'
-    if ($AddExtension) { [IO.File]::WriteAllText($extension, 'extension fixture') }
-    if ($MissingExtension -and (Test-Path -LiteralPath $extension -PathType Leaf)) {
-        Remove-Item -LiteralPath $extension -Force
+    if ($ExtraBinary) {
+        $path = Join-Path $installDirectory $ExtraBinary
+        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
+        [IO.File]::WriteAllText($path, 'unexpected fixture')
+    }
+    if ($MissingBinary) {
+        Remove-Item -LiteralPath (Join-Path $installDirectory $MissingBinary) -Force
     }
     $stagedBinaries = @(Get-ChildItem -LiteralPath $installDirectory -Recurse -File |
         Where-Object { $_.Extension -in @('.exe', '.dll') })
@@ -137,15 +139,12 @@ function Test-PackageStageCase {
 try {
     Test-PackageStageCase standalone-stage $false
     Test-PackageStageCase store-stage $true
-    Test-PackageStageCase standalone-with-extension $false 'Release staging contains unexpected binary files*SnowShotExplorerCommand.dll*' -AddExtension
-    Test-PackageStageCase store-missing-extension $true 'Release staging is missing required runtime files*SnowShotExplorerCommand.dll*' -MissingExtension
+    Test-PackageStageCase standalone-with-extra-binary $false 'Release staging contains unexpected binary files*unexpected.dll*' -ExtraBinary 'bin\unexpected.dll'
+    Test-PackageStageCase store-missing-runtime $true 'Release staging is missing required runtime files*bin\snow_shot.exe*' -MissingBinary 'bin\snow_shot.exe'
     Test-PackageDependencyCase x64-color-management x64 0x8664 @('MSCMS.dll')
     Test-PackageDependencyCase arm64-color-management arm64 0xaa64 @('mscms.dll')
     Test-PackageDependencyCase x64-media-foundation x64 0x8664 @('MF.dll', 'MFPlat.dll', 'MFReadWrite.dll')
     Test-PackageDependencyCase arm64-media-foundation arm64 0xaa64 @('mf.dll', 'mfplat.dll', 'mfreadwrite.dll')
-    Test-PackageDependencyCase x64-explorer-command x64 0x8664 @('KERNEL32.dll', 'ole32.dll', 'SHELL32.dll', 'SHLWAPI.dll', 'USER32.dll') -BinaryName 'SnowShotExplorerCommand.dll'
-    Test-PackageDependencyCase arm64-explorer-command arm64 0xaa64 @('kernel32.dll', 'OLE32.dll', 'shell32.dll', 'shlwapi.dll', 'user32.dll') -BinaryName 'SnowShotExplorerCommand.dll'
-    Test-PackageDependencyCase explorer-command-dynamic-runtime x64 0x8664 @('VCRUNTIME140.dll') 'Release staging imports non-system or disallowed libraries*' -BinaryName 'SnowShotExplorerCommand.dll'
     Test-PackageDependencyCase opposite-architecture arm64 0x8664 @('mscms.dll') 'Expected arm64 PE machine*'
     Test-PackageDependencyCase non-system-runtime arm64 0xaa64 @('snow-private-runtime.dll') 'Release staging imports non-system or disallowed libraries*'
     Test-PackageDependencyCase debug-runtime arm64 0xaa64 @('VCRUNTIME140D.dll') 'Release staging imports debug runtime libraries*'

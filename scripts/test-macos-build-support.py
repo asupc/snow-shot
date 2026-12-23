@@ -509,33 +509,6 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
                     self.assertTrue(installed.is_file())
                     self.assertEqual(installed.read_bytes(), plugin.read_bytes())
 
-    def test_native_deployment_fixture_has_no_mcp_bridge_requirement(self):
-        fixture = (ROOT / 'test-support/macos-build/CMakeLists.txt').read_text()
-        setup = fixture.split('if(NOT SNOW_FFMPEG_ROOT)', 1)[0]
-        setup = '\n'.join(line for line in setup.splitlines()
-                          if not line.startswith(('cmake_minimum_required(', 'project(')))
-        deployment = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
-        preconditions = deployment.split('set(_snow_codesign_identity ', 1)[0]
-        managed_cmake = ROOT / '.tools/macos-dev/bin/cmake'
-        cmake = str(managed_cmake) if managed_cmake.is_file() else shutil.which('cmake')
-        self.assertIsNotNone(cmake)
-        with tempfile.TemporaryDirectory(prefix='snow fixture deployment ') as directory:
-            root = Path(directory)
-            template = root / 'deploy.cmake.in'
-            template.write_text(preconditions)
-            script = root / 'check.cmake'
-            script.write_text(
-                'cmake_minimum_required(VERSION 4.2)\n' + setup + '\n'
-                f'set(CMAKE_INSTALL_PREFIX [==[{root}]==])\n'
-                f'configure_file([==[{template}]==] [==[{root / "deploy.cmake"}]==] @ONLY)\n'
-                f'include([==[{root / "deploy.cmake"}]==])\n'
-                'if(_snow_mcp_deploy_arguments)\n'
-                '  message(FATAL_ERROR "The native fixture does not build an MCP bridge")\n'
-                'endif()\n')
-            result = subprocess.run([cmake, '-P', str(script)], text=True,
-                                    capture_output=True, env=dict(os.environ, DESTDIR=''))
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-
     def test_mini_product_metadata_and_native_translations(self):
         resources = ROOT / 'snow_shot/packaging/macos'
         plist = plistlib.loads((resources / 'Info-mini.plist.in').read_bytes())
@@ -637,7 +610,7 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
             bundle = Path(directory) / 'snow_shot_mini.app'
             runtime = bundle / 'Contents/MacOS'
             assets = bundle / 'Contents/Resources/assets'
-            files = [runtime / name for name in ('snow_shot_mini', 'snow-shot-mini-mcp',
+            files = [runtime / name for name in ('snow_shot_mini',
                                                 'snow-ocr-process', 'crashpad_handler')]
             files.extend([assets / 'ocr/asset-manifest.json',
                           bundle / 'Contents/Resources/snow-shot.icns',
@@ -655,8 +628,7 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
             def verify(static=True):
                 return subprocess.run([
                     cmake, '-DSNOW_SHOT_MINI_APP=' + str(bundle),
-                    '-DSNOW_SHOT_MINI_STATIC=' + ('ON' if static else 'OFF'),
-                    '-DSNOW_SHOT_MINI_MCP=ON', '-P',
+                    '-DSNOW_SHOT_MINI_STATIC=' + ('ON' if static else 'OFF'), '-P',
                     str(ROOT / 'cmake/AssertSnowShotMiniMacOSPayload.cmake')],
                     text=True, capture_output=True)
 
@@ -708,7 +680,7 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
             self.assertEqual(result.returncode, 0, result.stderr)
             qt_config.unlink()
             self.assertEqual(verify().returncode, 0)
-            files[4].unlink()
+            files[3].unlink()
             self.assertNotEqual(verify().returncode, 0)
 
     def test_finder_automation_has_usage_description(self):
@@ -756,7 +728,6 @@ class MacOSRuntimeTestContracts(unittest.TestCase):
         expected_tests = {'snow-shot-ocr-assets-tests', 'snow-shot-ocr-managed-runtime-tests',
                           'snow-shot-ocr-cpu-recognition-service-tests',
                           'snow-shot-ocr-storage-relocation-tests',
-                          'snow-shot-ocr-proxy-configuration-tests',
                           'snow-shot-ocr-process-lifecycle-tests',
                           'snow-shot-diagnostics-crash-tests'}
         for platform, general, focused in (('macos', False, False), ('macos', False, True),
@@ -819,15 +790,14 @@ endif()
                     continue
                 windows_targets = {'snow-shot-ocr-assets-arm64-contract-tests'} \
                     if platform == 'windows' else set()
-                windows_tests = windows_targets | {'snow-shot-ocr-crash-tests'} \
-                    if platform == 'windows' else set()
+                windows_tests = windows_targets if platform == 'windows' else set()
                 self.assertEqual(set(targets), expected_targets | windows_targets)
                 self.assertEqual(len(targets), len(set(targets)))
                 self.assertEqual(set(tests), expected_tests | windows_tests)
                 self.assertEqual(len(tests), len(set(tests)))
                 if platform == 'windows':
-                    self.assertIn('set_tests_properties:snow-shot-ocr-crash-tests;PROPERTIES;'
-                                  'TIMEOUT;60;LABELS;unit;windows', lines)
+                    self.assertIn('set_tests_properties:snow-shot-diagnostics-crash-tests;'
+                                  'PROPERTIES;LABELS;unit;crash;TIMEOUT;180', lines)
                 else:
                     self.assertIn('set_tests_properties:snow-shot-ocr-managed-runtime-tests;'
                                   'PROPERTIES;LABELS;unit', lines)
@@ -2053,10 +2023,9 @@ if name == 'ocr' and 'verify' in sys.argv and '--app' in sys.argv:
                 tool.write_text(mock)
                 tool.chmod(0o755)
             product = 'snow_shot_mini' if mini else 'snow_shot'
-            bridge = 'snow-shot-mini-mcp' if mini else 'snow-shot-mcp'
             runtime = root / (product + '.app') / 'Contents/MacOS'
             runtime.mkdir(parents=True)
-            for name in (product, bridge, 'snow-ocr-process', 'crashpad_handler'):
+            for name in (product, 'snow-ocr-process', 'crashpad_handler'):
                 (runtime / name).write_text('executable fixture')
             (runtime / 'helper-link').symlink_to('snow-ocr-process')
             resources = runtime.parent / 'Resources'
@@ -2065,13 +2034,11 @@ if name == 'ocr' and 'verify' in sys.argv and '--app' in sys.argv:
             script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
             if mini:
                 script = script.replace('snow_shot.app', 'snow_shot_mini.app')
-                script = script.replace('snow-shot-mcp', 'snow-shot-mini-mcp')
             values = {'SNOW_MACOS_CODESIGN_IDENTITY': identity,
                       'SNOW_MACDEPLOYQT': str(root / 'macdeployqt'),
                       'SNOW_MACOS_OCR_ASSETS_ENABLED': 'ON' if ocr else 'OFF',
                       'SNOW_MACOS_OCR_ARCH': arch,
                       'SNOW_MACOS_OCR_RUNTIME_ONLY': 'ON' if mini else 'OFF',
-                      'SNOW_SHOT_ENABLE_MCP': 'ON',
                       'SNOW_SHOT_RELEASE_STATIC': 'ON' if (static if release_static is None
                                                           else release_static) else 'OFF',
                       'SNOW_SHOT_QT_STATIC': 'ON' if static else 'OFF',
@@ -2178,7 +2145,7 @@ class MacOSPackageStripping(unittest.TestCase):
                     'CFBundleVersion': '1.0'}))
                 script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
                 script = script.replace('snow_shot.app', product + '.app')
-                values = {'SNOW_MACOS_CODESIGN_IDENTITY': '-', 'SNOW_SHOT_ENABLE_MCP': 'OFF',
+                values = {'SNOW_MACOS_CODESIGN_IDENTITY': '-',
                           'SNOW_MACDEPLOYQT': '', 'SNOW_MACOS_OCR_ASSETS_ENABLED': 'OFF',
                           'SNOW_MACOS_OCR_RUNTIME_ONLY': 'ON' if product == 'snow_shot_mini' else 'OFF',
                           'SNOW_SHOT_QT_STATIC': 'ON', 'SNOW_SHOT_RELEASE_STATIC': 'ON',

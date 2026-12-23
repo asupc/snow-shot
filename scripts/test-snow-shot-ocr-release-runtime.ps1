@@ -14,7 +14,7 @@ foreach ($version in @('1.5.4', '1.5.06', '99.0.0')) {
     $rejected = $false
     try { Assert-SnowPackagedOcrRuntimeVersion -Version $version }
     catch {
-        if ($_.Exception.Message -notlike "Pinned OCR runtime '$version' must support all five recognition models.*") {
+        if ($_.Exception.Message -notlike "Pinned OCR runtime '$version' must support the Small recognition model.*") {
             throw
         }
         $rejected = $true
@@ -119,9 +119,7 @@ $manifest = [ordered]@{
         archive = [ordered]@{ name = 'valid.zip'; size = (Get-Item -LiteralPath $validArchive).Length; sha256 = (Get-FileHash -LiteralPath $validArchive).Hash.ToLowerInvariant(); url = 'https://invalid.invalid/unused' }
         files = $validRuntimeFiles
     }
-    models = @('extra_small', 'small', 'medium', 'russian_v5', 'korean_v5') | ForEach-Object {
-        [ordered]@{ type = $_; id = $modelId; files = @($modelFiles) }
-    }
+    models = @([ordered]@{ type = 'small'; id = $modelId; files = @($modelFiles) })
     paragraph_model = [ordered]@{
         id = $paragraphId
         files = @([ordered]@{ name = $paragraphName; size = $payload.Length; sha256 = $payloadHash; url = 'https://invalid.invalid/unused' })

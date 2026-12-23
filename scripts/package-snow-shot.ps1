@@ -104,19 +104,11 @@ function Assert-SnowNativeStartup {
         @{ File = (Join-Path $Stage "bin/$Executable.exe"); Arguments = @('--update-probe', $Version) },
         @{ File = (Join-Path $Stage "bin/$Updater.exe"); Arguments = @('--transaction-state', '--target', "`"$Stage`"") }
     )
-    if ($store) {
-        $probes = @($probes[0], @{
-            File = (Join-Path $Stage "bin/$Executable.exe")
-            Arguments = @('--administrator-helper')
-            ExpectedExitCode = 2
-        })
-    }
     foreach ($probe in $probes) {
         $process = Start-Process -FilePath $probe.File -ArgumentList $probe.Arguments -PassThru -WindowStyle Hidden
         try {
             if (-not $process.WaitForExit(30000)) { $process.Kill(); throw "Native release probe timed out: $($probe.File)" }
-            $expectedExit = if ($probe.ContainsKey('ExpectedExitCode')) { $probe.ExpectedExitCode } else { 0 }
-            if ($process.ExitCode -ne $expectedExit) { throw "Native release probe failed: $($probe.File) ($($process.ExitCode))" }
+            if ($process.ExitCode -ne 0) { throw "Native release probe failed: $($probe.File) ($($process.ExitCode))" }
         } finally { $process.Dispose() }
     }
 }
@@ -422,8 +414,8 @@ if (-not (Test-Path -LiteralPath $ocrAssetManifestPath -PathType Leaf)) {
 $trustedOcrAssets = Get-Content -LiteralPath $ocrAssetManifestPath -Raw | ConvertFrom-Json
 # Application packages use the published runtime, whose version can lag the local worker source.
 if ($trustedOcrAssets.schema -ne 2 -or $trustedOcrAssets.default_model -cne 'small' -or
-    ($trustedOcrAssets.models.type -join ',') -cne 'extra_small,small,medium,russian_v5,korean_v5') {
-    throw 'The trusted OCR assets must describe all five recognition models.'
+    ($trustedOcrAssets.models.type -join ',') -cne 'small') {
+    throw 'The trusted OCR assets must describe the Small recognition model.'
 }
 Assert-SnowPackagedOcrRuntimeVersion -Version $trustedOcrAssets.runtime.version
 if ($OcrRuntimeArchive) {
@@ -504,8 +496,7 @@ $thirdPartyLicenseCollector = Join-Path $PSScriptRoot "collect-third-party-licen
 $thirdPartyLicenseDirectory = Join-Path $buildDirectory "snow_shot\third-party-licenses\third-party"
 $ocrCargoManifest = Join-Path $repoRoot "snow-crates\crates\snow-ocr-process\Cargo.toml"
 $updaterCargoManifest = Join-Path $repoRoot "snow_shot\rust\snow-shot-updater\Cargo.toml"
-$licenseManifests = @((Join-Path $repoRoot "snow_rust_ffi\Cargo.toml"), $ocrCargoManifest,
-    (Join-Path $repoRoot "snow_shot\rust\snow-shot-mcp\Cargo.toml"))
+$licenseManifests = @((Join-Path $repoRoot "snow_rust_ffi\Cargo.toml"), $ocrCargoManifest)
 if (-not $store) { $licenseManifests += $updaterCargoManifest }
 & $thirdPartyLicenseCollector `
     -Destination $thirdPartyLicenseDirectory `
@@ -553,10 +544,6 @@ foreach ($property in $expectedBinaryMetadata.Keys) {
     }
 }
 
-$mcpExecutable = Join-Path $installDirectory 'bin\snow-shot-mcp.exe'
-if (-not (Test-Path -LiteralPath $mcpExecutable -PathType Leaf)) {
-    throw "The staged Rust MCP bridge was not found: $mcpExecutable"
-}
 $updaterExecutable = Join-Path $installDirectory 'bin\snow-shot-updater.exe'
 if (-not $store) {
     if (-not (Test-Path -LiteralPath $updaterExecutable -PathType Leaf)) {
@@ -585,7 +572,6 @@ $requiredStageFiles = @(
     "bin\snow-ocr-process.exe",
     "share\snow-shot\licenses\LICENSES.txt"
 )
-if ($store) { $requiredStageFiles += 'bin\SnowShotExplorerCommand.dll' }
 $missingStageFiles = @($requiredStageFiles | Where-Object {
     -not (Test-Path -LiteralPath (Join-Path $installDirectory $_) -PathType Leaf)
 })
@@ -615,7 +601,7 @@ if (Test-Path -LiteralPath $stagedQtPluginDirectory -PathType Container) {
 }
 
 $stagedExecutables = @(Get-ChildItem -LiteralPath $installDirectory -Recurse -File -Filter "*.exe")
-$expectedExecutables = @("snow_shot.exe", "snow-ocr-process.exe", "crashpad_handler.exe", "snow-shot-updater.exe", "snow-shot-mcp.exe")
+$expectedExecutables = @("snow_shot.exe", "snow-ocr-process.exe", "crashpad_handler.exe", "snow-shot-updater.exe")
 if ($store) { $expectedExecutables = @($expectedExecutables | Where-Object { $_ -ne 'snow-shot-updater.exe' }) }
 $unexpectedExecutables = @($stagedExecutables | Where-Object { $_.Name -notin $expectedExecutables })
 if ($unexpectedExecutables.Count -gt 0) {
@@ -640,13 +626,11 @@ $stagedBinaries = @(Get-ChildItem -LiteralPath $installDirectory -Recurse -File 
 $expectedBinaryPaths = @(
     "bin\snow_shot.exe",
     "bin\snow-shot-updater.exe",
-    "bin\snow-shot-mcp.exe",
     "bin\crashpad_handler.exe",
     "bin\snow-ocr-process.exe"
 )
 if ($store) {
     $expectedBinaryPaths = @($expectedBinaryPaths | Where-Object { $_ -ne 'bin\snow-shot-updater.exe' })
-    $expectedBinaryPaths += 'bin\SnowShotExplorerCommand.dll'
 }
 $unexpectedBinaries = @($stagedBinaries | Where-Object {
     $relativePath = [System.IO.Path]::GetRelativePath($installDirectory, $_.FullName)
@@ -731,10 +715,8 @@ $allowedSystemImports = @(
 $allowedLocalImports = @{
     "snow_shot.exe" = @()
     "snow-shot-updater.exe" = @()
-    "snow-shot-mcp.exe" = @()
     "crashpad_handler.exe" = @()
     "snow-ocr-process.exe" = @()
-    "snowshotexplorercommand.dll" = @()
 }
 foreach ($binary in $stagedBinaries) {
     Assert-SnowPeArchitecture -Path $binary.FullName -Architecture $Architecture
