@@ -1300,7 +1300,7 @@ foreach ($variant in $variantStages.Keys) {
             ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $modelDestination ".complete.json") -Encoding utf8
     }
     if ($variant -eq "portable") {
-        "portable" | Set-Content -LiteralPath (Join-Path $stage "bin\__data_directory") `
+        "." | Set-Content -LiteralPath (Join-Path $stage "bin\__data_directory") `
             -Encoding ascii -NoNewline
     }
     Assert-SnowArm64StackCookieSafety -Path $stage -BuildDirectory $buildDirectory -Architecture $Architecture
@@ -1377,7 +1377,7 @@ if (($offlineOcrManifest | ConvertTo-Json -Depth 4 -Compress) -cne
 }
 $portableDataMarker = Join-Path $variantStages.portable "bin\__data_directory"
 if (-not (Test-Path -LiteralPath $portableDataMarker -PathType Leaf) -or
-    (Get-Content -LiteralPath $portableDataMarker -Raw) -cne "portable") {
+    (Get-Content -LiteralPath $portableDataMarker -Raw) -cne ".") {
     throw "The portable package stage is missing its portable data-directory marker."
 }
 

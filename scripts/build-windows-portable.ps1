@@ -154,9 +154,9 @@ if (Test-Path -LiteralPath $stagedOcrAssets) {
 }
 Copy-Item -LiteralPath $sourceOcrAssets -Destination $stagedOcrAssets -Recurse -Force
 
-# Marker read by ApplicationStorage: portable data lives in bin/portable.
+# Marker read by ApplicationStorage: portable data lives alongside snow_shot.exe.
 Set-Content -LiteralPath (Join-Path $stageDirectory "bin\__data_directory") `
-    -Value "portable" -Encoding ascii -NoNewline
+    -Value "." -Encoding ascii -NoNewline
 
 $portableExecutable = Join-Path $stageDirectory "bin\snow_shot.exe"
 if (-not (Test-Path -LiteralPath $portableExecutable -PathType Leaf)) {

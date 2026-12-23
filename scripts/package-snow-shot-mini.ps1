@@ -87,7 +87,7 @@ function Invoke-SnowShotMiniPackaging {
         Reset-ReleaseDirectory $stage
         Copy-Item -Path (Join-Path $miniInstall '*') -Destination $stage -Recurse -Force
         if ($variant -eq 'portable') {
-            [IO.File]::WriteAllText((Join-Path $stage 'bin/__mini_data_directory'), 'portable', [Text.UTF8Encoding]::new($false))
+            [IO.File]::WriteAllText((Join-Path $stage 'bin/__mini_data_directory'), '.', [Text.UTF8Encoding]::new($false))
         }
         Assert-SnowShotMiniPayload -Stage $stage -Architecture $Architecture -OcrAssetManifest $ocrAssetManifestPath
         Assert-SnowArm64StackCookieSafety -Path $stage -BuildDirectory $buildDirectory -Architecture $Architecture
