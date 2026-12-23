@@ -912,8 +912,7 @@ int main(int argc, char** argv) {
         auto policyOptions = options(QStringLiteral("gated-download-policy"));
         const QString cache = policyOptions.cacheDirectory;
         const QString check = QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
-        const QString download =
-            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
+        const QString download = QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(policyOptions));
         int readyCount = 0;
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
@@ -937,8 +936,7 @@ int main(int argc, char** argv) {
         const QString cache = applyOptions.cacheDirectory;
         const QString check = QDir(cache).filePath(QStringLiteral("check-user-complete"));
         const QString apply = QDir(cache).filePath(QStringLiteral("apply-user-complete"));
-        const QString download =
-            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
+        const QString download = QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(applyOptions));
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
@@ -964,8 +962,7 @@ int main(int argc, char** argv) {
         const QString automaticChecks =
             QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
         const QString manualChecks = QDir(cache).filePath(QStringLiteral("check-user-complete"));
-        const QString downloads =
-            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
+        const QString downloads = QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(checkOptions));
         int readyCount = 0;
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
@@ -974,22 +971,21 @@ int main(int argc, char** argv) {
                 "automatic-policy probe completes");
         service.check(false);
         require(waitUntil([&] {
-                    return counterValue(automaticChecks) == 1 &&
-                           counterValue(downloads) == 1 &&
+                    return counterValue(automaticChecks) == 1 && counterValue(downloads) == 1 &&
                            service.status().state == UpdateState::Ready && !service.busy();
                 }),
                 "fixed automatic policy downloads after a periodic check finds an update");
         require(readyCount == 1, "the automatic download announces the ready update once");
         service.check(false);
         require(waitUntil([&] {
-                    return counterValue(automaticChecks) == 2 &&
-                           counterValue(downloads) == 2 && !service.busy();
+                    return counterValue(automaticChecks) == 2 && counterValue(downloads) == 2 &&
+                           !service.busy();
                 }),
                 "repeat automatic check completes");
         service.check(true);
         require(waitUntil([&] {
-                    return counterValue(manualChecks) == 1 &&
-                           counterValue(downloads) == 3 && !service.busy();
+                    return counterValue(manualChecks) == 1 && counterValue(downloads) == 3 &&
+                           !service.busy();
                 }),
                 "manual check completes");
         require(readyCount == 1,
@@ -1000,8 +996,7 @@ int main(int argc, char** argv) {
         auto policyOptions = options(QStringLiteral("gated-download-policy"));
         const QString cache = policyOptions.cacheDirectory;
         const QString check = QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
-        const QString download =
-            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
+        const QString download = QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(policyOptions));
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
@@ -1153,12 +1148,13 @@ int main(int argc, char** argv) {
                 }),
                 "appearance and language changes configure the running updater");
         const auto command = readJson(configured);
-        require(command.value(QStringLiteral("progressTexts")).toObject().size() == 15 &&
-                    command.value(QStringLiteral("progressAppearance")).toObject() ==
-                        changedAppearance &&
-                    !command.contains(QStringLiteral("mode")) &&
-                    counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) == 2 &&
-                    counterValue(QDir(cache).filePath(QStringLiteral("cancel-count"))) == 0,
+        require(
+            command.value(QStringLiteral("progressTexts")).toObject().size() == 15 &&
+                command.value(QStringLiteral("progressAppearance")).toObject() ==
+                    changedAppearance &&
+                !command.contains(QStringLiteral("mode")) &&
+                counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) == 2 &&
+                counterValue(QDir(cache).filePath(QStringLiteral("cancel-count"))) == 0,
             "live appearance changes preserve downloads and ignore redundant or oversized data");
         service.setProgressAppearance({});
         require(waitUntil([&] {
@@ -1192,10 +1188,8 @@ int main(int argc, char** argv) {
                 }),
                 "the original download remains owned until its cancellation is acknowledged");
         releaseSidecar(cache, QStringLiteral("cancel"));
-        require(waitUntil([&] { return !service.busy(); }),
-                "download cancellation finishes");
-        const QString download =
-            QDir(cache).filePath(QStringLiteral("download-user-count"));
+        require(waitUntil([&] { return !service.busy(); }), "download cancellation finishes");
+        const QString download = QDir(cache).filePath(QStringLiteral("download-user-count"));
         require(counterValue(download) == 1 && service.status().state == UpdateState::Available,
                 "explicit cancellation stays stopped after the download is cancelled");
     }

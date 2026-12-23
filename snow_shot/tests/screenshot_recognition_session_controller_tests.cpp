@@ -63,8 +63,8 @@ QStringList statusMessages(const std::vector<std::pair<QString, bool>>& messages
     return result;
 }
 
-ScreenshotOcrRecognitionResult recognitionResult(const QRectF& canvasRect,
-                                                 const QString& text = QStringLiteral("Local OCR")) {
+ScreenshotOcrRecognitionResult
+recognitionResult(const QRectF& canvasRect, const QString& text = QStringLiteral("Local OCR")) {
     ScreenshotOcrRecognitionResult result;
     auto presentation = std::make_shared<ScreenshotOcrPresentation>();
     presentation->selection = canvasRect.toAlignedRect();
@@ -100,13 +100,16 @@ class FakeOcrPort final : public ScreenshotOcrRecognitionPort {
             QTimer::singleShot(0, receiver,
                                [complete = std::move(completion), fail = failNext,
                                 canvasRect = request.canvasRect]() mutable {
-                                   complete(fail ? failedResult()
-                                                 : recognitionResult(canvasRect));
+                                   complete(fail ? failedResult() : recognitionResult(canvasRect));
                                });
         return token;
     }
-    void cancel(RequestToken token) override { cancelled.push_back(token); }
-    bool reprioritize(RequestToken, ScreenshotOcrRequestPriority) override { return true; }
+    void cancel(RequestToken token) override {
+        cancelled.push_back(token);
+    }
+    bool reprioritize(RequestToken, ScreenshotOcrRequestPriority) override {
+        return true;
+    }
 
     static ScreenshotOcrRecognitionResult failedResult() {
         ScreenshotOcrRecognitionResult result;
@@ -129,15 +132,17 @@ class FakeQrPort final : public ScreenshotQrRecognitionPort {
                            ScreenshotQrRecognitionMode) override {
         const RequestToken token = ++nextToken;
         requests.emplace_back(token, image);
-        QTimer::singleShot(0, receiver,
-                           [complete = std::move(completion), contents = contentsToReturn]() mutable {
-                               ScreenshotQrRecognitionResult result;
-                               result.contents = contents;
-                               complete(std::move(result));
-                           });
+        QTimer::singleShot(
+            0, receiver, [complete = std::move(completion), contents = contentsToReturn]() mutable {
+                ScreenshotQrRecognitionResult result;
+                result.contents = contents;
+                complete(std::move(result));
+            });
         return token;
     }
-    void cancel(RequestToken token) override { cancelled.push_back(token); }
+    void cancel(RequestToken token) override {
+        cancelled.push_back(token);
+    }
 
     int nextToken = 0;
     QStringList contentsToReturn{QStringLiteral("https://example.test/qr")};
@@ -157,8 +162,7 @@ void textRecognitionCompletesCachesAndRetiresTheRequest() {
     require(ocr.requests.size() == 1, "activating text mode should enqueue local OCR");
     require(waitUntil([&] { return !session.busy() && session.hasTextResult(); }),
             "local OCR should complete without a content window");
-    require(session.workflowResult().value(QStringLiteral("text")) ==
-                QStringLiteral("Local OCR"),
+    require(session.workflowResult().value(QStringLiteral("text")) == QStringLiteral("Local OCR"),
             "the text session should publish the recognized text");
     require(session.workflowResult().value(QStringLiteral("lines")).toArray().size() == 1,
             "the text session should publish recognized line layout");
@@ -204,15 +208,14 @@ void deactivationCancelsPendingRecognition() {
     ScreenshotRecognitionSessionActions actions;
     actions.ensureContent = []() -> ScreenshotRecognitionWindow* { return nullptr; };
     ScreenshotRecognitionSessionController session(&ocr, nullptr, actions);
-    session.setTarget(
-        {QStringLiteral("text-cancel"), whiteImage(), QRectF(0, 0, 80, 60)});
+    session.setTarget({QStringLiteral("text-cancel"), whiteImage(), QRectF(0, 0, 80, 60)});
     session.activate(Mode::Text);
     require(ocr.requests.size() == 1, "the pending OCR request should be tracked");
     session.deactivate();
     require(!session.busy() && !session.active(),
             "deactivation should drop the pending OCR request");
-    require(ocr.cancelled == std::vector<ScreenshotOcrRecognitionPort::RequestToken>{
-                                ocr.requests.front().token},
+    require(ocr.cancelled ==
+                std::vector<ScreenshotOcrRecognitionPort::RequestToken>{ocr.requests.front().token},
             "deactivation should cancel the active OCR token");
 }
 
@@ -257,15 +260,13 @@ void headlessTextEditingAndQrResultsRemainAvailable() {
     session.seedRecognitionResults(results);
 
     session.activate(Mode::Text);
-    require(session.workflowResult().value(QStringLiteral("text")) ==
-                QStringLiteral("Local OCR") &&
+    require(session.workflowResult().value(QStringLiteral("text")) == QStringLiteral("Local OCR") &&
                 session.workflowResult().value(QStringLiteral("lines")).toArray().size() == 1,
             "headless text results should expose both text and layout");
     require(session.editWorkflow({{QStringLiteral("action"), QStringLiteral("set_text")},
                                   {QStringLiteral("text"), QStringLiteral("Edited OCR")}}),
             "headless text editing should be accepted");
-    require(session.workflowResult().value(QStringLiteral("text")) ==
-                QStringLiteral("Edited OCR"),
+    require(session.workflowResult().value(QStringLiteral("text")) == QStringLiteral("Edited OCR"),
             "headless text edits should be reflected in workflow output");
 
     session.activate(Mode::Qr);
@@ -294,8 +295,7 @@ void qrRecognitionCompletesAndCachesContents() {
     session.deactivate();
     session.setTarget({QStringLiteral("qr-cache"), image, QRectF(0, 0, 80, 60)});
     session.activate(Mode::Qr);
-    require(waitUntil([&] { return !session.busy(); }),
-            "cached QR activation should settle");
+    require(waitUntil([&] { return !session.busy(); }), "cached QR activation should settle");
     require(qr.requests.size() == 1, "reactivating the same QR target should use its cache");
 }
 #endif
@@ -305,13 +305,13 @@ int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
     QTemporaryDir storageRoot;
     require(storageRoot.isValid(), "the recognition test storage should be isolated");
-    snow_shot::storage::StorageInitializationOptions storageOptions{
-        storageRoot.path(), storageRoot.path(), 60'000};
+    snow_shot::storage::StorageInitializationOptions storageOptions{storageRoot.path(),
+                                                                    storageRoot.path(), 60'000};
     storageOptions.isolateAuxiliaryStorage = true;
     require(snow_shot::storage::ApplicationStorage::instance().initialize(storageOptions).success,
             "the recognition test storage should initialize");
-    const auto shutdownStorage = qScopeGuard(
-        [] { snow_shot::storage::ApplicationStorage::instance().shutdown(); });
+    const auto shutdownStorage =
+        qScopeGuard([] { snow_shot::storage::ApplicationStorage::instance().shutdown(); });
     if (application.arguments().contains(QStringLiteral("--ocr-defaults-only"))) {
         headlessTextEditingAndQrResultsRemainAvailable();
         return 0;

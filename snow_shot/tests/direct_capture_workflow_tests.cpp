@@ -186,7 +186,8 @@ void outputsKeepRawPixelsAndProcessEveryRequest() {
     require(f.events.back() == "copy", "automatic saving delayed clipboard publication");
     require(!f.copyRequests.back().copyFile, "auto save incorrectly selected file clipboard mode");
     f.copied(true, {});
-    require(f.workflow.pendingCount() == 1, "next capture began before the current request retired");
+    require(f.workflow.pendingCount() == 1,
+            "next capture began before the current request retired");
     QCoreApplication::processEvents();
     require(f.requests.size() == 2 && f.requests.back().monitorName == second.monitorName &&
                 f.requests.back().apiMode == capture::ScreenshotApiMode::Auto &&
@@ -197,8 +198,8 @@ void outputsKeepRawPixelsAndProcessEveryRequest() {
     f.copied(true, {});
     require(f.workflow.pendingCount() == 0 && f.completed == 2,
             "successful queue did not drain or release each export");
-    require(f.events == QStringList({"shutter", "acquire", "shutter", "copy", "tasks",
-                                     "acquire", "copy"}),
+    require(f.events ==
+                QStringList({"shutter", "acquire", "shutter", "copy", "tasks", "acquire", "copy"}),
             "output ordering changed");
 }
 

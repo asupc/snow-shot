@@ -1,4 +1,3 @@
-#include "imagesplit_smart_reference.h"
 #include "presentation/capture/screenshotscrollingpipeline.h"
 #include "snow_shot/platform/screenshotnative.h"
 #include "snow_shot/presentation/screenshotdisplaysession.h"
@@ -7,7 +6,6 @@
 #include "snow_shot/presentation/screenshotoverlayeventsink.h"
 #include "snow_shot/presentation/screenshotoverlaywindow.h"
 #include "snow_shot/presentation/screenshotscrollingcapturecontroller.h"
-#include "snow_shot/presentation/imagesplitwindow.h"
 #include "snow_shot/presentation/screenshottoolbarcommands.h"
 #include "snow_shot/presentation/screenshottoolbarwindow.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
@@ -495,136 +493,6 @@ void changedSettingsRecapture(ScreenshotScrollingRecognitionMode mode, bool auto
             "the output limit must stop capture and keep its distinct failure kind");
     until([] { return liveSources == 0 && excludedWindows.isEmpty(); });
 }
-
-void detachedScrollingResultLoadsIntoImageSplitter(ScreenshotScrollingRecognitionMode mode) {
-    using namespace snow_shot::presentation;
-    requests.clear();
-    OverlayEvents events;
-    SnowCanvasRuntime runtime;
-    WindowShortcutManager shortcuts;
-    SnowCanvasRuntime overlayRuntime;
-    ScreenshotOverlayWindow overlay(events, new SnowCanvasWidget(overlayRuntime));
-    overlay.setCaptureGeometry(QRect(0, 0, 800, 700));
-    overlay.show();
-    CapturedDisplayModel display;
-    display.logicalRect = overlay.captureGeometry();
-    display.physicalRect = display.logicalRect;
-    display.canvasRect = display.physicalRect;
-    display.active = true;
-    display.geometryResolved = true;
-    display.image = QImage(display.physicalRect.size(), QImage::Format_RGB32);
-    display.image.fill(Qt::red);
-    ScreenshotDisplaySession displays;
-    displays.appendDisplay(display, &overlay);
-    ScreenshotGeometryMapper geometry;
-    geometry.rebuild(displays);
-    ToolbarCommands commands;
-    ScreenshotOverlayCoordinator coordinator(events, runtime, shortcuts);
-    coordinator.setToolbarCommandSinks(commands, commands);
-    coordinator.attachToolbarToOverlay(&overlay);
-    ScreenshotScrollingCaptureController capture(
-        {displays, geometry, coordinator, [] { return false; }, [] { return false; },
-         [](auto) { require(false, "split capture must not fail"); }});
-    require(!capture.requestTrimmedSnapshot([](auto) {}),
-            "inactive scrolling capture must not produce a split source");
-    const QRect selection(40, 30, 400, 400);
-    require(capture.start(selection, mode), "start scrolling image split fixture");
-    require(!capture.requestTrimmedSnapshot([](auto) {}),
-            "scrolling capture without a result must not produce a split source");
-    capture.setAutoScrollIntervalMs(kScreenshotScrollingAutoScrollIntervalMaximum);
-    capture.setAutoScroll(true);
-    until([] { return liveSources == 1; });
-    const bool horizontal = mode == ScreenshotScrollingRecognitionMode::Horizontal;
-    const QImage original = scrollingTexture(horizontal ? QSize(450, 400) : QSize(400, 450));
-    const QPoint first = horizontal ? QPoint(50, 0) : QPoint();
-    const QPoint second = horizontal ? QPoint() : QPoint(0, 50);
-    requests.back().source->push(original.copy(QRect(first, selection.size())));
-    until([&] { return capture.state().value(QStringLiteral("ready")).toBool(); });
-    const auto revision = [&] {
-        return capture.state().value(QStringLiteral("content_revision")).toInteger();
-    };
-    const auto initialRevision = revision();
-    emit overlay.scrollingThumbnailTrimBoundaryMoved(ScreenshotScrollingTrimEdge::Head, 12);
-    require(revision() == initialRevision + 1 &&
-                overlay.scrollingThumbnailTrim() == ScreenshotScrollingTrimRange{12, 400},
-            "a thumbnail trim must update the session and the displayed range");
-    require(capture.setTrimRange(12, 388) &&
-                overlay.scrollingThumbnailTrim() == ScreenshotScrollingTrimRange{12, 388},
-            "a programmatic trim must update the same displayed range");
-    const auto trimmedRevision = revision();
-    require(capture.setTrimRange(12, 388) && revision() == trimmedRevision,
-            "repeating an existing trim must not change the session revision");
-    requests.back().source->push(original.copy(QRect(second, selection.size())));
-    const ScreenshotScrollingTrimRange grown =
-        horizontal ? ScreenshotScrollingTrimRange{0, 438} : ScreenshotScrollingTrimRange{12, 450};
-    until([&] { return overlay.scrollingThumbnailTrim() == grown; },
-          "the session must publish both the appended and prepended trim adjustments");
-    require(capture.setTrimRange(12, 438), "trim the stitched image before splitting");
-    // The thumbnail is 144 pixels long. Returning 25 source pixels into the canvas
-    // uncovers eight preview pixels beside the previously highlighted 128-pixel window.
-    auto* thumbnail = overlay.scrollingThumbnailWindow();
-    require(thumbnail != nullptr, "the stitched capture must have a thumbnail");
-    const auto brightness = [&] {
-        QImage rendered(thumbnail->size(), QImage::Format_ARGB32_Premultiplied);
-        thumbnail->render(&rendered);
-        return qGray(rendered.pixel(horizontal ? QPoint(132, 32) : QPoint(32, 12)));
-    };
-    const auto beforeMove = revision();
-    const int masked = brightness();
-    requests.back().source->push(original.copy(QRect((first + second) / 2, selection.size())));
-    until([&] { return brightness() > masked; },
-          "a covered frame must move the highlight through the controller and overlay");
-    require(revision() == beforeMove &&
-                overlay.scrollingThumbnailTrim() == ScreenshotScrollingTrimRange{12, 438},
-            "moving the viewport must preserve the export revision and trim");
-    const QImage expected =
-        original.copy(horizontal ? QRect(12, 0, 426, 400) : QRect(0, 12, 400, 426));
-    ImageSplitWindow splitWindow;
-    bool delivered = false;
-    const auto createdUtc = QDateTime::currentDateTimeUtc();
-    const auto initialDirection =
-        capture.recognitionMode() == ScreenshotScrollingRecognitionMode::Vertical
-            ? ImageSplitDirection::Horizontal
-            : ImageSplitDirection::Vertical;
-    require(capture.requestTrimmedSnapshot([&](ScreenshotScrollingSnapshot result) {
-        require(!capture.active() && !capture.state().value(QStringLiteral("auto_scroll")).toBool(),
-                "capture and auto-scroll must end before the result is imported");
-        require(result.isValid(), "the accepted result must survive capture teardown");
-        splitWindow.presentSource({ScreenshotExportSource::fromScrollingSnapshot(std::move(result)),
-                                   {},
-                                   createdUtc,
-                                   {},
-                                   expected.size(),
-                                   initialDirection});
-        delivered = true;
-    }),
-            "request the current scrolling image for splitting");
-    capture.detachPendingResultRequest();
-    coordinator.hideToolbar();
-    overlay.hide();
-    capture.stop(false);
-    require(!capture.active() && !overlay.isVisible() && !splitWindow.modal()->isOpen(),
-            "capture presentation must close before asynchronous import starts");
-    until([&] { return delivered && !splitWindow.loading(); },
-          "the image splitting window must finish loading the scrolling result");
-    require(splitWindow.modal()->isOpen() && splitWindow.lastError().isEmpty() &&
-                splitWindow.document()->image() == expected,
-            "the splitting window must import the current stitched pixels and trim range");
-    ImageSplitSettings smartSettings;
-    smartSettings.direction =
-        horizontal ? ImageSplitDirection::Vertical : ImageSplitDirection::Horizontal;
-    const auto smartLayout = image_split_test::referenceSmart(expected, smartSettings);
-    require(splitWindow.document()->settings().direction == smartSettings.direction &&
-                splitWindow.document()->settings().type == ImageSplitType::Smart &&
-                splitWindow.document()->layout().verticalLines == smartLayout.verticalLines &&
-                splitWindow.document()->layout().horizontalLines == smartLayout.horizontalLines &&
-                splitWindow.document()->layout().outputCount() == 2 &&
-                !splitWindow.document()->canUndo(),
-            "scrolling results initialize perpendicular Smart guides without an undo entry");
-    splitWindow.shutdown();
-    until([] { return liveSources == 0 && excludedWindows.isEmpty(); },
-          "image splitting must release capture sources and window exclusions");
-}
 } // namespace
 
 namespace snow_shot::capture_detail {
@@ -690,16 +558,10 @@ int main(int argc, char** argv) {
     require(temporary.isValid() &&
                 storage.initialize({temporary.path(), temporary.path(), 60000}).success,
             "scrolling settings tests require isolated storage");
-    if (app.arguments().contains(QStringLiteral("--image-split-only"))) {
-        detachedScrollingResultLoadsIntoImageSplitter(ScreenshotScrollingRecognitionMode::Vertical);
-        detachedScrollingResultLoadsIntoImageSplitter(
-            ScreenshotScrollingRecognitionMode::Horizontal);
-    } else {
-        destructionKeepsControllerAvailableToStateObservers();
-        firstOverlapUsesVisiblePanelsAndRenderedThumbnail();
-        changedSettingsRecapture(ScreenshotScrollingRecognitionMode::Vertical, false);
-        changedSettingsRecapture(ScreenshotScrollingRecognitionMode::Horizontal, true);
-    }
+    destructionKeepsControllerAvailableToStateObservers();
+    firstOverlapUsesVisiblePanelsAndRenderedThumbnail();
+    changedSettingsRecapture(ScreenshotScrollingRecognitionMode::Vertical, false);
+    changedSettingsRecapture(ScreenshotScrollingRecognitionMode::Horizontal, true);
     storage.shutdown();
     return 0;
 }

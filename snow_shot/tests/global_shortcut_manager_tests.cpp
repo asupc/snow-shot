@@ -694,12 +694,9 @@ void hiddenFloatingToolsPreserveGlobalShortcuts() {
         hidden.hidden.append(position);
     hidden.positions.clear();
     constexpr std::array actions{
-        GlobalShortcutAction::Screenshot,
-        GlobalShortcutAction::ScreenshotPinToScreen,
-        GlobalShortcutAction::ScreenshotOcr,
-        GlobalShortcutAction::ScreenshotOcrCopy,
-        GlobalShortcutAction::ScreenshotScrolling,
-        GlobalShortcutAction::ScreenRecord,
+        GlobalShortcutAction::Screenshot,          GlobalShortcutAction::ScreenshotPinToScreen,
+        GlobalShortcutAction::ScreenshotOcr,       GlobalShortcutAction::ScreenshotOcrCopy,
+        GlobalShortcutAction::ScreenshotScrolling, GlobalShortcutAction::ScreenRecord,
     };
     for (const bool initiallyHidden : {false, true}) {
         require(settings.setLayout(kind, initiallyHidden ? hidden : original),

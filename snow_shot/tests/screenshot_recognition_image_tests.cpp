@@ -173,14 +173,16 @@ void layoutModesAndTransformsRenderOnWorkers() {
             snapshot.lines[0].direction = vertical ? ScreenshotOcrTextDirection::Vertical
                                                    : ScreenshotOcrTextDirection::Horizontal;
             snapshot.lines[0].paragraph = paragraph;
-            snapshot.lines[0].text = QString::fromUtf8("繁體文字 Á العربية 👩‍💻");
+            snapshot.lines[0].text =
+                QString::fromUtf8("繁體文字 Á العربية 👩‍💻");
             snapshot.lines[0].quad = {{675, 375}, {820, 390}, {805, 525}, {660, 510}};
             const QImage expected = renderScreenshotRecognitionImage(snapshot);
             auto result = std::async(std::launch::async, [snapshot]() {
                 return renderScreenshotRecognitionImage(snapshot);
             });
-            require(!expected.isNull() && result.get() == expected,
-                    "Unicode, vertical and paragraph layout are deterministic on independent workers");
+            require(
+                !expected.isNull() && result.get() == expected,
+                "Unicode, vertical and paragraph layout are deterministic on independent workers");
             require(expected != snapshot.image, "transformed Unicode text produces visible pixels");
         }
     }

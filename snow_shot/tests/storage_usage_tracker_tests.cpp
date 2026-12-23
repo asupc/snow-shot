@@ -205,8 +205,7 @@ void missingLocationsReportZeroUsage() {
     tracker.drain();
     const storage::AppStorageUsage usage = tracker.usage();
     require(!usage.scanning && usage.totalBytes() == 0 && usage.pinnedWindowBytes == 0 &&
-                usage.ocrAssetBytes == 0 && usage.recordingTempBytes == 0 &&
-                usage.otherBytes == 0,
+                usage.ocrAssetBytes == 0 && usage.recordingTempBytes == 0 && usage.otherBytes == 0,
             "missing locations must report zero usage");
 }
 
@@ -241,8 +240,7 @@ void nestedCachesAreCountedOnce() {
     tracker.requestRefresh();
     tracker.drain();
     const auto usage = tracker.usage();
-    require(usage.recordingTempBytes == 13 && usage.otherBytes == 24 &&
-                usage.totalBytes() == 37,
+    require(usage.recordingTempBytes == 13 && usage.otherBytes == 24 && usage.totalBytes() == 37,
             "nested caches must retain their category without double counting app data");
 }
 
@@ -274,7 +272,8 @@ void defaultCachesFollowTheDistributionPolicy() {
     const QString localState = distribution::writableDataDirectory();
     const QString cache = QDir(localState).filePath(QStringLiteral("cache"));
     const QString recordings = storage::StorageUsageTracker::defaultRecordingTempDirectory();
-    require(!localState.isEmpty() && recordings == QDir(cache).filePath(QStringLiteral("recordings")),
+    require(!localState.isEmpty() &&
+                recordings == QDir(cache).filePath(QStringLiteral("recordings")),
             "Store cache must remain inside the stable package LocalState directory");
     const QString nativeRecording = temporary.filePath(QStringLiteral("native/recordings/a.pcm"));
     writeBytes(nativeRecording, 23);

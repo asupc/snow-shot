@@ -131,7 +131,7 @@ void sourcePixelCalibrationBelongsToAnnotations() {
             "pixel measurement uses the source raster mapping including any baked margins");
     QImage second(30, 20, QImage::Format_ARGB32_Premultiplied);
     require(automationDistancePixelScale({{raster, rect}, {second, QRectF(200, 20, 10, 10)}},
-                                  QRectF(10, 20, 200, 60)) == QSizeF(3, 2),
+                                         QRectF(10, 20, 200, 60)) == QSizeF(3, 2),
             "mixed-source calibration retains independent horizontal and vertical density");
     const QJsonObject distance{
         {QStringLiteral("type"), QStringLiteral("distance")},
@@ -154,8 +154,8 @@ void distanceMcpStyleValidationMatchesControls() {
     require(editor.isValid(), "create a headless distance editor");
     const auto apply = [&](const QJsonObject& style) {
         return automationStylePatch(editor, editor,
-                             {{QStringLiteral("target"), QStringLiteral("distance")},
-                              {QStringLiteral("style"), style}});
+                                    {{QStringLiteral("target"), QStringLiteral("distance")},
+                                     {QStringLiteral("style"), style}});
     };
     require(apply({{QStringLiteral("factor"), 1000},
                    {QStringLiteral("unit"), QStringLiteral("km")},

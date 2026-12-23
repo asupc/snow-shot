@@ -139,8 +139,7 @@ void transactions() {
     const auto result = storage::changeStorageDirectory(o);
     require(result.success && result.warning.isEmpty(), "successful copy and cleanup");
     require(progress > 5, "real progress emitted");
-    require(read(QDir(o.destination).filePath(QStringLiteral("assets/ocr/model"))) ==
-                "model",
+    require(read(QDir(o.destination).filePath(QStringLiteral("assets/ocr/model"))) == "model",
             "verified OCR assets preserved");
     require(!QFileInfo::exists(QDir(o.source).filePath(QStringLiteral("config.json"))),
             "old payload removed");
@@ -233,10 +232,9 @@ void returnToDefaultProtectsRetainedFiles() {
             "the worker rechecks the destination under the migration lock");
     o.progress = {};
     require(QFile::remove(lateFile), "remove the late fixture file");
-    for (const auto& name :
-         {QStringLiteral(".hidden"), QStringLiteral("config.json"),
-          QStringLiteral(".snow-shot-storage-unrelated.json"),
-          QStringLiteral("pinned_windows_v2/index.json")}) {
+    for (const auto& name : {QStringLiteral(".hidden"), QStringLiteral("config.json"),
+                             QStringLiteral(".snow-shot-storage-unrelated.json"),
+                             QStringLiteral("pinned_windows_v2/index.json")}) {
         const auto conflict = target.filePath(name);
         write(conflict, "existing");
         const auto result = storage::changeStorageDirectory(o);
@@ -799,8 +797,7 @@ void preparationClosesStorageAdmission() {
         QObject::connect(&app, &storage::ApplicationStorage::pinnedWindowDeleteRequested, &app,
                          [&](const auto&) { ++pinRequests; });
     const auto checkBlocked = [&] {
-        require(!app.requestPinnedWindowPolicy(pinnedPolicy) &&
-                    !app.requestPinnedWindowClear() &&
+        require(!app.requestPinnedWindowPolicy(pinnedPolicy) && !app.requestPinnedWindowClear() &&
                     !app.requestRecordingTempClearAsync().get().success &&
                     !app.requestSmartSelectionModeAsync(snow_shot::SmartSelectionMode::Disabled)
                          .get()

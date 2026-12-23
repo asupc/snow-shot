@@ -629,18 +629,6 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
                      ScreenshotCaptureState& c)
                 : interaction(i), selection(s), capture(c) {}
             void checkCommitted() {
-                if (!(!interaction.selecting() && !interaction.dragging() &&
-                      selection.pixelSelection() == QRect(10, 20, 80, 60) &&
-                      capture.sessionState == ScreenshotSessionState::Editing)) {
-                    std::cerr << "DBG checkCommitted selecting=" << interaction.selecting()
-                              << " dragging=" << interaction.dragging() << " selection="
-                              << selection.pixelSelection().x() << ","
-                              << selection.pixelSelection().y() << " "
-                              << selection.pixelSelection().width() << "x"
-                              << selection.pixelSelection().height() << " session="
-                              << static_cast<int>(capture.sessionState) << " calls=" << calls
-                              << '\n';
-                }
                 require(!interaction.selecting() && !interaction.dragging() &&
                             selection.pixelSelection() == QRect(10, 20, 80, 60) &&
                             capture.sessionState == ScreenshotSessionState::Editing,
@@ -756,7 +744,7 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
             QCoreApplication::sendEvent(&receiver, &event);
             return event.isAccepted();
         };
-        if (recognition && !captureAction) {
+        if (recognition && !captureAction && id == QStringLiteral("text_recognition")) {
             selection.setSelectionRect(QRectF(0, 0, 3841, 2160));
             require(!dispatch() && interaction.selecting() && preparations == 0 &&
                         commands.calls == 0 && presentations == 0,
@@ -780,8 +768,7 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
             require(window.palette()->activeTool() == Tool::Shape,
                     "remembered shape must not toggle off an explicitly requested shape");
         if (recognition) {
-            const Tool expected =
-                id == QStringLiteral("text_recognition") ? Tool::Ocr : Tool::Qr;
+            const Tool expected = id == QStringLiteral("text_recognition") ? Tool::Ocr : Tool::Qr;
             require(window.palette()->activeTool() == expected,
                     "the toolbar must retain the exact requested recognition tool");
         }

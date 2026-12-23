@@ -71,7 +71,7 @@ void initialAnnotation() {
         if (request == Request::Cancel)
             drawing.trigger();
         deliver(config.imageSource.materializedImage);
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 return pin.automationState().value(QStringLiteral("ready")).toBool() &&
                        !Access::initialAnnotationPending(pin);
@@ -249,68 +249,20 @@ void annotationIntents() {
 }
 
 void thumbnailSelection() {
-    auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-    const auto key = definition(Action::Thumbnail).key();
-    const auto close = definition(Action::Close).key();
-    const auto restore = qScopeGuard([&, original = store.snapshot()] {
-        store.setValues({{key, original.value(key)}, {close, original.value(close)}});
-    });
-    require(store.setValue(close, QJsonObject{}), "release the default double-click gesture");
     PinnedSelectionFixture fixture;
     auto& a = fixture.add({60, 80}, {220, 160});
     auto& b = fixture.add({360, 90}, {160, 100});
-    const auto peer = b.currentNativeGeometry();
     const QList<QPointer<ScreenshotPinnedWindow>> order{&b, &a};
-    for (const bool rebound : {false, true}) {
-        const auto button = rebound ? Qt::ForwardButton : Qt::LeftButton;
-        const auto keys = rebound ? Qt::AltModifier : Qt::NoModifier;
-        require(store.setValue(key, encode({Kind::DoubleClick, button, keys})),
-                "bind the thumbnail gesture");
-        fixture.selection.clearSelection();
-        for (const auto& selected : order)
-            fixture.selection.toggleSelection(selected);
-        auto* surface = a.findChild<SnowCanvasWidget*>();
-        const auto expected = rebound ? order : QList<QPointer<ScreenshotPinnedWindow>>{};
-        const auto point = surface->mapToGlobal(surface->rect().center());
-        click(*surface, button, keys);
-        require(fixture.selection.selectedWindows() == expected &&
-                    !a.persistenceSnapshot().thumbnailMode,
-                "the first release alone determines the ordered selection");
-        pointer(*surface, QEvent::MouseButtonDblClick, point, button, button, keys);
-        pointer(*surface, QEvent::MouseButtonRelease, point, button, {}, keys);
-        finishTransition(a);
-        require(fixture.selection.selectedWindows() == expected &&
-                    a.persistenceSnapshot().thumbnailMode &&
-                    !b.persistenceSnapshot().thumbnailMode && b.currentNativeGeometry() == peer,
-                "the thumbnail transition changes just the target display and preserves the first "
-                "release's selection");
-        setThumbnail(a, false);
-    }
+    fixture.selection.clearSelection();
+    for (const auto& selected : order)
+        fixture.selection.toggleSelection(selected);
     auto& thumbnail = menuAction(a, "screenshotPinnedThumbnailAction");
     thumbnail.trigger();
     finishTransition(a);
-    require(fixture.selection.selectedWindows() == order && !b.persistenceSnapshot().thumbnailMode,
-            "a checkable menu command has no ordinary left release on the pin");
-}
-
-void mouseCancelsPendingAnnotation() {
-    auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-    const auto key = definition(Action::Annotation).key();
-    const auto original = store.snapshot().value(key);
-    const auto restore = qScopeGuard([&] { store.setValue(key, original); });
-    require(store.setValue(key, encode({Kind::Click, Qt::ForwardButton})),
-            "bind annotation to a side button");
-    PinnedSelectionFixture fixture;
-    auto& pin = fixture.add({60, 80}, {240, 180});
-    auto* canvas = pin.findChild<SnowCanvasWidget*>();
-    auto& action = menuAction(pin, "screenshotPinnedDrawingAction");
-    setThumbnail(pin, true);
-    click(*canvas, Qt::ForwardButton);
-    require(action.isChecked() && !editing(pin), "the first click requests expansion");
-    click(*canvas, Qt::ForwardButton);
-    require(!action.isChecked(), "the second click cancels annotation before expansion finishes");
-    finishTransition(pin);
-    require(!editing(pin), "a canceled gesture leaves the palette closed");
+    require(fixture.selection.selectedWindows() == order && a.persistenceSnapshot().thumbnailMode &&
+                !b.persistenceSnapshot().thumbnailMode,
+            "a checkable menu command enables thumbnail mode without changing selection");
+    setThumbnail(a, false);
 }
 
 void editDuringSharedDrag() {

@@ -1167,8 +1167,7 @@ void pinnedGridRetainsThumbnailAndEntryActions() {
     auto* viewer = page.findChild<adqt::widgets::AdImageViewer*>();
     auto* listPreview = page.findChild<adqt::widgets::AdImage*>(prefix + QStringLiteral("Preview"));
     require(views && deleteAll && listPreview && views->geometry().right() < deleteAll->x() &&
-                views->currentValue().value<PinnedWindowViewMode>() ==
-                    PinnedWindowViewMode::List,
+                views->currentValue().value<PinnedWindowViewMode>() == PinnedWindowViewMode::List,
             "pinned management defaults to List with the switch beside Delete all");
     const QUrl listSource = listPreview->source();
     const auto* listLoader = listPreview->imageLoader();
@@ -1195,13 +1194,13 @@ void pinnedGridRetainsThumbnailAndEntryActions() {
         return menu;
     };
     auto* menu = open(0);
-    require(menu->actions().front()->text() == QStringLiteral("Show") &&
-                history_grid_test::actionOrder(menu) ==
-                    QStringList(
-                        {"pinnedManagementEntryShow", "pinnedManagementEntryDelete",
-                         "pinnedManagementEntryPreviewAction", "|",
-                         "pinnedManagementEntryCopyImagePath", "pinnedManagementEntryReveal"}),
-            "pinned actions keep their card and More menu order around Preview");
+    require(
+        menu->actions().front()->text() == QStringLiteral("Show") &&
+            history_grid_test::actionOrder(menu) ==
+                QStringList({"pinnedManagementEntryShow", "pinnedManagementEntryDelete",
+                             "pinnedManagementEntryPreviewAction", "|",
+                             "pinnedManagementEntryCopyImagePath", "pinnedManagementEntryReveal"}),
+        "pinned actions keep their card and More menu order around Preview");
     history_grid_test::trigger(menu, menu->actions().front());
     require(source.shownIds == QStringList{ids[0]}, "Show targets only the opened pin");
     menu = open(1, QContextMenuEvent::Keyboard);
@@ -1342,8 +1341,7 @@ void batchFileActionsExportSelection() {
     activatePinnedMenuAction(menu, copy);
     require(requests.size() == 2 &&
                 requests.last().action == PinnedWindowBatchExportAction::CopyFiles &&
-                requests.last().recordIds ==
-                    QStringList{fixture.items[10].id, fixture.items[1].id},
+                requests.last().recordIds == QStringList{fixture.items[10].id, fixture.items[1].id},
             "copy dispatches pins across pages and groups in record order");
 }
 

@@ -276,9 +276,9 @@ void verifyConfiguredTrayMenuOptions(snow_shot::presentation::SystemTrayControll
     const auto restartConnection = QObject::connect(
         &controller, &snow_shot::presentation::SystemTrayController::restartRequested,
         [&] { ++restartRequests; });
-    const auto exitConnection = QObject::connect(
-        &controller, &snow_shot::presentation::SystemTrayController::exitRequested,
-        [&] { ++exitRequests; });
+    const auto exitConnection =
+        QObject::connect(&controller, &snow_shot::presentation::SystemTrayController::exitRequested,
+                         [&] { ++exitRequests; });
     const auto quickConnection = QObject::connect(
         &controller, &snow_shot::presentation::SystemTrayController::quickActionRequested,
         [&](Action action) { quickActions.append(action); });
@@ -818,7 +818,6 @@ void verifySystemIconColor(const QTemporaryDir& directory) {
     theme.setConfig(originalConfig);
 }
 
-
 void verifyRecordingExportMessage(snow_shot::presentation::SystemTrayController& controller,
                                   const QTemporaryDir& storageDirectory) {
     using Action = snow_shot::platform::SystemNotificationAction;
@@ -833,8 +832,7 @@ void verifyRecordingExportMessage(snow_shot::presentation::SystemTrayController&
     const auto aboutConnection = QObject::connect(
         &controller, &snow_shot::presentation::SystemTrayController::openAboutRequested,
         &controller, [&] { ++aboutRequests; });
-    const QString first =
-        storageDirectory.filePath(QStringLiteral("Video exports/first clip.mp4"));
+    const QString first = storageDirectory.filePath(QStringLiteral("Video exports/first clip.mp4"));
     const QString second =
         storageDirectory.filePath(QStringLiteral("Video exports/second clip.mp4"));
     controller.showRecordingExportMessage(first);

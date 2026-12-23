@@ -22,7 +22,6 @@
 #include <QColorSpace>
 #include <QThread>
 
-
 #include <iostream>
 #include <array>
 #include <atomic>

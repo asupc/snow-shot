@@ -4,8 +4,8 @@
 #include "recognition_attachment_test_access.h"
 #include "saturated_export_queue.h"
 #include "screenshot_clipboard_test_output.h"
-#include "translation_test_support.h"
-#include "translation_image_copy_test_support.h"
+#include "test_async_support.h"
+#include "clipboard_image_copy_test_support.h"
 #include "snow_draw_qt/snow_canvas_custom_renderer.h"
 #include "snow_draw_qt/snow_canvas_widget.h"
 #include "snow_shot/presentation/screenshotclouduploadservice.h"
@@ -290,9 +290,8 @@ void mcpSelectionPreservesLiveInputTransactions() {
             throw std::runtime_error(message);
     };
     enum class Gesture { Resize, Effect, Polyline, Curve, Freehand, Region, SmartPress };
-    for (const auto gesture :
-         {Gesture::Resize, Gesture::Effect, Gesture::Polyline, Gesture::Curve, Gesture::Freehand,
-          Gesture::Region, Gesture::SmartPress}) {
+    for (const auto gesture : {Gesture::Resize, Gesture::Effect, Gesture::Polyline, Gesture::Curve,
+                               Gesture::Freehand, Gesture::Region, Gesture::SmartPress}) {
         ScreenshotController controller;
         ScreenshotSelectionParams initial;
         initial.selection = QRect(10, 12, 80, 50);
@@ -567,8 +566,7 @@ void silentExecutionPolicy() {
                              Direct{Action::Pin, QStringLiteral("pin_to_screen")},
                              Direct{Action::QuickSave, QStringLiteral("quick_save")}}) {
         const auto origin = Origin::GlobalShortcut;
-        require(silent(item.action, origin, all, {}) &&
-                    !silent(item.action, origin, {}, {}) &&
+        require(silent(item.action, origin, all, {}) && !silent(item.action, origin, {}, {}) &&
                     !silent(item.action, origin, all, {item.exclusion}) &&
                     !silent(item.action, Origin::Other, all, {}),
                 "direct actions need their own scenario and respect their own exclusion");
@@ -1394,11 +1392,10 @@ void silentRecognition() {
     using Type = adqt::widgets::AdMessage::Type;
     const snow_shot::storage::SilentExecutionSettings silent;
     const snow_shot::storage::ScreenshotSettings settings;
-    require(
-        silent.setScenarios({QStringLiteral("global_shortcuts")}) &&
-            snow_shot::storage::TextRecognitionSettings().setDefaultFormatting(
-                QStringLiteral("keep")),
-        "enable silent capture scenarios and deterministic recognition formatting");
+    require(silent.setScenarios({QStringLiteral("global_shortcuts")}) &&
+                snow_shot::storage::TextRecognitionSettings().setDefaultFormatting(
+                    QStringLiteral("keep")),
+            "enable silent capture scenarios and deterministic recognition formatting");
     enum class Case {
         Shortcut,
         ShortcutWithoutMinimalMode,
@@ -1411,9 +1408,9 @@ void silentRecognition() {
         NewCopy,
         SupersededFailure
     };
-    for (auto test : {Case::Shortcut, Case::ShortcutWithoutMinimalMode,
-                      Case::Automatic, Case::QuickAutomatic, Case::InFlight, Case::Empty,
-                      Case::Failure, Case::Superseded, Case::NewCopy, Case::SupersededFailure}) {
+    for (auto test : {Case::Shortcut, Case::ShortcutWithoutMinimalMode, Case::Automatic,
+                      Case::QuickAutomatic, Case::InFlight, Case::Empty, Case::Failure,
+                      Case::Superseded, Case::NewCopy, Case::SupersededFailure}) {
         adqt::widgets::AdMessageService::destroyAll();
         auto* clipboard = QApplication::clipboard();
         clipboard->setText(QStringLiteral("Before OCR"));
@@ -1456,7 +1453,8 @@ void silentRecognition() {
         }
         require(Access::interaction(controller).inactive() && (!overlay || !overlay->isVisible()) &&
                     !visibleRecognitionWindow() && clipboard->text() == u"Before OCR" &&
-                    desktopMessages(Type::Success).isEmpty() && controller.blocksApplicationUpdate(),
+                    desktopMessages(Type::Success).isEmpty() &&
+                    controller.blocksApplicationUpdate(),
                 "the interface closes before the detached job publishes");
         if (test == Case::Shortcut) {
             QImage nextCapture = fixture();
@@ -1593,11 +1591,10 @@ void recognitionCopyIgnoresSilentSettings() {
     const auto* ocr = controller.findChild<ScreenshotOcrController*>();
     require(button && !button->busy() && ocr && ocr->sourceTextDraft() == u"Next screenshot",
             "the next screenshot finishes its own OCR request");
-    require(
-        silent.setScenarios({QStringLiteral("global_shortcuts")}) &&
-            silent.setExcludedActions({}) &&
-            settings.setAutoExecuteAfterTextRecognition(QStringLiteral("no_action")),
-        "restore the silent export test settings");
+    require(silent.setScenarios({QStringLiteral("global_shortcuts")}) &&
+                silent.setExcludedActions({}) &&
+                settings.setAutoExecuteAfterTextRecognition(QStringLiteral("no_action")),
+            "restore the silent export test settings");
 }
 
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
@@ -1952,7 +1949,8 @@ void localOcrCopyShortcut() {
                 clipboard->setText(QStringLiteral("Newer clipboard"));
             recognition.completeText(params.selection, QStringLiteral("Selected area"));
         }
-        waitUntil([&] { return !controller.blocksApplicationUpdate(); }, "finish the detached copy");
+        waitUntil([&] { return !controller.blocksApplicationUpdate(); },
+                  "finish the detached copy");
         const auto expected = superseded ? QStringLiteral("Newer clipboard")
                               : selection == Selection::Cleared
                                   ? QStringLiteral("Previous clipboard")
@@ -4004,7 +4002,8 @@ void copyOriginalLayoutBeforeOcrCompletes(bool deadlineDuringOcr) {
             "show one translation message during streaming regardless of when OCR finished");
     server.delta(0, QStringLiteral("I"));
     server.finish(0);
-    waitUntil([&] { return !controller.blocksApplicationUpdate(); }, "publish the translation image");
+    waitUntil([&] { return !controller.blocksApplicationUpdate(); },
+              "publish the translation image");
     require(desktopMessages(Type::Loading).isEmpty(), "translation completion dismisses Loading");
     const auto copied = readScreenshotClipboardOutput().image;
     require(copied.size() == params.selection.size() && copied.pixelColor(31, 10) == Qt::white,
@@ -4063,7 +4062,7 @@ void captureTranslationImageCopyDetaches(bool clipboardBusy = false) {
     results.translatedTextComplete = true;
     session->seedRecognitionResults(std::move(results));
     require(session->activateCachedTextTranslation(), "show the translated overlay");
-    const auto expected = translation_tests::prepareClipboardImage(*session);
+    const auto expected = clipboard_test::prepareClipboardImage(*session);
     require(expected.size() == params.selection.size() &&
                 expected.pixelColor(0, 0).alpha() == 127 &&
                 expected.pixelColor(20, 15).alpha() == 255 &&

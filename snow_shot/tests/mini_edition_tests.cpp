@@ -37,16 +37,15 @@ void settingsExcludeRemovedFeatures() {
           QStringLiteral("api-configuration"), QStringLiteral("extended-features")}) {
         require(catalog.page(page) == nullptr, "removed settings pages must be unavailable");
     }
-    require(
-        catalog.page(QStringLiteral("text-recognition")) != nullptr &&
-            catalog.page(QStringLiteral("text-recognition"))->title.translated() ==
-                QStringLiteral("Text recognition") &&
-            catalog.section(QStringLiteral("text-recognition"),
-                            QStringLiteral("text-recognition-settings")) &&
-            catalog.section(QStringLiteral("text-recognition"),
-                            QStringLiteral("interface-text-recognition")) &&
-            !catalog.section(QStringLiteral("text-recognition"), QStringLiteral("translation")),
-        "Mini keeps local OCR settings without translation sections");
+    require(catalog.page(QStringLiteral("text-recognition")) != nullptr &&
+                catalog.page(QStringLiteral("text-recognition"))->title.translated() ==
+                    QStringLiteral("Text recognition") &&
+                catalog.section(QStringLiteral("text-recognition"),
+                                QStringLiteral("text-recognition-settings")) &&
+                catalog.section(QStringLiteral("text-recognition"),
+                                QStringLiteral("interface-text-recognition")) &&
+                !catalog.section(QStringLiteral("text-recognition"), QStringLiteral("translation")),
+            "Mini keeps local OCR settings without translation sections");
     require(catalog.itemForShortcut(snow_shot::presentation::GlobalShortcutAction::ScreenshotOcr) !=
                 nullptr,
             "manual text recognition shortcut must remain available");
@@ -216,12 +215,10 @@ void fullArchiveImportPreservesSupportedChoices() {
     require(appStorage.initialize(options).success, "initialize isolated archive import storage");
     const auto original = appStorage.configuration().snapshot();
     const QJsonObject legacyLayout{
-        {QStringLiteral("positions"),
-         QJsonArray{
-             QJsonArray{QStringLiteral("text-recognition"), QStringLiteral("barcode-recognition")},
-             QJsonArray{QStringLiteral("save-as-file")}}},
-        {QStringLiteral("hidden"),
-         QJsonArray{QStringLiteral("barcode-recognition")}}};
+        {QStringLiteral("positions"), QJsonArray{QJsonArray{QStringLiteral("text-recognition"),
+                                                            QStringLiteral("barcode-recognition")},
+                                                 QJsonArray{QStringLiteral("save-as-file")}}},
+        {QStringLiteral("hidden"), QJsonArray{QStringLiteral("barcode-recognition")}}};
     const QMap<QString, QJsonValue> unavailable{
         {QStringLiteral("api_configuration/server_url"), QStringLiteral("https://example.test")},
         {QStringLiteral("api_configuration/custom_models"), QJsonArray()},
@@ -256,8 +253,7 @@ void fullArchiveImportPreservesSupportedChoices() {
             "write Full-like archive through the public snapshot API");
     const auto imported = storage::ConfigurationArchive::read(archivePath);
     require(imported.isValid(), "archive read must succeed");
-    require(imported.values.size() == 4,
-            "archive read must keep only the supported Full settings");
+    require(imported.values.size() == 4, "archive read must keep only the supported Full settings");
     require(appStorage.configuration().snapshot() == original,
             "reading an archive must not mutate live Mini settings");
     for (auto it = unavailable.cbegin(); it != unavailable.cend(); ++it) {

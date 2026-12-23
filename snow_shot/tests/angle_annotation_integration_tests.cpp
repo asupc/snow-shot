@@ -128,8 +128,8 @@ void angleMcpStyleValidationMatchesTheControls() {
     require(editor.isValid(), "create a headless angle editor");
     const auto apply = [&](const QJsonObject& style) {
         return automationStylePatch(editor, editor,
-                             {{QStringLiteral("target"), QStringLiteral("angle")},
-                              {QStringLiteral("style"), style}});
+                                    {{QStringLiteral("target"), QStringLiteral("angle")},
+                                     {QStringLiteral("style"), style}});
     };
     require(apply({{QStringLiteral("stroke_width"), 72},
                    {QStringLiteral("angle_type"), QStringLiteral("interior")},

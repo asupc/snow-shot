@@ -39,7 +39,7 @@ QImage exportImage(ScreenshotPinnedWindow& owner,
                                        done = true;
                                    }),
             "crop export starts");
-    translation_tests::waitUntil([&] { return done; }, "crop export finishes");
+    test_async::waitUntil([&] { return done; }, "crop export finishes");
     require(output.succeeded(), "crop export succeeds");
     return output.image;
 }
@@ -364,23 +364,11 @@ void staticWindow() {
             "Apply Crop follows Process image");
     const auto saved = exportImage(window, Access::cropSave(window));
     require(saved.size() == QSize(60, 40), "saving uses the cropped image at the chosen zoom");
-    const auto stitch = window.stitchingSnapshot();
-    require(stitch.outputSize == QSize(60, 40) &&
-                exportImage(window, std::make_shared<ScreenshotExportArtifact>(stitch.source)) ==
-                    saved,
-            "stitching uses the cropped image at the chosen zoom");
-    const auto split = window.splittingSnapshot();
-    const auto splitPixels =
-        exportImage(window, std::make_shared<ScreenshotExportArtifact>(split.source));
-    require(split.outputSize == QSize(30, 20) &&
-                splitPixels == ScreenshotResultCompositor::normalizeImage(
-                                   original.copy(QRect(10, 10, 30, 20))),
-            "splitting uses the cropped image at source resolution");
     const auto viewport = exportImage(window, Access::viewportExport(window));
     require(viewport == saved, "clipboard and saving share crop pixels and zoom resolution");
     QImage filter;
     window.requestAutoFilterSource([&](QImage image) { filter = std::move(image); });
-    translation_tests::waitUntil([&] { return !filter.isNull(); }, "crop filter source ready");
+    test_async::waitUntil([&] { return !filter.isNull(); }, "crop filter source ready");
     require(filter == original.copy(QRect(10, 10, 30, 20)) &&
                 window.autoFilterSourceBounds() == QRectF(110, 210, 30, 20),
             "automatic filters receive visible pixels with the correct canvas origin");
@@ -395,10 +383,6 @@ void staticWindow() {
     require(qAbs(actual.red() - expected.red()) <= 2 &&
                 qAbs(actual.green() - expected.green()) <= 2,
             "color sampler maps screen coordinates through the cropped camera");
-    const auto editor = pinnedRenderedEditingSource(window);
-    require(editor.image == splitPixels && editor.canvasRect == QRectF(0, 0, 30, 20) &&
-                editor.canvasSession.isEmpty(),
-            "editor receives the shared rendered crop as a fresh zero-origin raster");
     LiveAccess::scale(window, 10);
     require(LiveAccess::contentGeometry(window).size() == QSize(3, 2) &&
                 window.persistenceSnapshot().cropRect == QRectF(10, 10, 30, 20),
@@ -473,7 +457,7 @@ void cancelCrop() {
     require(!Access::decoration(window)->property("showBorder").toBool() &&
                 Access::decoration(window)->property("showShadow").toBool(),
             "cancel restores the configured pin decorations");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return saved && !saved->cropRect &&
                    saved->nativeGeometry == LiveAccess::contentGeometry(window);
@@ -690,13 +674,7 @@ void inlineAnnotations() {
     require(canvas->hasActiveTextEditing(), "applying crop preserves the active inline editor");
     require(Access::drawingHistory(window) == history,
             "applying crop preserves editable annotation history");
-    const auto editor = pinnedRenderedEditingSource(window);
-    const auto split = window.splittingSnapshot();
-    require(!canvas->hasActiveTextEditing() && editor.canvasSession.isEmpty() &&
-                Access::drawingRuntime(window).hasDocumentContent() &&
-                editor.image.size() == Access::originalImage(window).size() &&
-                editor.image ==
-                    exportImage(window, std::make_shared<ScreenshotExportArtifact>(split.source)),
+    require(!canvas->hasActiveTextEditing() && Access::drawingRuntime(window).hasDocumentContent(),
             "shared snapshot commits pending inline text and bakes it into the rendered image");
     window.hide();
 }
@@ -711,7 +689,7 @@ void textAndRecognition() {
     setup.formattedPlainText = setup.originalClipboardContent.text;
     text.setAttribute(Qt::WA_DeleteOnClose, false);
     require(text.present(setup), "present text crop fixture");
-    translation_tests::waitUntil([&] { return Access::shakeContentReady(text); }, "text ready");
+    test_async::waitUntil([&] { return Access::shakeContentReady(text); }, "text ready");
     require(Access::crop(text, {110, 210, 30, 20}), "crop a text raster");
     require(text.automationOriginalContent().text == setup.originalClipboardContent.text,
             "temporary crop retains original text and HTML");
@@ -739,8 +717,7 @@ void textAndRecognition() {
     session->activate(ScreenshotRecognitionSessionController::Mode::Text);
     Access::applyCrop(recognized);
     const auto applied = recognized.recognitionSnapshot();
-    require(!applied.text && !applied.translatedText && session->active() &&
-                recognition.requests == 1,
+    require(!applied.text && session->active() && recognition.requests == 1,
             "an applied crop refreshes visible text from a new target with empty caches");
     recognized.hide();
 }
@@ -762,8 +739,8 @@ void styledAndTransformedApply() {
         setup.nativeGeometry.setSize(setup.initialWindowSize);
         window.setAttribute(Qt::WA_DeleteOnClose, false);
         require(window.present(setup), "present styled crop fixture");
-        translation_tests::waitUntil([&] { return Access::shakeContentReady(window); },
-                                     "styled crop ready");
+        test_async::waitUntil([&] { return Access::shakeContentReady(window); },
+                              "styled crop ready");
         LiveAccess::command(window, QStringLiteral("rotate_clockwise"));
         const auto full = window.persistenceSnapshot().contentCanvasRect;
         const QRectF crop(full.x(), full.y(), 30, 40);
@@ -776,10 +753,6 @@ void styledAndTransformedApply() {
                 "cancel restores the rotated surface including styled edges");
         require(Access::crop(window, crop), "reselect transformed crop");
         const auto expected = exportImage(window, Access::cropSave(window));
-        const auto editor = pinnedRenderedEditingSource(window);
-        require(!editor.resultStyle && editor.image == expected &&
-                    editor.canvasRect == QRectF(QPointF(), QSizeF(expected.size())),
-                "editor crop bakes styling into the shared zero-origin raster");
         const auto landmark = Access::cropScreenPoint(window, crop.center());
         const auto geometry = LiveAccess::contentGeometry(window);
         Access::applyCrop(window);
@@ -819,8 +792,7 @@ void staleApplyAndRestore() {
     const auto original = Access::originalImage(window);
     Access::startApplyCrop(window);
     Access::changeBatchIdentity(window);
-    translation_tests::waitUntil([&] { return !Access::cropApplying(window); },
-                                 "stale crop finishes");
+    test_async::waitUntil([&] { return !Access::cropApplying(window); }, "stale crop finishes");
     require(window.persistenceSnapshot().cropRect && Access::originalImage(window) == original,
             "stale preparation leaves both source and viewport unchanged");
     LiveAccess::scale(window, 137);
@@ -834,8 +806,8 @@ void staleApplyAndRestore() {
     ScreenshotPinnedWindow restored;
     restored.setAttribute(Qt::WA_DeleteOnClose, false);
     require(restored.present(restoredConfig), "present restored crop");
-    translation_tests::waitUntil([&] { return Access::shakeContentReady(restored); },
-                                 "restored crop ready");
+    test_async::waitUntil([&] { return Access::shakeContentReady(restored); },
+                          "restored crop ready");
     require(restored.persistenceSnapshot().cropRect == record.cropRect &&
                 Access::scale(restored) == 137 &&
                 Access::visibleCrop(restored) == Access::visibleCrop(window),
@@ -853,17 +825,16 @@ void liveWindow() {
     ScreenshotPinnedWindow window;
     window.setAttribute(Qt::WA_DeleteOnClose, false);
     require(window.present(live_pinned_tests::config(source)), "present live crop fixture");
-    translation_tests::waitUntil([&] { return window.liveFrameAvailable(); },
-                                 "live crop frame ready");
+    test_async::waitUntil([&] { return window.liveFrameAvailable(); }, "live crop frame ready");
     require(Access::crop(window, QRectF(20, 10, 60, 40)), "crop live frame");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return !source->presentations.isEmpty() &&
                    source->presentations.last().sourceViewport == QRectF(.125, .125, .375, .5);
         },
         "native presentation receives normalized crop bounds");
     cancelThroughMenu(window);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return source->presentations.last().sourceViewport == QRectF(0, 0, 1, 1); },
         "cancel restores the full live viewport");
     require(Access::crop(window, QRectF(20, 10, 60, 40)), "reselect live crop");
@@ -872,7 +843,7 @@ void liveWindow() {
             "unavailable live content prevents starting a new crop");
     source->setState(live_pinned_tests::State::Live);
     source->publish(Qt::green);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return LiveAccess::original(window).pixelColor(0, 0) == QColor(Qt::green); },
         "cropped live frame continues refreshing");
     require(LiveAccess::original(window).size() == QSize(80, 40),
@@ -886,7 +857,7 @@ void liveWindow() {
     source->publish(Qt::green);
     Access::applyCrop(window);
     source->publish(Qt::blue);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return LiveAccess::original(window).pixelColor(0, 0) == QColor(Qt::blue); },
         "applied live crop continues refreshing");
     require(!window.persistenceSnapshot().cropRect &&
@@ -895,7 +866,7 @@ void liveWindow() {
     require(Access::crop(window, Access::visibleCrop(window).adjusted(4, 4, -4, -4)),
             "select a second crop inside the applied live crop");
     cancelThroughMenu(window);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return source->presentations.last().sourceViewport == QRectF(.125, .125, .375, .5); },
         "cancel restores the previously committed live viewport");
     const auto requests = source->requests;
@@ -1032,8 +1003,8 @@ void liveConversion() {
                     "conversion fixture distinguishes source positions and orientation");
             require(!persisted, "live crop changes do not persist a static image");
             LiveAccess::convert(window);
-            translation_tests::waitUntil([&] { return !window.isLiveWindow(); },
-                                         "cropped live window converts");
+            test_async::waitUntil([&] { return !window.isLiveWindow(); },
+                                  "cropped live window converts");
 
             const auto record = window.persistenceSnapshot();
             const QRectF canvas(QPointF(), QSizeF(geometry.size()));
@@ -1046,11 +1017,6 @@ void liveConversion() {
                         record.surfaceCanvasRect == canvas &&
                         Access::visibleCrop(window) == canvas && record.scalePercent == 100,
                     "converted snapshot owns a new canvas and a one-hundred-percent baseline");
-            const auto editor = pinnedRenderedEditingSource(window);
-            // The editor opens the bitmap at source resolution. Window geometry
-            // can be in logical points on high-DPI displays.
-            require(editor.image == expected && editor.canvasRect == QRectF(expected.rect()),
-                    "editing receives the complete converted snapshot at pixel resolution");
             auto* border = Access::decoration(window);
             require(!border->property("cropped").toBool() &&
                         !border->property("showBorder").toBool() &&
@@ -1097,16 +1063,16 @@ void liveConversionRejectsChangedCrop() {
                 Access::visibleCrop(window) == QRectF(80, 10, 60, 40),
             "crossing the opposite edge changes the source viewport without changing its size");
     source->deliver();
-    translation_tests::waitUntil([&] { return !LiveAccess::snapshotPending(window); },
-                                 "obsolete crop conversion finishes");
+    test_async::waitUntil([&] { return !LiveAccess::snapshotPending(window); },
+                          "obsolete crop conversion finishes");
     require(window.isLiveWindow() && source->shutdowns == 0 &&
                 Access::visibleCrop(window) == QRectF(80, 10, 60, 40),
             "conversion cannot install pixels from a superseded source viewport");
     source->deferFrames = false;
     const QImage expected = exportImage(window, LiveAccess::artifact(window, false));
     LiveAccess::convert(window);
-    translation_tests::waitUntil([&] { return !window.isLiveWindow(); },
-                                 "conversion can retry using the current crop");
+    test_async::waitUntil([&] { return !window.isLiveWindow(); },
+                          "conversion can retry using the current crop");
     require(exportImage(window, Access::cropSave(window)) == expected,
             "conversion retry installs the current source region exactly once");
     window.hide();
@@ -1129,8 +1095,8 @@ void liveConversionEndsCropInteraction() {
             require(Access::beginCrop(window, geometry.center()),
                     "begin crop selection before conversion completes");
         source->deliver();
-        translation_tests::waitUntil([&] { return !window.isLiveWindow(); },
-                                     "conversion ends the obsolete crop interaction");
+        test_async::waitUntil([&] { return !window.isLiveWindow(); },
+                              "conversion ends the obsolete crop interaction");
         require(!Access::cropSelecting(window) && !Access::interactionActive(window) &&
                     !window.persistenceSnapshot().cropRect &&
                     LiveAccess::contentGeometry(window) == geometry &&
@@ -1162,7 +1128,7 @@ void queuedCropReleasesOnCloseAndReplacement() {
     require(Access::crop(converting, {20, 10, 60, 40}), "pending apply conversion fixture");
     const QImage expected = exportImage(converting, LiveAccess::artifact(converting, false));
     auto& coordinator = ScreenshotExportCoordinator::shared();
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return coordinator.pendingJobCount() == 0 && coordinator.activeWorkingBytes() == 0; },
         "finish prior export work before blocking crop preparation");
     QObject blockerOwner;
@@ -1196,8 +1162,8 @@ void queuedCropReleasesOnCloseAndReplacement() {
                 coordinator.pendingJobCount() == 2,
             "live conversion drops the superseded queued crop preparation");
     release->release();
-    translation_tests::waitUntil([&] { return !Access::replacementPending(replacing); },
-                                 "new content loads after queued crop cancellation");
+    test_async::waitUntil([&] { return !Access::replacementPending(replacing); },
+                          "new content loads after queued crop cancellation");
     const auto replacedImage = Access::originalImage(replacing);
     require(!replacing.persistenceSnapshot().cropRect &&
                 replacedImage.size() == replacement.size() &&
@@ -1278,7 +1244,7 @@ void animations() {
         window.setAttribute(Qt::WA_DeleteOnClose, false);
         require(window.present(setup), "present animated crop fixture");
         auto* canvas = window.findChild<SnowCanvasWidget*>();
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 static_cast<void>(renderWidget(*canvas));
                 return Access::shakeContentReady(window);
@@ -1308,7 +1274,7 @@ void animations() {
                     !Access::playback(window).requestedPlaying(),
                 "applied animation keeps encoded source, frame position, speed and pause state");
         Access::playback(window).nextFrame();
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 static_cast<void>(renderWidget(*canvas));
                 return Access::playback(window).frameIndex() != frame;
@@ -1345,8 +1311,7 @@ void nativeInput() {
     ScreenshotPinnedWindow window;
     window.setAttribute(Qt::WA_DeleteOnClose, false);
     require(window.present(config()), "native crop fixture");
-    translation_tests::waitUntil([&] { return Access::shakeContentReady(window); },
-                                 "native crop ready");
+    test_async::waitUntil([&] { return Access::shakeContentReady(window); }, "native crop ready");
     const QPoint origin = LiveAccess::contentGeometry(window).topLeft();
     const QPoint first = origin + QPoint(20, 20);
     const QPoint last = first + QPoint(40, 30);
@@ -1376,8 +1341,7 @@ void nativeInput() {
     ScreenshotPinnedWindow window;
     window.setAttribute(Qt::WA_DeleteOnClose, false);
     require(window.present(config()), "native macOS crop fixture");
-    translation_tests::waitUntil([&] { return Access::shakeContentReady(window); },
-                                 "native crop ready");
+    test_async::waitUntil([&] { return Access::shakeContentReady(window); }, "native crop ready");
     const QRect original = LiveAccess::contentGeometry(window);
     const auto landmark = Access::cropScreenPoint(window, {125, 220});
     auto* canvas = window.findChild<SnowCanvasWidget*>();

@@ -16,10 +16,10 @@ ScreenshotPinnedWindow::Config config() {
 void present(ScreenshotPinnedWindow& window, const ScreenshotPinnedWindow::Config& value) {
     window.setAttribute(Qt::WA_DeleteOnClose, false);
     require(window.present(value), "present shake fixture");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return window.sourcePinAvailable() && Access::shakeContentReady(window); },
         "shake fixture must publish its first frame");
-    translation_tests::flushEvents();
+    test_async::flushEvents();
 }
 
 void shake(ScreenshotPinnedWindow& window, const QPointF& origin = {}, int firstTime = 0) {
@@ -150,7 +150,7 @@ void messageStaysAboveContentAfterLayerUpdates() {
         action = nextAction;
         require(Access::beginShakeDrag(window), "begin shake feedback stacking drag");
         shake(window);
-        translation_tests::flushEvents();
+        test_async::flushEvents();
         auto* message = Access::shakeMessage(window);
         require(message && message->isOpen(), "shaking must open its feedback message");
         auto* notice = message->noticeWidget();
@@ -168,7 +168,7 @@ void messageStaysAboveContentAfterLayerUpdates() {
         Access::moveShakeDrag(window, QPointF(70, 10));
         requireUnobscured();
         Access::finishShakeDrag(window);
-        translation_tests::flushEvents();
+        test_async::flushEvents();
         requireUnobscured();
     }
     window.close();
@@ -329,8 +329,8 @@ void fallbackShowsHiddenPeersAndPreservesVisiblePeers() {
     present(source, config());
     const auto before = hidden.persistenceSnapshot();
     source.showFromManagement();
-    translation_tests::waitUntil([&] { return QApplication::activeWindow() == &source; },
-                                 "the fallback owner must be active before its pointer press");
+    test_async::waitUntil([&] { return QApplication::activeWindow() == &source; },
+                          "the fallback owner must be active before its pointer press");
     require(Access::beginShakeDrag(source), "begin fallback show drag");
     shake(source);
     QCoreApplication::processEvents();
@@ -471,7 +471,7 @@ void peerContentAndWindowModesSurviveHidingAndRestoring() {
         ScreenshotSelectionExportUiServices service;
         service.showAllWindows();
         QPointer<ScreenshotPinnedWindow> restoredPeer;
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 for (auto* widget : QApplication::topLevelWidgets()) {
                     auto* window = qobject_cast<ScreenshotPinnedWindow*>(widget);
@@ -496,9 +496,7 @@ void peerContentAndWindowModesSurviveHidingAndRestoring() {
                  restored.animationSource->encoded == before.animationSource->encoded),
             "restored peers retain their documents, geometry, animation and presentation modes");
         if (!rendered.isNull()) {
-            for (const auto& snapshot :
-                 {pinnedRenderedSnapshot(*restoredPeer), restoredPeer->stitchingSnapshot(),
-                  restoredPeer->splittingSnapshot(), frozen}) {
+            for (const auto& snapshot : {pinnedRenderedSnapshot(*restoredPeer), frozen}) {
                 auto pixels =
                     pinnedStitchingPixels(snapshot, source).convertToFormat(rendered.format());
                 // Persistence can tag previously untagged pixels as sRGB without changing them.
@@ -511,7 +509,7 @@ void peerContentAndWindowModesSurviveHidingAndRestoring() {
             }
         }
         service.destroyRecords({hidden->id});
-        translation_tests::flushEvents();
+        test_async::flushEvents();
         source.close();
     }
 }
@@ -542,16 +540,16 @@ void serviceTogglesPersistedAndPendingPeers() {
     auto add = [&] {
         require(service.presentPinnedImage(image, screen, geometry, image.size()),
                 "create service pin");
-        translation_tests::flushEvents();
+        test_async::flushEvents();
     };
     add();
     add();
-    translation_tests::waitUntil([&] { return groups.liveWindows().size() == 2; },
-                                 "two service pins must become live");
+    test_async::waitUntil([&] { return groups.liveWindows().size() == 2; },
+                          "two service pins must become live");
     auto windows = groups.liveWindows();
     QPointer<ScreenshotPinnedWindow> source = windows[0];
     QPointer<ScreenshotPinnedWindow> peer = windows[1];
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const auto sourceRecord = repository.summary(source->persistenceId());
             const auto peerRecord = repository.summary(peer->persistenceId());
@@ -571,12 +569,12 @@ void serviceTogglesPersistedAndPendingPeers() {
                                            delayed = std::move(completion);
                                        }),
             "create a loading peer before the shake");
-    translation_tests::waitUntil([&] { return bool(delayed); }, "pending loader must start");
+    test_async::waitUntil([&] { return bool(delayed); }, "pending loader must start");
     // Deliver the loading shell's queued show/activation before injecting the next pointer press.
-    translation_tests::flushEvents();
+    test_async::flushEvents();
     source->showFromManagement();
-    translation_tests::waitUntil([&] { return QApplication::activeWindow() == source; },
-                                 "the grabbed pin must own activation before its pointer press");
+    test_async::waitUntil([&] { return QApplication::activeWindow() == source; },
+                          "the grabbed pin must own activation before its pointer press");
     class InputTrace final : public QObject {
       public:
         ScreenshotPinnedWindow* owner = nullptr;
@@ -616,7 +614,7 @@ void serviceTogglesPersistedAndPendingPeers() {
             "service-backed shake must persist hidden state and preserve its owner");
     qApp->removeEventFilter(&inputTrace);
     delayed(image);
-    translation_tests::flushEvents();
+    test_async::flushEvents();
     require(groups.liveWindows().size() == 1,
             "late loading completion must not revive hidden peers");
     require(peer.isNull(), "hidden service peers release their widgets before restoration");
@@ -626,7 +624,7 @@ void serviceTogglesPersistedAndPendingPeers() {
     const auto ownerStacking = repository.stackingOrder(groups.activeGroupId());
     // Offscreen activates passive windows; the native test verifies focus and capture.
     shake(*source);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             auto* restoredPeer = groups.liveWindow(peerId);
             return restoredPeer && Access::shakeContentReady(*restoredPeer) &&
@@ -655,7 +653,7 @@ void serviceTogglesPersistedAndPendingPeers() {
 
     peer = groups.liveWindow(peerId);
     require(peer->requestHide(), "manually hide one peer while another remains visible");
-    translation_tests::flushEvents();
+    test_async::flushEvents();
     QString visibleId;
     for (auto* window : groups.liveWindows())
         if (window != source)
@@ -663,8 +661,8 @@ void serviceTogglesPersistedAndPendingPeers() {
     QPointer<ScreenshotPinnedWindow> visiblePeer = groups.liveWindow(visibleId);
     require(visiblePeer && Access::beginShakeDrag(*source), "begin mixed visibility shake");
     shake(*source);
-    translation_tests::waitUntil([&] { return groups.liveWindow(peerId) != nullptr; },
-                                 "shaking restores manually hidden peers");
+    test_async::waitUntil([&] { return groups.liveWindow(peerId) != nullptr; },
+                          "shaking restores manually hidden peers");
     require(visiblePeer && visiblePeer == groups.liveWindow(visibleId) &&
                 visiblePeer->isVisible() && !repository.summary(visibleId)->hidden &&
                 !repository.summary(peerId)->hidden,
@@ -719,9 +717,9 @@ void serviceTogglesPersistedAndPendingPeers() {
         gate->release();
         releaseWorker.dismiss();
         require(pool.waitForDone(5000), "finish queued restore loads");
-        translation_tests::flushEvents();
+        test_async::flushEvents();
         if (showAgain) {
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] {
                     auto* pin = groups.liveWindow(peerId);
                     return pin && Access::shakeContentReady(*pin) &&
@@ -737,7 +735,7 @@ void serviceTogglesPersistedAndPendingPeers() {
     require(failures == 0, "intentional restore cancellation reports no failure");
     for (auto* window : groups.liveWindows())
         window->close();
-    translation_tests::flushEvents();
+    test_async::flushEvents();
 }
 } // namespace pinned_shake_tests
 
@@ -760,7 +758,7 @@ void pinnedShakeNativeFocus() {
                                            image.size()),
                 "create native shake pins");
     }
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const auto windows = groups.liveWindows();
             return windows.size() == 2 &&
@@ -803,7 +801,7 @@ void pinnedShakeNativeFocus() {
         const auto grabber = QWidget::mouseGrabber();
         for (int leg = 1; leg <= 6; ++leg)
             post(kCGEventLeftMouseDragged, origin + QPointF((leg % 2) ? 64 : 0, 0));
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 const auto peer = repository.summary(peerId);
                 auto* window = groups.liveWindow(peerId);
@@ -833,7 +831,7 @@ void pinnedShakeNativeFocus() {
     }
     for (auto* window : groups.liveWindows())
         window->close();
-    translation_tests::flushEvents();
+    test_async::flushEvents();
 }
 #endif
 

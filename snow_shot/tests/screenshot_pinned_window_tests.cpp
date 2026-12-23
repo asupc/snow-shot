@@ -2,15 +2,10 @@
 #include "snow_shot/presentation/pinnedwindowstackingcoordinator.h"
 #include "../src/presentation/pinned/pinnedwindowstackingplatform.h"
 #include "canvas_automatic_selection_test_support.h"
-#include "snow_shot/presentation/imageeditingdocument.h"
-#include "snow_shot/presentation/imageeditingwindow.h"
 #include "snow_shot/app/supportedpinfiles.h"
 #include "angle_wheel_host_test_support.h"
 #include "spreadsheet_open_test_support.h"
 #include "canvas_text_editing_preferences_test_support.h"
-#include "../src/app/mcp/mcppinnedstate_p.h"
-#include "../src/app/mcp/mcppinnedworkflowowners_p.h"
-#include "cloud_upload_test_support.h"
 #include "export_permissions_test_support.h"
 #include "print_diagnostics_test_support.h"
 #include "snow_shot/presentation/screenshotairdropservice.h"
@@ -61,12 +56,10 @@ int macPinnedContentDragTests(
 #include "snow_shot/platform/windows/windowalwaysontop.h"
 #include "../src/platform/windows/localwindowsurfaceowner.h"
 #endif
-#include "snow_shot/presentation/collagedocument.h"
-#include "../src/presentation/collage/collageresourcebudget_p.h"
 #include "snow_shot/presentation/screenshotanimationplayback.h"
 #include "../src/image/snowimageqtcodec.h"
 #include "pinned_animation_fixtures.h"
-#include "translation_test_support.h"
+#include "test_async_support.h"
 #include "pinned_animation_native_fixtures.h"
 #include "pinned_animation_persistence_tests.h"
 #include "snow_shot/presentation/screenshotprintservice.h"
@@ -77,7 +70,6 @@ int macPinnedContentDragTests(
 #include <QDialog>
 #include <QGraphicsTextItem>
 #include <QGraphicsScene>
-#include "snow_shot/presentation/screenshottableeditor.h"
 #include "snow_shot/presentation/screenshotclipboardcontent.h"
 #include "snow_shot/presentation/screenshotcontentdrop.h"
 #include "snow_shot/presentation/canvasstatusreadout.h"
@@ -90,9 +82,7 @@ int macPinnedContentDragTests(
 #include "snow_shot/presentation/screenshotexportartifact.h"
 #include "../src/presentation/pinned/screenshotpinneddragexport.h"
 #include "../src/presentation/pinned/screenshotpinnedshakegesture.h"
-#include "../src/presentation/services/historybatchexport_p.h"
 #include "../src/presentation/services/screenshotbatchfileexport_p.h"
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "widgets/message.h"
 #include "widgets/notification.h"
 #include "snow_shot/presentation/pinnedwindowgroupmanager.h"
@@ -107,7 +97,6 @@ int macPinnedContentDragTests(
 #include "snow_shot/presentation/screenshotocrrecognitionservice.h"
 #include "snow_shot/presentation/screenshotqrrecognitionservice.h"
 #include "snow_shot/presentation/screenshotrecognitionsessioncontroller.h"
-#include "snow_shot/presentation/screenshotrecognitionmodelpersistence.h"
 #include "snow_shot/presentation/screenshotrecognitionwindow.h"
 #include "snow_shot/presentation/screenshotoriginalimagepreviewwindow.h"
 #include "snow_shot/presentation/screenshotselectionexportuiservices.h"
@@ -236,14 +225,7 @@ int macPinnedContentDragTests(
 #undef CopyFile // Keep ExportTask::CopyFile visible in the test fixtures.
 #endif
 
-void runPinnedOriginalImageTranslationTests();
 void runPinnedHideToTopControllerTests();
-void runImageEditingTests();
-void runImageEditingOcrCopyShortcutTests();
-void runImageEditingEntryPointTests();
-#if defined(Q_OS_MACOS)
-void runMacImageEditingToolbarStackingTests();
-#endif
 
 class ScreenshotOriginalImagePreviewWindowTestAccess {
   public:
@@ -874,19 +856,7 @@ class ScreenshotPinnedWindowTestAccess {
         window.requestContentReplacement(paths);
     }
     static bool replacementPending(const ScreenshotPinnedWindow& window) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        if (window.m_clipboardFormulaRenderer.active())
-            return true;
-#endif
         return window.m_contentReplacementJob.isValid();
-    }
-    static bool formulaPending(const ScreenshotPinnedWindow& window) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        return window.m_clipboardFormulaRenderer.active();
-#else
-        Q_UNUSED(window);
-        return false;
-#endif
     }
     static bool fileDragActive(const ScreenshotPinnedWindow& window) {
         return window.m_fileDragActive;
@@ -1156,7 +1126,6 @@ class ScreenshotPinnedWindowTestAccess {
             : config.formattedTextDocument ? config.formattedTextDevicePixelRatio
                                            : 1.0;
         window.m_ocrSupported = screenshotOcrImageWithinPixelLimit(window.m_originalPixelSize);
-        window.initializeTextType(config);
         window.m_transformedImage = window.m_originalImage;
         window.m_persistenceId = config.persistenceId;
         window.m_persistenceWriter = config.persistenceWriter;
@@ -1164,6 +1133,14 @@ class ScreenshotPinnedWindowTestAccess {
         window.m_screenshotRenderer->setImageSource(config.imageSource);
         window.m_screenshotRenderer->setPinnedResultSurface(config.canvasSourceRect);
         window.restorePersistentState(config);
+        if (config.restorePersistentState ? config.persistedRecognitionVisible
+                                          : config.recognitionVisible) {
+            window.m_initialTextDisplay = config.restorePersistentState
+                                              ? ScreenshotPinnedWindow::TextDisplaySource::Restore
+                                              : ScreenshotPinnedWindow::TextDisplaySource::Capture;
+        } else {
+            window.m_initialTextDisplay.reset();
+        }
         static_cast<void>(window.m_surface.geometry()->initialize(outer));
         window.winId();
         static_cast<void>(window.m_surface.platform()->attach());
@@ -1204,7 +1181,7 @@ class ScreenshotPinnedWindowTestAccess {
                 window.updateOcrPresentation();
             };
         window.m_recognitionSession = std::make_unique<ScreenshotRecognitionSessionController>(
-            nullptr, nullptr, nullptr, std::move(actions), &window);
+            nullptr, nullptr, std::move(actions), &window);
         auto* session = window.m_recognitionSession.get();
         session->setTarget(
             {config.recognitionResults.key, window.m_originalImage, window.m_canvasSourceRect});
@@ -1218,7 +1195,6 @@ class ScreenshotPinnedWindowTestAccess {
         restoreOffscreen(window, config);
         window.m_recognitionTargetReady = false;
         window.m_recognition = config.recognition;
-        window.m_tableRecognition = config.tableRecognition;
         window.m_recognitionResults = config.persistedRecognitionResults.isEmpty()
                                           ? config.recognitionResults
                                           : ScreenshotPinnedWindow::decodeRecognitionSnapshot(
@@ -1248,9 +1224,6 @@ class ScreenshotPinnedWindowTestAccess {
     }
     static void toggleTextResults(ScreenshotPinnedWindow& window) {
         window.toggleTextRecognitionResults();
-    }
-    static void toggleTranslation(ScreenshotPinnedWindow& window) {
-        window.handleTextTranslationRequested();
     }
     static void finishInitialTextDisplay(ScreenshotPinnedWindow& window, bool visible) {
         if (!visible)
@@ -1393,9 +1366,6 @@ class ScreenshotPinnedWindowTestAccess {
     }
     static void saveAsFile(ScreenshotPinnedWindow& window) {
         window.saveAsFile();
-    }
-    static void uploadToCloud(ScreenshotPinnedWindow& window) {
-        window.uploadToCloud();
     }
     static bool recognitionSavePending(const ScreenshotPinnedWindow& window) {
         return window.m_recognitionSavePending;
@@ -1559,34 +1529,6 @@ ScreenshotPinnedImageSnapshot pinnedRenderedSnapshot(
     require(complete && snapshot.error.isEmpty() && snapshot.source.isValid(),
             "capture the shared rendered pin snapshot");
     return snapshot;
-}
-
-snow_shot::presentation::ImageEditingSource
-pinnedRenderedEditingSource(ScreenshotPinnedWindow& window) {
-    const auto snapshot =
-        pinnedRenderedSnapshot(window, ScreenshotPinnedRenderMode::SourceResolution);
-    auto artifact = std::make_shared<ScreenshotExportArtifact>(snapshot.source);
-    snow_shot::presentation::ImageEditingSource source;
-    bool complete = false;
-    require(artifact->requestImage(&window,
-                                   [&](ScreenshotExportImageResult result) {
-                                       source.image = std::move(result.image);
-                                       source.error = std::move(result.error);
-                                       complete = true;
-                                   }),
-            "start rendering the pin editor baseline");
-    QElapsedTimer deadline;
-    deadline.start();
-    while (!complete && deadline.elapsed() < 10000)
-        waitForUi(1);
-    require(complete && !source.image.isNull() && source.error.isEmpty() &&
-                source.image.size() == snapshot.outputSize,
-            "render the complete pin editor baseline");
-    source.pixelSize = source.image.size();
-    source.canvasRect = QRectF(QPointF(), QSizeF(source.pixelSize));
-    source.originalFileName = snapshot.originalFileName;
-    source.flattened = true;
-    return source;
 }
 
 void releaseCloseGesture(QWidget& receiver, Qt::MouseButton button) {
@@ -1765,15 +1707,15 @@ void pinnedQrResultCopiesWithKeyboardShortcut() {
                                       presented = true;
                                   }),
             "pinned QR copy presentation failed");
-    translation_tests::waitUntil([&] { return presented; },
-                                 "pinned QR copy must finish presenting its image");
+    test_async::waitUntil([&] { return presented; },
+                          "pinned QR copy must finish presenting its image");
     require(succeeded, "pinned QR copy image presentation must succeed");
 
     auto* editButton = pinnedWindow->findChild<adqt::widgets::AdButton*>(
         QStringLiteral("screenshotPinnedEditButton"));
     require(editButton != nullptr, "pinned QR copy edit button was not found");
     editButton->click();
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             auto* controller = pinnedWindow->findChild<ScreenshotPinnedEditController*>();
             return controller && controller->toolbarWindow() &&
@@ -2188,11 +2130,6 @@ void pinnedSelectionRendersCachedOcrInCanvasCoordinates(bool restoreFromStorage 
             result.presentation = presentation;
             request.recognitionResults.text = result;
             if (includeOtherResults) {
-                SnowShotTableResult table;
-                table.html = QStringLiteral("<table><tr><td>Saved table</td></tr></table>");
-                table.error = QStringLiteral("");
-                table.code = QStringLiteral("");
-                request.recognitionResults.table = table;
                 request.recognitionResults.qr =
                     ScreenshotQrRecognitionResult{{QStringLiteral("Saved barcode")}, {}, {}};
             }
@@ -2276,15 +2213,12 @@ void pinnedSelectionRendersCachedOcrInCanvasCoordinates(bool restoreFromStorage 
                 QDataStream expected(&expectedPayload, QIODevice::WriteOnly);
                 expected.setVersion(QDataStream::Qt_6_11);
                 const auto saved = window->recognitionSnapshot();
-                expected << saved.key << quint8(1) << quint8(saved.table.has_value())
-                         << quint8(saved.qr.has_value()) << saved.text->error
-                         << presentation->selection << qint64(presentation->lines.size());
+                expected << saved.key << quint8(1) << quint8(saved.qr.has_value())
+                         << saved.text->error << presentation->selection
+                         << qint64(presentation->lines.size());
                 for (const auto& savedLine : presentation->lines)
                     expected << savedLine.text << savedLine.confidence << savedLine.quad
                              << quint8(savedLine.direction == ScreenshotOcrTextDirection::Vertical);
-                if (saved.table)
-                    expected << saved.table->html << saved.table->error << saved.table->code
-                             << saved.table->httpStatus;
                 if (saved.qr)
                     expected << saved.qr->contents << saved.qr->error;
                 // Recognition setup appends versioned model-selection metadata. The legacy
@@ -2318,12 +2252,12 @@ void pinnedSelectionRendersCachedOcrInCanvasCoordinates(bool restoreFromStorage 
                 QDataStream payload(record.recognitionResults);
                 payload.setVersion(QDataStream::Qt_6_11);
                 QString savedKey;
-                quint8 hasText = 0, hasTable = 0, hasQr = 0;
+                quint8 hasText = 0, hasQr = 0;
                 QString savedError;
                 QRect savedSelection;
                 qint64 savedLineCount = 0;
-                payload >> savedKey >> hasText >> hasTable >> hasQr >> savedError >>
-                    savedSelection >> savedLineCount;
+                payload >> savedKey >> hasText >> hasQr >> savedError >> savedSelection >>
+                    savedLineCount;
                 require(payload.status() == QDataStream::Ok &&
                             savedKey == request.recognitionResults.key && hasText == 1 &&
                             savedSelection == presentation->selection &&
@@ -2382,11 +2316,9 @@ void pinnedSelectionRendersCachedOcrInCanvasCoordinates(bool restoreFromStorage 
                                 record.recognitionResults,
                         "restoring saved OCR must preserve its text and canvas coordinates");
                 if (includeOtherResults) {
-                    require(cached.table.has_value() &&
-                                cached.table->html == request.recognitionResults.table->html &&
-                                cached.qr.has_value() &&
+                    require(cached.qr.has_value() &&
                                 cached.qr->contents == request.recognitionResults.qr->contents,
-                            "restoring OCR must preserve subsequent table and barcode results");
+                            "restoring OCR must preserve subsequent barcode results");
                 }
             }
 
@@ -2598,125 +2530,6 @@ ScreenshotPinnedWindow::Config cachedOcrPinConfig(ScreenshotOcrRecognitionPort* 
     config.recognitionResults.key = QStringLiteral("cached-ocr-audit");
     config.recognitionResults.text = ScreenshotOcrRecognitionResult{presentation, {}, {}, {}};
     return config;
-}
-
-void pinnedMcpWorkflowOwnershipEndsWithWork() {
-    class DeferredRecognition final : public ScreenshotOcrRecognitionPort {
-      public:
-        QHash<RequestToken, Completion> pending;
-        RequestToken nextToken = 0;
-        int cancelled = 0;
-        RequestToken recognize(ScreenshotOcrRequest, QObject*, Completion completion) override {
-            const auto token = ++nextToken;
-            pending.insert(token, std::move(completion));
-            return token;
-        }
-        void cancel(RequestToken token) override {
-            if (pending.remove(token))
-                ++cancelled;
-        }
-        bool reprioritize(RequestToken, ScreenshotOcrRequestPriority) override {
-            return false;
-        }
-        void complete(ScreenshotOcrRecognitionResult result) {
-            require(pending.size() == 1, "one deterministic OCR request must be outstanding");
-            auto completion = pending.take(pending.constBegin().key());
-            completion(std::move(result));
-        }
-    } recognition;
-    snow_shot::app::mcp::McpPinnedWorkflowOwners owners;
-    const auto wait = [](auto predicate, const char* message) {
-        QElapsedTimer deadline;
-        deadline.start();
-        while (!predicate() && deadline.elapsed() < 3000)
-            waitForUi(1);
-        require(predicate(), message);
-    };
-    auto config = cachedOcrPinConfig(&recognition);
-    const auto recognized = *config.recognitionResults.text;
-    config.recognitionResults = {};
-    const auto create = [&] {
-        auto* window = new ScreenshotPinnedWindow();
-        config.persistenceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        require(window->present(config), "create an independently identified MCP workflow pin");
-        wait([&] { return window->automationState().value(QStringLiteral("ready")).toBool(); },
-             "MCP workflow pin must publish its first frame");
-        return window;
-    };
-    const auto start = [&](ScreenshotPinnedWindow* window, quint64 connection) {
-        QString error;
-        static_cast<void>(window->automationEdit(QStringLiteral("recognize"),
-                                                 {{QStringLiteral("kind"), QStringLiteral("text")}},
-                                                 &error));
-        require(error.isEmpty() && window->automationWorkflowBusy() &&
-                    recognition.pending.size() == 1,
-                "the public pin edit command must start provider work");
-        owners.track(connection, window);
-        require(owners.size() == 1, "outstanding work retains one cancellation owner");
-    };
-    QSet<QString> identities;
-    for (int iteration = 0; iteration < 32; ++iteration) {
-        QPointer<ScreenshotPinnedWindow> window(create());
-        identities.insert(window->persistenceId());
-        start(window, 71);
-        switch (iteration % 4) {
-        case 0: {
-            recognition.complete(recognized);
-            wait([&] { return owners.size() == 0; },
-                 "completed recognition must release its connection ownership");
-            QString error;
-            static_cast<void>(
-                window->automationEdit(QStringLiteral("recognize"),
-                                       {{QStringLiteral("kind"), QStringLiteral("text")}}, &error));
-            owners.track(71, window);
-            require(error.isEmpty() && recognition.pending.isEmpty() && owners.size() == 0,
-                    "cached synchronous recognition must not retain an owner");
-            window->close();
-            break;
-        }
-        case 1:
-            recognition.complete({{}, QStringLiteral("deterministic provider failure"), {}, {}});
-            wait([&] { return owners.size() == 0; },
-                 "failed recognition must release its connection ownership");
-            window->close();
-            break;
-        case 2:
-            window->requestDestroy();
-            break;
-        case 3:
-            delete window.data();
-            break;
-        }
-        require(processUntilDeleted(window, 3000),
-                "closing or destroying a workflow pin deletes it");
-        require(owners.size() == 0 && recognition.pending.isEmpty(),
-                "one long-lived MCP connection must not accumulate completed or retired pins");
-    }
-    require(identities.size() == 32, "exercise distinct pin identities on the same connection");
-
-    QPointer<ScreenshotPinnedWindow> window(create());
-    start(window, 71);
-    owners.track(72, window);
-    owners.cancel(71);
-    require(owners.size() == 1 && recognition.pending.size() == 1 &&
-                window->automationWorkflowBusy(),
-            "disconnecting a former owner must preserve the current owner's work");
-    const int beforeCancel = recognition.cancelled;
-    owners.cancel(72);
-    require(owners.size() == 0 && recognition.pending.isEmpty() &&
-                recognition.cancelled == beforeCancel + 1 && !window->automationWorkflowBusy(),
-            "disconnecting the current owner cancels its still outstanding provider request");
-    start(window, 73);
-    const auto detached = owners.take(73);
-    require(owners.size() == 0 && detached.size() == 1 && window->automationWorkflowBusy(),
-            "media cleanup can retire ownership before invoking cancellation callbacks");
-    for (const auto& pending : detached)
-        if (pending)
-            pending->cancelAutomationRecognition();
-    require(recognition.pending.isEmpty() && !window->automationWorkflowBusy(),
-            "detached workflow work remains cancelable after ownership retirement");
-    window->close();
-    require(processUntilDeleted(window, 3000), "close the disconnected workflow pin");
 }
 
 void pinnedOriginalImagePreviewFollowsViewAndAuxiliaryLifecycle() {
@@ -3016,13 +2829,6 @@ void pinnedOriginalImagePreviewFollowsViewAndAuxiliaryLifecycle() {
     require(session->editing(), "text editing must keep its original-image preview visible");
     session->endTextEditing();
 
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    verifyProjection(true);
-    session->activate(ScreenshotRecognitionSessionController::Mode::Text);
-    verifyProjection();
-#endif
-
     const auto initialSource = Access::originalPreviewSource(window);
     auto clippedSource = initialSource;
     clippedSource.materializedCanvasRect = config.canvasSourceRect.adjusted(-20, -10, 20, 10);
@@ -3090,38 +2896,6 @@ void pinnedOriginalImagePreviewFollowsViewAndAuxiliaryLifecycle() {
     window.close();
     require(!Access::auxiliaryInteractionActive(window),
             "closing a pin must clear every auxiliary interaction suppression flag");
-}
-
-void pinnedOriginalImagePreviewSupportsTranslationModes() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    const snow_shot::storage::ScreenshotTranslationSettings settings;
-    const bool previousMode = settings.originalImageTranslationEnabled();
-    const auto restore = qScopeGuard(
-        [&] { static_cast<void>(settings.setOriginalImageTranslationEnabled(previousMode)); });
-    for (const bool originalImage : {true, false}) {
-        require(settings.setOriginalImageTranslationEnabled(originalImage),
-                "set the translation view");
-        auto config = cachedOcrPinConfig(nullptr);
-        if (originalImage) {
-            config.recognitionResults.translatedText = std::make_shared<ScreenshotOcrPresentation>(
-                *config.recognitionResults.text->presentation);
-            config.recognitionResults.translatedText->setLineText(0,
-                                                                  QStringLiteral("Translated OCR"));
-        }
-        ScreenshotPinnedWindow window;
-        auto* session = ScreenshotPinnedWindowTestAccess::hiddenSelectionOffscreen(window, config);
-        session->activate(ScreenshotRecognitionSessionController::Mode::Text);
-        session->beginTextTranslation();
-        ScreenshotPinnedWindowTestAccess::editSelectionOffscreen(window, true);
-        waitForUi(30);
-        auto* preview = window.findChild<ScreenshotOriginalImagePreviewWindow*>(
-            QStringLiteral("screenshotOriginalImagePreviewWindow"));
-        require(session->translating() && session->editing() == !originalImage &&
-                    preview != nullptr && preview->isVisible(),
-                "original-image translation and translation editing must both preview the input");
-        window.close();
-    }
-#endif
 }
 
 void pinnedRecognitionCopyPreservesSelection() {
@@ -3223,11 +2997,6 @@ void pinnedRecognitionCopyPreservesSelection() {
                                  QStringLiteral("\u00a0https://example.com/\r\n")};
     const QString qrSource = qrContents.join(QLatin1Char('\n'));
     config.recognitionResults.qr = ScreenshotQrRecognitionResult{qrContents, {}, {}};
-    SnowShotTableResult table;
-    table.html = QStringLiteral("<table><tr><td>First</td><td>Second</td><td></td></tr></table>");
-    config.recognitionResults.table = table;
-    const QString latexSource = QStringLiteral("x\u00a0+y\r\n+z\u2028+w\u2029+1\n");
-    config.recognitionResults.latex = SnowShotLatexResult{latexSource, {}, {}, 0};
     ScreenshotPinnedWindow window;
     auto* session = Access::hiddenSelectionOffscreen(window, config);
     session->activate(Mode::Qr);
@@ -3271,55 +3040,12 @@ void pinnedRecognitionCopyPreservesSelection() {
     cursor.clearSelection();
     browser->setTextCursor(cursor);
     verifyCopy(window, *browser, qrSource, false);
-
-    session->activate(Mode::Table);
-    auto* tableView = window.findChild<QTableView*>(QStringLiteral("snowShotRecognizedTable"));
-    require(tableView && tableView->isVisible(), "cached table recognition is visible");
-    const auto fullTable = QStringLiteral("First\tSecond\t");
-    const auto verifyCellCopy = [&](int column, const QString& expected) {
-        tableView->selectionModel()->select(tableView->model()->index(0, column),
-                                            QItemSelectionModel::ClearAndSelect);
-        verifyCopy(window, *tableView, fullTable, true);
-        require(session->copyToClipboard(ScreenshotRecognitionCopy::TableSelection) &&
-                    QApplication::clipboard()->text() == expected &&
-                    QApplication::clipboard()->mimeData()->hasHtml(),
-                "copying the full table preserves the range for Copy selected cells");
-    };
-    verifyCellCopy(1, QStringLiteral("Second"));
-    verifyCellCopy(2, QString());
-    tableView->clearSelection();
-    verifyCopy(window, *tableView, fullTable, true);
-
-    session->activate(Mode::Latex);
-    auto* editor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
-    require(editor && editor->isVisible(), "cached LaTeX source is visible");
-    cursor = QTextCursor(editor->document());
-    cursor.setPosition(0);
-    cursor.setPosition(1, QTextCursor::KeepAnchor);
-    editor->setTextCursor(cursor);
-    verifyCopy(window, *editor, QStringLiteral("x"), false);
-    cursor.select(QTextCursor::Document);
-    editor->setTextCursor(cursor);
-    verifyCopy(window, *editor, latexSource, false);
-    const int paragraphPosition =
-        static_cast<int>(editor->document()->toRawText().indexOf(QChar::ParagraphSeparator));
-    require(paragraphPosition >= 0, "LaTeX copy fixture contains a normalized CRLF paragraph");
-    cursor.setPosition(paragraphPosition);
-    cursor.setPosition(paragraphPosition + 1, QTextCursor::KeepAnchor);
-    editor->setTextCursor(cursor);
-    verifyCopy(window, *editor, QStringLiteral("\r\n"), false);
-    cursor.clearSelection();
-    editor->setTextCursor(cursor);
-    verifyCopy(window, *editor, latexSource, false);
 }
 
 void pinnedRecognitionContextMenuCopiesLocally() {
     IdleOcrRecognition recognition;
     ScreenshotPinnedWindow window;
     ScreenshotPinnedWindow::Config config = cachedOcrPinConfig(&recognition);
-    SnowShotTableResult tableResult;
-    tableResult.html = QStringLiteral("<table><tr><td>Saved table</td></tr></table>");
-    config.recognitionResults.table = tableResult;
     ScreenshotRecognitionSessionController* session =
         ScreenshotPinnedWindowTestAccess::hiddenSelectionOffscreen(window, config);
     require(session != nullptr, "pinned recognition context menu needs a recognition session");
@@ -3376,51 +3102,6 @@ void pinnedRecognitionContextMenuCopiesLocally() {
     require(QApplication::clipboard()->text() == QStringLiteral("Saved OCR") && session->active() &&
                 window.isVisible() && content->isVisible(),
             "pinned context Copy should copy locally without deactivating the pin or OCR result");
-
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    QApplication::processEvents();
-    auto* table = content->findChild<QTableView*>(QStringLiteral("snowShotRecognizedTable"));
-    require(table != nullptr && table->isVisible(),
-            "cached pinned table should be visible before opening its edit menu");
-    table->setCurrentIndex(table->model()->index(0, 0));
-    PhysicalKeyEvent editEvent(QEvent::KeyPress, Qt::Key_F2, Qt::NoModifier);
-    QApplication::sendEvent(table, &editEvent);
-    QApplication::processEvents();
-    auto* cellEditor = table->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr, "cached pinned table should open its inline editor");
-
-    inspected = false;
-    QTimer::singleShot(0, &window, [&]() {
-        auto* menu = qobject_cast<adqt::widgets::AdContextMenu*>(QApplication::activePopupWidget());
-        require(menu != nullptr &&
-                    menu->objectName() == QStringLiteral("screenshotTableCellEditorContextMenu"),
-                "pinned inline table editing should open its local OCR-style menu");
-        QAction* copy = nullptr;
-        for (QAction* action : menu->actions()) {
-            if (action != nullptr && action->text() == QStringLiteral("Copy")) {
-                copy = action;
-                break;
-            }
-        }
-        require(copy != nullptr && copy->isEnabled(),
-                "selected pinned cell text should expose an enabled local Copy action");
-        copy->trigger();
-        inspected = true;
-        menu->close();
-    });
-    const QPoint cellPosition = cellEditor->viewport()->rect().center();
-    QContextMenuEvent cellEvent(QContextMenuEvent::Keyboard, cellPosition,
-                                cellEditor->viewport()->mapToGlobal(cellPosition));
-    QApplication::sendEvent(cellEditor->viewport(), &cellEvent);
-    QApplication::processEvents();
-    require(inspected && cellEvent.isAccepted() &&
-                window.findChild<adqt::widgets::AdContextMenu*>(
-                    QStringLiteral("screenshotPinnedContextMenu")) == nullptr &&
-                session->active() && session->tableModeActive() && content->isVisible() &&
-                window.isVisible(),
-            "pinned inline table editing should consume its menu without closing recognition");
-    require(QApplication::clipboard()->text() == QStringLiteral("Saved table"),
-            "pinned inline table context Copy should copy the selected cell text locally");
 }
 
 void pinnedToolbarLayoutReloadsAndResetsIndependently() {
@@ -3676,8 +3357,8 @@ void pinnedCropRetiresPendingOcrCopy() {
                     !session->hasTextResult() && clipboard->text() == sentinel,
                 "late OCR from before the crop cannot populate the cache or clipboard");
         if (automatic) {
-            translation_tests::waitUntil([&] { return recognition.requests.size() == 2; },
-                                         "prefetch OCR of the newly applied crop");
+            test_async::waitUntil([&] { return recognition.requests.size() == 2; },
+                                  "prefetch OCR of the newly applied crop");
             require(recognition.requests.last().priority == ScreenshotOcrRequestPriority::Prefetch,
                     "the crop follows fresh-pin automatic recognition");
         } else {
@@ -3695,134 +3376,6 @@ void pinnedCropRetiresPendingOcrCopy() {
                 "fresh cropped OCR copies while the view stays on the image");
     }
 }
-
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-void pinnedTranslationCopyShortcut() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    using snow_shot::storage::PinnedTextType;
-    const snow_shot::storage::ScreenshotTranslationSettings settings;
-    const auto configuration = settings.configuration();
-    const bool originalOverlay = settings.originalImageTranslationEnabled();
-    const bool originalCopyImage = settings.copyTranslationResultsAsImage();
-    const auto restore = qScopeGuard([&] {
-        settings.setConfiguration(configuration);
-        settings.setOriginalImageTranslationEnabled(originalOverlay);
-        settings.setCopyTranslationResultsAsImage(originalCopyImage);
-    });
-    require(settings.setConfiguration({QStringLiteral("en"), QStringLiteral("zh-Hans"),
-                                       QStringLiteral("general"), QStringLiteral("original")}) &&
-                settings.setCopyTranslationResultsAsImage(true),
-            "configure streamed translation and ordinary image copying");
-    auto* clipboard = QApplication::clipboard();
-    const QString sentinel = QStringLiteral("Previous clipboard");
-    {
-        auto config = cachedOcrPinConfig(nullptr);
-        config.restorePersistentState = true;
-        config.persistedTextType = PinnedTextType::TranslationResults;
-        auto translated = std::make_shared<ScreenshotOcrPresentation>(
-            *config.recognitionResults.text->presentation);
-        translated->setLineText(0, QStringLiteral("Saved translation"));
-        translated->prepareForRendering();
-        config.recognitionResults.translatedText = translated;
-        config.recognitionResults.translatedTextComplete = true;
-        ScreenshotPinnedWindow window;
-        auto* session = Access::hiddenSelectionOffscreen(window, config);
-        clipboard->setText(sentinel);
-        pressPinnedOcrCopy(window);
-        require(clipboard->text() == QStringLiteral("Saved translation") &&
-                    !clipboard->mimeData()->hasImage() && !session->active(),
-                "a complete restored translation copies as plain text while hidden");
-    }
-    for (bool overlay : {false, true}) {
-        require(settings.setOriginalImageTranslationEnabled(overlay),
-                "choose the pin translation presentation");
-        translation_tests::Server server;
-        SnowShotApiClient api(server.url());
-        DeferredShortcutRecognition recognition;
-        auto config = cachedOcrPinConfig(&recognition);
-        config.tableRecognition = &api;
-        config.restorePersistentState = true;
-        config.persistedTextType = PinnedTextType::TranslationResults;
-
-        ScreenshotPinnedWindow window;
-        auto* session = Access::hiddenSelectionOffscreen(window, config);
-        clipboard->setText(sentinel);
-        pressPinnedOcrCopy(window);
-        translation_tests::waitUntil([&] { return server.streams.size() == 1; },
-                                     "start translation for a hidden pin");
-        server.delta(0, QStringLiteral("Full "));
-        pressPinnedOcrCopy(window);
-        require(pinnedOcrCopyLoading(window) && clipboard->text() == sentinel && !session->active(),
-                "partial translation and repeated presses keep the pin on its image");
-        server.delta(0, QStringLiteral("translation"));
-        server.finish(0);
-        translation_tests::waitUntil(
-            [&] { return clipboard->text() == QStringLiteral("Full translation"); },
-            "publish the complete translation");
-        require(server.streams.size() == 1 && !session->active() && !pinnedOcrCopyLoading(window),
-                "translation copy finishes without showing the translation view");
-        if (!overlay) {
-            Access::toggleTextResults(window);
-            Access::editSelectionOffscreen(window, true);
-            auto* editor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
-            require(editor && editor->isVisible() && !editor->isReadOnly(),
-                    "the pin has a visible writable translation editor");
-            QWindowSystemInterface::handleFocusWindowChanged(window.windowHandle());
-            QWindowSystemInterface::flushWindowSystemEvents();
-            editor->setFocus();
-            require(QApplication::focusWidget() == editor, "focus the pin's translation editor");
-            editor->moveCursor(QTextCursor::End);
-            clipboard->setText(sentinel);
-            PhysicalKeyEvent typing(QEvent::KeyPress, Qt::Key_D, Qt::ShiftModifier,
-                                    QStringLiteral("D"));
-            QApplication::sendEvent(editor, &typing);
-            require(editor->toPlainText() == QStringLiteral("Full translationD") &&
-                        clipboard->text() == sentinel,
-                    "a configured typing key still edits the pinned translation");
-            sendShortcut(*editor, Qt::Key_Y, Qt::ControlModifier | Qt::ShiftModifier);
-            require(QApplication::focusWidget() == editor && session->translating() &&
-                        clipboard->text() == QStringLiteral("Full translation"),
-                    "the configured chord copies the full translation and leaves it focused");
-        }
-
-        ScreenshotPinnedWindow cropped;
-        auto* croppedSession = Access::hiddenSelectionOffscreen(cropped, config);
-        require(Access::crop(cropped, {900, 480, 40, 30}), "preview the translated pin crop");
-        Access::toggleTextResults(cropped);
-        translation_tests::waitUntil([&] { return server.streams.size() == 2; },
-                                     "start the visible translation of the old image");
-        clipboard->setText(sentinel);
-        pressPinnedOcrCopy(cropped);
-        server.delta(1, QStringLiteral("Retired translation"));
-        require(croppedSession->translating() && pinnedOcrCopyLoading(cropped),
-                "the copy waits for the visible translation job");
-        Access::applyCrop(cropped);
-        translation_tests::waitUntil([&] { return server.disconnected(1); },
-                                     "retire the old translation stream");
-        require(recognition.requests.size() == 1 && croppedSession->active() &&
-                    recognition.requests.first().image.size() == QSize(40, 30) &&
-                    !pinnedOcrCopyLoading(cropped) && clipboard->text() == sentinel,
-                "the crop retires the copy while refreshing the visible translation view");
-        recognition.complete(0, QStringLiteral("New source"));
-        translation_tests::waitUntil([&] { return server.streams.size() == 3; },
-                                     "translate the fresh recognized crop");
-        server.delta(2, QStringLiteral("Cropped translation"));
-        server.finish(2);
-        translation_tests::waitUntil(
-            [&] {
-                return croppedSession->cachedCompletedTranslationText() ==
-                       QStringLiteral("Cropped translation");
-            },
-            "complete translation of the applied crop");
-        require(croppedSession->translating() && clipboard->text() == sentinel,
-                "the retired copy never publishes the refreshed translation");
-        pressPinnedOcrCopy(cropped);
-        require(clipboard->text() == QStringLiteral("Cropped translation") &&
-                    croppedSession->translating() && server.streams.size() == 3,
-                "the new copy reuses the full translated crop and keeps its view");
-    }
-}
-#endif
 
 void pinnedEditingRecognitionShortcutsUsePaletteCommands(bool hiddenTools = false) {
     const snow_shot::storage::ScreenshotToolbarSettings toolbarSettings;
@@ -3875,18 +3428,12 @@ void pinnedEditingRecognitionShortcutsUsePaletteCommands(bool hiddenTools = fals
     int requests = 0;
     QObject::connect(&controller, &ScreenshotPinnedEditController::textRecognitionRequested,
                      &controller, [&]() { ++requests; });
-    QObject::connect(&controller, &ScreenshotPinnedEditController::textTranslationRequested,
-                     &controller, [&]() { ++requests; });
-    QObject::connect(&controller, &ScreenshotPinnedEditController::tableRecognitionRequested,
-                     &controller, [&]() { ++requests; });
     QObject::connect(&controller, &ScreenshotPinnedEditController::qrRecognitionRequested,
                      &controller, [&]() { ++requests; });
     const snow_shot::storage::ScreenshotShortcutSettings settings;
     const auto original = settings.allShortcuts();
     for (const auto& [id, tool] :
-         {std::pair{"text_translation", ScreenshotToolPalette::Tool::TextTranslation},
-          std::pair{"table_recognition", ScreenshotToolPalette::Tool::Table},
-          std::pair{"qr_code_recognition", ScreenshotToolPalette::Tool::Qr}}) {
+         {std::pair{"qr_code_recognition", ScreenshotToolPalette::Tool::Qr}}) {
         auto bindings = original;
         for (auto& keys : bindings) {
             keys.clear();
@@ -4447,85 +3994,6 @@ void pinnedRecognitionShortcutTogglesResults() {
     }
 }
 
-void pinnedTranslationSettingsSuspendWindowShortcuts() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    using Access = ScreenshotPinnedWindowTestAccess;
-    const snow_shot::storage::PinToScreenShortcutSettings settings;
-    const auto previousLock = settings.shortcuts(QStringLiteral("toggle_lock"));
-    const auto previousBorder = settings.shortcuts(QStringLiteral("show_border"));
-    const auto restore = qScopeGuard([&] {
-        require(settings.setShortcuts(QStringLiteral("toggle_lock"), previousLock) &&
-                    settings.setShortcuts(QStringLiteral("show_border"), previousBorder),
-                "restore pinned modal shortcut settings");
-    });
-    require(settings.setShortcuts(QStringLiteral("toggle_lock"), {QStringLiteral("F6")}) &&
-                settings.setShortcuts(QStringLiteral("show_border"), {QStringLiteral("F7")}),
-            "configure independent pinned modal shortcuts");
-    SnowShotApiClient apiClient(QStringLiteral("http://127.0.0.1:1"));
-    ScreenshotPinnedWindow window;
-    auto config = cachedOcrPinConfig(nullptr);
-    config.tableRecognition = &apiClient;
-    auto* session = Access::hiddenSelectionOffscreen(window, config);
-    auto* canvas = window.findChild<SnowCanvasWidget*>();
-    materializePinnedMenuTree(window);
-    auto* lock = window.findChild<QAction*>(QStringLiteral("screenshotPinnedLockAction"));
-    auto* border = window.findChild<QAction*>(QStringLiteral("screenshotPinnedShowBorderAction"));
-    require(session && canvas && lock && border,
-            "translation settings fixture exposes its pinned commands");
-    window.activateWindow();
-    canvas->setFocus(Qt::OtherFocusReason);
-    waitForUi(20);
-    const bool locked = lock->isChecked();
-    const bool bordered = border->isChecked();
-    const auto press = [](QWidget& receiver, Qt::Key key) {
-        PhysicalKeyEvent overrideEvent(QEvent::ShortcutOverride, key, Qt::NoModifier);
-        QCoreApplication::sendEvent(&receiver, &overrideEvent);
-        sendShortcut(receiver, key);
-        PhysicalKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
-        QCoreApplication::sendEvent(&receiver, &release);
-    };
-    press(*canvas, Qt::Key_F6);
-    press(*canvas, Qt::Key_F7);
-    require(lock->isChecked() == !locked && border->isChecked() == !bordered,
-            "pinned commands work before translation settings open");
-    press(*canvas, Qt::Key_F6);
-    press(*canvas, Qt::Key_F7);
-
-    session->openTranslationSettings();
-    auto* modal = session->findChild<adqt::widgets::AdModal*>(
-        QStringLiteral("screenshotTranslationSettingsModal"));
-    require(modal && modal->isOpen() && modal->rejectButton(),
-            "pinned recognition opens the real translation settings modal");
-    modal->contentWidget()->window()->activateWindow();
-    modal->rejectButton()->setFocus(Qt::OtherFocusReason);
-    waitForUi(20);
-    require(adqt::widgets::detail::blockingModalWindow(window.windowHandle()) &&
-                !snow_shot::presentation::WindowShortcutManager::focusAcceptsTextInput(
-                    QApplication::focusWidget()),
-            "translation settings block the pin while a noneditable control owns focus");
-    for (QWidget* receiver : {static_cast<QWidget*>(modal->rejectButton()),
-                              static_cast<QWidget*>(canvas), static_cast<QWidget*>(&window)}) {
-        press(*receiver, Qt::Key_F6);
-        require(lock->isChecked() == locked,
-                "translation settings prevent pinned lock shortcuts from every receiver");
-        press(*receiver, Qt::Key_F7);
-        require(border->isChecked() == bordered,
-                "translation settings prevent pinned border shortcuts from every receiver");
-    }
-    QPointer<adqt::widgets::AdModal> dismissed(modal);
-    press(*modal->rejectButton(), Qt::Key_Escape);
-    require(processUntilDeleted(dismissed, 2000) && window.isVisible(),
-            "Escape dismisses translation settings without closing the pin");
-    window.activateWindow();
-    canvas->setFocus(Qt::OtherFocusReason);
-    waitForUi(20);
-    press(*canvas, Qt::Key_F6);
-    press(*canvas, Qt::Key_F7);
-    require(lock->isChecked() == !locked && border->isChecked() == !bordered,
-            "pinned shortcuts resume after translation settings close");
-#endif
-}
-
 void pinnedMouseActionsToggleRecognition(Qt::MouseButton button) {
     using Access = ScreenshotPinnedWindowTestAccess;
     const snow_shot::storage::PinToScreenSettings settings;
@@ -4641,8 +4109,8 @@ void pinnedSnapshotRetainsRecognitionBeforeDeferredSetup() {
     const auto earlyRecord = window->persistenceSnapshot();
     require(!earlyRecord.recognitionResults.isEmpty() && earlyRecord.recognitionVisible,
             "a snapshot before deferred setup must retain OCR results and requested visibility");
-    translation_tests::waitUntil([&] { return session->hasTarget() && session->active(); },
-                                 "deferred recognition setup must activate the cached overlay");
+    test_async::waitUntil([&] { return session->hasTarget() && session->active(); },
+                          "deferred recognition setup must activate the cached overlay");
     const auto initializedRecord = window->persistenceSnapshot();
     // Setup enriches the snapshot with model-selection metadata; every byte of the cached
     // recognition prefix, including text, selection, confidence and geometry, must survive.
@@ -4653,404 +4121,6 @@ void pinnedSnapshotRetainsRecognitionBeforeDeferredSetup() {
     session->invalidate();
     require(window->persistenceSnapshot().recognitionResults.isEmpty(),
             "invalidating initialized recognition must not revive the original cached result");
-}
-
-void pinnedRecognitionModelsSurviveTransferAndRestart() {
-    namespace persistence = snow_shot::presentation;
-    using Mode = ScreenshotRecognitionSessionController::Mode;
-    IdleOcrRecognition recognition;
-    const snow_shot::storage::ScreenshotRecognitionModelSettings settings;
-    const QString savedTable = settings.tableModel();
-    const QString savedLatex = settings.latexModel();
-    const auto restoreSettings = qScopeGuard([&] {
-        settings.setTableModel(savedTable);
-        settings.setLatexModel(savedLatex);
-    });
-    settings.setTableModel(QStringLiteral("global-table-model"));
-    settings.setLatexModel(QStringLiteral("global-latex-model"));
-
-    auto config = cachedOcrPinConfig(&recognition);
-    config.automaticTextRecognition = false;
-    config.recognitionResults.text.reset();
-    ScreenshotTableDocument table = ScreenshotTableDocument::fromHtml(QStringLiteral(
-        "<table><tr><th>A</th><th>B</th></tr><tr><td>C</td><td>D</td></tr></table>"));
-    auto edited = table;
-    require(edited.merge({0, 0, 0, 1}) && edited.setCellText(1, 0, QStringLiteral("Edited table")),
-            "prepare merged table draft with an edited cell");
-    auto& results = config.recognitionResults;
-    results.tableEntries = {
-        {QStringLiteral("dedicated"),
-         {},
-         1,
-         SnowShotTableResult{table.toHtml(), {}, {}, 0},
-         edited.toHtml()},
-        {QStringLiteral("vision-other"),
-         {},
-         1,
-         SnowShotTableResult{QStringLiteral("<table><tr><td>Vision</td></tr></table>"), {}, {}, 0},
-         QStringLiteral("<table><tr><td>Edited vision</td></tr></table>")}};
-    results.latexEntries = {{QStringLiteral("dedicated"),
-                             {},
-                             1,
-                             SnowShotLatexResult{QStringLiteral("x^2"), {}, {}, 0},
-                             QString()},
-                            {QStringLiteral("vision-other"),
-                             {},
-                             1,
-                             SnowShotLatexResult{QStringLiteral("y^2"), {}, {}, 0},
-                             QStringLiteral("y^3")}};
-    results.tableModelSelection = QStringLiteral("dedicated");
-    results.latexModelSelection = QStringLiteral("dedicated");
-    const QByteArray canonical = persistence::encodeRecognitionModels(results);
-    auto reordered = results;
-    std::reverse(reordered.tableEntries.begin(), reordered.tableEntries.end());
-    std::reverse(reordered.latexEntries.begin(), reordered.latexEntries.end());
-    require(!canonical.isEmpty() && persistence::encodeRecognitionModels(reordered) == canonical,
-            "model payload ordering is deterministic across cache insertion orders");
-    ScreenshotRecognitionResults decoded;
-    persistence::decodeRecognitionModels(canonical, decoded);
-    require(decoded.tableEntries.size() == 2 && decoded.latexEntries.size() == 2 &&
-                decoded.latexEntries.first().draft.has_value() &&
-                decoded.latexEntries.first().draft->isEmpty() &&
-                persistence::encodeRecognitionModels(decoded) == canonical,
-            "multiple model baselines and an explicitly empty formula draft round-trip");
-    reordered.tableModelSelection = reordered.latexModelSelection = QStringLiteral("vision-other");
-    const QJsonObject selectedLast =
-        QJsonDocument::fromJson(persistence::encodeRecognitionModels(reordered)).object();
-    require(selectedLast.value(QStringLiteral("tables"))
-                        .toArray()
-                        .first()
-                        .toObject()
-                        .value(QStringLiteral("model"))
-                        .toString() == QStringLiteral("dedicated") &&
-                selectedLast.value(QStringLiteral("latex"))
-                        .toArray()
-                        .first()
-                        .toObject()
-                        .value(QStringLiteral("model"))
-                        .toString() == QStringLiteral("dedicated"),
-            "prioritizing selected results preserves canonical serialized model ordering");
-
-    QByteArray payload;
-    for (bool restore : {false, true}) {
-        config.restorePersistentState = restore;
-        if (restore) {
-            config.persistedRecognitionResults = payload;
-            config.recognitionResults = {};
-        }
-        QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-        const auto cleanup = qScopeGuard([&] {
-            if (window) {
-                window->close();
-                static_cast<void>(processUntilDeleted(window, 2000));
-            }
-        });
-        require(window->present(config), "pin with multiple recognition models presents");
-        auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-        require(session != nullptr, "model-aware pin creates its recognition session");
-        translation_tests::waitUntil([&] { return session->hasTarget(); },
-                                     "deferred model-aware recognition setup completes");
-        require(session && !session->active() && recognition.requests == 0 &&
-                    settings.tableModel() == QStringLiteral("global-table-model") &&
-                    settings.latexModel() == QStringLiteral("global-latex-model"),
-                "model-aware pin restoration remains inactive and preserves global preferences");
-        const auto snapshot = session->recognitionResultsSnapshot();
-        require(snapshot.tableEntries.size() == 2 && snapshot.latexEntries.size() == 2 &&
-                    snapshot.tableModelSelection == QStringLiteral("dedicated") &&
-                    snapshot.latexModelSelection == QStringLiteral("dedicated"),
-                "pin transfer and restart retain all model entries and local selections");
-        const QByteArray beforeCommands = window->persistenceSnapshot().recognitionResults;
-        const auto roundTripped = ScreenshotPinnedWindow::decodeRecognitionSnapshot(beforeCommands);
-        require(roundTripped.tableEntries.size() == 2 && roundTripped.latexEntries.size() == 2,
-                "pinned binary codec includes every model entry");
-        if (restore)
-            require(beforeCommands == payload, "model-aware pin payload round-trips exactly");
-        payload = beforeCommands;
-        session->activate(Mode::Table);
-        require(session->workflowResult().value(QStringLiteral("html")).toString() ==
-                    edited.toHtml(),
-                "pinned table restoration uses the edited draft including merged cells");
-        require(
-            session->editWorkflow({{QStringLiteral("action"), QStringLiteral("reset_table")}}) &&
-                session->workflowResult().value(QStringLiteral("html")).toString() ==
-                    table.toHtml(),
-            "pinned table draft keeps the recognized reset baseline");
-        session->activate(Mode::Latex);
-        require(session->recognitionClipboardMimeData() &&
-                    session->recognitionClipboardMimeData()->text().isEmpty(),
-                "pinned LaTeX restoration retains an explicitly empty draft");
-    }
-
-    {
-        const QString sharedLargeSource(4 * 1024 * 1024, QChar(u'x'));
-        ScreenshotRecognitionResults bounded;
-        bounded.tableModelSelection = QStringLiteral("z-selected-table");
-        bounded.latexModelSelection = QStringLiteral("z-selected-latex");
-        for (const QString& model :
-             {QStringLiteral("a-other-table"), QStringLiteral("b-other-table"),
-              bounded.tableModelSelection}) {
-            bounded.tableEntries.append(
-                {model, {}, 1, {sharedLargeSource, {}, {}, 0}, sharedLargeSource});
-        }
-        for (const QString& model :
-             {QStringLiteral("a-other-latex"), QStringLiteral("b-other-latex"),
-              bounded.latexModelSelection}) {
-            bounded.latexEntries.append(
-                {model, {}, 1, {sharedLargeSource, {}, {}, 0}, std::nullopt});
-        }
-        const QByteArray boundedPayload = persistence::encodeRecognitionModels(bounded);
-        require(!boundedPayload.isEmpty() &&
-                    boundedPayload.size() <= persistence::kMaximumRecognitionModelPayload,
-                "multiple large shared source/draft entries produce a bounded model payload");
-        ScreenshotRecognitionResults restored;
-        persistence::decodeRecognitionModels(boundedPayload, restored);
-        require(restored.tableModelSelection == bounded.tableModelSelection &&
-                    restored.latexModelSelection == bounded.latexModelSelection &&
-                    restored.tableEntries.size() == 1 && restored.latexEntries.size() == 1 &&
-                    restored.tableEntries.first().model == bounded.tableModelSelection &&
-                    restored.latexEntries.first().model == bounded.latexModelSelection &&
-                    restored.tableEntries.first().draftHtml == sharedLargeSource,
-                "payload admission prioritizes both selected models and preserves local choices");
-        bounded.tableEffectiveModel = bounded.tableModelSelection;
-        bounded.latexEffectiveModel = bounded.latexModelSelection;
-        bounded.tableModelSelection = bounded.latexModelSelection =
-            screenshotDefaultVisionRecognitionModelId();
-        const QByteArray aliasPayload = persistence::encodeRecognitionModels(bounded);
-        ScreenshotRecognitionResults aliasRestored;
-        persistence::decodeRecognitionModels(aliasPayload, aliasRestored);
-        require(!aliasPayload.isEmpty() &&
-                    aliasPayload.size() <= persistence::kMaximumRecognitionModelPayload &&
-                    aliasRestored.tableModelSelection == bounded.tableModelSelection &&
-                    aliasRestored.latexModelSelection == bounded.latexModelSelection &&
-                    aliasRestored.tableEntries.size() == 1 &&
-                    aliasRestored.latexEntries.size() == 1 &&
-                    aliasRestored.tableEntries.first().model == bounded.tableEffectiveModel &&
-                    aliasRestored.latexEntries.first().model == bounded.latexEffectiveModel &&
-                    aliasRestored.tableEntries.first().draftHtml == sharedLargeSource &&
-                    aliasRestored.tableEffectiveModel.isEmpty() &&
-                    aliasRestored.latexEffectiveModel.isEmpty(),
-                "a semantic vision alias retains its concrete selected caches without persisting "
-                "admission hints");
-    }
-    {
-        const QString escapedSource(4 * 1024 * 1024, QChar(u'"'));
-        ScreenshotRecognitionResults bounded;
-        bounded.tableModelSelection = QStringLiteral("over-budget");
-        bounded.latexModelSelection = QStringLiteral("unavailable-latex");
-        bounded.tableEntries.append(
-            {bounded.tableModelSelection, {}, 1, {escapedSource, {}, {}, 0}, escapedSource});
-        const QByteArray boundedPayload = persistence::encodeRecognitionModels(bounded);
-        ScreenshotRecognitionResults restored;
-        persistence::decodeRecognitionModels(boundedPayload, restored);
-        require(!boundedPayload.isEmpty() &&
-                    boundedPayload.size() <= persistence::kMaximumRecognitionModelPayload &&
-                    restored.tableEntries.isEmpty() &&
-                    restored.tableModelSelection == bounded.tableModelSelection &&
-                    restored.latexModelSelection == bounded.latexModelSelection,
-                "an entry exceeding the JSON budget still preserves both model selections");
-    }
-
-    const QByteArray malformed = QByteArrayLiteral(
-        "{\"tables\":[{\"model\":\"dedicated\",\"html\":\"x\",\"prompt_version\":2}],"
-        "\"latex\":[{\"model\":\"dedicated\",\"latex\":\"x\",\"draft\":false,\"prompt_version\":1}]"
-        "}");
-    ScreenshotRecognitionResults invalid;
-    persistence::decodeRecognitionModels(malformed, invalid);
-    require(invalid.isEmpty(), "unknown prompt versions and non-string drafts are rejected");
-    QJsonArray tooMany;
-    for (qsizetype index = 0; index <= persistence::kMaximumRecognitionModelEntries; ++index)
-        tooMany.append(QJsonObject{});
-    persistence::decodeRecognitionModels(
-        QJsonDocument(QJsonObject{{QStringLiteral("latex"), tooMany}}).toJson(), invalid);
-    require(invalid.isEmpty(), "oversized model entry arrays are rejected");
-    QByteArray oversized;
-    QDataStream stream(&oversized, QIODevice::WriteOnly);
-    stream.setVersion(QDataStream::Qt_6_11);
-    stream << QStringLiteral("oversized") << quint8(0) << quint8(0) << quint8(0)
-           << persistence::kRecognitionModelPayloadMarker
-           << persistence::kRecognitionModelPayloadVersion
-           << quint32(persistence::kMaximumRecognitionModelPayload + 1);
-    require(ScreenshotPinnedWindow::decodeRecognitionSnapshot(oversized).isEmpty(),
-            "oversized binary model blocks are rejected before allocating their body");
-}
-
-void pinnedLatexSurvivesTransferAndRestart() {
-    using Mode = ScreenshotRecognitionSessionController::Mode;
-    IdleOcrRecognition recognition;
-    const QString source = QStringLiteral("\\frac{a}{b}\r\n<x>\u00a0& y\u2028+1");
-    for (const QString& draft :
-         {source, QStringLiteral("\\sqrt{x+1}\r\n\\alpha\u00a0x\u2028+1\u2029"), QString()}) {
-        auto config = cachedOcrPinConfig(&recognition);
-        config.automaticTextRecognition = false;
-        config.recognitionResults.text.reset();
-        config.recognitionResults.latex = SnowShotLatexResult{source, {}, {}, 0};
-        config.recognitionResults.visibleLatex = true;
-        QByteArray payload;
-        for (const bool restore : {false, true}) {
-            config.restorePersistentState = restore;
-            if (restore) {
-                config.persistedRecognitionResults = payload;
-                config.recognitionResults = {};
-            }
-            QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-            const auto cleanup = qScopeGuard([&]() {
-                if (window) {
-                    window->close();
-                    static_cast<void>(processUntilDeleted(window, 2000));
-                }
-            });
-            require(window->present(config), "LaTeX pin presents");
-            auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-            // Target seeding follows deferred first-frame preparation.
-            QElapsedTimer preparation;
-            preparation.start();
-            while ((!session || !session->hasTarget()) && preparation.elapsed() < 5000) {
-                waitForUi(5);
-                session =
-                    window ? window->findChild<ScreenshotRecognitionSessionController*>() : nullptr;
-            }
-            require(session && session->hasTarget() && !session->active() &&
-                        !session->recognitionResultsSnapshot().visibleLatex &&
-                        session->cachedRecognitionResults().latex.has_value(),
-                    "transferred and restored LaTeX stays cached without opening recognition");
-            session->activate(Mode::Latex);
-            require(session->active() && session->mode() == Mode::Latex && !session->busy(),
-                    "LaTeX opens on request without an API request");
-            if (!restore) {
-                ScreenshotPinnedWindowTestAccess::editSelectionOffscreen(*window, true);
-                session->activate(Mode::Latex);
-                session->setTextDraft(draft);
-                if (draft != source) {
-                    auto* controller = window->findChild<ScreenshotPinnedEditController*>();
-                    auto* palette = controller && controller->toolbarWindow()
-                                        ? controller->toolbarWindow()->palette()
-                                        : nullptr;
-                    require(palette &&
-                                palette->activateScreenshotShortcut(QStringLiteral("undo")) &&
-                                session->latexDraft() == source &&
-                                palette->activateScreenshotShortcut(QStringLiteral("redo")) &&
-                                session->latexDraft() == draft,
-                            "pin history actions undo and redo formula edits");
-                }
-            }
-            require(session->recognitionClipboardMimeData()->text() == draft,
-                    "pin copy preserves edited and empty formula source");
-            const auto snapshot = session->fileExportSnapshot();
-            require(snapshot && snapshot->kind == ScreenshotRecognitionFileKind::Latex &&
-                        snapshot->source == draft,
-                    "pin save exports the current LaTeX draft");
-            const auto record = window->persistenceSnapshot();
-            require(!record.recognitionResults.isEmpty(), "pin persistence contains LaTeX");
-            if (restore)
-                require(record.recognitionResults == payload, "LaTeX payload round-trips exactly");
-            payload = record.recognitionResults;
-            require(
-                session->editWorkflow({{QStringLiteral("action"), QStringLiteral("reset_text")}}) &&
-                    session->latexDraft() == source,
-                "LaTeX reset baseline survives pin transfer and restart");
-            require(recognition.requests == 0, "LaTeX restore does not invoke OCR");
-        }
-    }
-
-    auto legacy = cachedOcrPinConfig(&recognition);
-    const QString key = legacy.recognitionResults.key;
-    legacy.recognitionResults = {};
-    legacy.restorePersistentState = true;
-    QDataStream stream(&legacy.persistedRecognitionResults, QIODevice::WriteOnly);
-    stream.setVersion(QDataStream::Qt_6_11);
-    stream << key << quint8(0) << quint8(0) << quint8(0) << quint32(0x4C415458) << quint8(1)
-           << source << true;
-    QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-    const auto cleanup = qScopeGuard([&]() {
-        if (window) {
-            window->close();
-            static_cast<void>(processUntilDeleted(window, 2000));
-        }
-    });
-    require(window->present(legacy), "legacy LaTeX pin presents");
-    waitForUi(100);
-    auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-    require(session && session->hasTarget() && !session->active() &&
-                !session->recognitionResultsSnapshot().visibleLatex,
-            "legacy LaTeX visibility must not open recognition on restore");
-    session->activate(Mode::Latex);
-    require(session->active() && session->mode() == Mode::Latex &&
-                session->latexDraft() == source && recognition.requests == 0,
-            "legacy v1 LaTeX restores as an unchanged editable baseline");
-}
-
-void pinnedImageConversionsSurviveRestartWithoutProvider() {
-    using Format = SnowShotImageConversionFormat;
-    using Mode = ScreenshotRecognitionSessionController::Mode;
-    snow_shot::storage::ScreenshotImageConversionSettings().setVisionModel(
-        QStringLiteral("vision-saved"));
-    for (const Format format : {Format::Markdown, Format::Html}) {
-        IdleOcrRecognition recognition;
-        auto config = cachedOcrPinConfig(&recognition);
-        config.automaticTextRecognition = true;
-        if (format == Format::Markdown) {
-            config.recognitionResults.text.reset();
-        }
-        const QString source = format == Format::Markdown
-                                   ? QStringLiteral("# Saved\n\n**Document**")
-                                   : QStringLiteral("<h1>Saved</h1><p>Document</p>");
-        config.recognitionResults.conversions = {{format, QStringLiteral("vision-saved"), source}};
-        config.recognitionResults.visibleConversion = format;
-        QByteArray payload;
-        for (const bool restore : {false, true}) {
-            config.restorePersistentState = restore;
-            if (restore) {
-                config.persistedRecognitionResults = payload;
-                config.recognitionResults = {};
-            }
-            QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-            const auto cleanup = qScopeGuard([&]() {
-                if (window) {
-                    window->close();
-                    static_cast<void>(processUntilDeleted(window, 2000));
-                }
-            });
-            const int expectedOcrRequests =
-                recognition.requests + (format == Format::Markdown ? 1 : 0);
-            require(window->present(config), "conversion pin should present");
-            auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-            waitForUi(100);
-            require(session && session->hasTarget() && !session->active() &&
-                        !session->recognitionResultsSnapshot().visibleConversion.has_value() &&
-                        session->cachedRecognitionResults().conversions.size() == 1,
-                    "transferred and restored conversions stay cached without opening recognition");
-            require(recognition.requests == expectedOcrRequests,
-                    "hidden conversions allow background OCR only when no text result is cached");
-            session->activate(format == Format::Markdown ? Mode::Markdown : Mode::Html);
-            require(session->conversionModeActive() &&
-                        session->mode() ==
-                            (format == Format::Markdown ? Mode::Markdown : Mode::Html) &&
-                        !session->busy(session->mode()),
-                    "the completed conversion opens on request without a model provider");
-            const auto mime = session->recognitionClipboardMimeData();
-            require(mime && mime->text() == source && mime->hasHtml() == (format == Format::Html) &&
-                        (format != Format::Html || mime->html() == source),
-                    "restored toolbar Copy preserves exact source and its HTML clipboard format");
-            const auto results = session->recognitionResultsSnapshot();
-            require(results.text.has_value() == (format == Format::Html) &&
-                        results.conversions.size() == 1 && results.visibleConversion == format,
-                    "conversion persistence retains the existing OCR payload and visible format");
-            require(recognition.requests == expectedOcrRequests,
-                    "opening a cached conversion does not request additional OCR");
-            const auto record = window->persistenceSnapshot();
-            require(!record.recognitionResults.isEmpty(),
-                    "conversion is included in the actual pin record");
-            if (restore) {
-                require(record.recognitionResults == payload,
-                        "pin recognition payload round-trips exactly");
-                session->deactivate();
-                require(!session->recognitionResultsSnapshot().visibleConversion.has_value() &&
-                            session->cachedRecognitionResults().conversions.size() == 1,
-                        "hiding the preview retains the completed cache but not its visible state");
-            }
-            payload = record.recognitionResults;
-        }
-    }
 }
 
 void restoredInvalidOcrDoesNotSuppressRecognition() {
@@ -5096,9 +4166,6 @@ void restoredInvalidOcrDoesNotSuppressRecognition() {
 
 void cachedPinnedOcrAvailableWithoutRecognitionProvider() {
     auto config = cachedOcrPinConfig(nullptr);
-    SnowShotTableResult table;
-    table.html = QStringLiteral("<table><tr><td>Saved table</td></tr></table>");
-    config.recognitionResults.table = table;
     config.recognitionResults.qr =
         ScreenshotQrRecognitionResult{{QStringLiteral("Saved barcode")}, {}, {}};
     QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow());
@@ -5134,19 +4201,8 @@ void cachedPinnedOcrAvailableWithoutRecognitionProvider() {
     require(toolbar != nullptr && toolbarWindow->isVisible(),
             "explicit drawing activation should open the toolbar");
     auto* ocrButton = toolbarButtonNamed(*toolbar, QStringLiteral("Text recognition"));
-    auto* tableQrButton = toolbar->findChild<QWidget*>(QStringLiteral("screenshotTableQrButton"));
-    require(ocrButton != nullptr && ocrButton->isEnabled() && tableQrButton != nullptr &&
-                tableQrButton->isEnabled(),
-            "cached text, table and barcode controls must be enabled without providers");
-    require(QMetaObject::invokeMethod(toolbar, "tableRequested", Qt::DirectConnection),
-            "the table toolbar action should activate");
-    auto* tableView = content->findChild<QTableView*>();
-    mimeData = session->recognitionClipboardMimeData();
-    require(tableView != nullptr && tableView->isVisible() &&
-                tableView->model()->index(0, 0).data().toString() ==
-                    QStringLiteral("Saved table") &&
-                mimeData != nullptr && mimeData->text() == QStringLiteral("Saved table"),
-            "cached tables must display and copy without a provider");
+    require(ocrButton != nullptr && ocrButton->isEnabled(),
+            "cached text and barcode controls must be enabled without providers");
     require(QMetaObject::invokeMethod(toolbar, "qrRequested", Qt::DirectConnection),
             "the barcode toolbar action should activate");
     auto* browser = content->findChild<QTextBrowser*>(QStringLiteral("screenshotQrContents"));
@@ -5156,7 +4212,7 @@ void cachedPinnedOcrAvailableWithoutRecognitionProvider() {
                 mimeData->text() == QStringLiteral("Saved barcode"),
             "cached barcodes must display and copy without a provider");
     session->invalidate();
-    require(!action->isEnabled() && !ocrButton->isEnabled() && !tableQrButton->isEnabled(),
+    require(!action->isEnabled() && !ocrButton->isEnabled(),
             "invalidated results must not leave provider-free recognition controls enabled");
 }
 
@@ -7122,7 +6178,7 @@ void pinnedControlsMatchReferenceStyle(SnowCanvasRuntime&) {
     config.screen = screen;
     config.enableEditing = true;
     require(pinnedWindow->present(config), "pinned window presentation failed");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return guardedWindow &&
                    guardedWindow->automationState().value(QStringLiteral("ready")).toBool();
@@ -7381,72 +6437,6 @@ void pinnedBorderUsesCeiledWindowDpiPhysicalPixels(SnowCanvasRuntime&) {
     }
 }
 
-void pinnedImageWorkflowShortcuts(ScreenshotPinnedWindow& window, QWidget& canvas) {
-    const snow_shot::storage::PinToScreenShortcutSettings settings;
-    const auto bind = [&](const QString& id, const QString& key) {
-        require(settings.setShortcuts(id, {key}), "bind the image workflow shortcut");
-    };
-    bind(QStringLiteral("split_image"), QStringLiteral("F6"));
-    bind(QStringLiteral("image_editing"), QStringLiteral("F7"));
-    bind(QStringLiteral("image_compression"), QStringLiteral("F8"));
-
-    int edits = 0;
-    ScreenshotPinnedImageSnapshot split, compressed;
-    QObject observer;
-    QObject::connect(
-        &window, &ScreenshotPinnedWindow::imageEditingRequested, &observer, [&](const QString& id) {
-            require(id == window.persistenceId(), "the editor receives the invoking pin");
-            ++edits;
-        });
-    QObject::connect(&window, &ScreenshotPinnedWindow::splitRequested, &observer,
-                     [&](const ScreenshotPinnedImageSnapshot& value) { split = value; });
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageCompressionRequested, &observer,
-                     [&](const ScreenshotPinnedImageSnapshot& value) { compressed = value; });
-    sendShortcut(canvas, Qt::Key_F6);
-    sendShortcut(canvas, Qt::Key_F7);
-    sendShortcut(canvas, Qt::Key_F7, {}, true);
-    sendShortcut(canvas, Qt::Key_F8);
-    require(edits == 1 && split.source.isValid() && compressed.source.isValid() &&
-                split.outputSize ==
-                    ScreenshotPinnedWindowTestAccess::originalImage(window).size() &&
-                compressed.outputSize == split.outputSize &&
-                window.findChildren<adqt::widgets::AdContextMenu*>().isEmpty(),
-            "image shortcuts use the source and dispatch once without constructing a menu");
-
-    {
-        QDialog dialog(&window);
-        dialog.setWindowModality(Qt::WindowModal);
-        dialog.show();
-        require(QApplication::activeModalWidget() == &dialog, "the pin owns an active modal");
-        sendShortcut(dialog, Qt::Key_F7);
-        require(edits == 1, "the pin's Image editing shortcut stays inactive inside its dialog");
-    }
-    window.activateWindow();
-    canvas.setFocus();
-    materializePinnedMenuTree(window);
-    QEvent languageChange(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(&window, &languageChange);
-    for (const auto& [name, key] :
-         {std::pair{"SplitImage", "F6"}, {"ImageEditing", "F7"}, {"ImageCompression", "F8"}}) {
-        auto* action = window.findChild<QAction*>(
-            QStringLiteral("screenshotPinned%1Action").arg(QString::fromLatin1(name)));
-        require(action && action->text().endsWith(QStringLiteral("\t") + QString::fromLatin1(key)),
-                "image shortcut labels survive menu refresh and retranslation");
-    }
-    bind(QStringLiteral("image_editing"), QStringLiteral("F9"));
-    sendShortcut(canvas, Qt::Key_F7);
-    sendShortcut(canvas, Qt::Key_F9);
-    require(edits == 2, "only the rebound shortcut opens the editor");
-    for (const auto& id : {QStringLiteral("split_image"), QStringLiteral("image_editing"),
-                           QStringLiteral("image_compression")})
-        require(settings.setShortcuts(id, {}), "clear the image shortcut");
-    sendShortcut(canvas, Qt::Key_F9);
-    auto* editing =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    require(edits == 2 && !editing->text().contains(QLatin1Char('\t')),
-            "clearing the shortcut removes its label and stops dispatch");
-}
-
 void pinnedImageProcessingShortcuts() {
     using Access = ScreenshotPinnedWindowTestAccess;
     ScreenshotPinnedWindow window;
@@ -7465,12 +6455,12 @@ void pinnedImageProcessingShortcuts() {
     require(Access::opacity(window) == 60 &&
                 window.findChildren<adqt::widgets::AdContextMenu*>().isEmpty(),
             "keyboard commands execute before the first context menu opens");
-    pinnedImageWorkflowShortcuts(window, *canvas);
     const auto action = [&](const char* name) {
         auto* result = window.findChild<QAction*>(QString::fromLatin1(name));
         require(result != nullptr, "image command action must exist");
         return result;
     };
+    materializePinnedMenuTree(window);
     for (const auto& name : {"Opacity", "Scale"}) {
         auto* menu = window.findChild<adqt::widgets::AdContextMenu*>(
             QStringLiteral("screenshotPinned%1Menu").arg(QString::fromLatin1(name)));
@@ -7610,23 +6600,8 @@ void pinnedImageProcessingShortcuts() {
     require(canvas->canvasTool() == SnowCanvasTool::Shape &&
                 window.persistenceSnapshot().imageTransform == beforeDrawing.imageTransform,
             "active drawing shortcuts must take precedence over image transforms");
-    const QString editId = QStringLiteral("image_editing");
-    int editRequests = 0;
-    int outputEditRequests = 0;
-    QObject observer;
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingRequested, &observer,
-                     [&] { ++editRequests; });
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingOutputRequested, &observer,
-                     [&] { ++outputEditRequests; });
-    require(settings.setShortcuts(editId, {QStringLiteral("P")}), "share P with the Brush tool");
-    sendShortcut(*canvas, Qt::Key_P);
-    require(editRequests == 0 && outputEditRequests == 0 &&
-                canvas->canvasTool() == SnowCanvasTool::FreeDraw,
-            "the Brush shortcut wins while annotating");
-    Access::editSelectionOffscreen(window, false);
-    sendShortcut(*canvas, Qt::Key_P);
-    require(editRequests == 1, "the same shortcut opens Image editing after annotation ends");
-    require(settings.setShortcuts(editId, {}), "clear the shared Image editing shortcut");
+    require(drawingSettings.setShortcuts(QStringLiteral("shape"), originalShapeShortcut),
+            "restore the drawing shortcut");
     require(drawingSettings.setShortcuts(QStringLiteral("shape"), originalShapeShortcut),
             "restore the drawing shortcut");
     Access::recognitionOffscreen(window, cachedOcrPinConfig(nullptr));
@@ -9060,7 +8035,7 @@ void pinnedDoubleClickResetsZoom() {
     ScreenshotPinnedWindowTestAccess::setPhysicalCursor(
         window, {true, [center = config.nativeGeometry.center()] { return center; }, {}});
     require(window.present(config), "present double-click reset fixture");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return ScreenshotPinnedWindowTestAccess::shakeContentReady(window); },
         "the reset fixture must finish presentation");
     materializePinnedMenuTree(window);
@@ -9079,7 +8054,7 @@ void pinnedDoubleClickResetsZoom() {
             require(halfScale->isChecked(), "reset fixture starts at 50 percent zoom");
             if (fromThumbnail) {
                 thumbnail->setChecked(true);
-                translation_tests::waitUntil(
+                test_async::waitUntil(
                     [&] {
                         return thumbnail->isChecked() &&
                                !ScreenshotPinnedWindowTestAccess::isGeometryAnimating(window);
@@ -9266,15 +8241,6 @@ void pinnedOcrDoubleClickCopiesLocally() {
             {QPointF(680, 429), QPointF(890, 429), QPointF(890, 449), QPointF(680, 449)}},
     };
     source->prepareForRendering();
-    auto translation = std::make_shared<ScreenshotOcrPresentation>();
-    translation->selection = source->selection;
-    translation->lines =
-        snow_shot::presentation::mergeOcrLayout(source->lines, source->selection.topLeft());
-    require(translation->lines.size() == 1 && translation->lines[0].paragraph,
-            "pinned translation fixture merges two source boxes");
-    translation->setLineText(0, QStringLiteral("Translated, paragraph\n\U0001f642"));
-    translation->prepareForRendering();
-    config.recognitionResults.translatedText = translation;
     ScreenshotPinnedWindow window;
     ScreenshotPinnedWindowTestAccess::restoreOffscreen(window, config);
     auto* session = ScreenshotPinnedWindowTestAccess::recognitionOffscreen(window, config);
@@ -9316,15 +8282,6 @@ void pinnedOcrDoubleClickCopiesLocally() {
                 !selected.contains(QLatin1Char('\n')) && !displayed.textSelectionActive() &&
                 window.isVisible() && session->active(),
             "pinned OCR double-click copies only its box and keeps recognition open");
-    require(session->activateCachedTextTranslation(), "show cached merged image translation");
-    doubleClickText();
-    require(QApplication::clipboard()->text() == translation->lines[0].text &&
-                ScreenshotPinnedWindowTestAccess::displayedRecognition(window).selectedText() ==
-                    translation->lines[0].text &&
-                window.isVisible() && session->active() &&
-                session->cachedRecognitionResults().text->presentation->lines[0].text ==
-                    source->lines[0].text,
-            "pinned merged paragraph copies translated display text without changing source OCR");
     const QPoint background(12, content->height() - 20);
     require(content->isOcrBackgroundAt(background), "pinned fixture retains blank background");
     firstClick(*content, background, Qt::LeftButton);
@@ -9622,7 +8579,7 @@ void pinnedDoubleClickActions() {
     send(canvas, canvas->rect().center());
     require(thumbnail->isChecked(), "an unhandled canvas double-click runs the bound action");
     thumbnail->setChecked(false);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return !ScreenshotPinnedWindowTestAccess::isGeometryAnimating(*window) &&
                    window->currentNativeGeometry() == original;
@@ -11373,28 +10330,27 @@ void pinnedResizeWindowNativeInteractions() {
             hwnd, WM_NCHITTEST, 0,
             MAKELPARAM(static_cast<WORD>(position.x()), static_cast<WORD>(position.y())));
     };
-    const auto requireAllResizeHits = [&window, &nativeHitTest](const QRect& geometry,
-                                                                const char* message,
-                                                                bool enabled = true) {
-        const int right = geometry.left() + geometry.width() - 1;
-        const int bottom = geometry.top() + geometry.height() - 1;
-        const QPoint center = geometry.center();
-        const std::pair<QPoint, Qt::CursorShape> hitTests[] = {
-            {{geometry.left(), geometry.top()}, Qt::SizeFDiagCursor},
-            {{right, geometry.top()}, Qt::SizeBDiagCursor},
-            {{right, bottom}, Qt::SizeFDiagCursor},
-            {{geometry.left(), bottom}, Qt::SizeBDiagCursor},
-            {{center.x(), geometry.top()}, Qt::SizeVerCursor},
-            {{right, center.y()}, Qt::SizeHorCursor},
-            {{center.x(), bottom}, Qt::SizeVerCursor},
-            {{geometry.left(), center.y()}, Qt::SizeHorCursor},
+    const auto requireAllResizeHits =
+        [&window, &nativeHitTest](const QRect& geometry, const char* message, bool enabled = true) {
+            const int right = geometry.left() + geometry.width() - 1;
+            const int bottom = geometry.top() + geometry.height() - 1;
+            const QPoint center = geometry.center();
+            const std::pair<QPoint, Qt::CursorShape> hitTests[] = {
+                {{geometry.left(), geometry.top()}, Qt::SizeFDiagCursor},
+                {{right, geometry.top()}, Qt::SizeBDiagCursor},
+                {{right, bottom}, Qt::SizeFDiagCursor},
+                {{geometry.left(), bottom}, Qt::SizeBDiagCursor},
+                {{center.x(), geometry.top()}, Qt::SizeVerCursor},
+                {{right, center.y()}, Qt::SizeHorCursor},
+                {{center.x(), bottom}, Qt::SizeVerCursor},
+                {{geometry.left(), center.y()}, Qt::SizeHorCursor},
+            };
+            for (const auto& [position, expected] : hitTests) {
+                require(nativeHitTest(position) == HTCLIENT &&
+                            (window->cursor().shape() == expected) == enabled,
+                        message);
+            }
         };
-        for (const auto& [position, expected] : hitTests) {
-            require(nativeHitTest(position) == HTCLIENT &&
-                        (window->cursor().shape() == expected) == enabled,
-                    message);
-        }
-    };
 
     const QRect geometry = window->currentNativeGeometry();
     require(controller->resizeWindowToolActive() && !canvas->interactionEnabled(),
@@ -11783,23 +10739,6 @@ void pinnedClickThenWheelNative() {
     modifiedWheel(WHEEL_DELTA, Qt::AltModifier);
     require(Access::scale(window) == scale + 1 && window.currentNativeGeometry().width() > width,
             "native Alt+wheel enlarges the pin by one percentage point");
-
-    using namespace snow_shot::mouse;
-    auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-    require(store.setValues(
-                {{definition(Action::FineZoom).key(),
-                  encode({Kind::Wheel, Qt::NoButton, Qt::ShiftModifier})},
-                 {definition(Action::FineOpacity).key(),
-                  encode({Kind::Wheel, Qt::NoButton, Qt::ControlModifier | Qt::AltModifier})}}),
-            "assign modified wheels on an open native pin");
-    modifiedWheel(-WHEEL_DELTA, Qt::ShiftModifier);
-    require(Access::scale(window) == scale && window.currentNativeGeometry().width() == width,
-            "rebound native Shift+wheel restores the previous zoom and width");
-    Access::setGeneralOpacity(window, 85);
-    modifiedWheel(-WHEEL_DELTA, Qt::ControlModifier | Qt::AltModifier);
-    require(Access::opacity(window) == 84 && qAbs(window.windowOpacity() - 0.84) < 1.0 / 255 &&
-                Access::scale(window) == scale,
-            "native Ctrl+Alt+wheel adjusts opacity by one point");
 }
 #endif
 
@@ -12218,7 +11157,7 @@ restoreSeededPinnedWindow(ScreenshotSelectionExportUiServices& services,
     require(restoredWindow != nullptr, "restore should have created the seeded pinned window");
     require(preparedWindow != nullptr && preparedWindow->winId() != 0,
             "restore should have replenished one hidden native shell");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return restoredWindow->automationState().value(QStringLiteral("ready")).toBool(); },
         "the restored pin must publish its first content frame before inspecting persisted state");
     return restoredWindow;
@@ -12434,7 +11373,7 @@ void restoredStateSavePreservesSourceRevision() {
     require(ScreenshotPinnedWindowTestAccess::persistencePending(*window) &&
                 afterCheckpoint.canvasSession != expected.canvasSession,
             "checkpointing must leave later document edits scheduled for normal persistence");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const auto latest = repository.loadRecord(record.id);
             return latest && latest->opacityPercent == afterCheckpoint.opacityPercent &&
@@ -12480,13 +11419,13 @@ void restoredSelectionPreservesShapeAndCreationSource() {
         record.borderAppearance = screenshotSelectionBorderAppearance(QSize(160, 100), style);
         record.checkerboardEnabled =
             scenario == 2 ? std::optional<bool>{} : std::optional<bool>{scenario != 0};
-        record.creationSource = snow_shot::storage::PinnedWindowCreationSource::ScreenshotHistory;
+        record.creationSource = snow_shot::storage::PinnedWindowCreationSource::Screenshot;
         ScreenshotSelectionExportUiServices services;
         auto* restored = restoreSeededPinnedWindow(services, record);
         const auto snapshot = restored->persistenceSnapshot();
         require(snapshot.borderAppearance && snapshot.borderAppearance->region == style.region &&
                     snapshot.borderAppearance->cornerRadius == style.cornerRadius,
-                "history pins retain the outline without applying the selection mask twice");
+                "screenshot pins retain the outline without applying the selection mask twice");
         require(snapshot.checkerboardEnabled == std::optional<bool>{scenario != 0} &&
                     ScreenshotPinnedWindowTestAccess::checkerboardEnabled(*restored) ==
                         (scenario != 0),
@@ -14504,7 +13443,7 @@ void compositedDocumentKeepsEditableAnnotationsAligned() {
                         snapshot.contentCanvasRect == surface &&
                         snapshot.surfaceCanvasRect == surface && !snapshot.canvasSession.isEmpty(),
                     "document pins persist one composed image and separate editable annotations");
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] {
                     const auto summary = repository.summary(snapshot.id);
                     return summary && !summary->pending;
@@ -14955,7 +13894,7 @@ void pinnedTransparentLayerOffscreen() {
                                                        completed = true;
                                                    }),
                 "transparent pin export must start");
-        translation_tests::waitUntil([&] { return completed; }, "transparent pin export finishes");
+        test_async::waitUntil([&] { return completed; }, "transparent pin export finishes");
         require(!exported.isNull() && exported.pixelColor(exported.rect().center()).alpha() == 0,
                 "transparent layer modes must preserve export alpha");
     }
@@ -15048,7 +13987,7 @@ void pinnedTransparentLayerNativeHitTesting() {
     auto config = transparentLayerTestConfig(*screen);
     config.initialBorderVisible = true;
     require(window.present(config), "show the native transparent pin");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return window.automationState().value(QStringLiteral("ready")).toBool(); },
         "the native transparent pin must publish its content");
     QWidget underlay(nullptr, Qt::Window | Qt::FramelessWindowHint);
@@ -15081,11 +14020,11 @@ void pinnedTransparentLayerNativeHitTesting() {
     };
 #endif
     const auto actions = transparentLayerActions(window);
-    translation_tests::waitUntil([&] { return hits(window, hole) && hits(window, opaque); },
-                                 "checkerboard and opaque image pixels must hit the pin");
+    test_async::waitUntil([&] { return hits(window, hole) && hits(window, opaque); },
+                          "checkerboard and opaque image pixels must hit the pin");
 #ifdef Q_OS_WIN
-    translation_tests::waitUntil([&] { return hitsNative(window, resizeEdge); },
-                                 "the outermost pixel of the resize band must hit the pin");
+    test_async::waitUntil([&] { return hitsNative(window, resizeEdge); },
+                          "the outermost pixel of the resize band must hit the pin");
     require(!hitsNative(window, outsideResizeEdge),
             "the very next pixel outside the resize band must pass through");
     require(hasNativeClientCursor(window, resizeEdge, Qt::SizeHorCursor) &&
@@ -15100,17 +14039,17 @@ void pinnedTransparentLayerNativeHitTesting() {
             "the macOS border-only decoration needs a painted rim and a clear gutter");
 #endif
     actions.at(0)->trigger();
-    translation_tests::waitUntil([&] { return hits(underlay, hole) && hits(window, opaque); },
-                                 "the transparent hole must hit the underlay");
+    test_async::waitUntil([&] { return hits(underlay, hole) && hits(window, opaque); },
+                          "the transparent hole must hit the underlay");
 #ifdef Q_OS_WIN
     require(hitsNative(window, resizeEdge),
             "pixel passthrough must keep the painted resize band interactive");
     Access::shadowState(window, false, false);
-    translation_tests::waitUntil([&] { return !hitsNative(window, resizeEdge); },
-                                 "hiding the border must clear the band from native input");
+    test_async::waitUntil([&] { return !hitsNative(window, resizeEdge); },
+                          "hiding the border must clear the band from native input");
     Access::shadowState(window, true, false);
-    translation_tests::waitUntil([&] { return hitsNative(window, resizeEdge); },
-                                 "showing the border must make the resize band interactive again");
+    test_async::waitUntil([&] { return hitsNative(window, resizeEdge); },
+                          "showing the border must make the resize band interactive again");
 #endif
 #ifdef Q_OS_MACOS
     require(hits(window, rim) && hits(underlay, gutter),
@@ -15126,16 +14065,16 @@ void pinnedTransparentLayerNativeHitTesting() {
         patch.setGeometry(QRect(hole - QPoint(10, 10), QSize(20, 20)));
         patch.show();
         patch.raise();
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] { return hits(window, hole) && hits(window, opaque); },
             "a newly painted child adds input without dropping the cached opaque pixels");
         const QPoint movedHole = hole + QPoint(30, 0);
         patch.move(movedHole - QPoint(10, 10));
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] { return hits(underlay, hole) && hits(window, movedHole) && hits(window, opaque); },
             "moving an opaque child refreshes the old and new portions of the mask");
         patch.hide();
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 return hits(underlay, movedHole) &&
                        window.windowHandle()->mask().xored(initialMask).isEmpty();
@@ -15146,27 +14085,27 @@ void pinnedTransparentLayerNativeHitTesting() {
     require(window.windowHandle()->mask().isEmpty(), "Windows uses the layered window alpha");
 #endif
     require(Access::setClickThrough(window, true), "enable the separate whole-window mode");
-    translation_tests::waitUntil([&] { return hits(underlay, hole) && hits(underlay, opaque); },
-                                 "whole-window mode must pass through both image points");
+    test_async::waitUntil([&] { return hits(underlay, hole) && hits(underlay, opaque); },
+                          "whole-window mode must pass through both image points");
 #ifdef Q_OS_WIN
     require(!hitsNative(window, resizeEdge), "whole-window mode must pass through the resize band");
 #endif
     require(Access::setClickThrough(window, false), "leave the separate whole-window mode");
-    translation_tests::waitUntil([&] { return hits(underlay, hole) && hits(window, opaque); },
-                                 "leaving whole-window mode restores per-pixel input");
+    test_async::waitUntil([&] { return hits(underlay, hole) && hits(window, opaque); },
+                          "leaving whole-window mode restores per-pixel input");
 #ifdef Q_OS_MACOS
     const qintptr restoredWindowNumber = macPinnedWindowNumber(window);
 #endif
     actions.at(1)->trigger();
-    translation_tests::waitUntil([&] { return hits(window, hole) && hits(window, opaque); },
-                                 "the nearly transparent fill must hit the pin");
+    test_async::waitUntil([&] { return hits(window, hole) && hits(window, opaque); },
+                          "the nearly transparent fill must hit the pin");
     require(window.windowHandle()->mask().isEmpty(), "leaving pixel passthrough clears the mask");
     Access::setGeneralOpacity(window, 10);
-    translation_tests::waitUntil([&] { return hits(window, hole); },
-                                 "the fill must still hit the pin at minimum menu opacity");
+    test_async::waitUntil([&] { return hits(window, hole); },
+                          "the fill must still hit the pin at minimum menu opacity");
 #ifdef Q_OS_WIN
-    translation_tests::waitUntil([&] { return hitsNative(window, resizeEdge); },
-                                 "the resize band must still hit the pin at minimum opacity");
+    test_async::waitUntil([&] { return hitsNative(window, resizeEdge); },
+                          "the resize band must still hit the pin at minimum opacity");
     require(!hitsNative(window, outsideResizeEdge),
             "compensating opacity must keep the area beyond the resize band clear");
 #endif
@@ -15181,7 +14120,7 @@ void pinnedTransparentLayerNativeHitTesting() {
         painter.fillRect(QRect(40, 120, 120, 160), Qt::transparent);
     }
     require(Access::replace(window, std::move(replacement)), "move the pin's transparent hole");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const QRect viewport = Access::contentViewport(window).toAlignedRect();
             const QPoint center = viewport.center();
@@ -16334,15 +15273,6 @@ void pinnedDrawingToolbarMatchesCaptureInteractions(SnowCanvasRuntime&, bool rot
         return;
     }
 
-    auto* translationButton = toolbar->findChild<adqt::widgets::AdButton*>(
-        QStringLiteral("screenshotTextTranslationButton"));
-    require(translationButton != nullptr &&
-                translationButton->toolTip().contains(QStringLiteral("Text translation")) &&
-                translationButton->toolTip().contains(
-                    snow_shot::presentation::formatShortcutDisplayText(
-                        snow_shot::shortcuts::bindingFromPortableText(QStringLiteral("Ctrl+T")))),
-            "pinned drawing toolbar should expose Text translation with its configured shortcut");
-
     const QPoint localPosition = canvas->rect().center();
     const auto sendWheel = [canvas, localPosition](int angleDelta) {
         QWheelEvent wheel(QPointF(localPosition), QPointF(canvas->mapToGlobal(localPosition)),
@@ -16388,18 +15318,7 @@ void pinnedDrawingToolbarMatchesCaptureInteractions(SnowCanvasRuntime&, bool rot
 
 void pinnedRecognitionHistoryUsesActiveResult() {
     using Access = ScreenshotPinnedWindowTestAccess;
-    const snow_shot::storage::ScreenshotTranslationSettings translationSettings;
-    const bool originalImage = translationSettings.originalImageTranslationEnabled();
-    const auto restore = qScopeGuard([&] {
-        static_cast<void>(translationSettings.setOriginalImageTranslationEnabled(originalImage));
-    });
-    require(translationSettings.setOriginalImageTranslationEnabled(false),
-            "recognition history uses editable translation results");
-    for (const bool translation : {false, true}) {
-#if !SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        if (translation)
-            continue;
-#endif
+    {
         ScreenshotPinnedWindow window;
         auto* session = Access::hiddenSelectionOffscreen(window, cachedOcrPinConfig(nullptr));
         Access::editSelectionOffscreen(window, true);
@@ -16411,12 +15330,7 @@ void pinnedRecognitionHistoryUsesActiveResult() {
         watermark.text = QStringLiteral("Retained canvas edit");
         require(canvas->setCanvasWatermarkConfig(watermark), "seed independent canvas history");
         session->activate(ScreenshotRecognitionSessionController::Mode::Text);
-        if (translation) {
-            session->beginTextTranslation();
-            session->setTextDraft(QStringLiteral("Translation"));
-        } else {
-            session->beginTextEditing();
-        }
+        session->beginTextEditing();
         auto* text = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
         require(text && text->isVisible() && !text->isReadOnly() && session->editing(),
                 "recognition history targets an editable result");
@@ -16462,35 +15376,6 @@ void pinnedRecognitionHistoryUsesActiveResult() {
                 "keyboard Redo restores the pinned result without touching canvas history");
         window.close();
     }
-}
-
-void pinnedTableHistoryUsesActiveResult() {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    using Access = ScreenshotPinnedWindowTestAccess;
-    auto config = cachedOcrPinConfig(nullptr);
-    config.recognitionResults.table = SnowShotTableResult{
-        QStringLiteral("<table><tr><td>Original cell</td></tr></table>"), {}, {}, 0};
-    ScreenshotPinnedWindow window;
-    auto* session = Access::hiddenSelectionOffscreen(window, config);
-    Access::editSelectionOffscreen(window, true);
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    auto* table = window.findChild<ScreenshotTableEditor*>();
-    auto* controller = window.findChild<ScreenshotPinnedEditController*>();
-    require(table && table->isVisible() && controller && controller->toolbarWindow(),
-            "table history exposes the result editor and toolbar");
-    const auto cell = table->model()->index(0, 0);
-    require(table->model()->setData(cell, QStringLiteral("Edited cell"), Qt::EditRole) &&
-                table->commitActiveEdit(),
-            "edit a recognized table cell");
-    auto* palette = controller->toolbarWindow()->palette();
-    require(palette->activateScreenshotShortcut(QStringLiteral("undo")) &&
-                table->model()->data(cell).toString() == QStringLiteral("Original cell"),
-            "pinned Undo restores the active table result");
-    require(palette->activateScreenshotShortcut(QStringLiteral("redo")) &&
-                table->model()->data(cell).toString() == QStringLiteral("Edited cell"),
-            "pinned Redo restores the edited table result");
-    window.close();
-#endif
 }
 
 void pinnedHistoryShortcutsFollowSettings() {
@@ -17147,8 +16032,8 @@ void pinnedHiddenTextSelectionOffscreen() {
             "hidden layer is excluded from image-copy pixels");
     first.activateWindow();
     content->setFocus();
-    translation_tests::waitUntil([&] { return content->hasFocus(); },
-                                 "restore focus to selectable text after asynchronous image copy");
+    test_async::waitUntil([&] { return content->hasFocus(); },
+                          "restore focus to selectable text after asynchronous image copy");
     sendShortcut(*content, Qt::Key_A, Qt::ControlModifier);
     require(ScreenshotPinnedWindowTestAccess::displayedRecognition(first).selectedText() ==
                 QStringLiteral("Saved OCR"),
@@ -17510,24 +16395,6 @@ void pinnedHiddenFormattedTextSelectionOffscreen() {
                     Qt::ControlModifier);
             require(item->textCursor().selectedText() == selected,
                     "Ctrl-drag selects the same formatted text as an ordinary drag");
-
-            {
-                using namespace snow_shot::mouse;
-                auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-                const auto key = definition(Action::Export).key();
-                const auto restoreExport =
-                    qScopeGuard([&, old = store.value(key)] { store.setValue(key, old); });
-                require(store.setValue(key, encode({Kind::Drag, Qt::MiddleButton})),
-                        "bind image export to middle-button drag");
-                pointer(QEvent::MouseButtonPress, point(1), Qt::MiddleButton, Qt::MiddleButton);
-                require(Access::exportGesture(window), "middle press on text reserves export");
-                pointer(QEvent::MouseMove, point(7), Qt::NoButton, Qt::MiddleButton);
-                require(Access::dragExport(window).busy(), "middle drag starts image export");
-                pointer(QEvent::MouseButtonRelease, point(7), Qt::MiddleButton, Qt::NoButton);
-                require(!Access::exportGesture(window) && layer->hasFocus() &&
-                            item->textCursor().selectedText() == selected,
-                        "releasing the export drag preserves formatted text focus and selection");
-            }
             sendShortcut(*layer, Qt::Key_A, Qt::ControlModifier);
             require(QTextDocumentFragment(item->textCursor()).toPlainText() == decoded->plainText,
                     "Ctrl+A selects the native formatted document");
@@ -17904,9 +16771,6 @@ void pinnedOcrHighlightingFollowsVisibleResultsWithoutRebuildingLabels() {
         int renderRequests = 0;
     } recognition;
     auto config = cachedOcrPinConfig(&recognition);
-    config.recognitionResults.translatedText =
-        std::make_shared<ScreenshotOcrPresentation>(*config.recognitionResults.text->presentation);
-    config.recognitionResults.translatedText->setLineText(0, QStringLiteral("Translated OCR"));
     ScreenshotPinnedWindow window;
     auto* session = Access::hiddenSelectionOffscreen(window, config);
     auto* content = window.findChild<ScreenshotRecognitionWindow*>(
@@ -18046,23 +16910,6 @@ void pinnedOcrHighlightingFollowsVisibleResultsWithoutRebuildingLabels() {
         require(session->active() && !Access::hiddenSelection(window) && renderLayer() != normal,
                 "showing recognition results again restores the label mask");
     }
-    require(session->activateCachedTextTranslation(), "activate cached translated labels");
-    require(Access::displayedRecognition(window).lines[0].text == QStringLiteral("Translated OCR"),
-            "the highlighted translation retains its cached text");
-    const auto translatedSceneItems = layer->scene()->items();
-    const auto translatedItems = ocrGlyphItems(layer);
-    const QImage translatedHighlight = renderLayer();
-    const int translatedRenderRequests = recognition.renderRequests;
-    require(textSettings.setShowTextHighlighting(false), "disable the translated viewport mask");
-    const QImage translatedNormal = renderLayer();
-    requireClearLabel(translatedNormal, translatedHighlight, *translatedItems.front());
-    require(translatedNormal != translatedHighlight &&
-                layer->scene()->items() == translatedSceneItems && recognition.requests == 0 &&
-                recognition.renderRequests == translatedRenderRequests &&
-                config.recognitionResults.text->presentation->lines[0].quad == quad &&
-                config.recognitionResults.text->presentation->lines[0].text ==
-                    QStringLiteral("Saved OCR"),
-            "translated label highlighting is paint-only and never requests recognition");
     for (const QString& fill : {QStringLiteral("blur"), QStringLiteral("background_fill")}) {
         require(configuration.setValue(fillKey, fill), "change the displayed OCR fill style");
         const QImage unhighlighted = renderLayer();
@@ -18201,9 +17048,6 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
     auto config = cachedOcrPinConfig(nullptr);
     config.recognitionResults.text->presentation->lines[0].sourceLineQuads = {
         config.recognitionResults.text->presentation->lines[0].quad};
-    config.recognitionResults.translatedText =
-        std::make_shared<ScreenshotOcrPresentation>(*config.recognitionResults.text->presentation);
-    config.recognitionResults.translatedText->setLineText(0, QStringLiteral("Translated result"));
     ScreenshotPinnedWindowTestAccess::restoreOffscreen(window, config);
     auto* session = ScreenshotPinnedWindowTestAccess::recognitionOffscreen(window, config);
     const auto pixels = [&](std::shared_ptr<ScreenshotExportArtifact> artifact) {
@@ -18277,24 +17121,32 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
     require(pixels(ScreenshotPinnedWindowTestAccess::viewportExport(window)) != standard,
             "independent viewport exports still include the visible recognition result");
     require(settings.setSaveRecognitionResultAsImage(true), "reenable recognition saving");
-    require(session->activateCachedTextTranslation(), "activate cached original-image translation");
-    auto frozen = ScreenshotPinnedWindowTestAccess::imageOutput(window);
-    const QImage translated = pixels(frozen);
-    require(translated != recognized, "current translation replaces source OCR text");
-    session->endTextTranslation();
-    require(pixels(frozen) == translated,
-            "later display changes cannot alter prepared save artifact");
     session->beginTextEditing();
     require(pixels(ScreenshotPinnedWindowTestAccess::imageOutput(window)) == standard,
             "an open text editor exports the standard pinned image");
     session->endTextEditing();
+    ScreenshotPinnedWindowTestAccess::quickSave(window);
+    test_async::waitUntil(
+        [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(window); },
+        "recognition text quick save completes");
+    const QString textPath = directory.filePath(QStringLiteral("Recognized.txt"));
+    QFile textFile(textPath);
+    require(textFile.open(QIODevice::ReadOnly) &&
+                textFile.readAll() == QStringLiteral("Saved OCR").toUtf8() &&
+                !QFileInfo::exists(directory.filePath(QStringLiteral("Recognized.png"))),
+            "Quick Save with active text recognition exports the recognized text");
+    textFile.close();
+    QFile::remove(textPath);
+    session->deactivate();
     const auto waitFile = [&](const QString& path, const QImage& expected) {
         QElapsedTimer timer;
         timer.start();
         while ((!QFileInfo::exists(path) || window.property("saveDialogOpen").toBool()) &&
                timer.elapsed() < 10000)
             waitForUi(10);
-        require(QFileInfo::exists(path), "recognition image file produced");
+        require(
+            QFileInfo::exists(path),
+            QStringLiteral("recognition image file produced: %1").arg(path).toUtf8().constData());
         waitForUi(20);
         QImage decoded(path);
         require(!decoded.isNull() && decoded.size() == expected.size(),
@@ -18323,15 +17175,13 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
         return decoded;
     };
     ScreenshotPinnedWindowTestAccess::quickSave(window);
-    require(waitFile(directory.filePath(QStringLiteral("Recognized.png")), recognized) ==
-                recognized,
-            "Quick Save exports recognition pixels");
+    require(waitFile(directory.filePath(QStringLiteral("Recognized.png")), standard) == standard,
+            "Quick Save exports pinned image pixels when text is hidden");
     require(output.setSaveAsFileDialog(QStringLiteral("snow_shot")), "select custom save dialog");
     ScreenshotPinnedWindowTestAccess::saveAsFile(window);
     auto* modal =
         window.findChild<adqt::widgets::AdModal*>(QStringLiteral("screenshotSaveAsFileModal"));
     require(modal, "recognition custom save dialog opens");
-    require(session->activateCachedTextTranslation(), "restore translation during save dialog");
     QElapsedTimer ready;
     ready.start();
     while (!modal->acceptButton()->isEnabled() && ready.elapsed() < 10000)
@@ -18341,8 +17191,8 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
         ->findChild<adqt::widgets::AdLineEdit*>(QStringLiteral("saveFilenameInput"))
         ->setText(QStringLiteral("frozen.png"));
     modal->acceptButton()->click();
-    require(waitFile(directory.filePath(QStringLiteral("frozen.png")), recognized) == recognized,
-            "custom dialog saves activation snapshot despite later translation updates");
+    require(waitFile(directory.filePath(QStringLiteral("frozen.png")), standard) == standard,
+            "custom dialog saves activation snapshot");
     require(output.setSaveAsFileDialog(QStringLiteral("system")), "select native dialog flow");
     const bool native = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
@@ -18353,7 +17203,6 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
     QObject::connect(&accept, &QTimer::timeout, &window, [&] {
         for (QWidget* widget : QApplication::topLevelWidgets()) {
             if (auto* dialog = qobject_cast<QFileDialog*>(widget)) {
-                session->endTextTranslation();
                 dialog->selectFile(directory.filePath(QStringLiteral("native.png")));
                 QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
             }
@@ -18362,7 +17211,7 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
     accept.start();
     ScreenshotPinnedWindowTestAccess::saveAsFile(window);
     accept.stop();
-    require(waitFile(directory.filePath(QStringLiteral("native.png")), translated) == translated,
+    require(waitFile(directory.filePath(QStringLiteral("native.png")), standard) == standard,
             "native dialog also freezes recognition before modal event processing");
 
     window.show();
@@ -18377,18 +17226,18 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
                     settings.setSaveRecognitionResultAsImage(includeRecognition),
                 "prepare the batch directory and recognition preference");
         ScreenshotPinnedWindowTestAccess::batchSave(window, batchDirectory.path());
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [] {
                 QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
                 return !ScreenshotPinnedWindowTestAccess::batchSaving();
             },
             "batch recognition save completes");
-        const auto& expected = includeRecognition ? recognized : standard;
-        require(waitFile(batchDirectory.filePath(QStringLiteral("Batch_1.png")), expected) ==
-                    expected,
-                "batch Save uses the same recognition preference as individual Save");
+        require(waitFile(batchDirectory.filePath(QStringLiteral("Batch_1.png")), standard) ==
+                    standard,
+                "batch Save matches the active recognition state");
     }
     require(settings.setSaveRecognitionResultAsImage(true), "restore recognition image output");
+    session->activate(ScreenshotRecognitionSessionController::Mode::Text);
     ScreenshotPinnedWindowTestAccess::leaveViewportAtPreviousDpi(window, 1.5);
     require(pixels(ScreenshotPinnedWindowTestAccess::imageOutput(window)) == recognized,
             "window zoom and display DPI do not change exported recognition pixels");
@@ -18400,238 +17249,20 @@ void pinnedRecognitionSaveSnapshotsAndRoutesOffscreen() {
             "rotation maps paragraph background regions together with text and native dimensions");
 }
 
-void pinnedTablesSaveExcelOffscreen() {
-    const snow_shot::storage::ScreenshotSettings settings;
-    QTemporaryDir directory;
-    require(directory.isValid() && settings.setImageSaveDirectory(directory.path()) &&
-                settings.setLastManualSaveDirectory(directory.path()) &&
-                settings.setImageFormat(QStringLiteral("pdf")) &&
-                settings.setAutoSaveFilenameFormat(QStringLiteral("TableResult")),
-            "table recognition save settings unavailable");
-    auto config = cachedOcrPinConfig(nullptr);
-    SnowShotTableResult result;
-    result.html = QStringLiteral("<table><tr><th colspan=\"2\">Header</th></tr>"
-                                 "<tr><td>001234567890123456789</td><td>Other</td></tr></table>");
-    config.recognitionResults.table = result;
-    QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-    require(window->present(config), "present table recognition pin");
-    waitForUi(100);
-    auto* editButton =
-        window->findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotPinnedEditButton"));
-    require(editButton, "the table pin exposes its editing toolbar");
-    editButton->click();
-    waitForUi(30);
-    auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-    require(session, "table recognition session unavailable");
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    waitForUi(30);
-    auto* editor = window->findChild<ScreenshotTableEditor*>();
-    require(editor && editor->model(), "table editor unavailable");
-    editor->selectionModel()->select(editor->model()->index(1, 0),
-                                     QItemSelectionModel::ClearAndSelect);
-    editor->edit(editor->model()->index(1, 1));
-    auto* pending = editor->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(pending, "open a table edit before quick save");
-    pending->setPlainText(QStringLiteral("  edited\nvalue  "));
-    ScreenshotPinnedWindowTestAccess::quickSave(*window);
-    translation_tests::waitUntil(
-        [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-        "recognition quick save finishes asynchronously");
-    const auto quickSheet = recognition_workbook_test::sheet(
-        recognition_workbook_test::parts(directory.filePath(QStringLiteral("TableResult.xlsx"))));
-    require(quickSheet.dimension == QStringLiteral("A1:B2") &&
-                quickSheet.cells.value(QStringLiteral("A2")) ==
-                    QStringLiteral("001234567890123456789") &&
-                quickSheet.cells.value(QStringLiteral("B2")) ==
-                    QStringLiteral("  edited\nvalue  ") &&
-                quickSheet.merges == QStringList{QStringLiteral("A1:B1")} &&
-                QDir(directory.path()).entryList(QDir::Files) ==
-                    QStringList{QStringLiteral("TableResult.xlsx")},
-            "pinned quick save commits pending edits and exports the complete Excel table");
-    ScreenshotPinnedWindowTestAccess::quickSave(*window);
-    translation_tests::waitUntil(
-        [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-        "recognition quick save finishes asynchronously");
-    require(QFileInfo::exists(directory.filePath(QStringLiteral("TableResult_1.xlsx"))),
-            "pinned workbook quick save preserves existing files");
-    const bool native = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
-    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
-    const auto restoreNative =
-        qScopeGuard([native] { QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, native); });
-    for (const auto* preference : {"system", "snow_shot"}) {
-        require(settings.setSaveAsFileDialog(QString::fromLatin1(preference)),
-                "set save dialog preference");
-        const QString chosen =
-            directory.filePath(QString::fromLatin1(preference) + QStringLiteral(".png"));
-        bool inspected = false;
-        QTimer accept;
-        accept.setInterval(10);
-        QObject::connect(&accept, &QTimer::timeout, window, [&] {
-            for (auto* widget : QApplication::topLevelWidgets()) {
-                if (auto* dialog = qobject_cast<QFileDialog*>(widget)) {
-                    inspected = dialog->nameFilters() ==
-                                    QStringList{QStringLiteral("Excel workbook (*.xlsx)")} &&
-                                dialog->selectedFiles().value(0).endsWith(QStringLiteral(".xlsx"));
-                    dialog->setDirectory(QFileInfo(chosen).absolutePath());
-                    auto* filename = dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
-                    require(filename, "Qt recognition save dialog exposes its filename editor");
-                    filename->setText(QFileInfo(chosen).fileName());
-                    QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
-                }
-            }
-        });
-        accept.start();
-        ScreenshotPinnedWindowTestAccess::saveAsFile(*window);
-        accept.stop();
-        translation_tests::waitUntil(
-            [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-            "recognition manual save finishes asynchronously");
-        const QString path =
-            directory.filePath(QString::fromLatin1(preference) + QStringLiteral(".xlsx"));
-        require(
-            inspected &&
-                recognition_workbook_test::sheet(recognition_workbook_test::parts(path)).cells ==
-                    quickSheet.cells &&
-                settings.lastManualSaveDirectory() == directory.path() &&
-                !QFileInfo::exists(chosen),
-            "pinned Save As always uses Excel format and preserves manual save settings");
-    }
-    QTimer cancel;
-    cancel.setInterval(10);
-    QObject::connect(&cancel, &QTimer::timeout, window, [] {
-        for (auto* widget : QApplication::topLevelWidgets())
-            if (auto* dialog = qobject_cast<QFileDialog*>(widget))
-                dialog->reject();
-    });
-    cancel.start();
-    ScreenshotPinnedWindowTestAccess::saveAsFile(*window);
-    cancel.stop();
-    require(session->active() && QDir(directory.path()).entryList(QDir::Files).size() == 4,
-            "canceling Save As leaves the editable table and existing files intact");
-    {
-        SpreadsheetOpenTestReceiver receiver;
-        auto* controller = window->findChild<ScreenshotPinnedEditController*>();
-        auto* palette = controller && controller->toolbarWindow()
-                            ? controller->toolbarWindow()->palette()
-                            : nullptr;
-        require(palette, "the pinned recognition toolbar is available");
-        palette->openSpreadsheetFileRequested();
-        require(receiver.calls == 1 && QFileInfo::exists(receiver.path) && !session->active() &&
-                    window->isVisible(),
-                "opening a spreadsheet ends pinned recognition while preserving the pinned image");
-        require(recognition_workbook_test::sheet(recognition_workbook_test::parts(receiver.path))
-                            .cells == quickSheet.cells &&
-                    settings.lastManualSaveDirectory() == directory.path(),
-                "pinned spreadsheet opening exports current edits without changing save settings");
-    }
-    session->invalidate();
-    QImage unavailableImage(32, 32, QImage::Format_ARGB32);
-    unavailableImage.fill(Qt::white);
-    session->setTarget(
-        {QStringLiteral("unavailable-table"), unavailableImage, QRectF(0, 0, 32, 32)});
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    ScreenshotPinnedWindowTestAccess::quickSave(*window);
-    translation_tests::waitUntil(
-        [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-        "recognition quick save finishes asynchronously");
-    require(QDir(directory.path()).entryList(QDir::Files).size() == 4,
-            "an unavailable table must not quick save a screenshot");
-    window->close();
-    require(processUntilDeleted(window, 2000), "close table pin");
-}
-
 void pinnedTextRecognitionSavesSourceFilesOffscreen() {
-    using Format = SnowShotImageConversionFormat;
     const snow_shot::storage::ScreenshotSettings settings;
     QTemporaryDir directory;
     require(directory.isValid() && settings.setImageSaveDirectory(directory.path()) &&
                 settings.setLastManualSaveDirectory(directory.path()) &&
                 settings.setImageFormat(QStringLiteral("pdf")) &&
                 settings.setAutoSaveFilenameFormat(QStringLiteral("TextResult")) &&
-                settings.setSaveAsFileDialog(QStringLiteral("snow_shot")),
+                settings.setSaveAsFileDialog(QStringLiteral("system")),
             "text recognition save settings unavailable");
     const auto read = [](const QString& path) {
         QFile file(path);
         require(file.open(QIODevice::ReadOnly), "saved recognition text unavailable");
         return file.readAll();
     };
-    const bool native = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
-    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, true);
-    const auto restoreNative =
-        qScopeGuard([native] { QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, native); });
-    snow_shot::storage::ScreenshotImageConversionSettings().setVisionModel(
-        QStringLiteral("vision-saved"));
-    for (const Format format : {Format::Html, Format::Markdown}) {
-        const QString extension =
-            format == Format::Html ? QStringLiteral("html") : QStringLiteral("md");
-        const QString source =
-            format == Format::Html ? QStringLiteral("<b>雪</b>") : QStringLiteral("# 雪");
-        auto config = cachedOcrPinConfig(nullptr);
-        config.recognitionResults.conversions = {{format, QStringLiteral("vision-saved"), source}};
-        config.recognitionResults.visibleConversion = format;
-        QPointer<ScreenshotPinnedWindow> window(new ScreenshotPinnedWindow);
-        require(window->present(config), "text conversion pin could not be presented");
-        waitForUi(100);
-        auto* session = window->findChild<ScreenshotRecognitionSessionController*>();
-        require(session, "text conversion pin must have a recognition session");
-        session->activate(format == Format::Markdown
-                              ? ScreenshotRecognitionSessionController::Mode::Markdown
-                              : ScreenshotRecognitionSessionController::Mode::Html);
-        require(session && session->conversionModeActive(),
-                "text conversion result must be active for save");
-        ScreenshotPinnedWindowTestAccess::quickSave(*window);
-        translation_tests::waitUntil(
-            [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-            "recognition quick save finishes asynchronously");
-        const QString primary = directory.filePath(QStringLiteral("TextResult.") + extension);
-        require(read(primary) == source.toUtf8() &&
-                    read(directory.filePath(QStringLiteral("TextResult.txt"))) == source.toUtf8(),
-                "pinned quick save must use text extensions and duplicate exact source");
-        QFile::remove(primary);
-        QFile::remove(directory.filePath(QStringLiteral("TextResult.txt")));
-
-        const QString previousDirectory = directory.filePath(QStringLiteral("previous"));
-        require(QDir().mkpath(previousDirectory) &&
-                    settings.setLastManualSaveDirectory(previousDirectory) &&
-                    settings.setSaveAsFileDialog(format == Format::Html
-                                                     ? QStringLiteral("snow_shot")
-                                                     : QStringLiteral("system")),
-                "manual text save settings unavailable");
-        bool systemDialogSeen = false;
-        QTimer accept;
-        accept.setInterval(10);
-        QObject::connect(&accept, &QTimer::timeout, window, [&] {
-            for (QWidget* widget : QApplication::topLevelWidgets()) {
-                if (auto* dialog = qobject_cast<QFileDialog*>(widget)) {
-                    systemDialogSeen = true;
-                    dialog->setDirectory(directory.path());
-                    auto* filename = dialog->findChild<QLineEdit*>(QStringLiteral("fileNameEdit"));
-                    require(filename, "recognition text save dialog has a filename editor");
-                    filename->setText(QStringLiteral("Manual.txt"));
-                    QMetaObject::invokeMethod(dialog, "accept", Qt::DirectConnection);
-                }
-            }
-        });
-        accept.start();
-        ScreenshotPinnedWindowTestAccess::saveAsFile(*window);
-        accept.stop();
-        translation_tests::waitUntil(
-            [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*window); },
-            "recognition manual save finishes asynchronously");
-        require(systemDialogSeen &&
-                    !window->findChild<adqt::widgets::AdModal*>(
-                        QStringLiteral("screenshotSaveAsFileModal")) &&
-                    read(directory.filePath(QStringLiteral("Manual.") + extension)) ==
-                        source.toUtf8() &&
-                    read(directory.filePath(QStringLiteral("Manual.txt"))) == source.toUtf8() &&
-                    settings.lastManualSaveDirectory() == directory.path(),
-                "pinned manual text save must bypass the custom dialog and write its pair");
-        QFile::remove(directory.filePath(QStringLiteral("Manual.") + extension));
-        QFile::remove(directory.filePath(QStringLiteral("Manual.txt")));
-        window->close();
-        require(processUntilDeleted(window, 2000), "close text conversion pin");
-    }
-
     auto config = cachedOcrPinConfig(nullptr);
     config.recognitionResults.qr =
         ScreenshotQrRecognitionResult{{QStringLiteral("first"), QStringLiteral("雪")}, {}, {}};
@@ -18642,7 +17273,7 @@ void pinnedTextRecognitionSavesSourceFilesOffscreen() {
     require(session != nullptr, "QR session unavailable");
     session->activate(ScreenshotRecognitionSessionController::Mode::Qr);
     ScreenshotPinnedWindowTestAccess::quickSave(*qrWindow);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*qrWindow); },
         "QR quick save finishes asynchronously");
     require(read(directory.filePath(QStringLiteral("TextResult.txt"))) ==
@@ -18667,7 +17298,7 @@ void pinnedTextRecognitionSavesSourceFilesOffscreen() {
     acceptQr.start();
     ScreenshotPinnedWindowTestAccess::saveAsFile(*qrWindow);
     acceptQr.stop();
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] { return !ScreenshotPinnedWindowTestAccess::recognitionSavePending(*qrWindow); },
         "QR manual save finishes asynchronously");
     require(qrSystemDialogSeen &&
@@ -19151,7 +17782,6 @@ void compactedPinExportsOnceAndRefreshesRecognition(int opacity = 0) {
     presentation->lines.append(line);
     request.recognitionResults.text->presentation = presentation;
     request.recognitionVisible = true;
-    request.translationVisible = true;
     IdleOcrRecognition recognition;
     ScreenshotSelectionExportUiServices services(&recognition);
     bool completed = false;
@@ -19173,8 +17803,7 @@ void compactedPinExportsOnceAndRefreshesRecognition(int opacity = 0) {
         }
     });
     const auto recognitionState = window->recognitionSnapshot();
-    require(recognitionState.key != request.recognitionResults.key && !recognitionState.text &&
-                !recognitionState.translatedText,
+    require(recognitionState.key != request.recognitionResults.key && !recognitionState.text,
             "compacted pin must discard inherited recognition coordinates");
     auto* action = pinnedMenuActionNamed(*window, QStringLiteral("screenshotPinnedOcrAction"));
     require(action && action->isEnabled(), "compacted pin supports fresh recognition");
@@ -19269,15 +17898,9 @@ void pinnedDragExportOffscreen() {
     waitForUi(20);
     auto* canvas = window.findChild<SnowCanvasWidget*>();
     require(canvas, "drag canvas exists");
-    Qt::MouseButton exportButton = Qt::LeftButton;
     const auto mouse = [&](QEvent::Type type, QPoint position, Qt::KeyboardModifiers modifiers,
                            Qt::MouseButtons buttons) {
-        const bool exportGesture = modifiers == Qt::ControlModifier;
-        const auto button = type == QEvent::MouseMove ? Qt::NoButton
-                            : exportGesture           ? exportButton
-                                                      : Qt::LeftButton;
-        if (exportGesture && buttons.testFlag(Qt::LeftButton))
-            buttons = exportButton;
+        const auto button = type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton;
         QMouseEvent event(type, position, canvas->mapToGlobal(position), button, buttons,
                           modifiers);
         QApplication::sendEvent(canvas, &event);
@@ -19374,20 +17997,14 @@ void pinnedDragExportOffscreen() {
     require(normalize(expected) != normalize(beforeDrawing),
             "viewport contains current annotations");
     const auto document = Access::dragDocument(window);
-    // The drawing tool owns its primary press. Export still works on an unused button.
-    exportButton = Qt::ForwardButton;
-    using namespace snow_shot::mouse;
-    require(snow_shot::storage::ApplicationStorage::instance().configuration().setValue(
-                definition(Action::Export).key(),
-                encode({Kind::Drag, exportButton, Qt::ControlModifier})),
-            "rebind image export while a drawing tool is active");
+    // The drawing tool owns its primary press, so Ctrl drag cannot hijack it for export.
     press();
     move();
-    wait([&] { return executions == 5; }, "editing supports drag export");
-    release();
-    require(canvas->canvasTool() == SnowCanvasTool::Shape &&
+    waitForUi(50);
+    require(executions == 4 && canvas->canvasTool() == SnowCanvasTool::Shape &&
                 Access::dragDocument(window) == document,
-            "Ctrl drag preserves drawing tool and does not create a stroke");
+            "Ctrl drag during drawing preserves the drawing tool");
+    release();
     for (int cancellation = 0; cancellation < 3; ++cancellation) {
         press();
         move();
@@ -19404,7 +18021,7 @@ void pinnedDragExportOffscreen() {
         } else
             Access::invalidateExport(window);
         waitForUi(50);
-        require(!service.busy() && executions == 5, "cancelled preparation never starts dragging");
+        require(!service.busy() && executions == 4, "cancelled preparation never starts dragging");
         release();
     }
     for (const auto& path : published)
@@ -19415,7 +18032,7 @@ void pinnedDragExportOffscreen() {
     move();
     window.close();
     waitForUi(50);
-    require(!service.busy() && executions == 5, "closing cancels pending drag");
+    require(!service.busy() && executions == 4, "closing cancels pending drag");
 
     // Exercise format selection and service lifetime without a native event loop.
     QImage image(20, 10, QImage::Format_RGB32);
@@ -19897,11 +18514,9 @@ void pinnedSelectionPromptWaitsForStorage() {
 
 void pinnedShowTextPromptOffscreen() {
     using Access = ScreenshotPinnedWindowTestAccess;
-    using namespace snow_shot::mouse;
     const snow_shot::storage::PinToScreenSettings settings;
     const auto title = QStringLiteral("Disable dragging to select text in a rectangle");
-    const auto forceKey = definition(Action::ForceMove).key();
-    for (const bool forceMove : {false, true}) {
+    {
         IsolatedPinnedStorage storage;
         ScreenshotPinnedWindow window;
         Access::hiddenSelectionOffscreen(window, cachedOcrPinConfig(nullptr));
@@ -19910,18 +18525,11 @@ void pinnedShowTextPromptOffscreen() {
         auto* modal = pinnedSelectionPrompt(window);
         require(modal && modal->isOpen(), "show the prompt before changing the settings");
         auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-        if (forceMove) {
-            require(store.setValues({{definition(Action::Move).key(), QJsonObject{}},
-                                     {forceKey, encode({Kind::Drag, Qt::LeftButton})}}) &&
-                        !modal->isOpen() && settings.rectangularTextSelectionWhenDisplayed(),
-                    "assigning Force Move to the primary drag dismisses the obsolete choice");
-        } else {
-            require(store.setValue(
-                        QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"),
-                        false, snow_shot::storage::ConfigurationWriteOrigin::Remote) &&
-                        !modal->isOpen() && !settings.rectangularTextSelectionWhenDisplayed(),
-                    "a synced preference dismisses the prompt without overwriting the new value");
-        }
+        require(
+            store.setValue(
+                QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"), false) &&
+                !modal->isOpen() && !settings.rectangularTextSelectionWhenDisplayed(),
+            "a preference change dismisses the prompt without overwriting the new value");
     }
     {
         IsolatedPinnedStorage storage;
@@ -19958,18 +18566,14 @@ void pinnedShowTextPromptOffscreen() {
         require(!modal->closeButtonVisible() &&
                     (!modal->closeButton() || !modal->closeButton()->isVisible()),
                 "the rectangular selection prompt has no visible close button");
-        const auto forceMove = definition(Action::ForceMove).factory;
-        const auto description = [](Binding binding) {
-            return QStringLiteral("“Show text” is currently active. By default, dragging from a "
-                                  "blank area selects text within a rectangle. You can use %1 to "
-                                  "force the window to move. Would you prefer to move the window "
-                                  "by dragging from a blank area instead?")
-                .arg(bindingLabel(binding));
-        };
-        require(modal->windowTitle() == title && modal->text() == description(forceMove) &&
-                    modal->acceptText() == QStringLiteral("Drag to move the window") &&
-                    modal->rejectText() == QStringLiteral("Drag to select text in a rectangle"),
-                "the default prompt uses the settings binding text and names both choices");
+        const auto description = QStringLiteral(
+            "“Show text” is currently active. Dragging from a blank area selects text within a "
+            "rectangle. Would you prefer to move the window by dragging from a blank area "
+            "instead?");
+        require(modal->windowTitle() == title && modal->text() == description &&
+                    modal->acceptText() == QStringLiteral("Disable rectangular text selection") &&
+                    modal->rejectText() == QStringLiteral("Keep rectangular text selection"),
+                "the prompt uses the fixed copy and names both choices");
         QTranslator translator;
         require(translator.load(QStringLiteral(":/i18n/snow_shot_zh_TW.qm")),
                 "load a translated prompt");
@@ -19977,31 +18581,23 @@ void pinnedShowTextPromptOffscreen() {
         QEvent languageChange(QEvent::LanguageChange);
         QApplication::sendEvent(&restored, &languageChange);
         require(modal->windowTitle() != title &&
-                    modal->acceptText() != QStringLiteral("Drag to move the window") &&
-                    modal->text() != description(forceMove) &&
-                    modal->text().contains(bindingLabel(forceMove)),
-                "the open prompt retranslates in place, including the force move binding");
+                    modal->acceptText() != QStringLiteral("Disable rectangular text selection") &&
+                    modal->text() != description,
+                "the open prompt retranslates in place");
         QApplication::removeTranslator(&translator);
         QApplication::sendEvent(&restored, &languageChange);
         auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-        const Binding plain{Kind::Drag, Qt::MiddleButton};
-        require(store.setValue(forceKey, encode(plain)) && modal->text() == description(plain),
-                "a plain drag needs no modifier");
-        const Binding custom{Kind::Drag, Qt::MiddleButton, Qt::ShiftModifier | Qt::AltModifier};
-        require(store.setValue(forceKey, encode(custom)) && modal->text() == description(custom),
-                "an edited binding follows the settings order and notation for multiple modifiers");
         modal->acceptButton()->click();
         require(!settings.rectangularTextSelectionWhenDisplayed() &&
                     !restored.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled() &&
-                    !other.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled() &&
-                    store.mouseBindings().get(Action::ForceMove) == custom,
-                "the move choice changes every open pin without rewriting the binding");
-        require(store.setValue(
-                    QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"), true,
-                    snow_shot::storage::ConfigurationWriteOrigin::Remote) &&
-                    restored.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled() &&
-                    other.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled(),
-                "a remote change immediately re-enables selection in both windows");
+                    !other.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled(),
+                "the move choice changes every open pin");
+        require(
+            store.setValue(
+                QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"), true) &&
+                restored.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled() &&
+                other.findChild<ScreenshotRecognitionWindow*>()->boxSelectionEnabled(),
+            "a preference change immediately re-enables selection in both windows");
         Access::toggleTextResults(other);
         Access::toggleTextResults(other);
         QApplication::processEvents();
@@ -20010,82 +18606,20 @@ void pinnedShowTextPromptOffscreen() {
     }
     {
         IsolatedPinnedStorage storage;
-        auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-        const auto moveKey = definition(Action::Move).key();
-        const auto cropKey = definition(Action::Crop).key();
-        const Binding primary{Kind::Drag, Qt::LeftButton};
-        require(store.setValues({{moveKey, QJsonObject{}}, {forceKey, encode(primary)}}),
-                "reserve the primary drag for forced movement");
-        ScreenshotPinnedWindow window;
-        Access::hiddenSelectionOffscreen(window, cachedOcrPinConfig(nullptr));
-        Access::toggleTextResults(window);
-        QApplication::processEvents();
-        require(!pinnedSelectionPrompt(window) && !settings.rectangularTextSelectionPromptShown(),
-                "force move takes precedence, so the prompt would offer no choice");
-        Access::toggleTextResults(window);
-        require(store.setValues({{forceKey, QJsonObject{}}, {cropKey, encode(primary)}}),
-                "assign the primary drag to crop");
-        Access::toggleTextResults(window);
-        QApplication::processEvents();
-        auto* modal = pinnedSelectionPrompt(window);
-        require(modal && modal->isOpen() && modal->windowTitle() == title &&
-                    modal->acceptText() == QStringLiteral("Disable rectangular text selection") &&
-                    modal->rejectText() == QStringLiteral("Keep rectangular text selection") &&
-                    !modal->text().contains(QStringLiteral("move the window")),
-                "a custom primary drag offers a neutral choice");
-        require(store.setValues({{cropKey, QJsonObject{}}, {moveKey, encode(primary)}}) &&
-                    modal->acceptText() == QStringLiteral("Drag to move the window") &&
-                    store.setValue(moveKey, QJsonObject{}) &&
-                    modal->acceptText() == QStringLiteral("Disable rectangular text selection"),
-                "the open prompt follows changes to the ordinary move binding");
-        require(store.setValue(cropKey, encode(primary)), "restore the custom crop drag");
-        modal->acceptButton()->click();
-        require(!settings.rectangularTextSelectionWhenDisplayed() &&
-                    store.mouseBindings().match(Category::Pinned, primary) == Action::Crop,
-                "accepting the prompt preserves the configured primary drag");
-    }
-    for (const bool translated : {false, true}) {
-        IsolatedPinnedStorage storage;
-        auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-        require(store.setValue(forceKey, QJsonObject{}), "remove force move");
         auto config = cachedOcrPinConfig(nullptr);
         config.recognitionVisible = true;
-        config.translationVisible = translated;
-        if (translated) {
-            auto& overlay = config.recognitionResults.translatedText;
-            overlay = std::make_shared<ScreenshotOcrPresentation>(
-                *config.recognitionResults.text->presentation);
-            overlay->setLineText(0, QStringLiteral("Partial translation"),
-                                 ScreenshotOcrTextState::Translated);
-            config.recognitionResults.translatedTextComplete = false;
-        }
         ScreenshotPinnedWindow window;
         auto* session = Access::hiddenSelectionOffscreen(window, config);
-        if (translated)
-            require(Access::crop(window, {650, 460, 280, 68}), "hide the captured translation");
         Access::finishInitialTextDisplay(window, true);
         QApplication::processEvents();
-        if (translated) {
-            require(!pinnedSelectionPrompt(window) &&
-                        !settings.rectangularTextSelectionPromptShown(),
-                    "a cropped-out captured translation leaves first use available");
-            require(Access::crop(window, config.canvasSourceRect),
-                    "reveal the captured translation");
-            QApplication::processEvents();
-        }
         auto* modal = pinnedSelectionPrompt(window);
         require(modal && modal->isOpen() && settings.rectangularTextSelectionPromptShown() &&
-                    session->originalImageTranslationActive() == translated &&
-                    !modal->text().contains(QStringLiteral("force the window")),
-                "direct capture with OCR or a partial translation omits unbound force move");
-        if (translated)
-            require(modal->close(), "the translated prompt can be dismissed");
-        else
-            modal->rejectButton()->click();
+                    session,
+                "direct capture with OCR prompts for rectangular selection");
+        modal->rejectButton()->click();
         require(settings.rectangularTextSelectionWhenDisplayed() &&
-                    settings.rectangularTextSelectionPromptShown() &&
-                    store.mouseBindings().get(Action::ForceMove).kind == Kind::None,
-                "keeping selection and dismissing preserve the switch and mouse settings");
+                    settings.rectangularTextSelectionPromptShown(),
+                "keeping selection and dismissing preserve the switch");
     }
     {
         IsolatedPinnedStorage storage;
@@ -20198,9 +18732,6 @@ void pinnedOcrBoxSelectionOffscreen() {
         QStringLiteral("Last line"), 0.95,
         QPolygonF{QPointF(680, 490), QPointF(860, 490), QPointF(860, 510), QPointF(680, 510)}});
     source.prepareForRendering();
-    config.recognitionResults.translatedText = std::make_shared<ScreenshotOcrPresentation>(source);
-    config.recognitionResults.translatedText->setLineText(0, QStringLiteral("Translated first"));
-    config.recognitionResults.translatedText->setLineText(2, QStringLiteral("Translated last"));
     ScreenshotPinnedWindow window;
     auto* session = Access::hiddenSelectionOffscreen(window, config);
     session->activate(ScreenshotRecognitionSessionController::Mode::Text);
@@ -20357,16 +18888,6 @@ void pinnedOcrBoxSelectionOffscreen() {
     require(!Access::interactionActive(window) && !content->lineBoxSelectionActive() &&
                 window.currentNativeGeometry().topLeft() != moveOrigin,
             "controlled Alt dragging moves the pin and keeps ownership after Alt is released");
-    require(session->activateCachedTextTranslation(), "show the fixture's cached translation");
-    content->clearOcrSelection();
-    pointer(QEvent::MouseButtonPress, blank, Qt::NoModifier, true);
-    pointer(QEvent::MouseMove, imagePoint(240, 80), Qt::NoModifier);
-    pointer(QEvent::MouseButtonRelease, imagePoint(240, 80), Qt::NoModifier);
-    require(Access::displayedRecognition(window).selectedText() ==
-                    QStringLiteral("Translated first") &&
-                session->cachedRecognitionResults().text->presentation->lines[0].text ==
-                    QStringLiteral("Saved OCR"),
-            "pinned box selection operates on displayed translation while retaining source OCR");
     auto* canvas = window.findChild<SnowCanvasWidget*>();
     require(canvas, "Alt text dragging requires the pinned image canvas");
     const snow_shot::storage::PinToScreenSettings settings;
@@ -21838,19 +20359,10 @@ void pinnedContentReplacement() {
     require(!Access::replace(window, {}) && session->hasTextResult(),
             "failed replacement must preserve existing recognition results");
     const auto emptyRecognitionPayload = [](ScreenshotRecognitionResults results) {
-        // Model preferences survive invalidation independently of recognized content.
-        results.tableModelSelection.clear();
-        results.latexModelSelection.clear();
-        return results.isEmpty() && !results.latexDraft && !results.translatedText &&
-               !results.visibleConversion;
+        return results.isEmpty();
     };
-    const auto modelPreferences = session->cachedRecognitionResults();
     require(Access::replace(window, contentFor(original)) && !session->hasTextResult() &&
-                emptyRecognitionPayload(session->cachedRecognitionResults()) &&
-                session->cachedRecognitionResults().tableModelSelection ==
-                    modelPreferences.tableModelSelection &&
-                session->cachedRecognitionResults().latexModelSelection ==
-                    modelPreferences.latexModelSelection,
+                emptyRecognitionPayload(session->cachedRecognitionResults()),
             "same-size reload must clear recognition caches and retarget the session");
 
     class DeferredRecognition final : public ScreenshotOcrRecognitionPort {
@@ -22117,8 +20629,8 @@ void pinnedContentReplacement() {
                 Access::persistencePending(managedWindow),
             "a rejected immediate file save must keep the deferred retry");
     replacementResult = PersistenceResult::Accepted;
-    translation_tests::waitUntil([&] { return !Access::persistencePending(managedWindow); },
-                                 "retry the rejected immediate file save");
+    test_async::waitUntil([&] { return !Access::persistencePending(managedWindow); },
+                          "retry the rejected immediate file save");
     require(replacementWrites == 4 &&
                 managedWindow.persistenceSnapshot().originalFileBytes.isEmpty(),
             "the deferred retry must deliver the file bytes to the replacement writer");
@@ -22189,7 +20701,6 @@ void pinnedAutoFilterPreservesBackgroundAndSession() {
 }
 
 void pinnedDrawingExitCancelsPendingAutoFilterAutomation() {
-    snow_shot::app::mcp::McpPinnedWorkflowOwners owners;
     QImage background(120, 80, QImage::Format_ARGB32_Premultiplied);
     background.fill(QColor(20, 40, 60));
     ScreenshotPinnedWindow::Config config;
@@ -22229,11 +20740,8 @@ void pinnedDrawingExitCancelsPendingAutoFilterAutomation() {
     require(edit->automationAutoFilter({QStringLiteral("text")}) && detection->detecting() &&
                 edit->automationAutoFilterState().value(QStringLiteral("busy")).toBool(),
             "automation detection must be pending before leaving drawing mode");
-    owners.track(71, &window);
-    require(owners.size() == 1, "pending automation filtering retains cancellation ownership");
     ScreenshotPinnedWindowTestAccess::editSelectionOffscreen(window, false);
     QCoreApplication::processEvents();
-    require(owners.size() == 0, "drawing exit releases the ended filtering workflow owner");
     require(
         !detection->detecting() &&
             !edit->automationAutoFilterState().value(QStringLiteral("busy")).toBool() &&
@@ -22243,10 +20751,8 @@ void pinnedDrawingExitCancelsPendingAutoFilterAutomation() {
             "drawing exit must release the canceled detection's queue slot");
     require(edit->automationAutoFilter({QStringLiteral("text")}) && detection->detecting(),
             "a new automation request must be accepted after drawing exit");
-    owners.track(71, &window);
     edit->cancelAutomationAutoFilter();
     QCoreApplication::processEvents();
-    require(owners.size() == 0, "explicit filtering cancellation releases connection ownership");
     require(!detection->detecting() &&
                 !edit->automationAutoFilterState().value(QStringLiteral("busy")).toBool(),
             "explicit automation cancellation must clear the same pending state");
@@ -24267,8 +22773,8 @@ void pinnedPersistenceBackpressure() {
     const QRect geometry = physicalPinGeometry(*screen, {50, 50}, image.size());
     require(services.presentPinnedImage(image, screen, geometry, image.size()),
             "present the existing pin");
-    translation_tests::waitUntil([&] { return repository.summaries().size() == 1; },
-                                 "persist the existing pin");
+    test_async::waitUntil([&] { return repository.summaries().size() == 1; },
+                          "persist the existing pin");
     const auto id = repository.summaries().front().id;
     QPointer<ScreenshotPinnedWindow> window(groups.liveWindow(id));
     require(window && repository.flush().success, "commit before filling the queue");
@@ -24283,7 +22789,7 @@ void pinnedPersistenceBackpressure() {
     QPointer<ScreenshotPinnedWindow> clipboardWindow(services.findDuplicatePin(clipboardIdentity));
     require(clipboardWindow, "find the clipboard replacement pin");
     const auto clipboardId = clipboardWindow->persistenceId();
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const auto entry = repository.summary(clipboardId);
             return entry && !entry->pending;
@@ -24320,7 +22826,7 @@ void pinnedPersistenceBackpressure() {
             "present a pin while storage is full");
     QPointer<ScreenshotPinnedWindow> rejected(services.findDuplicatePin(identity));
     require(rejected, "find the newly presented pin");
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             const auto* messages = adqt::widgets::AdMessageService::instance(rejected);
             return messages && messages->count() == 1;
@@ -24335,8 +22841,8 @@ void pinnedPersistenceBackpressure() {
     clipboardReplacement.image = replacement;
     require(Access::replace(*clipboardWindow, std::move(clipboardReplacement)),
             "install a clipboard image replacement");
-    translation_tests::waitUntil([&] { return !Access::persistencePending(*clipboardWindow); },
-                                 "attempt the deferred clipboard replacement save");
+    test_async::waitUntil([&] { return !Access::persistencePending(*clipboardWindow); },
+                          "attempt the deferred clipboard replacement save");
     require(!clipboardWindow->requestHide() && clipboardWindow->isVisible(),
             "a rejected clipboard replacement keeps the pin visible when hiding");
     Access::confirmClose(*clipboardWindow);
@@ -24351,8 +22857,8 @@ void pinnedPersistenceBackpressure() {
     image.fill(Qt::magenta);
     require(image.save(file.fileName()), "write a compact replacement file");
     Access::loadFiles(*window, {file.fileName()});
-    translation_tests::waitUntil([&] { return !Access::replacementPending(*window); },
-                                 "finish decoding the replacement file");
+    test_async::waitUntil([&] { return !Access::replacementPending(*window); },
+                          "finish decoding the replacement file");
     const auto encoded = window->persistenceSnapshot().originalFileBytes;
     require(!encoded.isEmpty() && file.remove() && !window->requestHide() && window->isVisible(),
             "retain the replacement bytes and keep the pin open when saving fails");
@@ -24543,7 +23049,8 @@ void pinnedHideBeforeFirstSaveKeepsLatestVisibility() {
             showRequest == ShowRequest::RoutedRecord
                 ? std::function<void()>([&] { automaticRestoreRequested = true; })
                 : std::function<void()>{};
-        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups, {}, {}, {}, automaticRestore);
+        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups,
+                                                     automaticRestore);
         QScreen* screen = QGuiApplication::primaryScreen();
         require(screen, "pending Hide needs a screen");
         QImage image(120, 80, QImage::Format_RGB32);
@@ -24568,44 +23075,21 @@ void pinnedHideBeforeFirstSaveKeepsLatestVisibility() {
         QPointer<ScreenshotPinnedWindow> pending(windows.front());
         const QString id = pending->persistenceId();
         require(pending->requestHide(), "Hide pending pin");
-        const auto closingList = app::mcp::pinnedWindowList(repository, groups);
-        require(closingList.size() == 1 &&
-                    closingList.first().toObject().value(QStringLiteral("hidden")).toBool() &&
-                    !closingList.first().toObject().value(QStringLiteral("open")).toBool(),
-                "MCP reports pending Hide immediately while the closing shell still exists");
         require(processUntilDeleted(pending, 2000), "Hide releases pending shell");
-        const auto hiddenState = app::mcp::pinnedWindowState(repository, groups, id);
-        require(hiddenState.value(QStringLiteral("id")).toString() == id &&
-                    hiddenState.value(QStringLiteral("hidden")).toBool() &&
-                    !hiddenState.value(QStringLiteral("open")).toBool() &&
-                    !hiddenState.value(QStringLiteral("closed")).toBool(),
-                "MCP can look up a hidden pin before its first source save");
-        const auto hiddenList = app::mcp::pinnedWindowList(repository, groups);
-        require(hiddenList.size() == 1 &&
-                    hiddenList.first().toObject().value(QStringLiteral("id")).toString() == id &&
-                    hiddenList.first().toObject().value(QStringLiteral("hidden")).toBool(),
-                "MCP lists a hidden pending pin after its shell is deleted");
         if (showBeforeSource) {
             if (showRequest == ShowRequest::All)
                 services.showAllWindows();
             else
                 require(services.restoreRecord(id, false),
                         "Show accepts the hidden pending ID exposed by MCP");
-            const auto shownState = app::mcp::pinnedWindowState(repository, groups, id);
-            require(!shownState.isEmpty() && !shownState.value(QStringLiteral("hidden")).toBool() &&
-                        !shownState.value(QStringLiteral("open")).toBool(),
-                    "MCP observes pending Show before the source arrives");
         }
         deliver(image);
         wait([&] { return repository.loadRecord(id).has_value(); },
              "hidden pending source persists after shell deletion");
         require(!repository.loadRecord(id)->ignored, "pending Hide never creates closed history");
-        const auto savedList = app::mcp::pinnedWindowList(repository, groups);
-        require(savedList.size() == 1 &&
-                    savedList.first().toObject().value(QStringLiteral("id")).toString() == id &&
-                    savedList.first().toObject().value(QStringLiteral("hidden")).toBool() ==
-                        !showBeforeSource,
-                "MCP lists the pin exactly once after its first source save");
+        require(repository.loadRecord(id).has_value() &&
+                    repository.loadRecord(id)->hidden == !showBeforeSource,
+                "the pin persists exactly once after its first source save");
         if (showBeforeSource) {
             if (showRequest == ShowRequest::RoutedRecord) {
                 require(automaticRestoreRequested && !groups.hasWindow(id) &&
@@ -24626,9 +23110,7 @@ void pinnedHideBeforeFirstSaveKeepsLatestVisibility() {
         }
         services.destroyRecords({id});
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-        require(app::mcp::pinnedWindowState(repository, groups, id).isEmpty() &&
-                    app::mcp::pinnedWindowList(repository, groups).isEmpty(),
-                "destroyed hidden pins disappear from MCP state and listing");
+        require(!repository.loadRecord(id).has_value(), "destroyed hidden pins are removed");
     }
 }
 
@@ -24649,8 +23131,8 @@ void pinnedGroupCloseDuringRestore() {
                     repository.setRecordsHidden({peer.id}, true).success &&
                     services.restoreRecord(owner.id, false),
                 "prepare an open owner and a hidden peer");
-        translation_tests::waitUntil([&] { return !services.restoringWindows(); },
-                                     "owner finishes restoring");
+        test_async::waitUntil([&] { return !services.restoringWindows(); },
+                              "owner finishes restoring");
         auto* window = groups.liveWindow(owner.id);
         require(window, "group close owner is live");
 
@@ -24696,8 +23178,8 @@ void pinnedGroupCloseDuringRestore() {
         auto* modal = confirm();
         if (finishBeforeAccept) {
             gate.release();
-            translation_tests::waitUntil([&] { return !services.restoringWindows(); },
-                                         "peer finishes restoring behind the dialog");
+            test_async::waitUntil([&] { return !services.restoringWindows(); },
+                                  "peer finishes restoring behind the dialog");
             require(groups.hasWindow(peer.id), "the confirmed peer now has a window");
         }
         modal->accept();
@@ -24730,8 +23212,8 @@ void pinnedGroupCloseBeforeHiddenSourceSave() {
         const auto owner = savedPinnedRecord(*screen, 1.0, {100, 60}, 100.0, {50, 50});
         require(repository.upsert(owner).success && services.restoreRecord(owner.id, false),
                 "open the group close owner");
-        translation_tests::waitUntil([&] { return !services.restoringWindows(); },
-                                     "owner finishes restoring");
+        test_async::waitUntil([&] { return !services.restoringWindows(); },
+                              "owner finishes restoring");
         QPointer<QObject> sourceRequest;
         ScreenshotImageLoadCallback deliver;
         require(services.presentPinnedImage({}, screen, owner.nativeGeometry, owner.image.size(),
@@ -24741,7 +23223,7 @@ void pinnedGroupCloseBeforeHiddenSourceSave() {
                                                 deliver = std::move(cb);
                                             }),
                 "start a delayed first save");
-        translation_tests::waitUntil([&] { return bool(deliver); }, "pending source is requested");
+        test_async::waitUntil([&] { return bool(deliver); }, "pending source is requested");
         const auto pending = repository.pendingSummaries();
         require(pending.size() == 1, "exactly one first save is pending");
         const auto id = pending.first().id;
@@ -24755,8 +23237,8 @@ void pinnedGroupCloseBeforeHiddenSourceSave() {
                 "only a retained history record keeps its pending source save alive");
         deliver(owner.image);
         if (keepHistory) {
-            translation_tests::waitUntil([&] { return repository.loadRecord(id).has_value(); },
-                                         "retained source finishes saving");
+            test_async::waitUntil([&] { return repository.loadRecord(id).has_value(); },
+                                  "retained source finishes saving");
             const auto saved = repository.loadRecord(id);
             require(saved->ignored && !saved->hidden, "the late save preserves the close");
             require(saved->image.size() == owner.image.size(), "the original image size is saved");
@@ -25314,8 +23796,8 @@ void pinnedPrintingPreservesVisibleToolbar(bool recognition) {
                     toolbar->contentPosition() == toolbarPosition,
                 "print preparation must retain the visible manually placed toolbar");
         require(!previewVisible(), "pending printing must suppress the comparison preview");
-        translation_tests::waitUntil([&] { return starts == previousStarts + 1; },
-                                     "visible-toolbar printing must reach the native backend");
+        test_async::waitUntil([&] { return starts == previousStarts + 1; },
+                              "visible-toolbar printing must reach the native backend");
         require(toolbar->isVisible() && toolbar->contentPosition() == toolbarPosition &&
                     toolbar->palette()->activeTool() == activeTool &&
                     canvas->canvasTool() == canvasTool &&
@@ -25327,8 +23809,8 @@ void pinnedPrintingPreservesVisibleToolbar(bool recognition) {
         toolbar->palette()->printRequested();
         require(starts == previousStarts + 1, "pending print must reject repeated requests");
         nativeCompletion({status, QStringLiteral("fake failure")});
-        translation_tests::waitUntil([&] { return !Access::printPending(window); },
-                                     "printing must release the pending interaction");
+        test_async::waitUntil([&] { return !Access::printPending(window); },
+                              "printing must release the pending interaction");
         waitForUi(20);
         require(window.isVisible() && !printer.busy() && edit->editMode() && toolbar->isVisible() &&
                     toolbar->contentPosition() == toolbarPosition &&
@@ -25558,69 +24040,38 @@ void pinnedAirDropLifecycle() {
 
 void pinnedAirDropRecognitionSnapshot() {
     using Access = ScreenshotPinnedWindowTestAccess;
-    for (const bool table : {false, true}) {
-#if !SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        if (table)
-            continue;
-#endif
-        auto config = cachedOcrPinConfig(nullptr);
-        if (!table) {
-            config.recognitionResults = {};
-            config.formattedTextDocument = std::make_shared<QTextDocument>();
-            config.formattedTextDocument->setHtml(
-                QStringLiteral("<h2>AirDrop</h2><p><b>Edited</b> pinned text</p>"));
-            config.formattedPlainText = config.formattedTextDocument->toPlainText();
-        }
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        else {
-            SnowShotTableResult result;
-            result.html = QStringLiteral("<table>");
-            for (int row = 0; row < 40; ++row)
-                result.html +=
-                    QStringLiteral("<tr><td>%1</td><td>Current content</td></tr>").arg(row);
-            result.html += QStringLiteral("</table>");
-            config.recognitionResults.table = result;
-        }
-#endif
-        ScreenshotPinnedWindow window;
-        auto* session = Access::hiddenSelectionOffscreen(window, config);
-        require(session, "recognized AirDrop fixture has a session");
-        session->activate(table ? ScreenshotRecognitionSessionController::Mode::Table
-                                : ScreenshotRecognitionSessionController::Mode::Text);
-        waitForUi(30);
-        Access::setGeneralOpacity(window, 60);
-        int scroll = 0;
-        ScreenshotTableEditor* editor = nullptr;
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        if (table) {
-            editor = window.findChild<ScreenshotTableEditor*>();
-            require(editor && editor->isVisible(), "AirDrop table is visible");
-            editor->verticalScrollBar()->setValue(editor->verticalScrollBar()->maximum());
-            scroll = editor->verticalScrollBar()->value();
-        }
-#endif
-        const auto composite = pinnedExportSnapshotPixels(Access::imageOutput(window), window);
-        QImage expected, received;
-        ScreenshotPrintService printer([&](QWidget*, QImage image, auto completion) {
-            expected = std::move(image);
-            completion({ScreenshotPrintService::Status::Cancelled, {}});
-        });
-        Access::print(window, &printer);
-        translation_tests::waitUntil([&] { return !Access::printPending(window); },
-                                     "reference recognition snapshot finishes");
-        ScreenshotAirDropService sharing([&](QWidget*, QString path, auto completion) {
-            received = QImage(path);
-            completion({ScreenshotAirDropService::Status::Shared, {}});
-        });
-        Access::airDrop(window, &sharing);
-        translation_tests::waitUntil([&] { return !Access::airDropPending(window); },
-                                     "recognized content sharing finishes");
-        require(!received.isNull() && expected == ScreenshotPrintService::opaqueImage(composite) &&
-                    ScreenshotPrintService::opaqueImage(received) == expected,
-                "AirDrop and Print use the same image as Save as File in recognition mode");
-        require(window.isVisible() && (!editor || editor->verticalScrollBar()->value() == scroll),
-                "sharing recognized content preserves pin visibility and table scroll");
-    }
+    auto config = cachedOcrPinConfig(nullptr);
+    config.recognitionResults = {};
+    config.formattedTextDocument = std::make_shared<QTextDocument>();
+    config.formattedTextDocument->setHtml(
+        QStringLiteral("<h2>AirDrop</h2><p><b>Edited</b> pinned text</p>"));
+    config.formattedPlainText = config.formattedTextDocument->toPlainText();
+    ScreenshotPinnedWindow window;
+    auto* session = Access::hiddenSelectionOffscreen(window, config);
+    require(session, "recognized AirDrop fixture has a session");
+    session->activate(ScreenshotRecognitionSessionController::Mode::Text);
+    waitForUi(30);
+    Access::setGeneralOpacity(window, 60);
+    const auto composite = pinnedExportSnapshotPixels(Access::imageOutput(window), window);
+    QImage expected, received;
+    ScreenshotPrintService printer([&](QWidget*, QImage image, auto completion) {
+        expected = std::move(image);
+        completion({ScreenshotPrintService::Status::Cancelled, {}});
+    });
+    Access::print(window, &printer);
+    test_async::waitUntil([&] { return !Access::printPending(window); },
+                          "reference recognition snapshot finishes");
+    ScreenshotAirDropService sharing([&](QWidget*, QString path, auto completion) {
+        received = QImage(path);
+        completion({ScreenshotAirDropService::Status::Shared, {}});
+    });
+    Access::airDrop(window, &sharing);
+    test_async::waitUntil([&] { return !Access::airDropPending(window); },
+                          "recognized content sharing finishes");
+    require(!received.isNull() && expected == ScreenshotPrintService::opaqueImage(composite) &&
+                ScreenshotPrintService::opaqueImage(received) == expected,
+            "AirDrop and Print use the same image as Save as File in recognition mode");
+    require(window.isVisible(), "sharing recognized content preserves pin visibility");
 }
 
 void pinnedAirDropAnimationSnapshot() {
@@ -25651,12 +24102,11 @@ void pinnedAirDropAnimationSnapshot() {
     require(artifact &&
                 artifact->requestImage(&window, [&](auto result) { expected = result.image; }),
             "capture the painted animation frame");
-    translation_tests::waitUntil([&] { return !expected.isNull(); },
-                                 "animation reference completes");
+    test_async::waitUntil([&] { return !expected.isNull(); }, "animation reference completes");
     window.setUpdatesEnabled(false);
     Access::animationCommand(window, QStringLiteral("next_frame"));
-    translation_tests::waitUntil([&] { return Access::pendingAnimationToken(window) != 0; },
-                                 "stage next frame without painting");
+    test_async::waitUntil([&] { return Access::pendingAnimationToken(window) != 0; },
+                          "stage next frame without painting");
     ScreenshotAirDropService sharing([&](QWidget*, QString path, auto completion) {
         received = QImage(path);
         completion({ScreenshotAirDropService::Status::Shared, {}});
@@ -25672,8 +24122,8 @@ void pinnedAirDropAnimationSnapshot() {
 #endif
     window.setUpdatesEnabled(true);
     static_cast<void>(renderWidget(*canvas));
-    translation_tests::waitUntil([&] { return !Access::airDropPending(window); },
-                                 "animation sharing finishes");
+    test_async::waitUntil([&] { return !Access::airDropPending(window); },
+                          "animation sharing finishes");
     require(!received.isNull() && received.convertToFormat(QImage::Format_ARGB32) ==
                                       expected.convertToFormat(QImage::Format_ARGB32),
             "AirDrop freezes the invocation frame even when playback advances during encoding");
@@ -26232,8 +24682,7 @@ void pinnedMultiSelectionPointerThresholds() {
                                 Qt::LeftButton);
     pinnedSelectionDesktopMouse(*canvas, QEvent::MouseMove, origin + delta, Qt::ControlModifier,
                                 Qt::LeftButton);
-    translation_tests::waitUntil([&] { return exports == 1; },
-                                 "selected pin completes its own export");
+    test_async::waitUntil([&] { return exports == 1; }, "selected pin completes its own export");
     pinnedSelectionDesktopMouse(*canvas, QEvent::MouseButtonRelease, origin + delta,
                                 Qt::ControlModifier);
     require(fixture.selection.selectedCount() == 2 && exports == 1 &&
@@ -26503,430 +24952,6 @@ QImage pinnedStitchingPixels(const ScreenshotPinnedImageSnapshot& snapshot, QObj
     require(!image.isNull() && image.size() == snapshot.outputSize,
             "stitching snapshot predicts its export size");
     return image;
-}
-
-void pinnedImageEditingServiceRequests() {
-    QScreen* screen = QGuiApplication::primaryScreen();
-    require(screen != nullptr, "pinned editing requires a screen");
-    int requests = 0;
-    QString requestedId;
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, nullptr, {}, {}, [&](const QString& id) {
-                                                     ++requests;
-                                                     requestedId = id;
-                                                 });
-    services.prewarmPinnedWindow(screen);
-    for (int index = 0; index < 2; ++index) {
-        QPointer<ScreenshotPinnedWindow> prepared(hiddenPinnedWindowExcept({}));
-        require(prepared != nullptr, "editing consumes a prepared shell");
-        QImage image(120, 80, QImage::Format_ARGB32_Premultiplied);
-        image.fill(index == 0 ? Qt::red : Qt::green);
-        bool completed = false;
-        require(services.presentPinnedImage(
-                    image, screen, physicalPinGeometry(*screen, QPoint(60, 60), image.size()),
-                    image.size(), {}, {}, 1.0, {}, {},
-                    [&](bool success, QImage result) {
-                        require(success && !result.isNull(), "pinned editing publishes content");
-                        completed = true;
-                    }),
-                "present the prepared editing pin");
-        QElapsedTimer loading;
-        loading.start();
-        while ((!completed || hiddenPinnedWindowExcept({prepared}) == nullptr) &&
-               loading.elapsed() < 10000)
-            waitForUi(1);
-        require(completed && prepared->isVisible(), "prepared editing pin becomes ready");
-        materializePinnedMenuTree(*prepared);
-        auto* editing =
-            prepared->findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-        require(editing && editing->isEnabled(), "prepared pin exposes Image Editing");
-        editing->trigger();
-        require(requests == index + 1 && requestedId == prepared->persistenceId(),
-                "each prepared shell forwards exactly one request for its current record");
-        prepared->close();
-        require(processUntilDeleted(prepared, 2000), "close the editing source pin");
-    }
-}
-
-void pinnedImageEditingPreservesAppearance() {
-    QScreen* screen = QGuiApplication::primaryScreen();
-    require(screen, "styled pin editing needs a screen");
-    QImage image(80, 60, QImage::Format_ARGB32_Premultiplied);
-    image.fill(QColor(42, 84, 126));
-    SnowCanvasRuntime runtime;
-    require(
-        !runtime
-             .applyAnnotationTransaction(
-                 R"({"version":1,"operations":[{"type":"rectangle","bounds":[8,9,8,6],"style":{"fill":[255,0,0,255],"stroke":[0,0,0,0]}}]})")
-             .isEmpty(),
-        "live styled pin fixture has an annotation");
-    auto config = clickThroughTestConfig(*screen);
-    config.canvasSourceRect = QRectF(0, 0, 80, 60);
-    config.imageSource = ScreenshotImageSource::fromImage(image, config.canvasSourceRect);
-    ScreenshotResultStyle style{5, 3, QColor(0, 0, 0, 180)};
-    style.region = QRegion(0, 0, 80, 60).subtracted(QRect(28, 20, 18, 16));
-    composePinBackground(config, style);
-    config.nativeGeometry =
-        physicalPinGeometry(*screen, QPoint(100, 120), config.initialWindowSize);
-    config.initialCanvasSession = runtime.serializeDocumentSnapshot();
-    ScreenshotPinnedWindow pin;
-    pin.setAttribute(Qt::WA_DeleteOnClose, false);
-    bool published = false;
-    require(pin.present(config, [&](bool success, QImage) { published = success; }),
-            "live styled pin presents");
-    QElapsedTimer deadline;
-    deadline.start();
-    while (!published && deadline.elapsed() < 10000)
-        waitForUi(1);
-    require(published, "live styled pin publishes its source content");
-    const auto before = pin.persistenceSnapshot();
-    const QImage expected = pinnedStitchingPixels(pin.splittingSnapshot(), pin);
-    const auto preparation = captureScreenshotPinnedTextPreparation();
-    for (const bool live : {true, false}) {
-        const auto source =
-            live ? pinnedRenderedEditingSource(pin)
-                 : snow_shot::presentation::readImageEditingPinned(before, preparation);
-        require(!source.resultStyle && source.canvasSession.isEmpty() &&
-                    source.textAnnotations.empty() && source.samplingSources.isEmpty(),
-                "pin editing consumes one rendered raster without pending style or annotations");
-        snow_shot::presentation::ImageEditingWindow editor;
-        bool completed = false, succeeded = false;
-        QObject::connect(&editor, &snow_shot::presentation::ImageEditingWindow::loaded, &editor,
-                         [&](bool success) {
-                             completed = true;
-                             succeeded = success;
-                         });
-        editor.present(source);
-        deadline.restart();
-        while (!completed && deadline.elapsed() < 10000)
-            waitForUi(1);
-        require(completed && succeeded && editor.document()->image().size() == expected.size() &&
-                    !editor.document()->runtime().hasDocumentContent(),
-                "live and closed styled pins import their complete composite without annotations");
-        const auto actual =
-            editor.document()->image().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-        const auto expectedPixels = expected.convertToFormat(QImage::Format_ARGB32_Premultiplied);
-        for (int y = 0; y < actual.height(); ++y)
-            for (int x = 0; x < actual.width(); ++x)
-                require(actual.pixel(x, y) == expectedPixels.pixel(x, y),
-                        "pin editing preserves exactly the pin's mask, rounding, shadow and "
-                        "annotations");
-        require(actual.pixelColor(40, 30).alpha() == 0,
-                "the pin's excluded pixels stay transparent in independent editing");
-        editor.shutdown();
-    }
-    require(pin.persistenceSnapshot().canvasSession == before.canvasSession && pin.isVisible(),
-            "compositing an independent source does not change the live pin");
-    pin.hide();
-}
-
-void pinnedImageSplittingSnapshots() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    PinnedSelectionFixture fixture;
-    auto& window = fixture.add({40, 60});
-    require(
-        !Access::applyAnnotationTransaction(
-             window,
-             R"({"version":1,"operations":[{"type":"rectangle","bounds":[20,20,40,30],"style":{"stroke":[255,0,255,255],"fill":[255,0,255,255]}}]})")
-             .isEmpty(),
-        "split fixture contains an annotation");
-    Access::transformReplacement(window);
-    Access::setFractionalScale(window, 50);
-    Access::setGeneralOpacity(window, 60);
-    require(Access::selectFirstAnnotation(window), "split fixture selects an existing annotation");
-    require(!Access::selectedAnnotationIds(window).isEmpty(),
-            "split source starts with an active annotation selection");
-    const QByteArray document = Access::drawingRuntime(window).documentCheckpoint();
-    const QByteArray history = Access::drawingHistory(window);
-    const auto before = window.persistenceSnapshot();
-    const QImage original = Access::originalImage(window);
-    const QRect geometry = window.currentNativeGeometry();
-    Access::setSplitSourceFilename(window, QStringLiteral("C:/images/section.reference.png"));
-    int requests = 0;
-    ScreenshotPinnedImageSnapshot snapshot;
-    QObject::connect(&window, &ScreenshotPinnedWindow::splitRequested, &window,
-                     [&](const auto& source) {
-                         snapshot = source;
-                         ++requests;
-                     });
-    materializePinnedMenuTree(window);
-    auto* menu = window.findChild<adqt::widgets::AdContextMenu*>(
-        QStringLiteral("screenshotPinnedProcessImageMenu"));
-    auto* split = window.findChild<QAction*>(QStringLiteral("screenshotPinnedSplitImageAction"));
-    auto* editing =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    auto* reset =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedResetTransformAction"));
-    auto* compression =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedImageCompressionAction"));
-    require(menu && split && editing && reset && compression &&
-                menu->actions().last() == compression &&
-                menu->actions().indexOf(compression) == menu->actions().indexOf(editing) + 1 &&
-                menu->actions().at(menu->actions().size() - 4)->isSeparator() &&
-                menu->actions().indexOf(reset) == menu->actions().size() - 5 &&
-                menu->actions().indexOf(editing) == menu->actions().indexOf(split) + 1 &&
-                editing->isEnabled() && editing->text() == QStringLiteral("Image editing") &&
-                !editing->icon().isNull() && split->isEnabled() &&
-                split->text() == QStringLiteral("Image splitting") && !split->icon().isNull(),
-            "Process image ends with splitting, editing and compression");
-    bool compressed = false;
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageCompressionRequested, &window,
-                     [&](const ScreenshotPinnedImageSnapshot& snapshot) {
-                         compressed = snapshot.source.isValid();
-                     });
-    compression->trigger();
-    require(compressed, "compression captures an independent full-resolution pin source");
-    int editingRequests = 0;
-    snow_shot::presentation::ImageEditingWindowCoordinator editors({{}, &fixture.groups, nullptr});
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingRequested, &window,
-                     [&](const QString& id) {
-                         require(id == window.persistenceId(), "editing identifies the live pin");
-                         ++editingRequests;
-                         editors.presentPinnedRecord(id);
-                     });
-    class SplitTranslator final : public QTranslator {
-      public:
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "ScreenshotPinnedWindow" &&
-                QByteArray(source) == "Image editing")
-                return QStringLiteral("Translated Image editing");
-            return QByteArray(context) == "ImageSplitWindow" &&
-                           QByteArray(source) == "Image splitting"
-                       ? QStringLiteral("Translated Image splitting")
-                       : QString();
-        }
-    } translator;
-    QCoreApplication::installTranslator(&translator);
-    const auto removeTranslator =
-        qScopeGuard([&] { QCoreApplication::removeTranslator(&translator); });
-    QEvent language(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(&window, &language);
-    require(split->text() == QStringLiteral("Translated Image splitting") &&
-                split->toolTip() == split->text(),
-            "pinned Image Splitting action uses the shared translation context at runtime");
-    require(editing->text() == QStringLiteral("Translated Image editing") &&
-                editing->toolTip() == editing->text(),
-            "pinned Image Editing retranslates its label and tooltip at runtime");
-    editing->trigger();
-    require(editingRequests == 1, "Image Editing dispatches exactly one live pin request");
-    require(editors.windows().size() == 1, "pinned editing opens one editor");
-    auto* editor = editors.windows().first().data();
-    const auto source = pinnedRenderedEditingSource(window);
-    QElapsedTimer loading;
-    loading.start();
-    while (editor->document()->image().isNull() && loading.elapsed() < 10000)
-        waitForUi(1);
-    require(editor->document()->image() == source.image && source.image.size() == QSize(80, 120) &&
-                source.image.pixelColor(0, 0).alpha() == 255 &&
-                editor->document()->bounds() == source.canvasRect &&
-                !editor->document()->runtime().hasDocumentContent() && window.isVisible(),
-            "pinned editor imports rendered pixels into an independent empty annotation document");
-    editors.shutdown();
-    split->trigger();
-    require(requests == 1 && snapshot.source.isValid() && snapshot.outputSize == QSize(80, 120) &&
-                snapshot.originalFileName == QStringLiteral("section.reference.png") &&
-                snapshot.createdUtc == window.sourceCreatedUtc(),
-            "splitting dispatches the current processed source with original naming metadata");
-    const auto after = window.persistenceSnapshot();
-    require(Access::drawingRuntime(window).documentCheckpoint() == document &&
-                Access::drawingHistory(window) == history &&
-                Access::originalImage(window) == original &&
-                window.currentNativeGeometry() == geometry &&
-                after.opacityPercent == before.opacityPercent &&
-                after.imageTransform == before.imageTransform &&
-                after.quarterTurns == before.quarterTurns,
-            "splitting commits editing while preserving source pixels, transforms, content and "
-            "history");
-    fixture.windows.clear();
-    const QImage processed = pinnedStitchingPixels(snapshot, fixture.selection);
-    bool magenta = false;
-    for (int y = 0; y < processed.height(); ++y)
-        for (int x = 0; x < processed.width(); ++x)
-            magenta |= processed.pixelColor(x, y) == QColor(Qt::magenta);
-    require(magenta && processed.size() == QSize(80, 120) &&
-                processed.pixelColor(0, 0).alpha() == 255,
-            "split snapshot includes transformed annotations at source resolution and opacity");
-    ScreenshotPinnedWindow unavailable;
-    materializePinnedMenuTree(unavailable);
-    auto* unavailableSplit =
-        unavailable.findChild<QAction*>(QStringLiteral("screenshotPinnedSplitImageAction"));
-    auto* unavailableEditing =
-        unavailable.findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    require(unavailableEditing && !unavailableEditing->isEnabled(),
-            "a pin without loaded content cannot open Image Editing");
-    require(unavailableSplit && !unavailableSplit->isEnabled() &&
-                !unavailable.splittingSnapshot().source.isValid(),
-            "a pin without loaded content cannot split placeholder pixels");
-}
-
-void pinnedImageStitchingSnapshots() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    PinnedSelectionFixture fixture;
-    auto& first = fixture.add({40, 60});
-    auto& second = fixture.add({230, 160});
-    require(
-        !Access::applyAnnotationTransaction(
-             second,
-             R"({"version":1,"operations":[{"type":"rectangle","bounds":[20,20,40,30],"style":{"stroke":[255,0,255,255],"fill":[255,0,255,255]}}]})")
-             .isEmpty(),
-        "stitching fixture contains a current annotation");
-    Access::rotateFormattedSelectionOffscreen(second);
-    waitForUi(20);
-    Access::setGeneralOpacity(first, 50);
-    Access::setLock(first, true);
-    Access::setLock(second, true);
-    fixture.selection.toggleSelection(&second);
-    fixture.selection.toggleSelection(&first);
-    int requests = 0;
-    QVector<ScreenshotPinnedImageSnapshot> snapshots;
-    QObject::connect(&fixture.selection,
-                     &PinnedSelectionFixture::Controller::imageStitchingRequested,
-                     &fixture.selection, [&](const auto& images) {
-                         ++requests;
-                         snapshots = images;
-                     });
-    auto& menu = fixture.menu(first);
-    auto& action =
-        pinnedSelectionAction(menu, QStringLiteral("screenshotPinnedSelectionImageStitching"));
-    require(action.isEnabled() && !action.icon().isNull(),
-            "stitching is available for locked selected windows");
-    action.trigger();
-    require(
-        requests == 1 && snapshots.size() == 2 && snapshots[0].label == second.persistenceId() &&
-            snapshots[1].label == first.persistenceId() &&
-            snapshots[0].outputSize == QSize(80, 120) &&
-            snapshots[1].outputSize == QSize(120, 80) && fixture.selection.selectedCount() == 2 &&
-            first.sourcePinAvailable() && second.sourcePinAvailable(),
-        "stitching captures selection order, rotation and source resolution while keeping pins "
-        "selected");
-    fixture.selection.deselectWindow(&first);
-    action.trigger();
-    require(requests == 1, "a stale stitching menu cannot launch another import");
-    // Change the source and destroy the annotated window before either export is rendered.
-    require(
-        !Access::applyAnnotationTransaction(
-             first,
-             R"({"version":1,"operations":[{"type":"rectangle","bounds":[0,0,120,80],"style":{"stroke":[0,255,0,255],"fill":[0,255,0,255]}}]})")
-             .isEmpty(),
-        "edit a pin after its snapshot");
-    fixture.windows.pop_back();
-    const QImage edited = pinnedStitchingPixels(snapshots[0], fixture.selection);
-    bool magenta = false;
-    for (int y = 0; y < edited.height(); ++y)
-        for (int x = 0; x < edited.width(); ++x)
-            magenta |= edited.pixelColor(x, y) == QColor(Qt::magenta);
-    require(magenta,
-            "owned stitching snapshot retains rotated annotations after its pin is destroyed");
-    const QImage original = pinnedStitchingPixels(snapshots[1], fixture.selection);
-    requireColorNear(
-        original.pixelColor(40, 40), QColor(42, 84, 126, 128), 1,
-        "snapshots retain content opacity while excluding later edits and window decorations");
-    fixture.selection.clearSelection();
-    fixture.selection.stitchWindows({});
-    require(requests == 1, "an empty target list does not open stitching");
-    fixture.selection.stitchWindows({&first, nullptr});
-    require(requests == 2 && snapshots.size() == 2 && snapshots[0].label == first.persistenceId() &&
-                snapshots[0].source.isValid() && !snapshots[1].source.isValid() &&
-                !snapshots[1].error.isEmpty() && fixture.selection.selectedCount() == 0,
-            "explicit stitching targets preserve order and failures independently of selection");
-}
-
-void pinnedImageStitchingTextAndDeferredContent() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    PinnedSelectionFixture fixture;
-    QScreen* screen = QGuiApplication::primaryScreen();
-    ScreenshotPinnedWindow::Config config;
-    config.screen = screen;
-    config.nativeGeometry = physicalPinGeometry(*screen, {40, 60}, {120, 80});
-    config.initialWindowSize = {120, 80};
-    config.canvasSourceRect = QRectF(0, 0, 120, 80);
-    config.automaticTextRecognition = false;
-    config.selectionController = &fixture.selection;
-    QImage image(120, 80, QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::blue);
-    config.imageSource = ScreenshotImageSource::fromImage(image, config.canvasSourceRect);
-    ScreenshotImageLoadCallback complete;
-    config.imageLoader = [&](QObject*, ScreenshotImageLoadCallback callback) {
-        complete = std::move(callback);
-    };
-    ScreenshotPinnedWindow deferred;
-    deferred.setAttribute(Qt::WA_DeleteOnClose, false);
-    bool ready = false;
-    require(deferred.present(config, [&](bool success, QImage) { ready = success; }),
-            "present a deferred stitching source");
-    fixture.selection.toggleSelection(&deferred);
-    require(complete && !fixture.selection.isSelected(&deferred) &&
-                !deferred.stitchingSnapshot().source.isValid(),
-            "unloaded pins cannot publish placeholder pixels to stitching");
-    complete(image);
-    QElapsedTimer deadline;
-    deadline.start();
-    while (!ready && deadline.elapsed() < 10000)
-        waitForUi(1);
-    require(ready, "deferred source publishes its loaded image");
-    fixture.selection.toggleSelection(&deferred);
-    require(fixture.selection.isSelected(&deferred) &&
-                pinnedStitchingPixels(deferred.stitchingSnapshot(), fixture.selection)
-                        .pixelColor(40, 40) == QColor(Qt::blue),
-            "loaded deferred pins export their final content");
-    deferred.close();
-
-    QMimeData mime;
-    mime.setHtml(QStringLiteral("<p><b>Current</b> pinned text</p>"));
-    auto clipboard = ScreenshotClipboardContentReader::snapshotMimeData(&mime, 1.5, Qt::white);
-    require(clipboard.has_value(), "snapshot formatted text for stitching");
-    auto decoded = decodeScreenshotDropContent(std::move(*clipboard));
-    require(decoded && decoded->isFormattedText(), "decode the formatted stitching source");
-    config.imageLoader = {};
-    config.initialWindowSize = decoded->image.size();
-    config.nativeGeometry = physicalPinGeometry(*screen, {40, 60}, decoded->image.size());
-    config.canvasSourceRect = QRectF(QPointF(), QSizeF(decoded->image.size()));
-    config.imageSource = ScreenshotImageSource::fromImage(decoded->image, config.canvasSourceRect);
-    config.formattedTextDocument = decoded->formattedDocument;
-    config.formattedPlainText = decoded->plainText;
-    config.formattedTextDevicePixelRatio = decoded->formattedTextDevicePixelRatio;
-    ScreenshotPinnedWindow text;
-    text.setAttribute(Qt::WA_DeleteOnClose, false);
-    ready = false;
-    require(text.present(config, [&](bool success, QImage) { ready = success; }),
-            "present a formatted stitching pin");
-    deadline.restart();
-    while ((!ready || !Access::recognitionReady(text)) && deadline.elapsed() < 10000)
-        waitForUi(1);
-    require(ready && Access::recognition(text), "formatted pin initializes its text session");
-    Access::recognition(text)->activate(ScreenshotRecognitionSessionController::Mode::Text);
-    waitForUi(20);
-    auto occupied =
-        snow_shot::presentation::image_stitching_detail::reserveWorking(qint64{512} * 1024 * 1024);
-    require(occupied != nullptr, "occupy the shared rasterization budget before OCR capture");
-    const auto rejected = text.stitchingSnapshot();
-    require(!rejected.source.isValid() && !rejected.error.isEmpty(),
-            "OCR stitching must reject memory admission before allocating its viewport raster");
-    occupied.reset();
-    const qint64 captureBaseline =
-        snow_shot::presentation::imageStitchingResourceUsage().reservedBytes;
-    const auto frozen = text.stitchingSnapshot();
-    require(frozen.source.isValid() && frozen.error.isEmpty() &&
-                snow_shot::presentation::imageStitchingResourceUsage().reservedBytes ==
-                    captureBaseline + decoded->image.sizeInBytes(),
-            "an OCR stitching source accounts for its raster before joining the import queue");
-    const QImage before = pinnedStitchingPixels(frozen, fixture.selection);
-    decoded->formattedDocument->setPlainText(QStringLiteral("Edited text"));
-    waitForUi(20);
-    const QImage after = pinnedStitchingPixels(text.stitchingSnapshot(), fixture.selection);
-    require(before != after && pinnedStitchingPixels(frozen, fixture.selection) == before,
-            "stitching captures rendered text edits without retaining a mutable document");
-    Access::recognition(text)->deactivate();
-    Access::scaleBorderFixture(text, 50);
-    Access::recognition(text)->activate(ScreenshotRecognitionSessionController::Mode::Text);
-    waitForUi(20);
-    const auto reduced = text.stitchingSnapshot();
-    const QSize reducedSize(std::max(1, qRound(decoded->image.width() * 0.5)),
-                            std::max(1, qRound(decoded->image.height() * 0.5)));
-    require(reduced.outputSize == reducedSize &&
-                pinnedStitchingPixels(reduced, fixture.selection).size() == reducedSize,
-            "text stitching uses the same chosen zoom as clipboard rendering");
-    text.close();
 }
 
 void pinnedMultiSelectionShortcutDisplays() {
@@ -28606,7 +26631,7 @@ void pinnedMultiSelectionNativePointerWindows() {
     const auto activate = [](ScreenshotPinnedWindow& window) {
         require(ScreenshotPinnedWindowTestAccess::activateNativeInput(window),
                 "native multi-selection must activate its receiving pin");
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 return window.isActiveWindow() &&
                        GetForegroundWindow() == toNativeHwnd(window.internalWinId());
@@ -28812,168 +26837,6 @@ void pinnedMultiSelectionPerformance() {
 #endif
 }
 } // namespace
-
-void pinnedCloudUploadHiddenToolbar() {
-    cloud_upload_tests::S3Server server;
-    server.hold = true;
-    const snow_shot::storage::CloudUploadConfigurationSettings cloudSettings;
-    const auto previous = cloudSettings.settings();
-    const auto restore =
-        qScopeGuard([&] { static_cast<void>(cloudSettings.setSettings(previous)); });
-    auto profile = cloud_upload_tests::configuration(server.url());
-    profile.publicBaseUrl = QStringLiteral("https://cdn.test/");
-    require(cloudSettings.setSettings({{profile}, profile.id}), "configure pinned cloud upload");
-    const snow_shot::storage::ScreenshotSettings exportSettings;
-    using snow_shot::storage::ExportTask;
-    using snow_shot::storage::ExportTrigger;
-    const auto previousFormat = exportSettings.imageFormat();
-    const auto previousDirectory = exportSettings.imageSaveDirectory();
-    const auto previousName = exportSettings.autoSaveFilenameFormat();
-    const auto previousUpload = exportSettings.exportTasks(ExportTrigger::PinnedUpload);
-    const auto previousCopy = exportSettings.exportTasks(ExportTrigger::PinnedCopy);
-    const auto restoreFormat = qScopeGuard([&] {
-        exportSettings.setImageFormat(previousFormat);
-        exportSettings.setImageSaveDirectory(previousDirectory);
-        exportSettings.setAutoSaveFilenameFormat(previousName);
-        exportSettings.setExportTasks(ExportTrigger::PinnedUpload, previousUpload);
-        exportSettings.setExportTasks(ExportTrigger::PinnedCopy, previousCopy);
-    });
-    QTemporaryDir saved;
-    require(saved.isValid() && exportSettings.setImageFormat(QStringLiteral("png")) &&
-                exportSettings.setImageSaveDirectory(saved.path()) &&
-                exportSettings.setAutoSaveFilenameFormat(QStringLiteral("pin")) &&
-                exportSettings.setExportTasks(ExportTrigger::PinnedUpload, ExportTask::AutoSave) &&
-                exportSettings.setExportTasks(ExportTrigger::PinnedCopy, ExportTask::Upload),
-            "configure follow-ups for pinned uploads and viewport copies");
-    ScreenshotPinnedWindow window;
-    auto config = cachedOcrPinConfig(nullptr);
-    config.recognitionResults = {};
-    ScreenshotPinnedWindowTestAccess::prepareReplacement(window, config);
-    window.show();
-    window.activateWindow();
-    window.setFocus();
-    waitForUi(30);
-    require(window.findChild<ScreenshotToolPalette*>() == nullptr,
-            "upload shortcut needs no materialized toolbar");
-    require(!ScreenshotPinnedWindowTestAccess::applyAnnotationTransaction(
-                 window,
-                 R"({"version":1,"operations":[{"type":"rectangle","bounds":[660,380,50,60]}]})")
-                 .isEmpty(),
-            "annotate pinned upload source");
-    QImage expected;
-    const auto artifact = ScreenshotPinnedWindowTestAccess::fileSave(window);
-    require(artifact->requestImage(
-                &window, [&](ScreenshotExportImageResult result) { expected = result.image; }),
-            "prepare annotated file-export reference");
-    translation_tests::waitUntil([&] { return !expected.isNull(); },
-                                 "render annotated pinned export");
-    require(expected.pixelColor(20, 20) != QColor(42, 84, 126),
-            "pinned upload fixture includes visible annotations");
-    QApplication::clipboard()->setText(QStringLiteral("before-upload"));
-    sendShortcut(window, Qt::Key_U, Qt::ControlModifier);
-    translation_tests::waitUntil([&] { return server.count == 1; },
-                                 "Ctrl+U uploads from pin with hidden toolbar");
-    sendShortcut(window, Qt::Key_U, Qt::ControlModifier);
-    waitForUi(30);
-    require(server.count == 1, "repeated upload shortcut does not create another pending request");
-    const auto actual = QImage::fromData(server.body).convertToFormat(QImage::Format_RGBA8888);
-    expected = expected.convertToFormat(QImage::Format_RGBA8888);
-    require(actual.size() == expected.size(), "uploaded annotated pin has file-export dimensions");
-    for (int y = 0; y < expected.height(); ++y)
-        require(std::memcmp(actual.constScanLine(y), expected.constScanLine(y),
-                            static_cast<size_t>(expected.width()) * 4) == 0,
-                "upload pin with committed annotations using file-export pixels");
-    // Complete the server-held request and verify clipboard and source lifetime.
-    for (auto* socket : server.server.findChildren<QTcpSocket*>()) {
-        socket->write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        socket->disconnectFromHost();
-    }
-    translation_tests::waitUntil(
-        [&] {
-            return QApplication::clipboard()->text().startsWith(
-                QStringLiteral("https://cdn.test/"));
-        },
-        "successful pin upload copies permanent link");
-    QFile exact(saved.filePath(QStringLiteral("pin.png")));
-    translation_tests::waitUntil([&] { return exact.exists(); },
-                                 "auto-save follows a confirmed pinned upload");
-    require(exact.open(QIODevice::ReadOnly) && exact.readAll() == server.body,
-            "pinned auto-save preserves uploaded bytes");
-    require(window.isVisible(), "cloud upload keeps pinned window open");
-    require(cloudSettings.setSettings({}), "clear cloud destination");
-    sendShortcut(window, Qt::Key_U, Qt::ControlModifier);
-    waitForUi(30);
-    require(server.count == 1, "unconfigured upload shortcut performs no request");
-    require(cloudSettings.setSettings({{profile}, profile.id}),
-            "restore upload destination for cancellation");
-    QApplication::clipboard()->setText(QStringLiteral("cancelled-upload"));
-    sendShortcut(window, Qt::Key_U, Qt::ControlModifier);
-    translation_tests::waitUntil([&] { return server.count == 2; },
-                                 "start upload before replacing pin");
-    auto* pending = window.findChild<ScreenshotCloudUploadJob*>();
-    require(pending, "pin owns pending upload");
-    const auto path = pending->preparedPath();
-    ScreenshotClipboardContent replacement;
-    replacement.image = expected;
-    require(ScreenshotPinnedWindowTestAccess::replace(window, std::move(replacement)),
-            "replace pinned content during upload");
-    translation_tests::waitUntil([&] { return !QFileInfo::exists(path); },
-                                 "replacement cancels and cleans upload");
-    require(QApplication::clipboard()->text() == QStringLiteral("cancelled-upload"),
-            "replacement suppresses stale clipboard publication");
-    ScreenshotPinnedWindowTestAccess::copyOriginalContent(window);
-    translation_tests::waitUntil([&] { return !exportedClipboardImage().isNull(); },
-                                 "original content copies its image directly");
-    require(!window.findChild<ScreenshotCloudUploadJob*>() && server.count == 2,
-            "copy original content skips configured viewport-copy tasks");
-    ScreenshotPinnedWindowTestAccess::copyCurrentViewport(window);
-    translation_tests::waitUntil([&] { return server.count == 3; },
-                                 "viewport copy starts a background upload");
-    pending = window.findChild<ScreenshotCloudUploadJob*>();
-    require(pending, "closing pin owns its follow-up upload");
-    const auto closingPath = pending->preparedPath();
-    const auto copied = exportedClipboardImage();
-    window.close();
-    translation_tests::waitUntil([&] { return !QFileInfo::exists(closingPath); },
-                                 "closing pin cancels its background upload");
-    require(!copied.isNull() && exportedClipboardImage() == copied &&
-                QDir(saved.path()).entryList(QDir::Files).size() == 1,
-            "background upload does not publish a link or trigger post-upload tasks");
-
-    const snow_shot::storage::PinToScreenSettings pinSettings;
-    const auto restoreClose = qScopeGuard([&, old = pinSettings.confirmBeforeClosingWindow()] {
-        pinSettings.setConfirmBeforeClosingWindow(old);
-    });
-    require(pinSettings.setConfirmBeforeClosingWindow(false) &&
-                exportSettings.setAutoSaveFilenameFormat(QStringLiteral("copy-close")) &&
-                exportSettings.setExportTasks(ExportTrigger::PinnedCopy,
-                                              ExportTask::AutoSave | ExportTask::Upload),
-            "enable auto-save and upload for copy and close");
-    QPointer<ScreenshotPinnedWindow> closingPin = new ScreenshotPinnedWindow;
-    ScreenshotPinnedWindowTestAccess::prepareReplacement(*closingPin, config);
-    closingPin->setAttribute(Qt::WA_DeleteOnClose);
-    closingPin->show();
-    ScreenshotPinnedWindowTestAccess::copyCurrentAndClose(*closingPin);
-    translation_tests::waitUntil([&] { return closingPin.isNull() && server.count == 4; },
-                                 "committed copy uploads after its source pin closes");
-    QFile autoSaved(saved.filePath(QStringLiteral("copy-close.png")));
-    translation_tests::waitUntil([&] { return autoSaved.exists(); },
-                                 "copy and close finishes its auto-save");
-    require(autoSaved.open(QIODevice::ReadOnly) && autoSaved.readAll() == server.body,
-            "copy and close saves and uploads the same image");
-    auto* upload = qApp->findChild<ScreenshotCloudUploadJob*>();
-    require(upload, "the upload survives deletion of its source");
-    bool uploaded = false;
-    QObject::connect(upload, &ScreenshotCloudUploadJob::finished, &server,
-                     [&](const ScreenshotCloudUploadResult& result) {
-                         uploaded = result.status == ScreenshotCloudUploadResult::Status::Succeeded;
-                     });
-    for (auto* socket : server.server.findChildren<QTcpSocket*>()) {
-        socket->write("HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        socket->disconnectFromHost();
-    }
-    translation_tests::waitUntil([&] { return uploaded; }, "the follow-up upload completes");
-}
 
 void pinnedToolbarAnchorsToContentOffscreen() {
     using Access = ScreenshotPinnedWindowTestAccess;
@@ -29784,7 +27647,7 @@ void pinnedShadowStateAndMarginsOffscreen() {
                                        complete = true;
                                    }),
             "shadow export starts");
-    translation_tests::waitUntil([&] { return complete; }, "shadow export completes");
+    test_async::waitUntil([&] { return complete; }, "shadow export completes");
     require(exported.succeeded() && exported.image.size() == source.size() &&
                 exported.image.convertToFormat(source.format()) == source,
             "window effects preserve exported dimensions and pixels");
@@ -29876,19 +27739,23 @@ void pinnedMemoryIdleSafety() {
     require(window.blocksApplicationUpdate(), "an open pin editing session blocks memory trimming");
     Access::editSelectionOffscreen(window, false);
     waitForUi(30);
-    require(!window.blocksApplicationUpdate(), "closing pin editing restores memory trim eligibility");
+    require(!window.blocksApplicationUpdate(),
+            "closing pin editing restores memory trim eligibility");
 
     Access::beginAuxiliaryInteraction(window);
-    require(window.blocksApplicationUpdate(), "an auxiliary pin interaction blocks memory trimming");
+    require(window.blocksApplicationUpdate(),
+            "an auxiliary pin interaction blocks memory trimming");
     Access::endAuxiliaryInteraction(window);
-    require(!window.blocksApplicationUpdate(), "settled auxiliary pin interaction permits trimming");
+    require(!window.blocksApplicationUpdate(),
+            "settled auxiliary pin interaction permits trimming");
 
     auto& geometry = Access::nativeController(window);
     require(geometry.beginMove(QPoint(40, 40)),
             "begin a deterministic native pin move transaction");
     require(window.blocksApplicationUpdate(), "an admitted native pin move blocks memory trimming");
     geometry.cancelPendingInteraction();
-    require(!window.blocksApplicationUpdate(), "cancelled native pin move restores trim eligibility");
+    require(!window.blocksApplicationUpdate(),
+            "cancelled native pin move restores trim eligibility");
 
     Access::enableLockAttentionFixture(window);
     window.shakeForAttention();
@@ -29897,7 +27764,8 @@ void pinnedMemoryIdleSafety() {
     require(animation && animation->state() == QAbstractAnimation::Running,
             "pin attention fixture starts its actual bounded animation");
     animation->pause();
-    require(window.blocksApplicationUpdate(), "a paused pin animation remains an active interaction");
+    require(window.blocksApplicationUpdate(),
+            "a paused pin animation remains an active interaction");
     animation->resume();
     animation->setCurrentTime(animation->duration());
     waitForUi(30);
@@ -29961,11 +27829,6 @@ void pinnedAnimationTransformRollback() {
         const auto adoptedRaster = Access::originalPreviewSource(window).materializedImage;
         const auto historyBeforeSnapshot = Access::drawingHistory(window);
         const auto tokenBeforeSnapshot = Access::pendingAnimationToken(window);
-        const auto frozen = pinnedRenderedEditingSource(window);
-        require(frozen.image == ScreenshotResultCompositor::normalizeImage(paintedImage) &&
-                    frozen.canvasRect.size() == QSizeF(animation->canvasSize),
-                "independent editing freezes the published animation frame with its matching "
-                "orientation");
         require(Access::drawingHistory(window) == historyBeforeSnapshot &&
                     Access::pendingAnimationToken(window) == tokenBeforeSnapshot &&
                     Access::authority(window) == adoptedGeometry,
@@ -30564,8 +28427,6 @@ void pinnedAnimatedImages(bool transformsOnly = false) {
         QCoreApplication::sendEvent(&window, &languageChange);
         const QImage displayed = Access::originalImage(window);
         const auto exportArtifact = window.automationArtifact(false, false);
-        const auto stitchingArtifact =
-            std::make_shared<ScreenshotExportArtifact>(window.stitchingSnapshot().source);
         require(exportArtifact != nullptr, "freeze a frame for image export");
         Access::animationCommand(window, QStringLiteral("next_frame"));
         wait(
@@ -30587,17 +28448,6 @@ void pinnedAnimatedImages(bool transformsOnly = false) {
         wait([&] { return !exported.isNull(); }, "export finishes during continued playback");
         require(exported == ScreenshotResultCompositor::normalizeImage(displayed),
                 "raster export freezes last-painted frame and excludes dormant annotations");
-        QImage stitched;
-        require(stitchingArtifact->requestImage(
-                    &window,
-                    [&](ScreenshotExportImageResult result) {
-                        require(result.succeeded(), "render the frozen animated stitching input");
-                        stitched = std::move(result.image);
-                    }),
-                "start frozen stitching frame rendering");
-        wait([&] { return !stitched.isNull(); }, "stitching finishes during continued playback");
-        require(stitched == exported,
-                "image stitching freezes the painted animation frame before playback advances");
         QByteArray copiedPng;
         require(exportArtifact->requestClipboard(&window,
                                                  [&](ScreenshotExportClipboardResult result) {
@@ -30928,7 +28778,6 @@ int main(int argc, char* argv[]) {
             pinned_action_transition_tests::initialAnnotation();
             pinned_action_transition_tests::annotationIntents();
             pinned_action_transition_tests::thumbnailSelection();
-            pinned_action_transition_tests::mouseCancelsPendingAnnotation();
             pinned_action_transition_tests::editDuringSharedDrag();
             pinned_action_transition_tests::combinedPresentationUpdates();
             pinned_action_transition_tests::shortcutsAndScaling();
@@ -31068,12 +28917,6 @@ int main(int argc, char* argv[]) {
             ScreenshotExportCoordinator::shared().shutdown();
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--mcp-workflow-lifetime-only"))) {
-            pinnedMcpWorkflowOwnershipEndsWithWork();
-            pinnedDrawingExitCancelsPendingAutoFilterAutomation();
-            ScreenshotExportCoordinator::shared().shutdown();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--wheel-step-only"))) {
             pinnedWheelStepsFollowPreferences();
             return 0;
@@ -31125,32 +28968,6 @@ int main(int argc, char* argv[]) {
             pinnedPassiveCorrectionPreservesPublishedPixels();
             return 0;
         }
-#if defined(Q_OS_MACOS)
-        if (app.arguments().contains(QStringLiteral("--image-editing-toolbar-stacking-only"))) {
-            runMacImageEditingToolbarStackingTests();
-            ScreenshotExportCoordinator::shared().shutdown();
-            return 0;
-        }
-#endif
-        if (app.arguments().contains(QStringLiteral("--image-editing-entry-points-only"))) {
-            runImageEditingEntryPointTests();
-            pinnedImageEditingServiceRequests();
-            pinnedImageEditingPreservesAppearance();
-            pinnedToolbarImageEditingUsesSaveOutput();
-            ScreenshotExportCoordinator::shared().shutdown();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--image-editing-text-preferences-only"))) {
-            runImageEditingTests();
-            ScreenshotExportCoordinator::shared().shutdown();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--image-editing-only"))) {
-            runImageEditingTests();
-            pinnedAnimationTransformRollback();
-            ScreenshotExportCoordinator::shared().shutdown();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--window-confirmation-only"))) {
             pinnedWindowConfirmationPreferences();
             pinnedWindowDontAskAgainPreferences();
@@ -31174,16 +28991,6 @@ int main(int argc, char* argv[]) {
             pinnedMultiSelectionDeferredPersistence();
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--splitting-snapshot-only"))) {
-            pinnedImageSplittingSnapshots();
-            live_pinned_tests::splittingAndEditingRetainTheirLiveSource();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--stitching-snapshot-only"))) {
-            pinnedImageStitchingSnapshots();
-            pinnedImageStitchingTextAndDeferredContent();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--image-scaling-only"))) {
             pinnedImageScalingEffect();
             pinnedRecognitionOverlayScalingEffect();
@@ -31194,9 +29001,6 @@ int main(int argc, char* argv[]) {
             pinnedExportProcessingOptions();
             pinnedDrawingSurvivesChangingOrientation();
             pinnedDrawingExportProcessing();
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-            pinnedTableExportProcessing();
-#endif
             pinnedExportPixelsAreSharedOnlyWhileCommandsOwnThem();
             pinnedRecognitionSerializationIsAsynchronousAndCancellable();
             pinnedSnapshotMemoryMetadataTracksCachedDocument();
@@ -31205,7 +29009,6 @@ int main(int argc, char* argv[]) {
             pinnedExportsShareRenderedPixels();
             pinnedPersistedExportsPreserveTextMarks();
             pinnedRecognitionExportsIncludePersistentAnnotations();
-            pinnedTranslatedImageExportProcessing();
             pinnedExportsIgnoreAnnotationHistory();
             pinnedExportsRejectUnavailableDocumentSnapshots();
             return 0;
@@ -31215,8 +29018,6 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--multi-selection-only"))) {
-            pinnedImageStitchingSnapshots();
-            pinnedImageStitchingTextAndDeferredContent();
             pinnedMultiSelectionRoutingAndIndicator();
             pinnedMultiSelectionPointerThresholds();
             pinnedMultiSelectionCaptureLoss();
@@ -31283,7 +29084,7 @@ int main(int argc, char* argv[]) {
                 }
                 require(false, "ordinary native input window must acquire foreground ownership");
             }
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] { return inputOwner.isActiveWindow() && GetForegroundWindow() == inputHwnd; },
                 "ordinary native input window must finish activation before presenting pins");
             pinnedMultiSelectionNativePointerWindows();
@@ -31294,10 +29095,6 @@ int main(int argc, char* argv[]) {
         }
         if (app.arguments().contains(QStringLiteral("--multi-selection-performance-only"))) {
             pinnedMultiSelectionPerformance();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--cloud-upload-only"))) {
-            pinnedCloudUploadHiddenToolbar();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--airdrop-only"))) {
@@ -31344,7 +29141,6 @@ int main(int argc, char* argv[]) {
                         "settings");
             }
             pinnedOriginalImagePreviewFollowsViewAndAuxiliaryLifecycle();
-            pinnedOriginalImagePreviewSupportsTranslationModes();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--crosshair-only"))) {
@@ -31397,7 +29193,6 @@ int main(int argc, char* argv[]) {
             pinnedSelectionPromptWaitsForStorage();
             pinnedSelectionPromptWaitsForCharacterSelection();
             pinnedShowTextPromptOffscreen();
-            pinnedTranslationPromptRequiresVisibleOutput();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--ocr-box-selection-only"))) {
@@ -31428,9 +29223,6 @@ int main(int argc, char* argv[]) {
             originalLine.quad = QPolygonF(QRectF(110, 220, 30, 10));
             originalLine.sourceLineQuads = {originalLine.quad};
             recognition.text->presentation->lines = {originalLine};
-            recognition.translatedText =
-                std::make_shared<ScreenshotOcrPresentation>(*recognition.text->presentation);
-            recognition.translatedText->lines[0].text = QStringLiteral("Translated");
             // Clockwise rotation followed by a horizontal flip swaps the axes.
             const auto transformed = ScreenshotPinnedWindow::transformedRecognitionSnapshot(
                 recognition, QRectF(100, 200, 80, 60), QSize(80, 60), QTransform(0, 1, 1, 0, 0, 0),
@@ -31438,11 +29230,8 @@ int main(int argc, char* argv[]) {
             require(transformed.text->presentation->selection == QRect(100, 200, 60, 80) &&
                         transformed.text->presentation->lines[0].quad[0] == QPointF(120, 210) &&
                         transformed.text->presentation->lines[0].sourceLineQuads[0][0] ==
-                            QPointF(120, 210) &&
-                        transformed.translatedText->lines[0].quad[0] == QPointF(120, 210) &&
-                        transformed.translatedText->lines[0].text == QStringLiteral("Translated"),
-                    "document handoff must map original and translated OCR geometry through pin "
-                    "transforms");
+                            QPointF(120, 210),
+                    "document handoff must map original OCR geometry through pin transforms");
             require(recognition.text->presentation->lines[0].quad == originalLine.quad,
                     "recognition handoff must not mutate the pin's retained original geometry");
             ScreenshotPinnedWindow window;
@@ -31845,14 +29634,6 @@ int main(int argc, char* argv[]) {
             pinnedOcrDoubleClickCopiesLocally();
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--translation-only"))) {
-            runPinnedOriginalImageTranslationTests();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--image-conversion-only"))) {
-            pinnedImageConversionsSurviveRestartWithoutProvider();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--hidden-text-selection-restore-only"))) {
             pinnedHiddenTextSelectionRestores();
             return 0;
@@ -31867,7 +29648,6 @@ int main(int argc, char* argv[]) {
         }
         if (app.arguments().contains(QStringLiteral("--recognition-save-only"))) {
             pinnedRecognitionEffectsScaleOnce();
-            pinnedTablesSaveExcelOffscreen();
             pinnedTextRecognitionSavesSourceFilesOffscreen();
             pinnedRecognitionSaveSnapshotsAndRoutesOffscreen();
             return 0;
@@ -31921,20 +29701,13 @@ int main(int argc, char* argv[]) {
                          QStringLiteral("Ctrl+Shift+Y")}),
                     "configure the copy shortcut for crop and translation tests");
             pinnedCropRetiresPendingOcrCopy();
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-            pinnedTranslationCopyShortcut();
-#endif
-            runImageEditingOcrCopyShortcutTests();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--text-type-only"))) {
             require(
                 snow_shot::storage::PinToScreenSettings().markRectangularTextSelectionPromptShown(),
-                "test text type shortcuts with onboarding complete");
-            pinnedThumbnailExitsTextDisplay();
-            pinnedTextTypeMenuActivatesSelectedResults();
-            pinnedTranslatedTextKeepsWindowCommandsWithoutToolbar();
-            pinnedTextTypeStartsTranslationAfterRecognition();
+                "test text selection prompt with onboarding complete");
+            pinnedSelectionPromptWaitsForCharacterSelection();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--pinned-shortcut-only"))) {
@@ -31974,7 +29747,6 @@ int main(int argc, char* argv[]) {
         }
         if (app.arguments().contains(QStringLiteral("--recognition-history-only"))) {
             pinnedRecognitionHistoryUsesActiveResult();
-            pinnedTableHistoryUsesActiveResult();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--drawing-shortcut-toggle-only"))) {
@@ -32026,14 +29798,6 @@ int main(int argc, char* argv[]) {
             pinnedScalingAndAspectLockedResizing(sourceRuntime);
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--latex-only"))) {
-            pinnedLatexSurvivesTransferAndRestart();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--recognition-models-only"))) {
-            pinnedRecognitionModelsSurviveTransferAndRestart();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--qr-copy-only"))) {
             pinnedQrResultCopiesWithKeyboardShortcut();
             return 0;
@@ -32065,10 +29829,6 @@ int main(int argc, char* argv[]) {
         }
         if (app.arguments().contains(QStringLiteral("--pinned-toolbar-layout-only"))) {
             pinnedToolbarLayoutReloadsAndResetsIndependently();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--translation-modal-shortcuts-only"))) {
-            pinnedTranslationSettingsSuspendWindowShortcuts();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--recognition-shortcut-only"))) {
@@ -32254,7 +30014,6 @@ int main(int argc, char* argv[]) {
         pinnedEditingPreservesActiveRecognition();
         pinnedDrawingToolsRemainUsableAfterRecognition();
         pinnedRecognitionShortcutTogglesResults();
-        pinnedTranslationSettingsSuspendWindowShortcuts();
         pinnedEditingRecognitionShortcutsUsePaletteCommands();
         pinnedArrowLabelWheelReachesTextEditor();
         pinnedEditingRemembersLastFilterToolAcrossSessions();

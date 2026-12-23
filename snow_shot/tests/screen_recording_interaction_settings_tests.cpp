@@ -164,11 +164,9 @@ int main(int argc, char** argv) {
             "custom highlight radius must survive configuration reload");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingActionToolbar),
             "action toolbar reset must succeed");
-    require(recording.mouseHighlightRadius() == 96 &&
-                recording.autoExitAfterRecordingEnds() &&
-                recording.notifyAfterExportCompletes() &&
-                recording.deleteFilesOnRecordingClose() && recording.autoHideToolbar() &&
-                !recording.showStatusPrompts(),
+    require(recording.mouseHighlightRadius() == 96 && recording.autoExitAfterRecordingEnds() &&
+                recording.notifyAfterExportCompletes() && recording.deleteFilesOnRecordingClose() &&
+                recording.autoHideToolbar() && !recording.showStatusPrompts(),
             "Action Toolbar reset must preserve recording interaction preferences");
     require(recording.recordNumberKeys() && recording.recordLettersAndSymbols() &&
                 recording.recordControlKeys() && recording.preserveKeyboardShortcuts(),

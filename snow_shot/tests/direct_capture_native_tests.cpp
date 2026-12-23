@@ -20,8 +20,7 @@ struct SnowCaptureCursorSnapshotImpl {
 };
 struct SnowCaptureDesktopSessionImpl {};
 struct SnowCaptureFrameLeaseImpl {
-    std::shared_ptr<std::array<uint8_t, 16>> pixels =
-        std::make_shared<std::array<uint8_t, 16>>();
+    std::shared_ptr<std::array<uint8_t, 16>> pixels = std::make_shared<std::array<uint8_t, 16>>();
 };
 struct SnowCaptureScreenshotResultImpl {
     std::array<SnowCaptureFrameLease, 3> frames;
@@ -266,8 +265,7 @@ void verifyExportRows(const snow_shot::presentation::DirectCaptureRequest& base,
     const int before = cursorCompositions;
     const auto frame = captureDirectTarget(request);
     require(frame.isValid(), "direct export must acquire the requested target");
-    require(cursorCompositions == before &&
-                frame.cursor.fits(frame.image) == request.cursorVisible,
+    require(cursorCompositions == before && frame.cursor.fits(frame.image) == request.cursorVisible,
             "exports must keep snapshots clean and retain visible cursors");
     const auto rows = directCaptureRows(
         frame.image, request.cursorVisible ? frame.cursor : ScreenshotCursorPatch{});
@@ -385,8 +383,8 @@ int main() {
                         "targeted capture lost its stable identity");
                 require(result.physicalBounds == (window ? QRect(-1, 0, 2, 2) : QRect(0, -1, 2, 2)),
                         "targeted capture lost its physical geometry");
-                require(result.backend == (window ? SNOW_CAPTURE_BACKEND_WGC
-                                                  : SNOW_CAPTURE_BACKEND_DXGI),
+                require(result.backend ==
+                            (window ? SNOW_CAPTURE_BACKEND_WGC : SNOW_CAPTURE_BACKEND_DXGI),
                         "targeted capture lost its backend kind");
                 require((capturedTargetFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_INCLUDE_CURSOR) == 0,
                         "direct capture must not ask the native backend to include the cursor");
@@ -422,7 +420,8 @@ int main() {
                     require(cursorCompositions == before + int(composite) &&
                                 patchQueries == queries,
                             "image output must composite natively and skip patch retention");
-                    require(frame.image.pixelColor(0, 0).red() == (composite ? 212 : cleanColor.red()),
+                    require(frame.image.pixelColor(0, 0).red() ==
+                                (composite ? 212 : cleanColor.red()),
                             "image output produced the wrong cursor pixels");
                     require(frame.cursor.image.isNull(),
                             "image output must not retain a separate cursor patch");
@@ -463,12 +462,11 @@ int main() {
         const auto frame = captureDirectTarget(request);
         require(frame.isValid() && frame.image.pixelColor(0, 0).alpha() == 0 &&
                     frame.image.pixelColor(1, 0).alpha() == 64 &&
-                    frame.image.pixelColor(0, 1).alpha() == 128 &&
-                    frame.cursor.image.isNull(),
+                    frame.image.pixelColor(0, 1).alpha() == 128 && frame.cursor.image.isNull(),
                 "focused-window transparency must survive when no cursor snapshot exists");
-        const QImage decoded = snow_shot::image_codec::decode(
-            snow_shot::image_codec::encodePng(frame.image), snow::image::Format::png,
-            "focused-window.png");
+        const QImage decoded =
+            snow_shot::image_codec::decode(snow_shot::image_codec::encodePng(frame.image),
+                                           snow::image::Format::png, "focused-window.png");
         require(!decoded.isNull(), "focused-window PNG encoding failed");
         const std::array<int, 4> expectedAlpha{0, 64, 128, 255};
         for (int pixel = 0; pixel < 4; ++pixel)
@@ -477,7 +475,8 @@ int main() {
                     "focused-window PNG lost native transparency");
         QTemporaryDir directory;
         require(directory.isValid(), "automatic-save directory could not be created");
-        for (const auto format : {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Webp}) {
+        for (const auto format :
+             {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Webp}) {
             const auto file = ScreenshotImageFileService::saveAutomatically(
                 frame.image, {directory.path()}, format, QStringLiteral("window"));
             require(file.succeeded(), "focused-window automatic save failed");
@@ -521,7 +520,8 @@ int main() {
         DirectCaptureRequest missingMonitor;
         missingMonitor.monitorName = QStringLiteral("disconnected-device");
         const auto missing = captureDirectTarget(missingMonitor);
-        require(!missing.isValid() && missing.failure.detail == QStringLiteral("fixture capture failure"),
+        require(!missing.isValid() &&
+                    missing.failure.detail == QStringLiteral("fixture capture failure"),
                 "missing target monitor must surface the native failure");
         require(leases == 0 && snapshots == 0, "missing monitor leaked native resources");
     }
@@ -568,8 +568,7 @@ int main() {
         budgeted.window = 123;
         int admissionCalls = 0;
         budgeted.admitRaster = [&](QSize size) {
-            require(snapshots == 0 && leases == 0,
-                    "raster budget must precede pixel allocation");
+            require(snapshots == 0 && leases == 0, "raster budget must precede pixel allocation");
             ++admissionCalls;
             return size == QSize(2, 2);
         };
@@ -604,7 +603,6 @@ int main() {
                 "macOS display identity and logical geometry must come from capture metadata");
     }
 #endif
-    require(leases == 0 && snapshots == 0,
-            "direct capture tests leaked native resources at exit");
+    require(leases == 0 && snapshots == 0, "direct capture tests leaked native resources at exit");
     return 0;
 }

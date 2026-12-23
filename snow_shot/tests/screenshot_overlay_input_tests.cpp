@@ -79,7 +79,8 @@ class InputSink final : public ScreenshotOverlayEventSink {
     }
     void handleMouseCompletion(snow_shot::mouse::Action action, ScreenshotOverlayWindow*,
                                const QPointF& point) override {
-        require(action == snow_shot::mouse::Action::ShotCopy, "the configured gesture binds to Copy");
+        require(action == snow_shot::mouse::Action::ShotCopy,
+                "the configured gesture binds to Copy");
         doubleClicks.append(point);
     }
     bool handleOverlayWheel(ScreenshotOverlayWindow*, const QWheelEvent& event) override {
@@ -325,8 +326,7 @@ void runScreenshotOverlayInputTests() {
         if (deliverMove)
             mouse(QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, true, Qt::NoModifier);
         mouse(QEvent::MouseButtonRelease, end, Qt::LeftButton, {}, true, Qt::NoModifier);
-        require(sink.presses == QVector<QPointF>{origin} &&
-                    sink.moves == QVector<QPointF>{end} &&
+        require(sink.presses == QVector<QPointF>{origin} && sink.moves == QVector<QPointF>{end} &&
                     sink.releases == QVector<QPointF>{end} && sink.doubleClicks.isEmpty(),
                 "a single drag remains a selection gesture and never invokes Copy");
     }

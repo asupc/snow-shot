@@ -558,7 +558,8 @@ void autoSaveAfterExecutionSettingsMigrateAndPersist() {
                 settings.exportTasks(trigger, ScreenshotType::Scrolling) == ExportTask::Pin &&
                 settings.exportTasks(trigger, ScreenshotType::FocusedWindow) ==
                     (ExportTask::AutoSave | ExportTask::Pin) &&
-                settings.exportTasks(trigger, ScreenshotType::CurrentMonitor) == ExportTask::AutoSave,
+                settings.exportTasks(trigger, ScreenshotType::CurrentMonitor) ==
+                    ExportTask::AutoSave,
             "reloaded copy options match each type independently");
     appStorage.shutdown();
 }
@@ -989,7 +990,9 @@ void settingsSchemaDefaultsAndValidationAreComplete() {
             defaultValue("screenshot/image_quality").toInt() == 100 &&
             defaultValue("screenshot_ui/area_type_hint_enabled").toBool() &&
             defaultValue("screenshot_ui/shortcut_hint_opacity").toInt() == 100 &&
-            defaultValue("screenshot_toolbar/layout").toObject().contains(QStringLiteral("positions")) &&
+            defaultValue("screenshot_toolbar/layout")
+                .toObject()
+                .contains(QStringLiteral("positions")) &&
             defaultValue("screen_recording/output_format").toString() == QStringLiteral("mp4") &&
             defaultValue("screen_recording/area_history").toArray().isEmpty() &&
             defaultValue("tray/icon").toString() == QStringLiteral("default") &&
@@ -998,14 +1001,18 @@ void settingsSchemaDefaultsAndValidationAreComplete() {
             !defaultValue("pinned_history/keep_permanently").toBool() &&
             !storage::ConfigurationSchema::contains(QStringLiteral("updates/mode")) &&
             !storage::ConfigurationSchema::contains(QStringLiteral("updates/system_proxy")) &&
-            !storage::ConfigurationSchema::contains(QStringLiteral("capture_history/retention_days")) &&
+            !storage::ConfigurationSchema::contains(
+                QStringLiteral("capture_history/retention_days")) &&
             !storage::ConfigurationSchema::contains(QStringLiteral("screenshot/ui_scale")) &&
-            !storage::ConfigurationSchema::contains(QStringLiteral("global_mouse/screenshot_copy")) &&
+            !storage::ConfigurationSchema::contains(
+                QStringLiteral("global_mouse/screenshot_copy")) &&
             !storage::ConfigurationSchema::contains(QStringLiteral("radial_menu/enabled")) &&
-            !storage::ConfigurationSchema::contains(QStringLiteral("screenshot_translation/target_language")) &&
+            !storage::ConfigurationSchema::contains(
+                QStringLiteral("screenshot_translation/target_language")) &&
             !storage::ConfigurationSchema::contains(QStringLiteral("image_editing/enabled")) &&
             !storage::ConfigurationSchema::contains(QStringLiteral("screen_recording/encoder")) &&
-            !storage::ConfigurationSchema::contains(QStringLiteral("screen_recording/encoding_preset")),
+            !storage::ConfigurationSchema::contains(
+                QStringLiteral("screen_recording/encoding_preset")),
         "retained schema defaults are incomplete or removed settings leaked back");
 
     for (const auto& entry : storage::ConfigurationSchema::entries()) {
@@ -1015,8 +1022,8 @@ void settingsSchemaDefaultsAndValidationAreComplete() {
             !entry.allowedStringValues.isEmpty()) {
             for (const QString& allowed : entry.allowedStringValues) {
                 if (!storage::ConfigurationSchema::normalize(entry.key, allowed).valid) {
-                    std::cerr << "invalid advertised select value: "
-                              << entry.key.toStdString() << " = " << allowed.toStdString() << '\n';
+                    std::cerr << "invalid advertised select value: " << entry.key.toStdString()
+                              << " = " << allowed.toStdString() << '\n';
                     std::exit(1);
                 }
             }
@@ -1231,46 +1238,40 @@ void screenshotUiSchemaRepairsStructuredValues() {
     const auto normalizedActions = storage::ConfigurationSchema::normalize(
         QStringLiteral("screenshot_toolbar/action_tools_layout"), malformedActionLayout);
     const QJsonObject actionLayout = normalizedActions.value.toObject();
-    require(
-        normalizedActions.valid && normalizedActions.changed && actionLayout.size() == 2 &&
-            actionLayout.value(QStringLiteral("positions")).toArray() ==
-                QJsonArray{
+    require(normalizedActions.valid && normalizedActions.changed && actionLayout.size() == 2 &&
+                actionLayout.value(QStringLiteral("positions")).toArray() ==
                     QJsonArray{
+                        QJsonArray{
 #ifdef Q_OS_MACOS
-                        QStringLiteral("airdrop"),
+                            QStringLiteral("airdrop"),
 #endif
-                        QStringLiteral("print"), QStringLiteral("quick-save"),
-                        QStringLiteral("save-as-file")},
-                    QJsonArray{QStringLiteral("record-screen")},
-                    QJsonArray{QStringLiteral("pin-window-to-screen"),
-                               QStringLiteral("pin-to-screen")},
-                    QJsonArray{QStringLiteral("scrolling-screenshot")},
-                    QJsonArray{QStringLiteral("separator")},
-                    QJsonArray{QStringLiteral("cancel")},
-                    QJsonArray{QStringLiteral("copy")},
-                } &&
-            actionLayout.value(QStringLiteral("hidden")).toArray() ==
-                QJsonArray{QStringLiteral("barcode-recognition"),
-                           QStringLiteral("text-recognition")},
-        "action toolbar normalization must drop removed tools and append retained defaults");
+                            QStringLiteral("print"), QStringLiteral("quick-save"),
+                            QStringLiteral("save-as-file")},
+                        QJsonArray{QStringLiteral("record-screen")},
+                        QJsonArray{QStringLiteral("pin-window-to-screen"),
+                                   QStringLiteral("pin-to-screen")},
+                        QJsonArray{QStringLiteral("scrolling-screenshot")},
+                        QJsonArray{QStringLiteral("separator")},
+                        QJsonArray{QStringLiteral("cancel")},
+                        QJsonArray{QStringLiteral("copy")},
+                    } &&
+                actionLayout.value(QStringLiteral("hidden")).toArray() ==
+                    QJsonArray{QStringLiteral("barcode-recognition"),
+                               QStringLiteral("text-recognition")},
+            "action toolbar normalization must drop removed tools and append retained defaults");
 
     const QJsonObject allHiddenActionLayout{
         {QStringLiteral("positions"), QJsonArray{}},
-        {QStringLiteral("hidden"), QJsonArray{QStringLiteral("barcode-recognition"),
-                                              QStringLiteral("record-screen"),
-                                              QStringLiteral("pin-window-to-screen"),
-                                              QStringLiteral("pin-to-screen"),
-                                              QStringLiteral("text-recognition"),
-                                              QStringLiteral("scrolling-screenshot"),
+        {QStringLiteral("hidden"),
+         QJsonArray{QStringLiteral("barcode-recognition"), QStringLiteral("record-screen"),
+                    QStringLiteral("pin-window-to-screen"), QStringLiteral("pin-to-screen"),
+                    QStringLiteral("text-recognition"), QStringLiteral("scrolling-screenshot"),
 #ifdef Q_OS_MACOS
-                                              QStringLiteral("airdrop"),
+                    QStringLiteral("airdrop"),
 #endif
-                                              QStringLiteral("print"),
-                                              QStringLiteral("quick-save"),
-                                              QStringLiteral("save-as-file"),
-                                              QStringLiteral("separator"),
-                                              QStringLiteral("cancel"),
-                                              QStringLiteral("copy")}},
+                    QStringLiteral("print"), QStringLiteral("quick-save"),
+                    QStringLiteral("save-as-file"), QStringLiteral("separator"),
+                    QStringLiteral("cancel"), QStringLiteral("copy")}},
     };
     const auto normalizedAllHidden = storage::ConfigurationSchema::normalize(
         QStringLiteral("screenshot_toolbar/action_tools_layout"), allHiddenActionLayout);
@@ -1409,8 +1410,7 @@ void screenshotUiAdaptersRoundTripTypedValues() {
     const auto pinnedKind = storage::ScreenshotToolbarLayoutKind::PinnedActionTools;
     const auto pinnedDefault = toolbar.layout(pinnedKind);
     require(pinnedDefault.positions.size() == 7 && pinnedDefault.hidden.isEmpty() &&
-                pinnedDefault.positions.first().last() ==
-                    QStringLiteral("barcode-recognition") &&
+                pinnedDefault.positions.first().last() == QStringLiteral("barcode-recognition") &&
                 pinnedDefault.positions.last() == QStringList{QStringLiteral("confirm")},
             "pinned defaults must expose local OCR and Confirm Edit without removed tools");
     const storage::ScreenshotToolbarLayout pinnedLayout{
@@ -1440,12 +1440,12 @@ void screenshotUiAdaptersRoundTripTypedValues() {
                 toolbar.layout(pinnedKind) == upgradedPinned,
             "removed section boundaries must not remain among hidden operation tools");
     auto malformedPinned = pinnedLayout;
-    malformedPinned.positions.prepend(
-        {QStringLiteral("record-screen"), QStringLiteral("unknown")});
+    malformedPinned.positions.prepend({QStringLiteral("record-screen"), QStringLiteral("unknown")});
     malformedPinned.hidden = {QStringLiteral("text-recognition"), QStringLiteral("unknown")};
-    require(toolbar.setLayout(pinnedKind, malformedPinned) &&
-                toolbar.layout(pinnedKind) == upgradedPinned,
-            "pinned normalization must drop foreign and unknown IDs while preferring visible tools");
+    require(
+        toolbar.setLayout(pinnedKind, malformedPinned) &&
+            toolbar.layout(pinnedKind) == upgradedPinned,
+        "pinned normalization must drop foreign and unknown IDs while preferring visible tools");
     storage::ScreenshotToolbarLayout hiddenPinned;
     for (const auto& position : upgradedPinned.positions)
         hiddenPinned.hidden.append(position);
@@ -2230,12 +2230,10 @@ void configurableMouseBindings() {
                     Binding{Kind::DoubleClick, Qt::LeftButton, Qt::NoModifier} &&
                 bindings.get(Action::ShotSave).kind == Kind::None,
             "screenshot and pinned mouse bindings are fixed and complete");
-    require(bindings.match(Category::Screenshot,
-                           Binding{Kind::DoubleClick, Qt::LeftButton, Qt::NoModifier}) ==
-                    Action::ShotCopy &&
-                bindings.match(Category::Pinned,
-                               Binding{Kind::Click, Qt::MiddleButton, Qt::NoModifier}) ==
-                    Action::ResetZoom &&
+    require(bindings.match(Category::Screenshot, Binding{Kind::DoubleClick, Qt::LeftButton,
+                                                         Qt::NoModifier}) == Action::ShotCopy &&
+                bindings.match(Category::Pinned, Binding{Kind::Click, Qt::MiddleButton,
+                                                         Qt::NoModifier}) == Action::ResetZoom &&
                 !bindings.match(Category::Screenshot,
                                 Binding{Kind::Click, Qt::BackButton, Qt::ShiftModifier}),
             "fixed bindings match only their intended categories");
@@ -2359,15 +2357,14 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
     auto& applicationStorage = initialize(executable, temporary.path());
 
     const storage::SystemSettings system;
-    require(system.autoStartAtBoot() ==
-                    storage::ConfigurationSchema::defaultValue(
-                        QStringLiteral("system/auto_start_at_boot"))
-                        .toBool(),
+    require(system.autoStartAtBoot() == storage::ConfigurationSchema::defaultValue(
+                                            QStringLiteral("system/auto_start_at_boot"))
+                                            .toBool(),
             "startup must use the platform default");
     require(system.setAutoStartAtBoot(!system.autoStartAtBoot()) &&
                 system.autoStartAtBoot() == !storage::ConfigurationSchema::defaultValue(
-                                                   QStringLiteral("system/auto_start_at_boot"))
-                                                   .toBool(),
+                                                 QStringLiteral("system/auto_start_at_boot"))
+                                                 .toBool(),
             "startup preference must round-trip through the typed adapter");
 
     const storage::InterfaceSettings interface;
@@ -2387,8 +2384,7 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
             "interface and skin adapters must validate and round-trip");
 
     const storage::TextRecognitionSettings ocr;
-    require(ocr.saveRecognitionResultAsImage() &&
-                ocr.setSaveRecognitionResultAsImage(false) &&
+    require(ocr.saveRecognitionResultAsImage() && ocr.setSaveRecognitionResultAsImage(false) &&
                 !ocr.saveRecognitionResultAsImage() && ocr.showOriginalImagePreview() &&
                 ocr.setShowOriginalImagePreview(false) && !ocr.showOriginalImagePreview() &&
                 !ocr.showTextHighlighting() && ocr.setShowTextHighlighting(true) &&
@@ -2449,9 +2445,9 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
 
     const storage::ScreenshotUiSettings ui;
     require(ui.selectionTransitionAnimation() == snow_shot::SelectionTransitionAnimation::Soft &&
-                ui.setSelectionTransitionAnimation(
-                    snow_shot::SelectionTransitionAnimation::Fast) &&
-                ui.selectionTransitionAnimation() == snow_shot::SelectionTransitionAnimation::Fast &&
+                ui.setSelectionTransitionAnimation(snow_shot::SelectionTransitionAnimation::Fast) &&
+                ui.selectionTransitionAnimation() ==
+                    snow_shot::SelectionTransitionAnimation::Fast &&
                 ui.setSelectionDisplayUnit(QStringLiteral("logical_pixels")) &&
                 ui.selectionDisplayUnit() == QStringLiteral("logical_pixels") &&
                 ui.setSelectionToolbarHidden(true) && ui.selectionToolbarHidden() &&
@@ -2460,9 +2456,8 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
                 ui.setColorPickerCoordinateMode(QStringLiteral("relative")) &&
                 ui.colorPickerCoordinateMode() == QStringLiteral("relative") &&
                 ui.setColorPickerFormat(QStringLiteral("rgb")) &&
-                ui.colorPickerFormat() == QStringLiteral("rgb") &&
-                ui.setShortcutHintOpacity(42) && ui.shortcutHintOpacity() == 42 &&
-                !ui.setShortcutHintOpacity(101) &&
+                ui.colorPickerFormat() == QStringLiteral("rgb") && ui.setShortcutHintOpacity(42) &&
+                ui.shortcutHintOpacity() == 42 && !ui.setShortcutHintOpacity(101) &&
                 ui.setShowEditSelectionToolbar(true) && ui.showEditSelectionToolbar(),
             "screenshot UI adapters must validate display and color-picker preferences");
 
@@ -2477,7 +2472,8 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
             "tray adapters must keep only basic icon and visibility settings");
 
     const storage::ScreenshotToolbarSettings toolbar;
-    const auto pinnedLayout = toolbar.layout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools);
+    const auto pinnedLayout =
+        toolbar.layout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools);
     const auto drawingLayout = toolbar.layout(storage::ScreenshotToolbarLayoutKind::DrawingTools);
     const auto actionLayout = toolbar.layout(storage::ScreenshotToolbarLayoutKind::ActionTools);
     require(!pinnedLayout.positions.isEmpty() && !drawingLayout.positions.isEmpty() &&
@@ -2506,17 +2502,17 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
                                                  {QStringLiteral("Alt+S")}) &&
                 portable(screenshotShortcuts.shortcuts(QStringLiteral("save_as_file"))) ==
                     QStringList{QStringLiteral("Alt+S")},
-            "shortcut adapters must expose only retained screenshot, pinned, drawing, and recording actions");
+            "shortcut adapters must expose only retained screenshot, pinned, drawing, and "
+            "recording actions");
 
-    require(applicationStorage.flushNow().success, "new settings adapter mutations must be flushable");
+    require(applicationStorage.flushNow().success,
+            "new settings adapter mutations must be flushable");
     applicationStorage.shutdown();
     static_cast<void>(initialize(executable, temporary.path()));
     require(storage::InterfaceSettings().themeMode() == QStringLiteral("dark") &&
                 storage::InterfaceSettings().language() == QStringLiteral("zh_CN") &&
-                storage::ScreenshotSettings().doubleClickAction() ==
-                    QStringLiteral("quick_save") &&
-                storage::RecordingSettings().outputFormat() ==
-                    QStringLiteral("choose_at_export") &&
+                storage::ScreenshotSettings().doubleClickAction() == QStringLiteral("quick_save") &&
+                storage::RecordingSettings().outputFormat() == QStringLiteral("choose_at_export") &&
                 storage::ScreenshotUiSettings().selectionTransitionAnimation() ==
                     snow_shot::SelectionTransitionAnimation::Fast &&
                 !storage::TraySettings().enabled(),
@@ -3200,8 +3196,8 @@ void appUsageScanAndCacheCleanup() {
             "recording temp bytes must match the test payloads");
     require(scanned.appUsage.otherBytes > 0,
             "other bytes must cover the materialized configuration");
-    require(scanned.appUsage.totalBytes() == 30 + 150 + 80 + scanned.appUsage.otherBytes +
-                                                scanned.appUsage.diagnosticsBytes,
+    require(scanned.appUsage.totalBytes() ==
+                30 + 150 + 80 + scanned.appUsage.otherBytes + scanned.appUsage.diagnosticsBytes,
             "total app usage must be the sum of all retained categories");
 
     QObject completionObserver;
@@ -3447,15 +3443,13 @@ void invalidTrayClickSettingsUseIndependentDefaults() {
         QByteArrayLiteral(
             R"({"storage":{"schema_version":1},"tray":{"enabled":false,"icon":"snow-dark","left_click_action":"invalid","middle_click_action":"invalid"}})"));
     storage::ConfigurationStore store(config, true, true, 60000);
-    require(!store.value(QStringLiteral("tray/enabled")).toBool(true) &&
-                store.value(QStringLiteral("tray/icon")).toString() ==
-                    QStringLiteral("snow-dark") &&
-                !storage::ConfigurationSchema::contains(
-                    QStringLiteral("tray/left_click_action")) &&
-                !storage::ConfigurationSchema::contains(
-                    QStringLiteral("tray/middle_click_action")) &&
-                store.flushNow().success,
-            "removed tray click actions are discarded while basic tray settings are preserved");
+    require(
+        !store.value(QStringLiteral("tray/enabled")).toBool(true) &&
+            store.value(QStringLiteral("tray/icon")).toString() == QStringLiteral("snow-dark") &&
+            !storage::ConfigurationSchema::contains(QStringLiteral("tray/left_click_action")) &&
+            !storage::ConfigurationSchema::contains(QStringLiteral("tray/middle_click_action")) &&
+            store.flushNow().success,
+        "removed tray click actions are discarded while basic tray settings are preserved");
 }
 
 void legacyTrayShortcutCommandMigratesToQuickAction() {
@@ -3496,7 +3490,8 @@ void trayClickSettingsSurviveRestart() {
                 tray.customIcon() == QStringLiteral("D:/tray.png") &&
                 tray.darkIcon() == QStringLiteral("inherit") &&
                 tray.darkCustomIcon() == QStringLiteral("D:/tray-dark.png") &&
-                tray.useSystemIconColor(), "basic tray settings must survive storage restart");
+                tray.useSystemIconColor(),
+            "basic tray settings must survive storage restart");
     applicationStorage.shutdown();
 }
 
@@ -3818,7 +3813,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--global-mouse-only"))) {
-            return 0;
+        return 0;
     }
     if (application.arguments().contains(QStringLiteral("--fullscreen-filter-only"))) {
         fullscreenWindowFilterPersistsAndDefaultsToGames();

@@ -73,8 +73,9 @@ class CacheEnvironment final {
 inline QString legacyPath(const QString& key) {
     const auto digest = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex();
     const QString root = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
-    return QDir(root.isEmpty() ? QString()
-                               : QDir(root).filePath(QStringLiteral("snow-shot/history-thumbnails")))
+    return QDir(root.isEmpty()
+                    ? QString()
+                    : QDir(root).filePath(QStringLiteral("snow-shot/history-thumbnails")))
         .filePath(QString::fromLatin1(digest) + QStringLiteral(".png"));
 }
 

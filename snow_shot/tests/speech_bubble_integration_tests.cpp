@@ -152,15 +152,16 @@ void toolParticipatesInConfiguration() {
 
 void mcpRoutesShapeStylesExplicitly() {
     using namespace snow_shot::presentation;
-    require(automationCanvasTools().value(QStringLiteral("speech_bubble")) == SnowCanvasTool::SpeechBubble,
+    require(automationCanvasTools().value(QStringLiteral("speech_bubble")) ==
+                SnowCanvasTool::SpeechBubble,
             "MCP selects the Speech Bubble tool");
     SnowCanvasRuntime runtime;
     SnowCanvasRuntimeEditor editor(runtime, SnowCanvasTool::SpeechBubble);
     require(editor.isValid(), "create a headless Speech Bubble editor");
     const auto apply = [&](const QJsonObject& patch) {
         return automationStylePatch(editor, editor,
-                             {{QStringLiteral("target"), QStringLiteral("speech_bubble")},
-                              {QStringLiteral("style"), patch}});
+                                    {{QStringLiteral("target"), QStringLiteral("speech_bubble")},
+                                     {QStringLiteral("style"), patch}});
     };
     require(apply({{QStringLiteral("shape"), QStringLiteral("ellipse")},
                    {QStringLiteral("stroke_width"), 5},

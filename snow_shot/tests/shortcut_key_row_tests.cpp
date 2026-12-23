@@ -1559,7 +1559,6 @@ void recordingShortcutRecorderAcceptsControlKeysAndEscape() {
     }
 }
 
-
 void shortcutRecordersOwnFocusNavigationKeysWhileRecording() {
     using Scope = ShortcutKeyRowConfig::ValidationScope;
     enum class Entry { Empty, Existing, Added };

@@ -1,14 +1,10 @@
 #include "snow_shot/app/edition.h"
-#include "snow_shot/network/snowshotapiclient.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
-#include "snow_shot/presentation/translationpagecontroller.h"
 #include "snow_shot/storage/applicationstorage.h"
-#include "snow_shot/storage/configurationarchive.h"
 #include "snow_shot/storage/configurationschema.h"
-#include "snow_shot/translation/translationservice.h"
 
 #include <QApplication>
 #include <QDir>
@@ -49,34 +45,9 @@ class InertShortcutBackend final : public presentation::GlobalShortcutBackend {
 };
 
 template <typename T>
-concept CompleteType = requires { sizeof(T); };
-static_assert(!CompleteType<SnowShotApiClient>);
-static_assert(!CompleteType<snow_shot::translation::TranslationService>);
-static_assert(!CompleteType<snow_shot::translation::TranslationJob>);
-static_assert(!CompleteType<presentation::TranslationPageController>);
-
-template <typename T>
-concept HasApiModelConfiguration = requires(const T& settings) { settings.customAiModels(); };
-template <typename T>
-concept HasTranslationConfiguration =
-    requires(const T& settings) { settings.textTranslationConfigurations(); };
-template <typename T>
-concept HasTranslationShortcut = requires(const T& settings) { settings.screenshotTranslation(); };
-template <typename T>
 concept HasAutomaticQrRecognition = requires(const T& settings) { settings.autoRecognizeQrCode(); };
 template <typename T>
 concept HasTableQrEntry = requires(const T& settings) { settings.tableQrTool(); };
-template <typename T>
-concept HasCredentialPreservation = requires(T& result, const QMap<QString, QJsonValue>& snapshot) {
-    result.preserveOmittedCredentials(snapshot);
-};
-// Mini retains cloud upload, including credential preservation during archive imports.
-static_assert(HasCredentialPreservation<storage::ConfigurationArchiveReadResult>);
-static_assert(!HasApiModelConfiguration<settings::SettingsBackend>);
-static_assert(!HasApiModelConfiguration<settings::SettingsRuntimeSession>);
-static_assert(!HasTranslationConfiguration<settings::SettingsBackend>);
-static_assert(!HasTranslationConfiguration<settings::SettingsRuntimeSession>);
-static_assert(!HasTranslationShortcut<storage::ShortcutSettings>);
 static_assert(!HasAutomaticQrRecognition<storage::ScreenshotSettings>);
 static_assert(!HasTableQrEntry<storage::ScreenshotToolbarSettings>);
 
@@ -86,48 +57,19 @@ void unsupportedSettingsRemainInert(settings::BuiltInSettingsBackend& backend) {
                  QStringLiteral("storage.cloud-settings-sync")}),
             "Mini omits the cloud settings sync entry");
     const auto before = storage::ApplicationStorage::instance().configuration().snapshot();
-    for (const auto binding : {settings::SettingsSwitchBinding::TranslationPageEnabled,
-                               settings::SettingsSwitchBinding::JumpToTranslationPage,
-                               settings::SettingsSwitchBinding::StandaloneTranslationWindow,
-                               settings::SettingsSwitchBinding::OriginalImageTranslation,
-                               settings::SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode}) {
-        require(!backend.switchEnabled(binding) && !backend.switchValue(binding) &&
-                    !backend.applySwitchValue(binding, true),
-                "Mini backend must reject unsupported switches even when addressed directly");
-    }
-    require(!backend.applySelectValue(settings::SettingsSelectBinding::TranslationLayoutProcessing,
-                                      QStringLiteral("smart_merge")) &&
-                !backend.applyTextValue(settings::SettingsTextBinding::ServerUrl,
-                                        QStringLiteral("https://example.test")),
-            "Mini backend must reject unavailable translation and API configuration writes");
-    for (const auto binding : {settings::SettingsSelectBinding::TranslationSourceLanguage,
-                               settings::SettingsSelectBinding::TranslationPrimaryTargetLanguage,
-                               settings::SettingsSelectBinding::TranslationSecondaryTargetLanguage,
-                               settings::SettingsSelectBinding::TranslationService}) {
-        require(!backend.selectValue(binding).isValid() &&
-                    !backend.applySelectValue(binding, QStringLiteral("en")),
-                "Mini backend must reject shared translation settings");
-    }
+    constexpr auto qrBinding = settings::SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode;
+    require(!backend.switchEnabled(qrBinding) && !backend.switchValue(qrBinding) &&
+                !backend.applySwitchValue(qrBinding, true),
+            "Mini backend must reject unsupported QR switches even when addressed directly");
     require(!storage::ConfigurationSchema::contains(
-                QStringLiteral("screenshot_translation/secondary_target_language")),
-            "Mini schema must omit secondary translation targets");
-    require(
-        !storage::ConfigurationSchema::contains(
-            QStringLiteral("screenshot_translation/language_detection_confidence_threshold")) &&
-            backend.integerValue(settings::SettingsIntegerBinding::
-                                     TranslationLanguageDetectionConfidenceThreshold) == 0 &&
-            !backend.applyIntegerValue(
-                settings::SettingsIntegerBinding::TranslationLanguageDetectionConfidenceThreshold,
-                60),
-        "Mini schema and backend must omit language detection confidence settings");
-    for (const auto reset :
-         {settings::SettingsSectionReset::Translation, settings::SettingsSectionReset::Server,
-          settings::SettingsSectionReset::CustomAiModels,
-          settings::SettingsSectionReset::TextTranslationConfigurations,
-          settings::SettingsSectionReset::ExtendedTranslation}) {
-        require(!backend.resetSection(reset),
-                "Mini backend must reject resets of unavailable configuration sections");
-    }
+                QStringLiteral("screenshot_translation/secondary_target_language")) &&
+                !storage::ConfigurationSchema::contains(QStringLiteral(
+                    "screenshot_translation/language_detection_confidence_threshold")) &&
+                !storage::ConfigurationSchema::contains(
+                    QStringLiteral("screenshot/auto_recognize_qr_code")) &&
+                !storage::ConfigurationSchema::contains(
+                    QStringLiteral("screenshot_shortcuts/qr_code_recognition")),
+            "Mini schema must omit removed translation and QR keys");
     require(storage::ApplicationStorage::instance().configuration().snapshot() == before,
             "unsupported settings requests must leave Mini configuration unchanged");
 }
@@ -148,19 +90,15 @@ void shortcutAndMouseResets(settings::BuiltInSettingsBackend& backend) {
     require(configuration.setValue(QStringLiteral("global_shortcuts/screenshot"),
                                    QJsonArray{QStringLiteral("Ctrl+Alt+F8")}) &&
                 configuration.setValue(QStringLiteral("global_shortcuts/screenshot_ocr"),
-                                       QJsonArray{QStringLiteral("Ctrl+Alt+F9")}) &&
-                configuration.setValue(QStringLiteral("screenshot/delay_seconds"), 7),
+                                       QJsonArray{QStringLiteral("Ctrl+Alt+F9")}),
             "customize retained screenshot shortcuts before resetting");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotShortcuts),
-            "Mini screenshot shortcut reset must skip unavailable translation");
+            "Mini screenshot shortcut reset must restore screenshot hotkeys");
     requireDefault(QStringLiteral("global_shortcuts/screenshot"));
     requireDefault(QStringLiteral("global_shortcuts/screenshot_ocr"));
-    requireDefault(QStringLiteral("screenshot/delay_seconds"));
 
-    require(configuration.setValue(QStringLiteral("global_shortcuts/radial_menu"),
-                                   QJsonArray{QStringLiteral("Shift+F8")}) &&
-                configuration.setValue(QStringLiteral("global_shortcuts/global_canvas"),
-                                       QJsonArray{QStringLiteral("Ctrl+Alt+F10")}),
+    require(configuration.setValue(QStringLiteral("global_shortcuts/global_canvas"),
+                                   QJsonArray{QStringLiteral("Ctrl+Alt+F10")}),
             "customize retained other shortcut before resetting");
 #ifdef Q_OS_WIN
     const QString topmostKey =
@@ -169,43 +107,29 @@ void shortcutAndMouseResets(settings::BuiltInSettingsBackend& backend) {
             "customize Mini window-under-cursor topmost before resetting");
 #endif
     require(backend.resetSection(settings::SettingsSectionReset::OtherShortcuts),
-            "Mini other shortcut reset must skip unavailable selected-text translation");
+            "Mini other shortcut reset must restore retained hotkeys");
     requireDefault(QStringLiteral("global_shortcuts/global_canvas"));
-    requireDefault(QStringLiteral("global_shortcuts/radial_menu"));
 #ifdef Q_OS_WIN
     requireDefault(topmostKey);
 #endif
-
-    require(backend.applyGlobalMouseCombination(
-                settings::SettingsGlobalMouseAction::ScreenshotCopy,
-                {{QStringLiteral("shift")}, QStringLiteral("left_drag")}),
-            "customize retained global mouse action before resetting");
-    require(backend.applyGlobalMouseCombination(
-                settings::SettingsGlobalMouseAction::RadialMenu,
-                {{QStringLiteral("shift")}, QStringLiteral("right_drag")}),
-            "customize radial gesture");
-    require(backend.resetSection(settings::SettingsSectionReset::GlobalMouse),
-            "Mini global mouse reset must omit unavailable translation atomically");
-    requireDefault(QStringLiteral("global_mouse/screenshot_copy"));
-    requireDefault(QStringLiteral("global_mouse/radial_menu"));
-    requireDefault(QStringLiteral("global_mouse/screenshot_ocr"));
 
     require(backend.applyLocalShortcuts(settings::SettingsLocalShortcutScope::Screenshot,
                                         QStringLiteral("text_recognition"),
                                         {QStringLiteral("Ctrl+Alt+F8")}),
             "customize retained manual OCR shortcut before resetting");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotOtherShortcuts),
-            "Mini local shortcut reset must omit unavailable table, QR and translation entries");
+            "Mini local shortcut reset must restore retained local shortcuts");
     requireDefault(QStringLiteral("screenshot_shortcuts/text_recognition"));
     requireDefault(QStringLiteral("screenshot_shortcuts/undo"));
     for (const QString& key : {QStringLiteral("global_shortcuts/screenshot_translation"),
                                QStringLiteral("global_shortcuts/translate_selected_text"),
+                               QStringLiteral("global_shortcuts/radial_menu"),
                                QStringLiteral("global_mouse/screenshot_translation"),
                                QStringLiteral("screenshot_shortcuts/table_recognition"),
                                QStringLiteral("screenshot_shortcuts/qr_code_recognition"),
                                QStringLiteral("screenshot_shortcuts/text_translation")}) {
         require(!storage::ConfigurationSchema::contains(key) && configuration.value(key).isNull(),
-                "Mini resets must not reintroduce unavailable shortcut or mouse keys");
+                "Mini resets must not reintroduce unavailable shortcut keys");
     }
 }
 
@@ -291,21 +215,27 @@ void screenshotBehaviorReset(settings::BuiltInSettingsBackend& backend) {
 }
 
 void recognitionOptInResets(settings::BuiltInSettingsBackend& backend) {
-    constexpr auto resident = settings::SettingsSwitchBinding::OcrResidentProcess;
-    require(!storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/resident_process"))
-                    .toBool() &&
-                backend.switchEnabled(resident) && !backend.switchValue(resident),
-            "Mini resident OCR must be available but default off");
-    require(backend.applySwitchValue(resident, true) && backend.switchValue(resident),
-            "Mini resident OCR can be explicitly enabled");
-    require(backend.resetSection(settings::SettingsSectionReset::TextRecognition) &&
-                !backend.switchValue(resident),
-            "Mini recognition reset must restore resident OCR off");
+    auto& configuration = storage::ApplicationStorage::instance().configuration();
+    require(
+        configuration.setValue(QStringLiteral("text_recognition/fill_style"),
+                               QStringLiteral("blur")) &&
+            configuration.setValue(QStringLiteral("text_recognition/show_text_highlighting"), true),
+        "customize OCR appearance before resetting");
+    require(backend.resetSection(settings::SettingsSectionReset::TextRecognitionInterfaceSettings),
+            "Mini OCR appearance reset must succeed");
+    requireDefault(QStringLiteral("text_recognition/fill_style"));
+    requireDefault(QStringLiteral("text_recognition/show_text_highlighting"));
+
+    require(configuration.setValue(QStringLiteral("text_recognition/show_original_image_preview"),
+                                   false),
+            "customize OCR behavior before resetting");
+    require(backend.resetSection(settings::SettingsSectionReset::TextRecognitionBehavior),
+            "Mini OCR behavior reset must succeed");
+    requireDefault(QStringLiteral("text_recognition/show_original_image_preview"));
+
     namespace layout = presentation::toolbar_layout;
     for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                            storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools}) {
+                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
         const auto original = backend.toolbarLayout(kind);
         require(original.hidden.contains(QStringLiteral("text-recognition")),
                 "Mini toolbars initially hide manual OCR");
@@ -323,8 +253,6 @@ void recognitionOptInResets(settings::BuiltInSettingsBackend& backend) {
         }
         const auto reset = kind == storage::ScreenshotToolbarLayoutKind::ActionTools
                                ? settings::SettingsSectionReset::ScreenshotActionToolbar
-                           : kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools
-                               ? settings::SettingsSectionReset::ImageEditingActionToolbar
                                : settings::SettingsSectionReset::PinToScreenToolbar;
         require(backend.resetSection(reset) &&
                     backend.toolbarLayout(kind).hidden.contains(QStringLiteral("text-recognition")),

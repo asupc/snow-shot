@@ -587,8 +587,7 @@ void largerTypeKeepsEveryActionReachable() {
 }
 
 void updatePolicyIsFixedAndUnavailableCopy() {
-    require(!snow_shot::storage::ConfigurationSchema::contains(
-                QStringLiteral("updates/mode")),
+    require(!snow_shot::storage::ConfigurationSchema::contains(QStringLiteral("updates/mode")),
             "the updater exposes no configurable update mode");
     snow_shot::update::UpdateService updates(aboutUpdateOptions());
     startAboutUpdates(updates);
@@ -1141,15 +1140,14 @@ void traySettingsAndFunctionNavigation() {
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
     settings::SettingsRuntimeSession session(registry, backend);
-    require(!snow_shot::storage::ConfigurationSchema::contains(
-                QStringLiteral("tray/left_click_action")) &&
-                !snow_shot::storage::ConfigurationSchema::contains(
-                    QStringLiteral("tray/middle_click_action")) &&
-                !snow_shot::storage::ConfigurationSchema::contains(
-                    QStringLiteral("tray/menu_options")),
-            "removed tray action and menu configuration keys stay deleted");
-    require(session.reset(settings::SettingsSectionReset::Tray),
-            "reset tray settings");
+    require(
+        !snow_shot::storage::ConfigurationSchema::contains(
+            QStringLiteral("tray/left_click_action")) &&
+            !snow_shot::storage::ConfigurationSchema::contains(
+                QStringLiteral("tray/middle_click_action")) &&
+            !snow_shot::storage::ConfigurationSchema::contains(QStringLiteral("tray/menu_options")),
+        "removed tray action and menu configuration keys stay deleted");
+    require(session.reset(settings::SettingsSectionReset::Tray), "reset tray settings");
     require(backend.switchValue(settings::SettingsSwitchBinding::TrayEnabled) &&
                 backend.radioValue(settings::SettingsRadioBinding::TrayIcon) ==
                     QStringLiteral("default"),

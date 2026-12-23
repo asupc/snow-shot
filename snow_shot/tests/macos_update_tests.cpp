@@ -75,8 +75,7 @@ void policiesAndLifecycle() {
             "native updater supports the complete update flow");
     service.check();
     service.check();
-    require(driver->checks == 1 && service.busy(),
-            "checks do not overlap");
+    require(driver->checks == 1 && service.busy(), "checks do not overlap");
     driver->publish(UpdateState::Available);
     service.download();
     require(service.canCancel() && service.status().received == 12 && service.status().total == 100,

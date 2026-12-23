@@ -575,12 +575,11 @@ void pageAndAlerts() {
         require(shortcutAlert && !shortcutAlert->isVisible(),
                 "granted permissions hide the shortcut alert");
         const auto metric = styles::ThemeManager::instance().themeColorScheme().metricAlias;
-        auto* shortcutContent = shortcuts.findChild<QWidget*>(
-            QStringLiteral("settings-content-") + shortcuts.pageId());
+        auto* shortcutContent =
+            shortcuts.findChild<QWidget*>(QStringLiteral("settings-content-") + shortcuts.pageId());
         require(shortcutContent != nullptr, "permission alert page content must be available");
         QMargins pageMargins = shortcutContent->layout()->contentsMargins();
-        require(pageMargins.top() == metric.paddingXXS &&
-                    pageMargins.left() == metric.paddingLG &&
+        require(pageMargins.top() == metric.paddingXXS && pageMargins.left() == metric.paddingLG &&
                     pageMargins.right() == metric.paddingLG,
                 "hidden permission alerts must retain the standard page top spacing");
         native->value.statuses[2] = S::Missing;

@@ -615,12 +615,14 @@ void fontOptionsLoadOnlyWhenRequested() {
     FakeSettingsBackend backend;
     settings::SettingsRuntimeSession session(registry, backend);
     session.refreshAll();
-    require(backend.fontOptionRequests == 0 &&
-                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).isEmpty(),
-            "session construction and refresh must not enumerate fonts");
+    require(
+        backend.fontOptionRequests == 0 &&
+            session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).isEmpty(),
+        "session construction and refresh must not enumerate fonts");
     session.requestFontOptions();
     require(backend.fontOptionRequests == 1 &&
-                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).size() == 1,
+                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).size() ==
+                    1,
             "explicit font request loads options");
     session.requestFontOptions();
     session.refreshAll();
@@ -939,7 +941,8 @@ void conflictAndScopedErrorSnapshots() {
             "the delayed field must enter pending state");
     backend.setConfigurationError(QStringLiteral("new configuration failure"));
     flushEvents();
-    const settings::SettingsFieldState failed = session.state(QStringLiteral("pin-text-maximum-width"));
+    const settings::SettingsFieldState failed =
+        session.state(QStringLiteral("pin-text-maximum-width"));
     require(failed.dirty && !failed.busy && failed.phase == settings::SettingsWritePhase::Failed &&
                 failed.error == QStringLiteral("new configuration failure") &&
                 failed.draftValue == 7,
@@ -1031,7 +1034,8 @@ void deterministicDirtyOrderAndCustomValues() {
 
     backend.setMode(QStringLiteral("pin-text-maximum-width"), WriteMode::Pending);
     backend.setMode(QStringLiteral("theme"), WriteMode::Pending);
-    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 8), "integer draft must be accepted");
+    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 8),
+            "integer draft must be accepted");
     require(session.submitDraft(QStringLiteral("theme"), QStringLiteral("dark")),
             "select draft must be accepted");
     require(session.dirtyFieldIds() ==

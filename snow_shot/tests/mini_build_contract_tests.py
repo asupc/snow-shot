@@ -73,8 +73,7 @@ target_sources(snow_shot_storage_mini INTERFACE screenshotocrcontroller.h)
 ''')
 
     def test_disabled_packages_cannot_enter_transitively_or_conditionally(self):
-        targets = ["snow_shot_translation", "snow_selected_text_c", "snow_language_detection_c",
-                   "snow_shot_full_rust_ffi_bundle",
+        targets = ["snow_selected_text_c", "snow_language_detection_c",
                    "opencv_wechat_qrcode", "opencv_objdetect", "opencv_dnn",
                    "snow_shot_latex_renderer", "snow_shot_microtex",
                    "snow_shot_storage", "snow_shot_edition_full", "snow_shot_print"]
@@ -110,11 +109,11 @@ target_sources(shared INTERFACE "path/{source}")
 
     def test_object_resources_and_aliases_cannot_bypass_the_graph_check(self):
         output = self.configure('''
-add_library(snow_shot_translation INTERFACE)
-add_library(translation_alias ALIAS snow_shot_translation)
-target_link_libraries(mini INTERFACE translation_alias)
+add_library(snow_shot_storage INTERFACE)
+add_library(storage_alias ALIAS snow_shot_storage)
+target_link_libraries(mini INTERFACE storage_alias)
 ''', succeeds=False)
-        self.assertIn("Full-only target: snow_shot_translation", output)
+        self.assertIn("Full-only target: snow_shot_storage", output)
         output = self.configure('''
 add_library(shared INTERFACE)
 set_property(TARGET mini PROPERTY INTERFACE_SOURCES "$<TARGET_OBJECTS:shared>")

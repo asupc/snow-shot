@@ -38,8 +38,8 @@ void pendingAnnotationText() {
         require(!canvas->hasActiveTextEditing() && historyChanges > 0 &&
                     Access::exportArtifact(window),
                 "snapshot preparation commits text without cancelling its own copy request");
-        translation_tests::waitUntil([&] { return !Access::exportArtifact(window); },
-                                     "annotation copy finishes");
+        test_async::waitUntil([&] { return !Access::exportArtifact(window); },
+                              "annotation copy finishes");
         const auto urls = exportedClipboardUrls();
         require(!copyFile || urls.size() == 1, "file copy publishes the annotated image");
         const QImage copied =
@@ -73,8 +73,7 @@ void deferredCopiesYieldToBatch() {
             lazy.setAttribute(Qt::WA_DeleteOnClose, false);
             const auto close = qScopeGuard([&] { lazy.close(); });
             require(lazy.present(config), "present a delayed copy source");
-            translation_tests::waitUntil([&] { return bool(deliver); },
-                                         "delayed image loader starts");
+            test_async::waitUntil([&] { return bool(deliver); }, "delayed image loader starts");
             if (kind == CopyKind::Original)
                 Access::copyOriginalContent(lazy);
             else
@@ -91,7 +90,7 @@ void deferredCopiesYieldToBatch() {
                 snapshotReady = true;
             });
             deliver(config.imageSource.materializedImage);
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] {
                     return snapshotReady && !Access::exportArtifact(lazy) &&
                            ScreenshotExportCoordinator::shared().pendingJobCount() == 0;
@@ -118,14 +117,14 @@ void latestDeferredCopyCompletes() {
         window.setAttribute(Qt::WA_DeleteOnClose, false);
         const auto close = qScopeGuard([&] { window.close(); });
         require(window.present(config), "present the latest deferred copy source");
-        translation_tests::waitUntil([&] { return bool(deliver); }, "latest source starts loading");
+        test_async::waitUntil([&] { return bool(deliver); }, "latest source starts loading");
         QApplication::clipboard()->setText(QStringLiteral("before deferred copy"));
         if (original)
             Access::copyOriginalContent(window);
         else
             Access::copyCurrentViewport(window);
         deliver(config.imageSource.materializedImage);
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 return !Access::exportArtifact(window) &&
                        exportedClipboardImage().size() ==
@@ -161,8 +160,8 @@ void renderingCopiesYieldToNewRequests() {
                 first, std::make_shared<ScreenshotExportArtifact>(std::move(source)));
             require(settings.setExportTasks(snow_shot::storage::ExportTrigger::PinnedCopy, {}),
                     "later copies do not request automatic saving");
-            translation_tests::waitUntil([&] { return bool(deliver); },
-                                         "the older copy waits for rendered pixels");
+            test_async::waitUntil([&] { return bool(deliver); },
+                                  "the older copy waits for rendered pixels");
             if (replacement == Replacement::Batch) {
                 Access::batchCopy(second, {&second});
                 pinned_batch_test::waitForSave();
@@ -181,7 +180,7 @@ void renderingCopiesYieldToNewRequests() {
             };
             // Snapshot materialization can precede the creation of a clipboard artifact.
             // Wait for publication itself before allowing the older encoder to finish.
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] {
                     if (Access::exportArtifact(second))
                         return false;
@@ -202,7 +201,7 @@ void renderingCopiesYieldToNewRequests() {
             QImage older(120, 80, QImage::Format_ARGB32_Premultiplied);
             older.fill(Qt::red);
             deliver(older);
-            translation_tests::waitUntil(
+            test_async::waitUntil(
                 [&] {
                     return !Access::exportArtifact(first) &&
                            ScreenshotExportCoordinator::shared().pendingJobCount() == 0;
@@ -250,7 +249,7 @@ void verifyCopyAndCloseSuperseded(const QString& expected, const std::function<v
     source.setAttribute(Qt::WA_DeleteOnClose, false);
     const auto closeSource = qScopeGuard([&] { source.close(); });
     require(source.present(config), "present the delayed copy-and-close source");
-    translation_tests::waitUntil([&] { return bool(deliver); }, "source starts loading");
+    test_async::waitUntil([&] { return bool(deliver); }, "source starts loading");
     if (configuredClose)
         Access::copyCurrentViewport(source);
     else
@@ -264,7 +263,7 @@ void verifyCopyAndCloseSuperseded(const QString& expected, const std::function<v
         snapshotReady = true;
     });
     deliver(config.imageSource.materializedImage);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return snapshotReady && !Access::exportArtifact(source) &&
                    ScreenshotExportCoordinator::shared().pendingJobCount() == 0;
@@ -336,7 +335,7 @@ void deferredSaveYieldsToNewCopy() {
     window.setAttribute(Qt::WA_DeleteOnClose, false);
     const auto close = qScopeGuard([&] { window.close(); });
     require(window.present(config), "present a pin with pending image materialization");
-    translation_tests::waitUntil([&] { return bool(deliver); }, "the pin is waiting for pixels");
+    test_async::waitUntil([&] { return bool(deliver); }, "the pin is waiting for pixels");
     Access::quickSave(window);
     QImage newerCopy(5, 3, QImage::Format_RGBA8888);
     newerCopy.fill(Qt::green);
@@ -344,7 +343,7 @@ void deferredSaveYieldsToNewCopy() {
     require(ScreenshotClipboardService::publishImage(QApplication::clipboard(), newerCopy),
             "publish a newer copy before the pin is ready to save");
     deliver(config.imageSource.materializedImage);
-    translation_tests::waitUntil(
+    test_async::waitUntil(
         [&] {
             return QFileInfo::exists(directory.filePath(QStringLiteral("OrderedCopy.png"))) &&
                    snow_shot::runtime::RuntimeActivityTracker::shared().snapshot().activeCount == 0;
@@ -377,17 +376,17 @@ void configuredCloseFollowsPinPreferences() {
     QApplication::clipboard()->setText(marker);
     Access::copyRenderedImage(pin,
                               std::make_shared<ScreenshotExportArtifact>(ScreenshotExportSource{}));
-    translation_tests::waitUntil([&] { return !Access::exportArtifact(pin); },
-                                 "the failed image export settles");
-    translation_tests::flushEvents();
+    test_async::waitUntil([&] { return !Access::exportArtifact(pin); },
+                          "the failed image export settles");
+    test_async::flushEvents();
     require(pin.isVisible() && !confirmation() && QApplication::clipboard()->text() == marker,
             "an image export failure leaves the pin open and the clipboard intact");
 
     Access::editSelectionOffscreen(pin, true);
     require(Access::annotationMode(pin), "enter annotation mode before exporting");
     Access::copyCurrentViewport(pin);
-    translation_tests::waitUntil([&] { return !Access::annotationMode(pin); },
-                                 "the configured close exits annotation mode");
+    test_async::waitUntil([&] { return !Access::annotationMode(pin); },
+                          "the configured close exits annotation mode");
     require(pin.isVisible() && !confirmation() && !exportedClipboardImage().isNull(),
             "the annotated pin stays open after the successful export");
 
@@ -396,19 +395,19 @@ void configuredCloseFollowsPinPreferences() {
     fixture.selection.toggleSelection(&peer);
     require(fixture.selection.selectedCount() == 2, "both pins are selected before exporting");
     Access::copyCurrentViewport(pin);
-    translation_tests::waitUntil([&] { return confirmation() && confirmation()->isOpen(); },
-                                 "successful copy requests close confirmation");
+    test_async::waitUntil([&] { return confirmation() && confirmation()->isOpen(); },
+                          "successful copy requests close confirmation");
     require(confirmation()->property("pinnedSelectionCount").toInt() == 1,
             "export close targets only the source pin");
     confirmation()->reject();
-    translation_tests::waitUntil([&] { return !confirmation(); }, "dismiss close confirmation");
+    test_async::waitUntil([&] { return !confirmation(); }, "dismiss close confirmation");
     require(pin.isVisible() && peer.isVisible(), "declining the close keeps both pins open");
 
     Access::copyCurrentViewport(pin);
-    translation_tests::waitUntil([&] { return confirmation() && confirmation()->isOpen(); },
-                                 "another successful copy requests close confirmation");
+    test_async::waitUntil([&] { return confirmation() && confirmation()->isOpen(); },
+                          "another successful copy requests close confirmation");
     confirmation()->accept();
-    translation_tests::waitUntil([&] { return !pin.isVisible(); }, "close the exporting pin");
+    test_async::waitUntil([&] { return !pin.isVisible(); }, "close the exporting pin");
     require(peer.isVisible() && fixture.closed == 1 && fixture.persistenceSucceeded,
             "export close preserves the source record and keeps the selected peer open");
 }

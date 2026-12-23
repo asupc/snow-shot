@@ -142,27 +142,9 @@ int main(int argc, char** argv) {
     requireShortcutHintLabels(QStringLiteral("从中心绘制"), QStringLiteral("复制最近添加的区域"));
     requireSequenceNumberToolTips(canvas, {QStringLiteral("减小序号"), QStringLiteral("增大序号"),
                                            QStringLiteral("创建文本")});
-    require(QCoreApplication::translate("MouseOperations", "Close window") ==
-                    QStringLiteral("关闭窗口") &&
-                QCoreApplication::translate("SettingsCatalog", "Close window") ==
-                    QStringLiteral("关闭窗口") &&
-                QCoreApplication::translate("MouseOperations", "Open window menu") ==
-                    QStringLiteral("打开窗口菜单"),
-            "pinned mouse and keyboard actions should use consistent window terminology");
-    require(QCoreApplication::translate("SettingsCatalog", "Disable/enable global mouse") ==
-                    QStringLiteral("禁用/启用全局鼠标") &&
-                QCoreApplication::translate("SettingsCatalog", "Toggle cursor visibility") ==
-                    QStringLiteral("切换鼠标指针显示") &&
-                QCoreApplication::translate("SettingsCatalog", "Move cursor up") ==
-                    QStringLiteral("向上移动光标"),
-            "global mouse and pointer labels must preserve the directional action titles");
-    require(QCoreApplication::translate("SettingsCatalog", "Image stitching") ==
-                    QStringLiteral("图像拼接") &&
-                QCoreApplication::translate("SettingsCatalog", "Stitch selected images") ==
-                    QStringLiteral("拼接选中的图像") &&
-                QCoreApplication::translate("SettingsCatalog", "Stitch images") ==
-                    QStringLiteral("进行图像拼接"),
-            "tray, global shortcut and context menu labels should retain their own scope");
+    require(QCoreApplication::translate("SettingsCatalog", "Close window") ==
+                QStringLiteral("关闭窗口"),
+            "pinned mouse actions should use consistent window terminology");
     require(QCoreApplication::translate("SettingsCatalog",
                                         "Keep selection width and height consistent") ==
                 QString::fromUtf8("保持选区宽高一致"),
@@ -216,12 +198,6 @@ int main(int argc, char** argv) {
     requireShortcutHintLabels(QStringLiteral("從中心繪製"), QStringLiteral("複製最近新增的區域"));
     requireSequenceNumberToolTips(canvas, {QStringLiteral("減小序號"), QStringLiteral("增大序號"),
                                            QStringLiteral("建立文字")});
-    require(QCoreApplication::translate("MouseOperations", "Side button 1 (back) drag") ==
-                    QString::fromUtf8("側鍵 1（後退）拖曳") &&
-                QCoreApplication::translate("MouseOperations",
-                                            "Side button 2 (forward) single-click") ==
-                    QString::fromUtf8("側鍵 2（前進）單擊"),
-            "Traditional Chinese mouse gestures name the button, direction and action");
     require(QCoreApplication::translate("SettingsCatalog",
                                         "Keep selection width and height consistent") ==
                 QString::fromUtf8("保持選取範圍長寬一致"),

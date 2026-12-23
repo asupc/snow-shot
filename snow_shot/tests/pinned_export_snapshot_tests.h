@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "translation_image_copy_test_support.h"
+#include "clipboard_image_copy_test_support.h"
 #include <cmath>
 
 namespace {
@@ -108,17 +108,17 @@ void pinnedImageScalingEffect() {
         return pinnedExportSnapshotPixels(Access::viewportExport(pin), pin);
     };
     Access::applyFractionalScale(pin, 200);
-    const auto smoothSnapshot = pin.stitchingSnapshot();
+    const auto smoothSnapshot = pinnedRenderedSnapshot(pin);
     require(pinnedScalingHasBlendedStripe(pinnedScalingCanvasImage(pin)),
             "Smooth enlarges the source with blended pixels on screen");
     auto* canvas = pin.findChild<SnowCanvasWidget*>();
     PaintEventCounter paints(*canvas);
     require(settings.setImageScalingEffect(QStringLiteral("sharp")), "enable Sharp on an open pin");
-    translation_tests::waitUntil([&] { return paints.count() > 0; },
-                                 "changing sampling schedules a canvas repaint");
+    test_async::waitUntil([&] { return paints.count() > 0; },
+                          "changing sampling schedules a canvas repaint");
     require(!pinnedScalingHasBlendedStripe(pinnedScalingCanvasImage(pin)),
             "Sharp preserves the original stripe colors on screen");
-    const auto sharpSnapshot = pin.stitchingSnapshot();
+    const auto sharpSnapshot = pinnedRenderedSnapshot(pin);
     ScreenshotExportArtifact smoothArtifact(smoothSnapshot.source);
     ScreenshotExportArtifact sharpArtifact(sharpSnapshot.source);
     QImage smoothPng, sharpPng;
@@ -131,8 +131,8 @@ void pinnedImageScalingEffect() {
     require(smoothArtifact.requestCanonicalPng(&pin, decodePng(smoothPng)) &&
                 sharpArtifact.requestCanonicalPng(&pin, decodePng(sharpPng)),
             "encode snapshots from opposite sides of the setting change concurrently");
-    translation_tests::waitUntil([&] { return !smoothPng.isNull() && !sharpPng.isNull(); },
-                                 "both encoded snapshots finish");
+    test_async::waitUntil([&] { return !smoothPng.isNull() && !sharpPng.isNull(); },
+                          "both encoded snapshots finish");
     require(pinnedScalingHasBlendedStripe(smoothPng), "a captured snapshot retains Smooth");
     const auto enlarged = exportPixels();
     requirePinnedExportPixels(enlarged, stripes.scaled(stripes.size() * 2),
@@ -288,9 +288,8 @@ void pinnedAnimationAndTextScalingEffect() {
     Access::applyFractionalScale(animated, 400);
     require(Access::scale(animated) == 400, "enlarge the animation before exporting its frame");
     Access::animationCommand(animated, QStringLiteral("next_frame"));
-    translation_tests::waitUntil(
-        [&] { return Access::originalImage(animated) != animation->firstFrame; },
-        "publish the next animation frame before sampling it");
+    test_async::waitUntil([&] { return Access::originalImage(animated) != animation->firstFrame; },
+                          "publish the next animation frame before sampling it");
     checkEnlargement(animated, Access::originalImage(animated), "animation frame");
 }
 
@@ -531,179 +530,6 @@ void pinnedDrawingExportProcessing() {
     }
 }
 
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-void pinnedTableExportProcessing() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    const snow_shot::storage::PinToScreenSettings settings;
-    const auto previous = settings.ignoredExportImageProcessing();
-    const auto restore = qScopeGuard([&] { settings.setIgnoredExportImageProcessing(previous); });
-    require(settings.setIgnoredExportImageProcessing({}), "start with the displayed rotation");
-
-    auto config = cachedOcrPinConfig(nullptr);
-    SnowShotTableResult result;
-    result.html = QStringLiteral("<table><tr><td>Item</td><td>Quantity</td></tr>"
-                                 "<tr><td>Paper</td><td>3</td></tr></table>");
-    config.recognitionResults.table = result;
-    ScreenshotPinnedWindow window;
-    window.setAttribute(Qt::WA_DeleteOnClose, false);
-    require(window.present(config), "present the cached table pin");
-    translation_tests::waitUntil([&] { return Access::recognitionReady(window); },
-                                 "the pin loads the cached table");
-    Access::transformForHideTest(window, false);
-    auto* session = Access::recognition(window);
-    require(session, "the table pin has a recognition session");
-    session->activate(ScreenshotRecognitionSessionController::Mode::Table);
-    translation_tests::waitUntil(
-        [&] {
-            const auto* editor = window.findChild<ScreenshotTableEditor*>();
-            return editor && editor->model() && editor->isVisible();
-        },
-        "the table is displayed in the rotated pin");
-
-    const auto displayed = pinnedExportSnapshotPixels(Access::viewportExport(window), window);
-    require(displayed.width() < displayed.height(), "the displayed table is portrait");
-    require(settings.setIgnoredExportImageProcessing({QStringLiteral("transform")}),
-            "ignore the image orientation on export");
-    requirePinnedExportPixels(pinnedExportSnapshotPixels(Access::viewportExport(window), window),
-                              displayed, "the table retains its dimensions and text proportions");
-}
-#endif
-
-void pinnedToolbarImageEditingUsesSaveOutput() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    using namespace snow_shot::presentation;
-    const QString editShortcut = QStringLiteral("image_editing");
-    const snow_shot::storage::PinToScreenShortcutSettings shortcuts;
-    const auto previousShortcut = shortcuts.shortcuts(editShortcut);
-    const auto restoreShortcut =
-        qScopeGuard([&] { shortcuts.setShortcuts(editShortcut, previousShortcut); });
-    require(shortcuts.setShortcuts(editShortcut, {QStringLiteral("F7")}),
-            "configure the shared pin Image editing shortcut");
-
-    PinnedSelectionFixture fixture;
-    auto& window = fixture.add({40, 60});
-    require(
-        !Access::applyAnnotationTransaction(
-             window,
-             R"({"version":1,"operations":[{"type":"rectangle","bounds":[20,20,40,30],"style":{"fill":[255,0,255,255]}}]})")
-             .isEmpty(),
-        "pin editing fixture has annotations");
-    Access::transformReplacement(window);
-    Access::applyFractionalScale(window, 137.5);
-    Access::setGeneralOpacity(window, 55);
-    require(Access::crop(window, QRectF(10, 20, 40, 60)), "pin editing fixture has a crop");
-    Access::editSelectionOffscreen(window, true);
-    const auto expected = pinnedExportSnapshotPixels(Access::imageOutput(window), window);
-    const auto expectedSource = pinnedRenderedEditingSource(window).image;
-    require(expected.size() == QSize(55, 83) && expectedSource.size() == QSize(40, 60),
-            "the save output and source resolution differ");
-    const auto before = window.persistenceSnapshot();
-    const QRect geometry = window.currentNativeGeometry();
-    const QByteArray checkpoint = Access::drawingRuntime(window).documentCheckpoint();
-
-    ImageEditingWindowCoordinator editors({{}, &fixture.groups, nullptr});
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingOutputRequested, &editors,
-                     [&](const ScreenshotExportSource& source) { editors.presentSource(source); });
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingRequested, &editors,
-                     [&](const QString& id) { editors.presentPinnedRecord(id); });
-    const auto loadedEditor = [&] {
-        translation_tests::waitUntil(
-            [&] {
-                return editors.windows().size() == 1 && editors.windows().first() &&
-                       !editors.windows().first()->document()->image().isNull();
-            },
-            "one independent editor loads the pin image");
-        return editors.windows().first().data();
-    };
-    auto* editing = window.findChild<ScreenshotPinnedEditController*>();
-    require(editing && editing->toolbarWindow(), "the pin shows its annotation toolbar");
-    auto* palette = editing->toolbarWindow()->palette();
-    require(palette, "the pin annotation toolbar has a palette");
-    adqt::widgets::AdPopover* popover = nullptr;
-    for (auto* button : palette->mainPanel()->findChildren<adqt::widgets::AdButton*>()) {
-        if (!button->isHidden() && button->property("screenshotToolbarItemId").toString() ==
-                                       QStringLiteral("save-as-file"))
-            popover = button->findChild<adqt::widgets::AdPopover*>();
-    }
-    require(popover, "Save as file has an expanded group");
-    popover->show();
-    require(popover->contentWidget(), "the Save as file options materialize on show");
-    auto* action = popover->contentWidget()->findChild<adqt::widgets::AdButton*>(
-        QStringLiteral("screenshotActionToolGroupOption-image-editing"));
-    require(action, "the pinned Save as file group contains Image editing");
-    action->click();
-    auto* editor = loadedEditor();
-    requirePinnedExportPixels(editor->document()->image(), expected,
-                              "the toolbar imports exactly the Save as file raster");
-    require(editor->document()->crop(ImageEditingDocument::CropAxis::Rows, 2, 12),
-            "the exported copy can be independently edited");
-    const auto after = window.persistenceSnapshot();
-    require(window.isVisible() && editing->editMode() &&
-                window.currentNativeGeometry() == geometry && after.cropRect == before.cropRect &&
-                after.opacityPercent == before.opacityPercent &&
-                after.scalePercent == before.scalePercent &&
-                after.imageTransform == before.imageTransform &&
-                Access::drawingRuntime(window).documentCheckpoint() == checkpoint,
-            "editing the copy preserves the original pin and annotation state");
-    editors.shutdown();
-
-    auto* canvas = window.findChild<SnowCanvasWidget*>();
-    require(canvas, "the pinned shortcut fixture has a canvas");
-    const auto press = [&] {
-        window.activateWindow();
-        canvas->setFocus();
-        sendShortcut(*canvas, Qt::Key_F7);
-    };
-    press();
-    requirePinnedExportPixels(loadedEditor()->document()->image(), expected,
-                              "the shared shortcut uses toolbar output in annotation mode");
-    editors.shutdown();
-
-    materializePinnedMenuTree(window);
-    auto* menuAction =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    require(menuAction && menuAction->isEnabled(),
-            "the pin's processing menu offers Image editing");
-    menuAction->trigger();
-    requirePinnedExportPixels(loadedEditor()->document()->image(), expectedSource,
-                              "the context menu uses source resolution while annotating");
-    editors.shutdown();
-
-    Access::editSelectionOffscreen(window, false);
-    press();
-    requirePinnedExportPixels(loadedEditor()->document()->image(), expectedSource,
-                              "the shared shortcut uses source resolution outside annotation mode");
-    editors.shutdown();
-
-    const snow_shot::storage::PinToScreenSettings processing;
-    const auto beforeProcessing = processing.ignoredExportImageProcessing();
-    const auto restoreProcessing =
-        qScopeGuard([&] { processing.setIgnoredExportImageProcessing(beforeProcessing); });
-    require(processing.setIgnoredExportImageProcessing({QStringLiteral("transform")}),
-            "ignore the transform while leaving scale and opacity unchecked");
-    const auto untransformedSource = pinnedRenderedEditingSource(window).image;
-    require(untransformedSource.size() == QSize(60, 40) &&
-                untransformedSource.pixelColor(0, 0).alpha() == 255,
-            "the source-resolution editor ignores scale and opacity with either orientation");
-    materializePinnedMenuTree(window);
-    auto* untransformedMenuAction =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    require(untransformedMenuAction && untransformedMenuAction->isEnabled(),
-            "the context menu still offers Image editing after changing the preference");
-    untransformedMenuAction->trigger();
-    requirePinnedExportPixels(loadedEditor()->document()->image(), untransformedSource,
-                              "context-menu Image editing uses only the transform option");
-    editors.shutdown();
-
-    Access::editSelectionOffscreen(window, true);
-    const auto toolbarOutput = pinnedExportSnapshotPixels(Access::imageOutput(window), window);
-    require(toolbarOutput.size() == QSize(83, 55) && toolbarOutput.pixelColor(0, 0).alpha() == 140,
-            "toolbar export keeps the current scale and opacity when those options are unchecked");
-    press();
-    requirePinnedExportPixels(loadedEditor()->document()->image(), toolbarOutput,
-                              "toolbar Image editing exports the selected processing options");
-}
-
 void pinnedSnapshotMemoryMetadataTracksCachedDocument() {
     using Access = ScreenshotPinnedWindowTestAccess;
     PinnedSelectionFixture fixture;
@@ -824,10 +650,9 @@ void pinnedAsyncSnapshotsMaterializeAndCancel() {
         auto window = std::make_unique<ScreenshotPinnedWindow>();
         window->setAttribute(Qt::WA_DeleteOnClose, false);
         require(window->present(config), "present a deferred asynchronous snapshot source");
-        translation_tests::waitUntil([&] { return bool(deliver); },
-                                     "deferred snapshot source begins loading");
-        require(Access::originalImage(*window).isNull() &&
-                    !window->stitchingSnapshot().source.isValid(),
+        test_async::waitUntil([&] { return bool(deliver); },
+                              "deferred snapshot source begins loading");
+        require(Access::originalImage(*window).isNull(),
                 "a deferred pin cannot synchronously export its placeholder");
         int completions = 0;
         ScreenshotPinnedImageSnapshot snapshot;
@@ -845,8 +670,8 @@ void pinnedAsyncSnapshotsMaterializeAndCancel() {
                     "closing or destroying a pending source reports one failed snapshot");
         }
         deliver(outcome == 3 ? QImage() : config.imageSource.materializedImage);
-        translation_tests::waitUntil([&] { return completions != 0; },
-                                     "deferred snapshot completes after source resolution");
+        test_async::waitUntil([&] { return completions != 0; },
+                              "deferred snapshot completes after source resolution");
         if (outcome == 0) {
             require(snapshot.error.isEmpty() && snapshot.source.isValid() &&
                         snapshot.outputSize == config.imageSource.materializedImage.size(),
@@ -891,7 +716,7 @@ void pinnedRecognitionSerializationIsAsynchronousAndCancellable() {
             [&](ScreenshotExportTaskResult) { blockerFinished = true; },
             std::numeric_limits<qint64>::max());
         require(blocker.isValid(), "admit exclusive fixture job");
-        translation_tests::waitUntil([&] { return entered.load(); }, "exclusive job begins");
+        test_async::waitUntil([&] { return entered.load(); }, "exclusive job begins");
         const QString path = directory.filePath(closeEarly ? QStringLiteral("closed.txt")
                                                            : QStringLiteral("frozen.txt"));
         ScreenshotRecognitionFileSnapshot snapshot{ScreenshotRecognitionFileKind::Qr,
@@ -903,7 +728,7 @@ void pinnedRecognitionSerializationIsAsynchronousAndCancellable() {
         if (closeEarly)
             window.reset();
         release.release();
-        translation_tests::waitUntil(
+        test_async::waitUntil(
             [&] {
                 return blockerFinished && (!window || !Access::recognitionSavePending(*window));
             },
@@ -960,19 +785,9 @@ void pinnedExportsShareRenderedPixels() {
         require(shared.outputSize == expected.size(),
                 "the common snapshot predicts its final pixel dimensions");
         for (const auto& artifact :
-             {Access::fileSave(window),
-              std::make_shared<ScreenshotExportArtifact>(window.stitchingSnapshot().source),
-              std::make_shared<ScreenshotExportArtifact>(shared.source)})
+             {Access::fileSave(window), std::make_shared<ScreenshotExportArtifact>(shared.source)})
             requirePinnedExportPixels(pinnedExportSnapshotPixels(artifact, window), expected,
-                                      "save, stitch and asynchronous snapshot match copy");
-
-        const auto split = window.splittingSnapshot();
-        const auto splitPixels = pinnedExportSnapshotPixels(
-            std::make_shared<ScreenshotExportArtifact>(split.source), window);
-        require(split.outputSize == (cropped ? QSize(40, 60) : QSize(80, 120)) &&
-                    splitPixels.size() == split.outputSize &&
-                    splitPixels.pixelColor(0, 0).alpha() == 255,
-                "splitting renders the transformed visible image at source resolution and opacity");
+                                      "save and asynchronous snapshot match copy");
 
         const auto comparePersisted = [&] {
             const auto record = window.persistenceSnapshot();
@@ -999,62 +814,21 @@ void pinnedExportsShareRenderedPixels() {
             const auto source = snow_shot::presentation::renderScreenshotPinnedImageRecord(
                 record, captureScreenshotPinnedRenderPreparation(&window), {}, {},
                 ScreenshotPinnedRenderMode::SourceResolution);
-            require(source.succeeded(), "render the saved pin for an image tool");
-            requirePinnedExportPixels(source.image, splitPixels,
-                                      "saved and open pin imports use identical pixels");
+            require(source.succeeded() &&
+                        source.image.size() == (cropped ? QSize(40, 60) : QSize(80, 120)),
+                    "render the saved pin for an image tool");
         };
         comparePersisted();
 
         Access::thumbnailForHideTest(window, true);
         const auto thumbnailGeometry = window.currentNativeGeometry();
-        for (const auto& artifact :
-             {Access::viewportExport(window), Access::fileSave(window),
-              std::make_shared<ScreenshotExportArtifact>(window.stitchingSnapshot().source)})
+        for (const auto& artifact : {Access::viewportExport(window), Access::fileSave(window)})
             requirePinnedExportPixels(pinnedExportSnapshotPixels(artifact, window), expected,
                                       "thumbnail display resolution never changes export pixels");
         require(window.persistenceSnapshot().thumbnailMode &&
                     window.currentNativeGeometry() == thumbnailGeometry,
                 "exporting an expanded-resolution thumbnail leaves its display state intact");
         comparePersisted();
-        requirePinnedExportPixels(
-            pinnedExportSnapshotPixels(
-                std::make_shared<ScreenshotExportArtifact>(window.splittingSnapshot().source),
-                window),
-            splitPixels, "thumbnail display resolution never changes split pixels");
-
-        snow_shot::presentation::ImageEditingWindow editor;
-        bool loaded = false;
-        QObject::connect(&editor, &snow_shot::presentation::ImageEditingWindow::loaded, &editor,
-                         [&](bool success) {
-                             require(success, "shared pin raster opens in the editor");
-                             loaded = true;
-                         });
-        editor.presentSource(shared.source);
-        translation_tests::waitUntil([&] { return loaded; }, "shared editor baseline loads");
-        requirePinnedExportPixels(editor.document()->image(), expected,
-                                  "editing starts with the shared rendered image");
-        require(editor.document()->bounds() == QRectF(QPointF(), QSizeF(expected.size())) &&
-                    !editor.document()->runtime().hasDocumentContent() &&
-                    !editor.document()->runtime().canUndo(),
-                "old annotations are baked into a fresh zero-origin editor document");
-        require(
-            !editor.document()
-                 ->runtime()
-                 .applyAnnotationTransaction(
-                     R"({"version":1,"operations":[{"type":"rectangle","bounds":[2,2,12,10],"style":{"stroke":[0,255,0,255],"fill":[0,255,0,255]}}]})")
-                 .isEmpty(),
-            "new annotations remain editable over the imported raster");
-        const auto edited = pinnedExportSnapshotPixels(
-            std::make_shared<ScreenshotExportArtifact>(editor.document()->exportSource()), window);
-        require(edited != expected && edited.pixelColor(6, 6) == QColor(Qt::green) &&
-                    editor.document()->undo(),
-                "new editing composes once and can be undone independently");
-        requirePinnedExportPixels(
-            pinnedExportSnapshotPixels(
-                std::make_shared<ScreenshotExportArtifact>(editor.document()->exportSource()),
-                window),
-            expected, "undo restores the exact baked baseline");
-        editor.shutdown();
 
         QTemporaryDir output;
         require(output.isValid() &&
@@ -1071,8 +845,8 @@ void pinnedExportsShareRenderedPixels() {
             "batch file encoding consumes the same expanded-resolution thumbnail raster");
         Access::quickSave(window);
         const auto quickPath = output.filePath(QStringLiteral("SharedQuick.png"));
-        translation_tests::waitUntil([&] { return !QImage(quickPath).isNull(); },
-                                     "Quick Save produces the shared PNG");
+        test_async::waitUntil([&] { return !QImage(quickPath).isNull(); },
+                              "Quick Save produces the shared PNG");
         requirePinnedExportPixels(QImage(quickPath), expected,
                                   "Quick Save encoding consumes the same rendered image");
         require(Access::drawingHistory(window) == history,
@@ -1156,9 +930,6 @@ void pinnedRecognitionExportsIncludePersistentAnnotations() {
             "capture-only recognition saving is disabled for the common pin renderer");
     ScreenshotPinnedWindow window;
     auto config = cachedOcrPinConfig(nullptr);
-    config.recognitionResults.translatedText =
-        std::make_shared<ScreenshotOcrPresentation>(*config.recognitionResults.text->presentation);
-    config.recognitionResults.translatedText->setLineText(0, QStringLiteral("Translated result"));
     Access::restoreOffscreen(window, config);
     require(
         !Access::applyAnnotationTransaction(
@@ -1174,75 +945,14 @@ void pinnedRecognitionExportsIncludePersistentAnnotations() {
     require(expected.size() == QSize(400, 225), "active recognition uses the common chosen zoom");
     requireColorNear(expected.pixelColor(20, 20), QColor(255, 0, 255, 153), 1,
                      "active recognition retains ordinary annotations and applies opacity once");
-    for (const auto& artifact :
-         {Access::fileSave(window),
-          std::make_shared<ScreenshotExportArtifact>(window.stitchingSnapshot().source)})
-        requirePinnedExportPixels(pinnedExportSnapshotPixels(artifact, window), expected,
-                                  "save and stitch include recognition and persistent drawings");
-    const auto split = window.splittingSnapshot();
-    const auto splitPixels = pinnedExportSnapshotPixels(
-        std::make_shared<ScreenshotExportArtifact>(split.source), window);
-    require(splitPixels.size() == QSize(320, 180) &&
-                splitPixels.pixelColor(16, 16) == QColor(Qt::magenta),
-            "splitting keeps annotations over recognition at source resolution and opacity");
-    require(session->activateCachedTextTranslation(),
-            "activate the cached translated presentation");
-    const auto translated = pinnedExportSnapshotPixels(Access::viewportExport(window), window);
-    require(translated != expected, "translation changes the shared rendered presentation");
+    requirePinnedExportPixels(pinnedExportSnapshotPixels(Access::fileSave(window), window),
+                              expected, "save includes recognition and persistent drawings");
+    session->setShowOriginalImage(true);
     requirePinnedExportPixels(
         pinnedExportSnapshotPixels(std::make_shared<ScreenshotExportArtifact>(shared.source),
                                    window),
         expected, "later recognition changes cannot alter an owned image snapshot");
-    requireColorNear(translated.pixelColor(20, 20), QColor(255, 0, 255, 153), 1,
-                     "translation retains the same ordinary drawing annotation");
-}
-
-void pinnedTranslatedImageExportProcessing() {
-    using Access = ScreenshotPinnedWindowTestAccess;
-    const snow_shot::storage::ScreenshotTranslationSettings translationSettings;
-    const bool previousCopyImage = translationSettings.copyTranslationResultsAsImage();
-    const snow_shot::storage::PinToScreenSettings processing;
-    const auto previousOptions = processing.ignoredExportImageProcessing();
-    const auto restoreCopy = qScopeGuard([&] {
-        translationSettings.setCopyTranslationResultsAsImage(previousCopyImage);
-        processing.setIgnoredExportImageProcessing(previousOptions);
-    });
-    require(translationSettings.setCopyTranslationResultsAsImage(true),
-            "enable image copy for the displayed translation");
-    auto config = cachedOcrPinConfig(nullptr);
-    config.recognitionResults.translatedText =
-        std::make_shared<ScreenshotOcrPresentation>(*config.recognitionResults.text->presentation);
-    config.recognitionResults.translatedText->setLineText(0, QStringLiteral("Translated result"));
-    config.recognitionResults.translatedTextComplete = true;
-    ScreenshotPinnedWindow window;
-    window.setAttribute(Qt::WA_DeleteOnClose, false);
-    require(window.present(config), "present a pin with cached OCR and translation");
-    translation_tests::waitUntil([&] { return Access::recognitionReady(window); },
-                                 "the pin loads its cached recognition target");
-    Access::applyFractionalScale(window, 125);
-    Access::setGeneralOpacity(window, 60);
-    Access::transformForHideTest(window, false);
-    Access::toggleTextResults(window);
-    auto* session = Access::recognition(window);
-    require(session && session->activateCachedTextTranslation(),
-            "show the saved original-image translation using the pin's clipboard action");
-    const auto copyPixels = [session] {
-        return translation_tests::prepareClipboardImage(*session);
-    };
-    const auto baseCopy = copyPixels();
-    require(baseCopy.size() == QSize(180, 320) && baseCopy.pixelColor(0, 0).alpha() == 153,
-            "translation image copy uses source resolution and the current window opacity");
-    require(processing.setIgnoredExportImageProcessing({QStringLiteral("opacity")}),
-            "ignore opacity on translated image copy");
-    const auto opaqueCopy = copyPixels();
-    require(opaqueCopy.size() == baseCopy.size() && opaqueCopy.pixelColor(0, 0).alpha() == 255,
-            "translation image copy can omit window opacity independently of scale");
-    require(processing.setIgnoredExportImageProcessing({QStringLiteral("transform")}),
-            "ignore only transform on translated image copy");
-    const auto untransformed = copyPixels();
-    require(untransformed.size() == QSize(320, 180) &&
-                untransformed.pixelColor(0, 0).alpha() == 153,
-            "translation image copy can omit orientation while keeping window opacity");
+    session->setShowOriginalImage(false);
 }
 
 void pinnedExportsIgnoreAnnotationHistory() {
@@ -1260,9 +970,6 @@ void pinnedExportsIgnoreAnnotationHistory() {
     require(runtime.serializeDocumentSession().isEmpty() && !runtime.hasDocumentContent() &&
                 runtime.canUndo(),
             "deleted annotations exceed the full-session limit without changing current content");
-    require(pinnedStitchingPixels(window.stitchingSnapshot(), window) ==
-                Access::displayImage(window),
-            "a pin with only historical annotations still stitches its original pixels");
 
     const QByteArray annotation = QByteArrayLiteral(
         R"({"version":1,"operations":[{"type":"arrow","points":[[20,20],[100,60]],"style":{"stroke":[255,0,255,255],"stroke_width":6}}]})");
@@ -1275,13 +982,9 @@ void pinnedExportsIgnoreAnnotationHistory() {
                               {{Access::displayImage(window), QRectF(0, 0, 120, 80)}});
     require(!expected.isNull() && expected != Access::displayImage(window),
             "the reference image contains the current arrow");
-    for (const auto& artifact :
-         {std::make_shared<ScreenshotExportArtifact>(window.stitchingSnapshot().source),
-          std::make_shared<ScreenshotExportArtifact>(window.splittingSnapshot().source),
-          Access::viewportExport(window), Access::fileSave(window)}) {
-        require(
-            pinnedExportSnapshotPixels(artifact, window) == expected,
-            "stitching, splitting, copying and saving retain annotations beyond the history limit");
+    for (const auto& artifact : {Access::viewportExport(window), Access::fileSave(window)}) {
+        require(pinnedExportSnapshotPixels(artifact, window) == expected,
+                "copying and saving retain annotations beyond the history limit");
     }
     require(runtime.documentRevision() == revision && runtime.documentCheckpoint() == document &&
                 runtime.canUndo() && runtime.undo() && !runtime.hasDocumentContent() &&
@@ -1304,11 +1007,6 @@ void pinnedExportsRejectUnavailableDocumentSnapshots() {
     require(oversized.hasDocumentContent() && oversized.serializeDocumentSnapshot().isEmpty() &&
                 runtime.cloneDocumentSessionFrom(oversized),
             "the live pin contains annotations that cannot fit in an export snapshot");
-    const auto stitching = window.stitchingSnapshot();
-    const auto splitting = window.splittingSnapshot();
-    require(!stitching.error.isEmpty() && !stitching.source.isValid() &&
-                !splitting.error.isEmpty() && !splitting.source.isValid(),
-            "stitching and splitting report snapshot failure instead of losing annotations");
     for (const auto& artifact : {Access::viewportExport(window), Access::fileSave(window)}) {
         bool completed = false;
         ScreenshotExportImageResult result;

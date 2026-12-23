@@ -179,12 +179,9 @@ void removedFeatureSettingsAreAbsent() {
           QStringLiteral("screen_recording/enable_microphone"),
           QStringLiteral("screen_recording/enable_system_audio"),
           QStringLiteral("screen_recording/loop_animated_images"),
-          QStringLiteral("screen_recording/output_format"),
-          QStringLiteral("interface/skin_path"),
-          QStringLiteral("interface/skin_opacity"),
-          QStringLiteral("pinned_history/enabled"),
-          QStringLiteral("tray/enabled"),
-          QStringLiteral("system/auto_start_at_boot")}) {
+          QStringLiteral("screen_recording/output_format"), QStringLiteral("interface/skin_path"),
+          QStringLiteral("interface/skin_opacity"), QStringLiteral("pinned_history/enabled"),
+          QStringLiteral("tray/enabled"), QStringLiteral("system/auto_start_at_boot")}) {
         if (key == QStringLiteral("screenshot/auto_recognize_qr_code") &&
             !snow_shot::app::edition::qrRecognition) {
             require(!ConfigurationSchema::contains(key),
@@ -251,7 +248,8 @@ void settingsPersistAndRejectInvalidValues() {
     const auto loop = QStringLiteral("screen_recording/loop_animated_images");
 
     ConfigurationStore store(path, true, true);
-    require(store.setValue(opacity, 55) && store.setValue(skinPosition, QStringLiteral("top_left")) &&
+    require(store.setValue(opacity, 55) &&
+                store.setValue(skinPosition, QStringLiteral("top_left")) &&
                 store.setValue(retention, 14) && store.setValue(imageQuality, 85) &&
                 store.setValue(loop, false),
             "basic preferences must be writable and normalized");
@@ -289,10 +287,10 @@ void nativeDefaultsRemainIntact(const QString& movies, const QString& pictures) 
                 QStringLiteral("pin_to_screen/automatic_text_recognition")) ==
                 QJsonValue(!snow_shot::app::edition::isMini),
             "edition-specific OCR defaults must remain intact");
-    require(ConfigurationSchema::defaultValue(QStringLiteral("system/auto_start_at_boot")) == true &&
-                ConfigurationSchema::defaultValue(
-                    QStringLiteral("screenshot_ui/selection_display_unit")) ==
-                    QStringLiteral("physical_pixels"),
+    require(ConfigurationSchema::defaultValue(QStringLiteral("system/auto_start_at_boot")) ==
+                    true &&
+                ConfigurationSchema::defaultValue(QStringLiteral(
+                    "screenshot_ui/selection_display_unit")) == QStringLiteral("physical_pixels"),
             "startup and coordinate defaults must remain intact");
 }
 
@@ -305,10 +303,10 @@ void exportTaskSchemaMatchesRegistry() {
                     entry->defaultValue == QJsonArray{},
                 "every export-task row must have a string-list schema entry");
         const auto expected = exportTaskIds(row.allowed);
-        require(QSet<QString>(entry->allowedStringValues.cbegin(),
-                              entry->allowedStringValues.cend()) ==
-                    QSet<QString>(expected.cbegin(), expected.cend()),
-                "export-task schema options must match the task registry");
+        require(
+            QSet<QString>(entry->allowedStringValues.cbegin(), entry->allowedStringValues.cend()) ==
+                QSet<QString>(expected.cbegin(), expected.cend()),
+            "export-task schema options must match the task registry");
         const auto scopedKey = exportTaskScopedKey(row.trigger);
         if (!scopedKey.isEmpty()) {
             const auto* scoped = ConfigurationSchema::entry(scopedKey);
@@ -338,11 +336,10 @@ void toolbarLayoutsExcludeRemovedTools() {
                            [&](const QString& id) { return text.contains(id); });
     };
 
-    const QStringList layoutKeys{
-        QStringLiteral("screenshot_toolbar/layout"),
-        QStringLiteral("pin_to_screen/action_tools_layout"),
-        QStringLiteral("screenshot_toolbar/action_tools_layout"),
-        QStringLiteral("screen_recording/action_tools_layout")};
+    const QStringList layoutKeys{QStringLiteral("screenshot_toolbar/layout"),
+                                 QStringLiteral("pin_to_screen/action_tools_layout"),
+                                 QStringLiteral("screenshot_toolbar/action_tools_layout"),
+                                 QStringLiteral("screen_recording/action_tools_layout")};
     for (const auto& key : layoutKeys) {
         const auto* entry = ConfigurationSchema::entry(key);
         require(entry && entry->defaultValue.isObject(),
@@ -356,11 +353,10 @@ void toolbarLayoutsExcludeRemovedTools() {
 
     const QJsonObject legacyLayout{
         {QStringLiteral("positions"),
-         QJsonArray{QJsonArray{QStringLiteral("pin-window-to-screen"),
-                               QStringLiteral("text-translation"),
-                               QStringLiteral("image-editing")},
-                    QJsonArray{QStringLiteral("stitch-images"),
-                               QStringLiteral("compress-images")}}},
+         QJsonArray{
+             QJsonArray{QStringLiteral("pin-window-to-screen"), QStringLiteral("text-translation"),
+                        QStringLiteral("image-editing")},
+             QJsonArray{QStringLiteral("stitch-images"), QStringLiteral("compress-images")}}},
         {QStringLiteral("hidden"),
          QJsonArray{QStringLiteral("screenshot-delay"), QStringLiteral("upload-to-cloud"),
                     QStringLiteral("mcp")}}};

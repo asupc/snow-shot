@@ -2,13 +2,10 @@
 #include "../src/presentation/pinned/screenshotpinnedgeometrymapping.h"
 #include "snow_shot/presentation/canvasstatusreadout.h"
 #include "snow_shot/presentation/screenshotgeometry.h"
-#include "snow_shot/presentation/screenshotrecognizeddocument.h"
 #include "snow_shot/presentation/screenshotocrpresentation.h"
 #include "snow_shot/presentation/screenshotrecognitionwindow.h"
 #include "snow_shot/image/screenshotresultcompositor.h"
 #include "snow_shot/presentation/crosshaircursor.h"
-#include "snow_shot/presentation/screenshotlatexrenderer.h"
-#include "snow_shot/presentation/screenshottableeditor.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
@@ -93,27 +90,9 @@ class ScreenshotOriginalImagePreviewWindowTestAccess final {
     static const QImage& source(const ScreenshotOriginalImagePreviewWindow& window) {
         return window.m_state.image;
     }
-    static bool dimmed(const ScreenshotOriginalImagePreviewWindow& window) {
-        return window.m_state.formula()->dimmed;
-    }
 };
 
 namespace {
-class LatexPreviewTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (qstrcmp(context, "ScreenshotRecognitionWindow") == 0 ||
-            (qstrcmp(context, "adqt::widgets::AdTextEdit") == 0 &&
-             qstrcmp(source, "Multiline input") == 0))
-            return QStringLiteral("Translated ") + QString::fromUtf8(source);
-        return {};
-    }
-};
-
 void require(bool condition, const char* message) {
     if (!condition) {
         std::cerr << message << '\n';
@@ -153,19 +132,6 @@ void companionWheelZoomPreservesRecognition(ScreenshotOriginalImagePreviewWindow
     timer->stop();
     require(QMetaObject::invokeMethod(timer, "timeout", Qt::DirectConnection),
             "hiding the integration fixture zoom hint failed");
-}
-
-void clickCell(ScreenshotTableEditor& editor, int row, int column) {
-    const QModelIndex index = editor.model()->index(row, column);
-    const QPoint localPosition = editor.visualRect(index).center();
-    const QPoint globalPosition = editor.viewport()->mapToGlobal(localPosition);
-    QMouseEvent press(QEvent::MouseButtonPress, QPointF(localPosition), QPointF(globalPosition),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(editor.viewport(), &press);
-    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(localPosition), QPointF(globalPosition),
-                        Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
-    QApplication::sendEvent(editor.viewport(), &release);
-    QApplication::processEvents();
 }
 
 QPolygonF ocrQuad(const QRectF& rect) {
@@ -271,30 +237,6 @@ void inspectContextMenu(QWidget& receiver, const QPoint& localPosition,
     settle.exec();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     require(menu.isNull(), "a dismissed recognition menu must release its actions and surface");
-}
-
-QImage renderTableEditor(ScreenshotTableEditor& editor, qreal devicePixelRatio) {
-    const QSize pixelSize(qCeil(editor.width() * devicePixelRatio),
-                          qCeil(editor.height() * devicePixelRatio));
-    QImage image(pixelSize, QImage::Format_ARGB32_Premultiplied);
-    image.setDevicePixelRatio(devicePixelRatio);
-    image.fill(Qt::transparent);
-    QPainter painter(&image);
-    editor.render(&painter);
-    return image;
-}
-
-double averageLightness(const QImage& image) {
-    if (image.isNull()) {
-        return 0.0;
-    }
-    quint64 total = 0;
-    for (int y = 0; y < image.height(); ++y) {
-        for (int x = 0; x < image.width(); ++x) {
-            total += static_cast<quint64>(qGray(image.pixel(x, y)));
-        }
-    }
-    return static_cast<double>(total) / static_cast<double>(image.width() * image.height());
 }
 
 QImage renderOcrHighlightingScene(ScreenshotOcrTextLayer& layer, qreal devicePixelRatio,
@@ -1808,17 +1750,6 @@ void recognitionWindowUsesOrdinaryQtWindowBehavior(bool nativeSurfaceOnly = fals
     actions.handleCancel = [&recognitionCancelCalls]() { ++recognitionCancelCalls; };
     actions.resultCopied = [&recognitionCopyCalls]() { ++recognitionCopyCalls; };
     actions.handleTextEdited = [&textEditedCalls](const QString&) { ++textEditedCalls; };
-    int tableStateChanges = 0;
-    ScreenshotTableCommandState latestTableState;
-    actions.handleTableCommandStateChanged =
-        [&tableStateChanges, &latestTableState](const ScreenshotTableCommandState& state) {
-            ++tableStateChanges;
-            latestTableState = state;
-        };
-    int rejectedOperations = 0;
-    actions.handleTableOperationRejected = [&rejectedOperations](const QString&) {
-        ++rejectedOperations;
-    };
     snow_shot::presentation::WindowShortcutManager shortcutManager;
     shortcutManager.addScopeWindow(&overlayHost);
     int sessionShortcutCalls = 0;
@@ -2069,238 +2000,10 @@ void recognitionWindowUsesOrdinaryQtWindowBehavior(bool nativeSurfaceOnly = fals
                 editableDocument.defaultFont().pixelSize() == themeFontSize,
             "the OCR text editor should use the theme standard font size");
 
-    window.showTextEditor(&editableDocument, true, true);
-    QApplication::processEvents();
-    auto* translationSpin =
-        window.findChild<adqt::widgets::AdSpin*>(QStringLiteral("screenshotOcrTranslationSpin"));
-    require(textEditor->isReadOnly() && translationSpin != nullptr &&
-                translationSpin->isVisible() && translationSpin->spinning(),
-            "streaming translation should make the editor read-only and show its spinner");
-    window.setTextEditorStreaming(false);
-    QApplication::processEvents();
-    require(!textEditor->isReadOnly() && !translationSpin->isVisible() &&
-                !translationSpin->spinning(),
-            "translation completion should restore editing and hide the spinner");
-
-    textEditedCalls = 0;
     textEditedCalls = 0;
     window.hideTextEditor();
     require(textEditedCalls == 0,
             "hiding the OCR text editor should not emit a spurious empty text edit");
-
-    auto session = std::make_shared<ScreenshotTableEditingSession>(
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD")));
-    window.setTableSession(session);
-    QApplication::processEvents();
-    auto* editor =
-        window.findChild<ScreenshotTableEditor*>(QStringLiteral("snowShotRecognizedTable"));
-    require(editor != nullptr && editor->geometry() == window.rect(),
-            "the table editor should fill the recognition window");
-    require(editor->selectionModel()->selectedIndexes().isEmpty() &&
-                !editor->selectedRange().isValid() && !editor->commandState().hasSelection,
-            "a newly recognized table should not select a cell by default");
-    require(editor->copySelectionToClipboard() &&
-                QApplication::clipboard()->text() == QStringLiteral("A\tB\nC\tD"),
-            "copying a newly recognized table should copy the complete table");
-    const auto tableTheme = adqt::theme::ThemeManager::instance().resolveTheme(editor);
-    const int tablePadding = std::max(0, qRound(tableTheme.sizeSM));
-    require(editor->viewport()->geometry().topLeft() == QPoint(tablePadding, tablePadding),
-            "the table viewport should keep theme-driven outer padding");
-    auto* horizontalScrollBar =
-        qobject_cast<adqt::widgets::AdScrollBar*>(editor->horizontalScrollBar());
-    auto* verticalScrollBar =
-        qobject_cast<adqt::widgets::AdScrollBar*>(editor->verticalScrollBar());
-    require(horizontalScrollBar != nullptr && verticalScrollBar != nullptr,
-            "the table should use default ant_design_qt scrollbars on both axes");
-    require(textLayer->isHidden(), "table mode should hide selectable OCR text");
-    require(editor->rowSpan(0, 0) == 1 && editor->columnSpan(0, 0) == 1,
-            "unmerged recognition cells should use normal table geometry");
-
-    const QSize viewportBeforeEdit = editor->viewport()->size();
-    const int firstColumnWidthBeforeEdit = editor->columnWidth(0);
-    const int secondColumnWidthBeforeEdit = editor->columnWidth(1);
-    const int firstRowHeightBeforeEdit = editor->rowHeight(0);
-
-    clickCell(*editor, 0, 0);
-    auto* cellEditor =
-        editor->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr && editor->isEditingCell(),
-            "one click should open an inline editor directly over the selected cell");
-    auto* cellScrollBar =
-        qobject_cast<adqt::widgets::AdScrollBar*>(cellEditor->verticalScrollBar());
-    require(cellScrollBar != nullptr &&
-                cellScrollBar->scrollBarThickness() == verticalScrollBar->scrollBarThickness(),
-            "inline table textareas should use the default ant_design_qt scrollbar");
-    require(editor->viewport()->size() == viewportBeforeEdit &&
-                editor->columnWidth(0) == firstColumnWidthBeforeEdit &&
-                editor->columnWidth(1) == secondColumnWidthBeforeEdit &&
-                editor->rowHeight(0) == firstRowHeightBeforeEdit,
-            "opening an inline editor should preserve table and viewport geometry");
-    require(cellEditor->document()->documentMargin() == 0.0,
-            "inline table editors should remove the document's implicit text margin");
-    PhysicalKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QApplication::sendEvent(cellEditor, &escape);
-    processEditorClose();
-    PhysicalKeyEvent escapeRepeat(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier, QString(),
-                                  true);
-    QApplication::sendEvent(editor, &escapeRepeat);
-    PhysicalKeyEvent escapeRelease(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
-    QApplication::sendEvent(editor, &escapeRelease);
-    require(!editor->isEditingCell() && recognitionCancelCalls == 0,
-            "Escape should cancel an active cell edit before reaching screenshot cancellation");
-
-    clickCell(*editor, 0, 0);
-    cellEditor = editor->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr, "inline editor should reopen after cancel");
-    cellEditor->setPlainText(QString(240, QLatin1Char('L')));
-    PhysicalKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
-    QApplication::sendEvent(cellEditor, &enter);
-    processEditorClose();
-    require(session->document.cellText(0, 0) == QString(240, QLatin1Char('L')) &&
-                editor->currentIndex().row() == 1 && editor->currentIndex().column() == 0,
-            "Enter should commit the edit and continue vertically in the same column");
-    require(editor->viewport()->size() == viewportBeforeEdit &&
-                editor->columnWidth(0) == firstColumnWidthBeforeEdit &&
-                editor->columnWidth(1) == secondColumnWidthBeforeEdit &&
-                editor->rowHeight(0) == firstRowHeightBeforeEdit,
-            "committing a cell edit should not resize the table around the next editor");
-    require(editor->cancelActiveEdit(), "the continued inline edit should be cancellable");
-    processEditorClose();
-
-    window.resetTable();
-    clickCell(*editor, 0, 0);
-    cellEditor = editor->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr, "inline editor should open for horizontal navigation");
-    PhysicalKeyEvent tab(QEvent::KeyPress, Qt::Key_Tab, Qt::NoModifier);
-    QApplication::sendEvent(cellEditor, &tab);
-    processEditorClose();
-    require(editor->currentIndex().row() == 0 && editor->currentIndex().column() == 1 &&
-                editor->isEditingCell(),
-            "Tab should commit and continue horizontally in the next column");
-    require(editor->cancelActiveEdit(), "the horizontally continued edit should be cancellable");
-    processEditorClose();
-
-    clickCell(*editor, 0, 0);
-    cellEditor = editor->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr, "inline editor should open before toolbar-style copying");
-    cellEditor->setPlainText(QStringLiteral("Edited before copy"));
-    window.commitActiveTableEdit();
-    require(session->document.cellText(0, 0) == QStringLiteral("Edited before copy"),
-            "copy preparation should synchronously commit the active cell editor");
-    require(!editor->isEditingCell(),
-            "copy preparation should synchronously close the active cell editor");
-    processEditorClose();
-    window.resetTable();
-
-    editor->selectAll();
-    QApplication::processEvents();
-    require(window.tableCommandState().canMerge,
-            "a rectangular multi-cell selection should enable Merge");
-    window.mergeTableSelection();
-    require(session->document.anchorCellAt(0, 0)->rowSpan == 2 &&
-                session->document.anchorCellAt(0, 0)->columnSpan == 2 &&
-                editor->rowSpan(0, 0) == 2 && editor->columnSpan(0, 0) == 2,
-            "Merge should update both document spans and visible table geometry");
-    require(window.tableCommandState().canSplit && window.tableCommandState().canUndo,
-            "a merged table should enable Split and Undo");
-
-    auto& themeManager = adqt::theme::ThemeManager::instance();
-    const adqt::theme::ThemeConfig originalTheme = themeManager.config();
-    themeManager.setPreset(adqt::theme::ThemeScheme::Light, adqt::theme::ThemeDensity::Compact);
-    QApplication::processEvents();
-    const QImage light1x = renderTableEditor(*editor, 1.0);
-    const QImage light2x = renderTableEditor(*editor, 2.0);
-    themeManager.setPreset(adqt::theme::ThemeScheme::Dark, adqt::theme::ThemeDensity::Compact);
-    QApplication::processEvents();
-    const QImage dark1x = renderTableEditor(*editor, 1.0);
-    const QImage dark2x = renderTableEditor(*editor, 2.0);
-    themeManager.setConfig(originalTheme);
-    QApplication::processEvents();
-    require(!light1x.isNull() && !dark1x.isNull() &&
-                averageLightness(light1x) > averageLightness(dark1x) + 40.0,
-            "light and dark theme tokens should produce distinct nonblank table surfaces");
-    require(light2x.size() == light1x.size() * 2 && dark2x.size() == dark1x.size() * 2,
-            "table rendering should preserve logical geometry at high device pixel ratios");
-    const QString snapshotDirectory = qEnvironmentVariable("SNOW_SHOT_TABLE_SNAPSHOT_DIR");
-    if (!snapshotDirectory.isEmpty() && QDir().mkpath(snapshotDirectory)) {
-        light1x.save(QDir(snapshotDirectory).filePath(QStringLiteral("table-light-1x.png")));
-        light2x.save(QDir(snapshotDirectory).filePath(QStringLiteral("table-light-2x.png")));
-        dark1x.save(QDir(snapshotDirectory).filePath(QStringLiteral("table-dark-1x.png")));
-        dark2x.save(QDir(snapshotDirectory).filePath(QStringLiteral("table-dark-2x.png")));
-    }
-
-    window.undoTableEdit();
-    require(session->document == session->baseline && window.tableCommandState().canRedo,
-            "Undo should restore the recognized baseline and enable Redo");
-    window.redoTableEdit();
-    require(session->document.anchorCellAt(0, 0)->rowSpan == 2,
-            "Redo should restore the merged table");
-    window.splitTableSelection();
-    require(session->document.anchorCellAt(0, 0)->rowSpan == 1 &&
-                session->document.cellText(0, 0) == QStringLiteral("A\nB\nC\nD") &&
-                session->document.cellText(1, 1).isEmpty(),
-            "Split should retain merged text at top-left and blank uncovered cells");
-    require(window.tableCommandState().canReset,
-            "editing recognized structure should enable Reset");
-    window.resetTable();
-    require(session->document == session->baseline && !window.tableCommandState().canReset,
-            "Reset should restore recognized values and spans without changing dimensions");
-
-    editor->setCurrentIndex(editor->model()->index(1, 1));
-    editor->selectionModel()->clearSelection();
-    const int copyCallsBeforeTable = recognitionCopyCalls;
-#ifdef Q_OS_WIN
-    editor->setFocus(Qt::OtherFocusReason);
-    QApplication::clipboard()->setText(QStringLiteral("Clipboard before table copy"));
-    PhysicalKeyEvent keypadTableCopy(QEvent::KeyPress, Qt::Key_Insert,
-                                     Qt::ControlModifier | Qt::KeypadModifier);
-    QApplication::sendEvent(editor, &keypadTableCopy);
-    require(keypadTableCopy.isAccepted() && recognitionCopyCalls == copyCallsBeforeTable &&
-                lowerPriorityCopyCalls == 0 &&
-                QApplication::clipboard()->text() == QStringLiteral("Clipboard before table copy"),
-            "keypad Ctrl+Insert should leave the recognized table open and the clipboard intact");
-#endif
-    editor->selectionModel()->select(editor->model()->index(1, 1),
-                                     QItemSelectionModel::ClearAndSelect);
-    PhysicalKeyEvent tableCopy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
-    QApplication::sendEvent(editor, &tableCopy);
-    QApplication::processEvents();
-    require(QApplication::clipboard()->text() == QStringLiteral("A\tB\nC\tD") &&
-                recognitionCopyCalls == copyCallsBeforeTable + 1,
-            "table recognition should copy the complete table with cells selected and end "
-            "the screenshot");
-    editor->selectionModel()->clearSelection();
-    editor->setCurrentIndex(editor->model()->index(1, 1));
-    editor->pasteSelection();
-    require(rejectedOperations == 1 && session->document == session->baseline,
-            "Paste should reject data that does not fit fixed recognized dimensions");
-    editor->selectAll();
-    editor->clearSelectionContents();
-    editor->setCurrentIndex(editor->model()->index(0, 0));
-    editor->pasteSelection();
-    require(session->document.rowCount() == 2 && session->document.columnCount() == 2 &&
-                session->document.cellText(1, 1) == QStringLiteral("D"),
-            "a fitting paste should replace cells without inserting rows or columns");
-    window.undoTableEdit();
-    require(session->document.toPlainText() == QStringLiteral("\t\n\t"),
-            "a pasted range should be reversible as one undo command");
-    window.redoTableEdit();
-    require(session->document == session->baseline,
-            "Redo should restore the pasted range without changing dimensions");
-    window.undoTableEdit();
-    window.undoTableEdit();
-    require(session->document == session->baseline,
-            "undoing Paste and Clear should return to the recognized baseline");
-
-    window.clearTableSession();
-    window.setTableSession(session);
-    QApplication::processEvents();
-    editor = window.findChild<ScreenshotTableEditor*>(QStringLiteral("snowShotRecognizedTable"));
-    require(editor != nullptr && editor->commandState().canRedo &&
-                editor->selectedRange().isValid(),
-            "table re-entry should restore the session selection and undo history");
-    require(tableStateChanges > 0 && latestTableState.hasSelection,
-            "table command availability should be published to the toolbar controller");
 
     window.hide();
     QApplication::processEvents();
@@ -2532,12 +2235,6 @@ void verifyTextEditorHistoryShortcutsRespectReadOnlyState(
     shortcut(QKeySequence::Redo);
     require(redoCalls == 1 && document.toPlainText() == QStringLiteral("Edited translation"),
             "reenabling editing restores the Redo callback");
-    window.setTextEditorStreaming(true);
-    requireHistoryBlocked();
-    window.setTextEditorEditingEnabled(false);
-    window.setTextEditorStreaming(false);
-    requireHistoryBlocked();
-    window.setTextEditorEditingEnabled(true);
     shortcut(QKeySequence::Undo);
     require(undoCalls == 2 && document.toPlainText() == QStringLiteral("Translation"),
             "ending streaming and reenabling editing restores history shortcuts");
@@ -2592,22 +2289,10 @@ void textRecognitionEditorsCollapseMarginsInSmallAreas() {
                         editor->textCursor().selectedText() == QStringLiteral("Editable"),
                     "resizing a short or narrow editor must remove margins and preserve selection");
 
-            window.showTextEditor(&document, true, true);
-            document.setPlainText(QStringLiteral("Streaming translation result"));
+            window.showTextEditor(&document, true);
             QApplication::processEvents();
             require(editor->isReadOnly() && editor->viewport()->geometry() == editor->rect(),
-                    "streaming translation must retain the compact text area after updates");
-            window.setTextEditorStreaming(false);
-            QApplication::processEvents();
-            require(!editor->isReadOnly() && editor->viewport()->geometry() == editor->rect(),
-                    "completed translation must retain the compact text area");
-
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            window.showLatexEditor(&document);
-            QApplication::processEvents();
-            require(editor->viewport()->geometry() == editor->rect(),
-                    "LaTeX source editing must share the compact text area");
-#endif
+                    "read-only recognition text must retain the compact text area");
             for (const auto scheme :
                  {adqt::theme::ThemeScheme::Dark, adqt::theme::ThemeScheme::Light}) {
                 themes.setPreset(scheme, adqt::theme::ThemeDensity::Compact);
@@ -3034,11 +2719,7 @@ void originalImageOverrideHidesEveryContentPage() {
                 "hidden recognition is excluded from image snapshots");
         QTextDocument document;
         document.setPlainText(QStringLiteral("Preserved draft"));
-        check([&]() {
-            window.showTextEditor(&document, true, true);
-            document.setPlainText(QStringLiteral("Streaming translation"));
-            window.setTextEditorStreaming(false);
-        });
+        check([&]() { window.showTextEditor(&document, true); });
         check([&]() { window.showTextEditor(&document); });
         auto* editor = window.findChild<QTextEdit*>();
         window.setShowOriginalImage(true);
@@ -3048,35 +2729,7 @@ void originalImageOverrideHidesEveryContentPage() {
         auto formatted = std::make_shared<QTextDocument>();
         formatted->setPlainText(QStringLiteral("Formatted content"));
         check([&]() { window.showFormattedText(formatted); });
-        auto table = std::make_shared<ScreenshotTableEditingSession>(
-            ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD")));
-        check([&]() { window.setTableSession(table); });
-        auto* tableEditor = window.findChild<ScreenshotTableEditor*>();
-        require(tableEditor->model()->setData(tableEditor->model()->index(0, 0),
-                                              QStringLiteral("Edited cell"), Qt::EditRole),
-                "table accepts cell edit");
-        QCoreApplication::processEvents();
-        window.setShowOriginalImage(true);
-        window.setShowOriginalImage(false);
-        require(window.findChild<ScreenshotTableEditor*>() == tableEditor,
-                "visibility toggle retains the table editor and its session");
-        require(table->document.cellText(0, 0) == QStringLiteral("Edited cell"),
-                "table edits survive original-image viewing");
-        window.undoTableEdit();
-        require(table->document.cellText(0, 0) == QStringLiteral("A"),
-                "table undo history survives");
-        window.redoTableEdit();
-        require(table->document.cellText(0, 0) == QStringLiteral("Edited cell"),
-                "table redo history survives");
         check([&]() { window.showQrContents({QStringLiteral("QR payload")}); });
-        for (const auto format :
-             {SnowShotImageConversionFormat::Markdown, SnowShotImageConversionFormat::Html}) {
-            check(
-                [&]() { window.showImageConversion(format, QStringLiteral("content"), true, {}); });
-            check([&]() {
-                window.showImageConversion(format, QStringLiteral("completed"), false, {});
-            });
-        }
     }
 }
 
@@ -3194,9 +2847,6 @@ void imageSnapshotTracksOnlyOriginalImageAndOwnsItsResult() {
     formatted->setHtml(QStringLiteral("<p>Formatted recognition result</p>"));
     window.showFormattedText(formatted);
     require(!window.imageSnapshot(image, rect, {}, {}), "formatted text surface is excluded");
-    window.setTableSession(std::make_shared<ScreenshotTableEditingSession>(
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD"))));
-    require(!window.imageSnapshot(image, rect, {}, {}), "table surface is excluded");
     window.setOcrPresentation({});
     snapshot = window.imageSnapshot(image, rect, {}, {});
     require(snapshot && snapshot->lines.isEmpty(),
@@ -3246,7 +2896,7 @@ void selectionResizeCompletionCanReplaceWindow() {
 }
 
 void selectionResizeKeepsMouseCaptureWhenContentIsCleared() {
-    for (const bool table : {false, true}) {
+    for (const bool formatted : {false, true}) {
         for (const bool acceptResize : {false, true}) {
             ScreenshotRecognitionWindow* surface = nullptr;
             int updates = 0;
@@ -3260,7 +2910,7 @@ void selectionResizeKeepsMouseCaptureWhenContentIsCleared() {
                     QWidget::mouseGrabber() == surface,
                     "resize must own mouse capture before recognition clears the pressed child");
                 if (acceptResize) {
-                    surface->clearTableSession();
+                    surface->clearFormattedText();
                     surface->clearQrContents();
                 }
                 return acceptResize;
@@ -3277,10 +2927,13 @@ void selectionResizeKeepsMouseCaptureWhenContentIsCleared() {
                                     QRect(50, 50, 240, 120), QRectF(0, 0, 240, 120)}),
                     "resize regression should present the recognition surface");
             QWidget* viewport = nullptr;
-            if (table) {
-                window.setTableSession(std::make_shared<ScreenshotTableEditingSession>(
-                    ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD"))));
-                viewport = window.findChild<ScreenshotTableEditor*>()->viewport();
+            if (formatted) {
+                auto document = std::make_shared<QTextDocument>();
+                document->setPlainText(QStringLiteral("Formatted content"));
+                window.showFormattedText(document);
+                viewport =
+                    window.findChild<QGraphicsView*>(QStringLiteral("screenshotClipboardText"))
+                        ->viewport();
             } else {
                 window.showQrContents({QStringLiteral("https://example.com")});
                 viewport = window.findChild<QTextBrowser*>()->viewport();
@@ -3315,7 +2968,7 @@ void selectionResizeKeepsMouseCaptureWhenContentIsCleared() {
 void selectionResizeUsesGlobalPointerAcrossGeometryChanges() {
     for (const auto mode : {ScreenshotRecognitionWindow::PresentationMode::TopLevelWindow,
                             ScreenshotRecognitionWindow::PresentationMode::EmbeddedChild}) {
-        for (const bool table : {false, true}) {
+        for (const bool formatted : {false, true}) {
             QWidget host;
             host.setGeometry(-400, -200, 500, 300);
             QVector<QPointF> presses;
@@ -3339,15 +2992,19 @@ void selectionResizeUsesGlobalPointerAcrossGeometryChanges() {
             require(window.present({QGuiApplication::primaryScreen(), nullptr,
                                     QRect(-300, -100, 240, 120), QRectF(400, 300, 480, 240), mode}),
                     "global pointer fixture presents at a different origin and scale");
-            if (table) {
-                window.setTableSession(std::make_shared<ScreenshotTableEditingSession>(
-                    ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD"))));
+            if (formatted) {
+                auto document = std::make_shared<QTextDocument>();
+                document->setPlainText(QStringLiteral("Formatted content"));
+                window.showFormattedText(document);
             } else {
                 window.showQrContents({QStringLiteral("https://example.com")});
             }
             QApplication::processEvents();
-            QWidget* viewport = table ? window.findChild<ScreenshotTableEditor*>()->viewport()
-                                      : window.findChild<QTextBrowser*>()->viewport();
+            QWidget* viewport =
+                formatted
+                    ? window.findChild<QGraphicsView*>(QStringLiteral("screenshotClipboardText"))
+                          ->viewport()
+                    : window.findChild<QTextBrowser*>()->viewport();
             const QPointF local(2.25, 2.75);
             const QPointF global = viewport->mapToGlobal(local);
             QMouseEvent press(QEvent::MouseButtonPress, local, global, Qt::LeftButton,
@@ -3373,71 +3030,6 @@ void selectionResizeUsesGlobalPointerAcrossGeometryChanges() {
                     "release");
         }
     }
-}
-
-void translationCopyProviderHandlesKeyboardAndContextMenu() {
-    int completed = 0;
-    bool fail = false;
-    QTextDocument document;
-    document.setPlainText(QStringLiteral("Full translated result\n").repeated(50));
-    ScreenshotRecognitionWindowActions actions;
-    actions.resultCopied = [&] { ++completed; };
-    ScreenshotRecognitionWindow window(std::move(actions));
-    auto* screen = QGuiApplication::primaryScreen();
-    require(screen &&
-                window.present({screen, nullptr, QRect(20, 20, 360, 150), QRectF(0, 0, 360, 150)}),
-            "present translation copy window");
-    window.showTextEditor(&document, true, true);
-    QApplication::processEvents();
-    auto* editor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
-    require(editor, "translation copy owns a result editor");
-    static_cast<void>(window.attachSession(
-        &window, {[] { return true; },
-                  [&]() -> std::unique_ptr<QMimeData> {
-                      if (fail)
-                          return {};
-                      if (auto selected = window.textSelectionClipboardMimeData())
-                          return selected;
-                      auto mime = std::make_unique<QMimeData>();
-                      mime->setImageData(window.translationDocumentImage());
-                      return mime;
-                  }}));
-    const auto image = window.translationDocumentImage();
-    require(!image.isNull() && image.height() > editor->viewport()->height(),
-            "translation image includes content below the viewport");
-    editor->selectAll();
-    editor->verticalScrollBar()->setValue(editor->verticalScrollBar()->maximum());
-    require(window.translationDocumentImage() == image,
-            "document rendering excludes selection, caret and scrolling decorations");
-    auto cursor = editor->textCursor();
-    cursor.clearSelection();
-    editor->setTextCursor(cursor);
-    inspectContextMenu(*editor->viewport(), editor->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           auto* copy = contextMenuAction(menu, QStringLiteral("Copy"));
-                           require(copy->isEnabled(),
-                                   "unselected translation enables context Copy");
-                           copy->trigger();
-                       });
-    require(QApplication::clipboard()->mimeData()->hasImage() && completed == 0,
-            "context Copy publishes the image without completing the host command");
-    window.activateWindow();
-    editor->setFocus();
-    QApplication::processEvents();
-    require(QApplication::focusWidget() == editor, "keyboard Copy focuses the translation editor");
-    PhysicalKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
-    QApplication::sendEvent(editor, &copy);
-    PhysicalKeyEvent copyRelease(QEvent::KeyRelease, Qt::Key_C, Qt::ControlModifier);
-    QApplication::sendEvent(editor, &copyRelease);
-    require(QApplication::clipboard()->mimeData()->hasImage() && completed == 1,
-            "keyboard Copy publishes the image and completes the host command");
-    fail = true;
-    QApplication::clipboard()->setText(QStringLiteral("keep previous clipboard"));
-    PhysicalKeyEvent failedCopy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
-    QApplication::sendEvent(editor, &failedCopy);
-    require(QApplication::clipboard()->text() == QStringLiteral("keep previous clipboard") &&
-                completed == 1,
-            "failed image Copy preserves the clipboard without completing or closing the host");
 }
 
 void cancelCaptureWithOcrContextMenuOpen() {
@@ -3547,80 +3139,9 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
                 qr->textCursor().selectionEnd() == qr->document()->characterCount() - 1,
             "QR context Select All should select the complete browser document");
 
-    const QString markdown = QStringLiteral("# Heading\n\nBody");
-    window.showImageConversion(SnowShotImageConversionFormat::Markdown, markdown, false, {});
-    QApplication::processEvents();
-    auto* preview =
-        window.findChild<QTextBrowser*>(QStringLiteral("screenshotImageConversionPreview"));
-    require(preview != nullptr, "conversion context menu test should expose its preview");
-    browserSelection = QTextCursor(preview->document());
-    browserSelection.setPosition(0);
-    browserSelection.setPosition(7, QTextCursor::KeepAnchor);
-    preview->setTextCursor(browserSelection);
-    inspectContextMenu(
-        *preview->viewport(), preview->viewport()->rect().center(),
-        [](adqt::widgets::AdContextMenu& menu) {
-            require(menu.objectName() == QStringLiteral("screenshotImageConversionContextMenu") &&
-                        contextMenuActionTexts(menu) ==
-                            QStringList{QStringLiteral("Copy"), QStringLiteral("Select all")},
-                    "conversion context menu should use Ant Design actions");
-            requireContextMenuShortcutsHidden(menu);
-            contextMenuAction(menu, QStringLiteral("Copy"))->trigger();
-        });
-    require(QApplication::clipboard()->text() == QStringLiteral("Heading") && copyCommandCalls == 0,
-            "conversion context Copy should prefer selected rendered text");
-    browserSelection.clearSelection();
-    preview->setTextCursor(browserSelection);
-    inspectContextMenu(*preview->viewport(), preview->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Copy"))->trigger();
-                       });
-    require(QApplication::clipboard()->text() == markdown,
-            "conversion context Copy should fall back to the full source");
-    inspectContextMenu(*preview->viewport(), preview->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Select all"))->trigger();
-                       });
-    require(preview->textCursor().hasSelection() && preview->textCursor().selectionStart() == 0 &&
-                preview->textCursor().selectionEnd() == preview->document()->characterCount() - 1,
-            "conversion context Select All should select the rendered preview document");
-
-    const QString html = QStringLiteral("<h1>Title</h1><p>HTML body</p>");
-    window.showImageConversion(SnowShotImageConversionFormat::Html, html, false, {});
-    QApplication::processEvents();
-    browserSelection = QTextCursor(preview->document());
-    browserSelection.setPosition(0);
-    browserSelection.setPosition(5, QTextCursor::KeepAnchor);
-    preview->setTextCursor(browserSelection);
-    inspectContextMenu(*preview->viewport(), preview->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           require(menu.objectName() ==
-                                       QStringLiteral("screenshotImageConversionContextMenu"),
-                                   "HTML preview should use the conversion Ant Design menu");
-                           contextMenuAction(menu, QStringLiteral("Copy"))->trigger();
-                       });
-    require(QApplication::clipboard()->text() == QStringLiteral("Title"),
-            "HTML context Copy should prefer selected rendered text");
-    browserSelection.clearSelection();
-    preview->setTextCursor(browserSelection);
-    inspectContextMenu(*preview->viewport(), preview->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Copy"))->trigger();
-                       });
-    require(QApplication::clipboard()->text() == html,
-            "HTML context Copy should fall back to the complete HTML source");
-    window.showImageConversion(SnowShotImageConversionFormat::Html, {}, false,
-                               QStringLiteral("conversion failed"));
-    QApplication::processEvents();
-    inspectContextMenu(*preview->viewport(), preview->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           require(!contextMenuAction(menu, QStringLiteral("Copy"))->isEnabled(),
-                                   "empty conversion results should disable context Copy");
-                       });
-
-    QTextDocument editable;
-    editable.setPlainText(QStringLiteral("alpha beta"));
-    window.showTextEditor(&editable);
+    auto editable = std::make_shared<QTextDocument>();
+    editable->setPlainText(QStringLiteral("alpha beta"));
+    window.showTextEditor(editable);
     QApplication::processEvents();
     auto* textEditor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
     require(textEditor != nullptr, "text editor context menu test should expose its editor");
@@ -3657,7 +3178,7 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
                        [](adqt::widgets::AdContextMenu& menu) {
                            contextMenuAction(menu, QStringLiteral("Cut"))->trigger();
                        });
-    require(editable.toPlainText() == QStringLiteral(" beta"),
+    require(editable->toPlainText() == QStringLiteral(" beta"),
             "text editor context Cut should remove selected text");
     QApplication::clipboard()->setText(QStringLiteral("!"));
     QTextCursor editorCursor(textEditor->document());
@@ -3673,14 +3194,14 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
                                "editable text without a selection should enable only Paste");
                            contextMenuAction(menu, QStringLiteral("Paste"))->trigger();
                        });
-    require(editable.toPlainText() == QStringLiteral(" beta!"),
+    require(editable->toPlainText() == QStringLiteral(" beta!"),
             "text editor context Paste should insert clipboard text");
     selectEditorText(1, 5);
     inspectContextMenu(*textEditor->viewport(), textEditor->viewport()->rect().center(),
                        [](adqt::widgets::AdContextMenu& menu) {
                            contextMenuAction(menu, QStringLiteral("Delete"))->trigger();
                        });
-    require(editable.toPlainText() == QStringLiteral(" !"),
+    require(editable->toPlainText() == QStringLiteral(" !"),
             "text editor context Delete should remove selected text");
     inspectContextMenu(*textEditor->viewport(), textEditor->viewport()->rect().center(),
                        [](adqt::widgets::AdContextMenu& menu) {
@@ -3688,7 +3209,8 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
                        });
     require(textEditor->textCursor().selectedText() == QStringLiteral(" !"),
             "text editor context Select All should select the document");
-    window.setTextEditorStreaming(true);
+    window.showTextEditor(editable, true);
+    QApplication::processEvents();
     inspectContextMenu(
         *textEditor->viewport(), textEditor->viewport()->rect().center(),
         [](adqt::widgets::AdContextMenu& menu) {
@@ -3697,136 +3219,8 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
                         !contextMenuAction(menu, QStringLiteral("Paste"))->isEnabled() &&
                         !contextMenuAction(menu, QStringLiteral("Delete"))->isEnabled() &&
                         contextMenuAction(menu, QStringLiteral("Select all"))->isEnabled(),
-                    "read-only translation should expose only Copy and Select All");
+                    "read-only recognition text should expose only Copy and Select All");
         });
-
-    auto tableSession =
-        std::make_shared<ScreenshotTableEditingSession>(ScreenshotTableDocument::fromPlainText(
-            QStringLiteral("Alpha cell\tNorth\tEast\nWest\tOne\tTwo\nSouth\tThree\tFour")));
-    window.setTableSession(tableSession);
-    QApplication::processEvents();
-    auto* table =
-        window.findChild<ScreenshotTableEditor*>(QStringLiteral("snowShotRecognizedTable"));
-    require(table != nullptr, "table context menu test should expose its editor");
-    const QModelIndex firstCell = table->model()->index(0, 0);
-    const QModelIndex firstSelectedCell = table->model()->index(1, 1);
-    table->selectionModel()->select(QItemSelection(firstSelectedCell, table->model()->index(2, 2)),
-                                    QItemSelectionModel::ClearAndSelect);
-    inspectContextMenu(
-        *table->viewport(), table->visualRect(firstSelectedCell).center(),
-        [](adqt::widgets::AdContextMenu& menu) {
-            require(menu.objectName() == QStringLiteral("screenshotTableContextMenu") &&
-                        contextMenuActionTexts(menu) ==
-                            QStringList{QStringLiteral("Copy selected cells"),
-                                        QStringLiteral("Paste"), QStringLiteral("Clear contents"),
-                                        QStringLiteral("|"), QStringLiteral("Merge cells"),
-                                        QStringLiteral("Split cells")},
-                    "table menu should remove Edit and retain table commands");
-            requireContextMenuShortcutsHidden(menu);
-            auto* copy = contextMenuAction(menu, QStringLiteral("Copy selected cells"));
-            require(copy->isEnabled(), "the table range enables Copy selected cells");
-            copy->trigger();
-        });
-    const QString selectedText = QStringLiteral("One\tTwo\nThree\tFour");
-    const auto* tableMime = QApplication::clipboard()->mimeData();
-    require(tableMime && tableMime->text() == selectedText && tableMime->hasHtml() &&
-                ScreenshotTableDocument::fromClipboardMimeData(*tableMime) ==
-                    ScreenshotTableDocument::fromPlainText(selectedText),
-            "table context copy preserves the selected rows and columns in the clipboard");
-    require(window.isVisible() && table->isVisible() && copyCommandCalls == 0 &&
-                table->selectedRange() == ScreenshotTableRange{1, 1, 2, 2},
-            "copying selected cells keeps the screenshot and range open");
-
-    inspectContextMenu(
-        *table->viewport(), table->visualRect(firstCell).center(),
-        [](adqt::widgets::AdContextMenu& menu) {
-            contextMenuAction(menu, QStringLiteral("Copy selected cells"))->trigger();
-        });
-    require(QApplication::clipboard()->text() == QStringLiteral("Alpha cell") &&
-                table->selectedRange() == ScreenshotTableRange{0, 0, 0, 0} && copyCommandCalls == 0,
-            "copying from outside the selection copies the clicked cell in place");
-
-    clickCell(*table, 0, 0);
-    auto* cellEditor = table->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(cellEditor != nullptr, "inline table editor should open for context menu test");
-    QTextCursor cellSelection(cellEditor->document());
-    cellSelection.setPosition(0);
-    cellSelection.setPosition(5, QTextCursor::KeepAnchor);
-    cellEditor->setTextCursor(cellSelection);
-    inspectContextMenu(
-        *cellEditor->viewport(), cellEditor->viewport()->rect().center(),
-        [](adqt::widgets::AdContextMenu& menu) {
-            require(menu.objectName() == QStringLiteral("screenshotTableCellEditorContextMenu") &&
-                        contextMenuActionTexts(menu) ==
-                            QStringList{QStringLiteral("Copy"), QStringLiteral("Cut"),
-                                        QStringLiteral("Paste"), QStringLiteral("Delete"),
-                                        QStringLiteral("|"), QStringLiteral("Select all")},
-                    "inline table text should use the OCR-style Ant Design edit menu");
-            requireContextMenuShortcutsHidden(menu);
-            require(contextMenuAction(menu, QStringLiteral("Copy"))->isEnabled() &&
-                        contextMenuAction(menu, QStringLiteral("Cut"))->isEnabled() &&
-                        contextMenuAction(menu, QStringLiteral("Paste"))->isEnabled() &&
-                        contextMenuAction(menu, QStringLiteral("Delete"))->isEnabled() &&
-                        contextMenuAction(menu, QStringLiteral("Select all"))->isEnabled(),
-                    "selected inline table text should enable every edit command");
-            contextMenuAction(menu, QStringLiteral("Copy"))->trigger();
-        });
-    require(QApplication::clipboard()->text() == QStringLiteral("Alpha") &&
-                cellEditor->textCursor().selectedText() == QStringLiteral("Alpha") &&
-                copyCommandCalls == 0,
-            "inline table context Copy should preserve and copy the character selection");
-    inspectContextMenu(*cellEditor->viewport(), cellEditor->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Cut"))->trigger();
-                       });
-    require(cellEditor->toPlainText() == QStringLiteral(" cell") &&
-                QApplication::clipboard()->text() == QStringLiteral("Alpha"),
-            "inline table context Cut should remove and copy the character selection");
-    QApplication::clipboard()->setText(QStringLiteral("New"));
-    QTextCursor insertionCursor(cellEditor->document());
-    insertionCursor.setPosition(0);
-    cellEditor->setTextCursor(insertionCursor);
-    inspectContextMenu(*cellEditor->viewport(), cellEditor->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           require(
-                               !contextMenuAction(menu, QStringLiteral("Copy"))->isEnabled() &&
-                                   !contextMenuAction(menu, QStringLiteral("Cut"))->isEnabled() &&
-                                   contextMenuAction(menu, QStringLiteral("Paste"))->isEnabled() &&
-                                   !contextMenuAction(menu, QStringLiteral("Delete"))->isEnabled(),
-                               "inline table text without a selection should enable only Paste");
-                           contextMenuAction(menu, QStringLiteral("Paste"))->trigger();
-                       });
-    require(cellEditor->toPlainText() == QStringLiteral("New cell"),
-            "inline table context Paste should insert clipboard text at the cursor");
-    QTextCursor deleteCursor(cellEditor->document());
-    deleteCursor.setPosition(0);
-    deleteCursor.setPosition(3, QTextCursor::KeepAnchor);
-    cellEditor->setTextCursor(deleteCursor);
-    inspectContextMenu(*cellEditor->viewport(), cellEditor->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Delete"))->trigger();
-                       });
-    require(cellEditor->toPlainText() == QStringLiteral(" cell"),
-            "inline table context Delete should remove the character selection");
-    inspectContextMenu(*cellEditor->viewport(), cellEditor->viewport()->rect().center(),
-                       [](adqt::widgets::AdContextMenu& menu) {
-                           contextMenuAction(menu, QStringLiteral("Select all"))->trigger();
-                       });
-    require(cellEditor->textCursor().selectedText() == QStringLiteral(" cell"),
-            "inline table context Select All should select the cell text");
-    PhysicalKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QApplication::sendEvent(cellEditor, &escape);
-    processEditorClose();
-    table->selectionModel()->clearSelection();
-    QApplication::clipboard()->setText(QStringLiteral("Keep previous clipboard"));
-    inspectContextMenu(
-        *table->viewport(), table->viewport()->rect().bottomRight() - QPoint(2, 2),
-        [](adqt::widgets::AdContextMenu& menu) {
-            require(!contextMenuAction(menu, QStringLiteral("Copy selected cells"))->isEnabled(),
-                    "the table menu disables Copy selected cells without a range");
-        });
-    require(QApplication::clipboard()->text() == QStringLiteral("Keep previous clipboard"),
-            "opening a table menu without a range leaves the clipboard intact");
 
     QWidget embeddedHost;
     embeddedHost.resize(360, 240);
@@ -3857,213 +3251,9 @@ void recognitionContextMenusUseAntDesignAndCopyLocally() {
     QApplication::sendEvent(formattedLayer->viewport(), &fallbackEvent);
     require(fallbackEvent.isAccepted() && forwardedMenus == 1,
             "unsupported embedded content should still forward to the pinned menu");
-
-    auto embeddedTableSession = std::make_shared<ScreenshotTableEditingSession>(
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("Pinned cell\tB\nC\tD")));
-    embedded.setTableSession(embeddedTableSession);
-    QApplication::processEvents();
-    auto* embeddedTable =
-        embedded.findChild<ScreenshotTableEditor*>(QStringLiteral("snowShotRecognizedTable"));
-    require(embeddedTable != nullptr, "embedded context menu test should expose its table");
-    clickCell(*embeddedTable, 0, 0);
-    auto* embeddedCellEditor =
-        embeddedTable->findChild<QPlainTextEdit*>(QStringLiteral("snowShotTableCellEditor"));
-    require(embeddedCellEditor != nullptr,
-            "embedded context menu test should open the inline table editor");
-    inspectContextMenu(
-        *embeddedCellEditor->viewport(), embeddedCellEditor->viewport()->rect().center(),
-        [](adqt::widgets::AdContextMenu& menu) {
-            require(menu.objectName() == QStringLiteral("screenshotTableCellEditorContextMenu"),
-                    "embedded inline table text should own its OCR-style edit menu");
-        });
-    require(forwardedMenus == 1,
-            "embedded inline table editing should not forward to the pinned image menu");
 }
 
-void focusedRecognitionPreviewsCopyTheResultWithoutTextSelection() {
-    using PresentationMode = ScreenshotRecognitionWindow::PresentationMode;
-    for (const auto mode : {PresentationMode::TopLevelWindow, PresentationMode::EmbeddedChild}) {
-        QWidget host;
-        host.resize(500, 300);
-        host.show();
-        QList<ScreenshotRecognitionCopy> requests;
-        ScreenshotRecognitionWindow window({}, &host, mode);
-        require(window.present({QGuiApplication::primaryScreen(), &host, QRect(30, 30, 360, 180),
-                                QRectF(0, 0, 360, 180), mode}),
-                "present recognition preview for keyboard copy");
-        static_cast<void>(window.attachSession(
-            &host, {{}, {}, [&](ScreenshotRecognitionCopy intent, const auto*, const auto&) {
-                        requests.append(intent);
-                        return true;
-                    }}));
-
-        const auto copyFromFocus = [&](QWidget* focused, ScreenshotRecognitionCopy expected) {
-            const auto count = requests.size();
-            require(QApplication::focusWidget() == focused, "copy fixture has keyboard focus");
-            PhysicalKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::ControlModifier);
-            QApplication::sendEvent(focused, &copy);
-            PhysicalKeyEvent release(QEvent::KeyRelease, Qt::Key_C, Qt::ControlModifier);
-            QApplication::sendEvent(focused, &release);
-            require(copy.isAccepted() && requests.size() == count + 1 &&
-                        requests.constLast() == expected,
-                    "Ctrl+C should dispatch the expected copy command once");
-        };
-        const auto checkPreview = [&](QTextEdit* preview) {
-            require(preview && preview->isReadOnly(), "use the displayed read-only preview");
-            window.window()->activateWindow();
-            preview->setFocus(Qt::MouseFocusReason);
-            QApplication::processEvents();
-            require(!preview->textCursor().hasSelection(), "preview starts without a selection");
-            copyFromFocus(preview, ScreenshotRecognitionCopy::Result);
-            preview->selectAll();
-            copyFromFocus(preview, ScreenshotRecognitionCopy::Preview);
-            auto cursor = preview->textCursor();
-            cursor.clearSelection();
-            preview->setTextCursor(cursor);
-            window.setFocus(Qt::MouseFocusReason);
-            copyFromFocus(&window, ScreenshotRecognitionCopy::Result);
-        };
-
-        auto document = std::make_shared<ScreenshotRecognizedDocument>();
-        document->html = QStringLiteral("<h1>Document</h1>");
-        auto preview = std::make_shared<QTextDocument>();
-        preview->setHtml(document->html);
-        window.showDocument(document, preview);
-        checkPreview(window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor")));
-
-        window.showImageConversion(SnowShotImageConversionFormat::Markdown,
-                                   QStringLiteral("# Markdown"), false, {});
-        checkPreview(
-            window.findChild<QTextBrowser*>(QStringLiteral("screenshotImageConversionPreview")));
-        window.showImageConversion(SnowShotImageConversionFormat::Html,
-                                   QStringLiteral("<h1>HTML</h1>"), false, {});
-        checkPreview(
-            window.findChild<QTextBrowser*>(QStringLiteral("screenshotImageConversionPreview")));
-    }
-}
-
-void tableClipboardPreservesLargeValuesWithPartialSelection() {
-    const QString value = QStringLiteral("251231312312321321321312312321");
-    auto session =
-        std::make_shared<ScreenshotTableEditingSession>(ScreenshotTableDocument::fromPlainText(
-            QStringLiteral("Value\tOther\n") + value + QStringLiteral("\t42")));
-    ScreenshotTableEditor editor;
-    editor.setSession(session);
-    // The OS clipboard is a shared resource: after the rapid writes of the
-    // earlier tests the clipboard history service can hold it briefly
-    // (CLIPBRD_E_CANT_OPEN), so publishing needs bounded retries before the
-    // payload can be judged.
-    editor.selectionModel()->select(editor.model()->index(1, 0),
-                                    QItemSelectionModel::ClearAndSelect);
-    const QMimeData* mime = [&editor]() -> const QMimeData* {
-        for (int attempt = 0; attempt < 40; ++attempt) {
-            const bool issued = editor.copySelectionToClipboard();
-            QCoreApplication::processEvents();
-            const QMimeData* mime = QApplication::clipboard()->mimeData();
-            if (issued && mime != nullptr && mime->hasHtml() && mime->hasText()) {
-                return mime;
-            }
-            QThread::msleep(50);
-        }
-        return nullptr;
-    }();
-    require(mime && mime->hasHtml() && mime->hasText() &&
-                mime->text() ==
-                    QStringLiteral("Value\tOther\n'") + value + QStringLiteral("\t42") &&
-                ScreenshotTableDocument::fromHtml(mime->html()).toPlainText() == mime->text() &&
-                ScreenshotTableDocument::fromClipboardMimeData(*mime) == session->document,
-            "copy with a partial selection should serialize the full table in every format");
-    editor.selectAll();
-    editor.clearSelectionContents();
-    editor.setCurrentIndex(editor.model()->index(0, 0));
-    editor.selectionModel()->clearSelection();
-    editor.pasteSelection();
-    require(session->document == session->baseline,
-            "pasting the copied table should restore every value without spreadsheet prefixes");
-}
 } // namespace
-
-void tableTabNavigationPreservesDirectionAndFocus() {
-    QWidget window;
-    QVBoxLayout layout(&window);
-    QLineEdit before;
-    ScreenshotTableEditor editor;
-    QLineEdit after;
-    layout.addWidget(&before);
-    layout.addWidget(&editor);
-    layout.addWidget(&after);
-    auto session = std::make_shared<ScreenshotTableEditingSession>(
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("a\tb\tc")));
-    editor.setSession(session);
-    window.show();
-    window.activateWindow();
-    QApplication::processEvents();
-    for (bool reverse : {false, true}) {
-        const auto modifiers = reverse ? Qt::ShiftModifier : Qt::NoModifier;
-        const auto key = reverse ? Qt::Key_Backtab : Qt::Key_Tab;
-        editor.setCurrentIndex(editor.model()->index(0, 1));
-        editor.setFocus();
-        PhysicalKeyEvent navigation(QEvent::KeyPress, key, modifiers);
-        QApplication::sendEvent(&editor, &navigation);
-        require(editor.currentIndex().column() == (reverse ? 0 : 2) && editor.hasFocus(),
-                "Tab and Shift+Tab must navigate cells without moving focus to sibling widgets");
-#ifdef Q_OS_MACOS
-        // A native Tab with an unknown legend reaches keyPressEvent directly,
-        // without QWidget's focus traversal and its synthesized navigation event.
-        editor.setCurrentIndex(editor.model()->index(0, 1));
-        QKeyEvent physicalTab(QEvent::KeyPress, Qt::Key_unknown, modifiers, 1, 48, 0);
-        QApplication::sendEvent(&editor, &physicalTab);
-        require(editor.currentIndex().column() == (reverse ? 0 : 2) && editor.hasFocus(),
-                "physical Tab must preserve navigation direction independently of its legend");
-#endif
-    }
-    editor.setTabKeyNavigation(false);
-    for (bool reverse : {false, true}) {
-        editor.setCurrentIndex(editor.model()->index(0, 1));
-        editor.setFocus();
-        PhysicalKeyEvent navigation(QEvent::KeyPress, reverse ? Qt::Key_Backtab : Qt::Key_Tab,
-                                    reverse ? Qt::ShiftModifier : Qt::NoModifier);
-        QApplication::sendEvent(&editor, &navigation);
-        require(editor.currentIndex().column() == 1 && (reverse ? before : after).hasFocus(),
-                "disabling cell Tab navigation must preserve normal forward and reverse focus "
-                "traversal");
-    }
-}
-
-void tableCommandsUsePhysicalKeys() {
-    auto session = std::make_shared<ScreenshotTableEditingSession>(
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("original")));
-    ScreenshotTableEditor editor;
-    editor.setSession(session);
-    editor.show();
-    const auto send = [&](int logical, quint32 scan, quint32 mac, Qt::KeyboardModifiers modifiers) {
-        QKeyEvent event(QEvent::KeyPress, logical, modifiers, scan, mac, 0);
-        QApplication::sendEvent(&editor, &event);
-    };
-    send(Qt::Key_A, 0x21, 3, Qt::ControlModifier);
-    require(!editor.commandState().hasSelection,
-            "the base table view must not select all from a logical A at physical F");
-    send(Qt::Key_Q, 0x1e, 0, Qt::ControlModifier);
-    require(editor.commandState().hasSelection, "table Select All must use physical A");
-    editor.setCurrentIndex(editor.model()->index(0, 0));
-    QApplication::clipboard()->setText(QStringLiteral("replacement"));
-    send(Qt::Key_Q, 0x2f, 9, Qt::ControlModifier);
-    require(session->document.cellText(0, 0) == QStringLiteral("replacement"),
-            "table Paste must use physical V");
-    send(Qt::Key_Q, 0x2c, 6, Qt::ControlModifier);
-    require(session->document.cellText(0, 0) == QStringLiteral("original"),
-            "table Undo must use physical Z");
-    send(Qt::Key_Q, 0x2c, 6, Qt::ControlModifier | Qt::ShiftModifier);
-    require(session->document.cellText(0, 0) == QStringLiteral("replacement"),
-            "table Redo must use physical Shift+Z");
-    QApplication::clipboard()->setText(QStringLiteral("sentinel"));
-    send(Qt::Key_Q, 0x2e, 8, Qt::ControlModifier);
-    require(QApplication::clipboard()->text() == QStringLiteral("replacement"),
-            "table Copy must use physical C");
-    send(Qt::Key_unknown, 0x0e, 51, Qt::NoModifier);
-    require(session->document.cellText(0, 0).isEmpty(),
-            "table Delete must accept native input with an unknown logical key");
-}
 
 void originalImagePreviewUsesDesktopUnits() {
     auto* screen = QGuiApplication::primaryScreen();
@@ -4310,389 +3500,6 @@ void originalImagePreviewPreservesSelectionAndOwnerLifecycle() {
     flush();
 }
 
-void latexPreviewStreamsWithoutWaitingForPause() {
-    auto& themes = adqt::theme::ThemeManager::instance();
-    const auto originalTheme = themes.config();
-    const auto restoreTheme = qScopeGuard([&] { themes.setConfig(originalTheme); });
-    themes.setPreset(adqt::theme::ThemeScheme::Light, adqt::theme::ThemeDensity::Compact);
-    QScreen* screen = QGuiApplication::primaryScreen();
-    require(screen != nullptr, "streaming preview fixture has a screen");
-    auto document = std::make_shared<QTextDocument>();
-    document->setPlainText(QStringLiteral("x"));
-    ScreenshotRecognitionWindow window(ScreenshotRecognitionWindowActions{});
-    const QRect geometry(screen->availableGeometry().topLeft() + QPoint(320, 120), QSize(240, 140));
-    require(window.present({screen, nullptr, geometry, QRectF(0, 0, 240, 140)}),
-            "streaming formula preview presents");
-    window.showLatexEditor(document, {}, true);
-    const auto waitFor = [](const std::function<bool()>& predicate, const char* message) {
-        QEventLoop loop;
-        QTimer poll;
-        QTimer deadline;
-        deadline.setSingleShot(true);
-        QObject::connect(&poll, &QTimer::timeout, &loop, [&] {
-            if (predicate())
-                loop.quit();
-        });
-        QObject::connect(&deadline, &QTimer::timeout, &loop, &QEventLoop::quit);
-        poll.start(5);
-        deadline.start(10000);
-        if (!predicate())
-            loop.exec();
-        require(predicate(), message);
-    };
-    waitFor(
-        [&] {
-            auto* preview = window.findChild<ScreenshotOriginalImagePreviewWindow*>();
-            return preview && preview->isVisible() && preview->accessibleDescription().isEmpty();
-        },
-        "the first streamed formula renders before completion");
-    auto* renderer = window.findChild<ScreenshotLatexRenderer*>();
-    require(renderer != nullptr, "streaming formula starts the asynchronous renderer");
-    int validRenders = 0;
-    int invalidRenders = 0;
-    QObject::connect(renderer, &ScreenshotLatexRenderer::rendered, &window,
-                     [&](quint64, const QImage& image, ScreenshotLatexRenderer::Error error) {
-                         if (error == ScreenshotLatexRenderer::Error::None && !image.isNull())
-                             ++validRenders;
-                         if (error == ScreenshotLatexRenderer::Error::InvalidFormula)
-                             ++invalidRenders;
-                     });
-    QPointer<ScreenshotOriginalImagePreviewWindow> preview =
-        window.findChild<ScreenshotOriginalImagePreviewWindow*>();
-    auto* editor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
-    auto* spin = window.findChild<adqt::widgets::AdSpin*>();
-    require(preview && preview->isVisible() && editor && editor->isReadOnly() && spin &&
-                spin->spinning(),
-            "source and passive preview are visible while formula conversion remains busy");
-    const QImage initial = ScreenshotOriginalImagePreviewWindowTestAccess::source(*preview);
-    document->setPlainText(QStringLiteral("x+\\frac{x}"));
-    waitFor([&] { return invalidRenders > 0; },
-            "an incomplete formula reaches the preview renderer");
-    require(preview->accessibleDescription().isEmpty() &&
-                !ScreenshotOriginalImagePreviewWindowTestAccess::dimmed(*preview) &&
-                ScreenshotOriginalImagePreviewWindowTestAccess::source(*preview) == initial,
-            "an incomplete streamed formula retains the undimmed valid image without an error");
-    require(window.updateSelectionGeometry(QRect(geometry.topLeft(), QSize(280, 160)),
-                                           QRectF(0, 0, 280, 160)),
-            "resize the preview while formula source is incomplete");
-    waitFor([&] { return validRenders > 0; },
-            "an incomplete stream rerenders its retained formula at the new preview size");
-    require(preview->accessibleDescription().isEmpty(),
-            "resizing an incomplete streamed formula keeps syntax errors suppressed");
-
-    document->setPlainText(QStringLiteral("x"));
-    QTimer tokens;
-    int updates = 0;
-    QObject::connect(&tokens, &QTimer::timeout, &window, [&] {
-        ++updates;
-        QTextCursor cursor(document.get());
-        cursor.movePosition(QTextCursor::End);
-        cursor.insertText(QStringLiteral("+1"));
-    });
-    const int previousRenders = validRenders;
-    tokens.start(20);
-    waitFor([&] { return validRenders >= previousRenders + 3 && updates >= 6; },
-            "continuous source changes produce repeated previews without waiting for a pause");
-    require(tokens.isActive() && editor->isReadOnly(),
-            "preview updates do not complete the stream");
-    tokens.stop();
-    auto completed = std::make_shared<QTextDocument>();
-    completed->setPlainText(document->toPlainText());
-    const QPointer<QTextDocument> provisional = document.get();
-    window.showLatexEditor(completed);
-    document.reset();
-    require(preview == window.findChild<ScreenshotOriginalImagePreviewWindow*>() &&
-                preview->isVisible() && provisional.isNull() && !editor->isReadOnly() &&
-                !spin->spinning() && editor->document() == completed.get(),
-            "completion safely replaces the temporary document and retains the same companion");
-    window.hideTextEditor();
-    waitFor([&] { return preview.isNull(); },
-            "leaving the streamed formula cancels and releases its preview");
-}
-
-void latexPreviewUsesPassiveCompanionAndSurvivesEditing() {
-#ifdef Q_OS_WIN
-    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
-        require(QFontDatabase::addApplicationFont(QStringLiteral("C:/Windows/Fonts/segoeui.ttf")) >=
-                    0,
-                "load offscreen recognition font");
-        QApplication::setFont(QFont(QStringLiteral("Segoe UI")));
-    }
-#endif
-    auto& themes = adqt::theme::ThemeManager::instance();
-    const auto originalTheme = themes.config();
-    const auto restoreTheme = qScopeGuard([&] { themes.setConfig(originalTheme); });
-    themes.setPreset(adqt::theme::ThemeScheme::Light, adqt::theme::ThemeDensity::Compact);
-    QScreen* screen = QGuiApplication::primaryScreen();
-    require(screen != nullptr, "LaTeX preview fixture has a screen");
-    // An externally owned Qt document must outlive the editor using it.
-    QTextDocument document;
-    LatexPreviewTranslator translator;
-    ScreenshotRecognitionWindow window(ScreenshotRecognitionWindowActions{});
-    const QRect geometry(screen->availableGeometry().topLeft() + QPoint(320, 120), QSize(200, 100));
-    require(window.present({screen, nullptr, geometry, QRectF(0, 0, 200, 100)}),
-            "LaTeX editor selection presents");
-    QImage original(200, 100, QImage::Format_ARGB32_Premultiplied);
-    original.fill(Qt::blue);
-    window.setOriginalImagePreviewProvider(
-        [&]() -> std::optional<ScreenshotOriginalImagePreviewState> {
-            ScreenshotOriginalImagePreviewState state;
-            state.image = original;
-            state.imageRectInViewport = QRectF(0, 0, 200, 100);
-            state.resultRect = geometry;
-            state.transientOwner = &window;
-            state.mouseWheelZoomMode = QStringLiteral("top_left");
-            return state;
-        },
-        &window);
-    window.setOriginalImagePreviewEnabled(false);
-    document.setPlainText(QStringLiteral("\\frac{a}{b}+\\sqrt{x}"));
-    window.showLatexEditor(&document);
-    const auto waitFor = [](const std::function<bool()>& predicate) {
-        QElapsedTimer timer;
-        timer.start();
-        do {
-            QApplication::processEvents();
-            QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-            if (predicate())
-                return true;
-            QThread::msleep(1);
-        } while (timer.elapsed() < 10000);
-        return false;
-    };
-    const auto preview = [&]() {
-        return window.findChild<ScreenshotOriginalImagePreviewWindow*>();
-    };
-    require(waitFor([&] {
-                return preview() && preview()->isVisible() &&
-                       preview()->accessibleDescription().isEmpty();
-            }),
-            "real MicroTeX preview renders even when text preview is disabled");
-    auto* editor = window.findChild<QTextEdit*>(QStringLiteral("screenshotOcrEditor"));
-    require(editor && !editor->isReadOnly() && editor->document() == &document,
-            "LaTeX uses the shared writable input component");
-    require(preview()->windowFlags().testFlag(Qt::WindowDoesNotAcceptFocus) &&
-                preview()->testAttribute(Qt::WA_ShowWithoutActivating) &&
-                preview()->focusPolicy() == Qt::NoFocus,
-            "the formula companion declares passive activation and focus on every backend");
-    // Offscreen does not implement passive tool-window activation. The Windows backend
-    // can verify that showing the companion preserves the real editor's native focus.
-    if (QGuiApplication::platformName() == QStringLiteral("windows")) {
-        require(
-            waitFor([&] { return editor->hasFocus() && QApplication::activeWindow() == &window; }),
-            "showing the native formula companion must preserve editor focus");
-    }
-    require(window.geometry() == geometry && preview()->size() == geometry.size() &&
-                preview()->geometry().right() < window.geometry().left() && !preview()->hasFocus(),
-            "formula companion preserves selection size, left placement and passive focus");
-    companionWheelZoomPreservesRecognition(*preview(), window, document);
-    const auto zoom = [&](int angle, qreal scale) {
-        const QPointF origin(preview()->mapToGlobal(QPoint()));
-        QWheelEvent wheel(QPointF(), origin, QPoint(), QPoint(0, angle), Qt::NoButton,
-                          Qt::NoModifier, Qt::NoScrollPhase, false);
-        QApplication::sendEvent(preview(), &wheel);
-        require(waitFor([&] {
-                    if (!preview() || !preview()->accessibleDescription().isEmpty())
-                        return false;
-                    const auto& image =
-                        ScreenshotOriginalImagePreviewWindowTestAccess::source(*preview());
-                    return !image.isNull() && qFuzzyCompare(image.devicePixelRatio(),
-                                                            preview()->devicePixelRatioF() * scale);
-                }),
-                "formula zoom refreshes the render density without resizing the editor");
-    };
-    zoom(120, 1.1);
-    zoom(-120, 1.0);
-    auto* label = preview()->findChild<CanvasStatusReadout*>();
-    label->dismiss();
-    require(window.geometry() == geometry, "formula raster changes preserve selection geometry");
-    const QImage valid = preview()->grab().toImage();
-    require(valid.pixelColor(0, 0) != QColor(Qt::blue),
-            "host preview provider contributes geometry rather than original image pixels");
-    const QString capturePath = qEnvironmentVariable("SNOW_TEST_LATEX_PREVIEW_OUTPUT");
-    const auto saveVisualFixture = [&](const QImage& formulaImage, const QString& path) {
-        const QImage editorImage = window.grab().toImage();
-        QImage capture(QSize(formulaImage.width() + 16 + editorImage.width(),
-                             std::max(formulaImage.height(), editorImage.height())),
-                       QImage::Format_ARGB32_Premultiplied);
-        capture.fill(Qt::transparent);
-        {
-            QPainter painter(&capture);
-            painter.drawImage(QRect(QPoint(), formulaImage.size()), formulaImage);
-            painter.drawImage(QRect(QPoint(formulaImage.width() + 16, 0), editorImage.size()),
-                              editorImage);
-        }
-        require(capture.save(path), "save the optional formula/editor visual fixture");
-    };
-    if (!capturePath.isEmpty())
-        saveVisualFixture(valid, capturePath);
-    const QPointer<ScreenshotOriginalImagePreviewWindow> originalImagePreview = preview();
-    window.refreshOriginalImagePreview();
-    window.setShowOriginalImage(true);
-    require(!editor->isVisible(), "original-image mode hides the formula source editor");
-    require(waitFor([&] {
-                return originalImagePreview && originalImagePreview == preview() &&
-                       preview()->isVisible() && preview()->accessibleDescription().isEmpty();
-            }),
-            "showing the original image preserves the rendered formula companion");
-    document.setPlainText(QStringLiteral("x^2"));
-    require(waitFor([&] {
-                return originalImagePreview && originalImagePreview == preview() &&
-                       preview()->isVisible() && preview()->accessibleDescription().isEmpty() &&
-                       preview()->grab().toImage() != valid;
-            }),
-            "source updates rerender the formula while the original image is shown");
-    window.setShowOriginalImage(false);
-    require(editor->isVisible() && editor->document() == &document &&
-                editor->toPlainText() == QStringLiteral("x^2"),
-            "returning from the original image preserves the formula draft and editor");
-    window.setShowOriginalImage(true);
-    document.setPlainText(QStringLiteral("\\frac{a}{b}+\\sqrt{x}"));
-    window.showLatexEditor(&document);
-    require(waitFor([&] {
-                return preview() && preview()->isVisible() &&
-                       preview()->accessibleDescription().isEmpty() &&
-                       preview()->grab().toImage() == valid;
-            }),
-            "a formula session renders when original-image mode is already enabled");
-    require(!editor->isVisible(), "starting a formula session preserves original-image mode");
-    window.setShowOriginalImage(false);
-    const QPointer<ScreenshotOriginalImagePreviewWindow> initialPreview = preview();
-    editor->moveCursor(QTextCursor::End);
-    QKeyEvent type(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier, QStringLiteral("c"));
-    QApplication::sendEvent(editor, &type);
-    require(document.toPlainText().endsWith(QLatin1Char('c')) &&
-                editor->accessibleName() == QStringLiteral("LaTeX formula source"),
-            "typing preserves the formula source's accessible name");
-    QFocusEvent blur(QEvent::FocusOut, Qt::OtherFocusReason);
-    QFocusEvent focus(QEvent::FocusIn, Qt::OtherFocusReason);
-    QApplication::sendEvent(editor, &blur);
-    require(editor->accessibleName() == QStringLiteral("LaTeX formula source"),
-            "losing focus preserves the formula source's accessible name");
-    QApplication::sendEvent(editor, &focus);
-    require(editor->accessibleName() == QStringLiteral("LaTeX formula source"),
-            "gaining focus preserves the formula source's accessible name");
-    document.setPlainText(QStringLiteral("\\unknownSnowShotCommand"));
-    require(waitFor([&] {
-                return preview() && preview()->accessibleDescription().contains(
-                                        QStringLiteral("Check the LaTeX source"));
-            }),
-            "invalid source produces an inline preview error");
-    require(initialPreview == preview() && preview()->grab().toImage() != valid,
-            "invalid source dims the retained formula in the same companion");
-    if (!capturePath.isEmpty()) {
-        const QFileInfo output(capturePath);
-        saveVisualFixture(
-            preview()->grab().toImage(),
-            output.dir().filePath(output.completeBaseName() + QStringLiteral("-invalid.png")));
-    }
-    themes.setPreset(adqt::theme::ThemeScheme::Dark, adqt::theme::ThemeDensity::Compact);
-    require(editor->accessibleName() == QStringLiteral("LaTeX formula source"),
-            "theme changes preserve the formula source's accessible name");
-    const QColor darkBackground = themes.resolveTheme(&window).colorBgContainer;
-    const auto retainedFormulaVisible = [&](const QImage& image) {
-        int lightPixels = 0;
-        // The status occupies the lower footer. Inspect the upper formula area so that
-        // the new error text cannot make an old, dark foreground pass this regression.
-        for (int y = image.height() / 8; y < image.height() / 2; ++y) {
-            for (int x = image.width() / 8; x < image.width() * 7 / 8; ++x) {
-                if (qGray(image.pixel(x, y)) > qGray(darkBackground.rgb()) + 40)
-                    ++lightPixels;
-            }
-        }
-        return lightPixels > 10;
-    };
-    require(waitFor([&] {
-                if (!preview() || !preview()->accessibleDescription().contains(
-                                      QStringLiteral("Check the LaTeX source")))
-                    return false;
-                const QImage image = preview()->grab().toImage();
-                return image.pixelColor(0, 0) == darkBackground && retainedFormulaVisible(image);
-            }),
-            "a theme change rerenders the retained valid formula while preserving the draft error");
-    require(initialPreview == preview() &&
-                editor->toPlainText() == QStringLiteral("\\unknownSnowShotCommand"),
-            "fallback rendering preserves the companion and editable invalid source");
-    document.setPlainText(QStringLiteral("x^2"));
-    document.setPlainText(QStringLiteral("\\int_0^1 x\\,dx"));
-    require(waitFor([&] { return preview() && preview()->accessibleDescription().isEmpty(); }),
-            "latest valid edit clears the error");
-    document.setPlainText(QString());
-    require(waitFor([&] {
-                return preview() && preview()->accessibleDescription() ==
-                                        QStringLiteral("No formula to preview");
-            }),
-            "an empty draft clears the formula without losing the companion");
-    require(editor->toPlainText().isEmpty(), "preview failure must not alter the editable source");
-    window.setOriginalImagePreviewSuppressed(true);
-    require(waitFor([&] { return preview() == nullptr; }),
-            "host interaction suppression tears down a formula companion");
-    window.setOriginalImagePreviewSuppressed(false);
-    require(waitFor([&] { return preview() && preview()->isVisible(); }),
-            "ending suppression restores the formula companion");
-    document.setPlainText(QStringLiteral("\\sum_{n=0}^{100} n"));
-    window.hide();
-    require(waitFor([&] { return preview() == nullptr; }),
-            "hiding the host discards pending rendering and the companion");
-    window.show();
-    require(waitFor([&] { return preview() && preview()->accessibleDescription().isEmpty(); }),
-            "restoring the host renders its current draft");
-    window.showTextEditor(&document);
-    require(waitFor([&] { return preview() == nullptr; }),
-            "switching back to text editing disables the formula companion");
-    window.setOriginalImagePreviewProvider({}, &window);
-    window.setOriginalImagePreviewEnabled(true);
-    window.showLatexEditor(&document);
-    require(waitFor([&] {
-                return preview() && preview()->isVisible() &&
-                       preview()->accessibleDescription().isEmpty();
-            }),
-            "formula placement does not require original pixels when text preview is enabled");
-    document.setPlainText(QStringLiteral("\\unknownSnowShotCommand"));
-    require(waitFor([&] {
-                return preview() && preview()->accessibleDescription() ==
-                                        QStringLiteral("Unable to preview this formula. Check the "
-                                                       "LaTeX source");
-            }),
-            "language-change fixture starts with an invalid formula draft");
-    QPointer<ScreenshotOriginalImagePreviewWindow> textPreview;
-    {
-        require(QCoreApplication::installTranslator(&translator),
-                "install the focused preview translator");
-        const auto uninstallTranslator =
-            qScopeGuard([&] { QCoreApplication::removeTranslator(&translator); });
-        require(waitFor([&] {
-                    return preview() &&
-                           editor->accessibleName() ==
-                               QStringLiteral("Translated LaTeX formula source") &&
-                           preview()->accessibleName() ==
-                               QStringLiteral("Translated LaTeX formula preview") &&
-                           preview()->accessibleDescription() ==
-                               QStringLiteral("Translated Unable to preview this formula. Check "
-                                              "the LaTeX source");
-                }),
-                "live language changes retranslate formula source, preview name and cached error");
-        window.showTextEditor(&document);
-        require(editor->accessibleName() == QStringLiteral("Translated Multiline input"),
-                "text reuse restores the input component's translated generic source label");
-        window.setOriginalImagePreviewSource(original, QRectF(0, 0, 200, 100));
-        require(waitFor([&] {
-                    return preview() && preview()->isVisible() &&
-                           preview()->accessibleName() ==
-                               QStringLiteral("Translated Original image preview");
-                }),
-                "text mode retains its translated original-image companion name");
-        textPreview = preview();
-    }
-    require(waitFor([&] {
-                return textPreview && textPreview == preview() &&
-                       preview()->accessibleName() == QStringLiteral("Original image preview");
-            }),
-            "a live text companion refreshes its cached name when the language changes");
-    require(document.toPlainText() == QStringLiteral("\\unknownSnowShotCommand"),
-            "retranslation and text reuse preserve the editable draft");
-}
-
 void textSelectionNotificationsAreSynchronous() {
     QWidget host;
     host.resize(360, 160);
@@ -4919,11 +3726,6 @@ int main(int argc, char** argv) {
         textRecognitionEditorsCollapseMarginsInSmallAreas();
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--latex-preview-only"))) {
-        latexPreviewUsesPassiveCompanionAndSurvivesEditing();
-        latexPreviewStreamsWithoutWaitingForPause();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--preview-pixels-only"))) {
         originalImagePreviewUsesDesktopUnits();
         originalImagePreviewPreservesSelectionAndOwnerLifecycle();
@@ -4939,11 +3741,6 @@ int main(int argc, char** argv) {
         ocrDoubleClickPreservesEditorsAndResizeHandles();
         return 0;
     }
-    tableTabNavigationPreservesDirectionAndFocus();
-    tableCommandsUsePhysicalKeys();
-    if (application.arguments().contains(QStringLiteral("--physical-commands-only"))) {
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--original-image-only"))) {
         originalImageOverrideHidesEveryContentPage();
         embeddedRecognitionWindowPreservesParentSurfaceWithVisibleTextLayer();
@@ -4953,14 +3750,6 @@ int main(int argc, char** argv) {
     }
     if (application.arguments().contains(QStringLiteral("--message-shadow-only"))) {
         recognitionMessageUsesOnlyItsPaintedShadow();
-        return 0;
-    }
-    if (application.arguments().contains(QStringLiteral("--table-clipboard-only"))) {
-        tableClipboardPreservesLargeValuesWithPartialSelection();
-        return 0;
-    }
-    if (application.arguments().contains(QStringLiteral("--preview-copy-only"))) {
-        focusedRecognitionPreviewsCopyTheResultWithoutTextSelection();
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--selection-only-rendering"))) {
@@ -4975,7 +3764,6 @@ int main(int argc, char** argv) {
     }
     if (application.arguments().contains(QStringLiteral("--context-menu-only"))) {
         cancelCaptureWithOcrContextMenuOpen();
-        translationCopyProviderHandlesKeyboardAndContextMenu();
         recognitionContextMenusUseAntDesignAndCopyLocally();
         return 0;
     }
@@ -5007,8 +3795,6 @@ int main(int argc, char** argv) {
     selectionOnlyFormattedTextPaintsOnlyHighlights();
     qrContentsUseStrictRichTextLinksAndPreserveOrder();
     emptyOcrResultCopiesEmptyText();
-    focusedRecognitionPreviewsCopyTheResultWithoutTextSelection();
-    tableClipboardPreservesLargeValuesWithPartialSelection();
     imageSnapshotTracksOnlyOriginalImageAndOwnsItsResult();
     return 0;
 }

@@ -383,51 +383,49 @@ void appearanceMatchesToolbar() {
     for (const auto appearance : {styles::ThemeAppearance::Light, styles::ThemeAppearance::Dark}) {
         themes.setThemeAppearance(appearance);
         for (const Side side : {Side::Left, Side::Right}) {
-                fixture.toolbar.showWithoutActivating();
-                fixture.place(side);
-                fixture.collapse();
-                auto* control = qobject_cast<QAbstractButton*>(fixture.control());
-                require(control != nullptr && control->height() == fixture.row().height() &&
-                            control->geometry().top() == fixture.row().top(),
-                        "an existing edge control must track the toolbar row's size and alignment");
-                const qreal scale = fixture.toolbar.paletteHost()->physicalScale();
-                require(control->width() == qRound(20 * scale),
-                        "matching toolbar height must preserve the original narrow trigger width");
-                for (const int dpr : {1, 2}) {
-                    const auto render = [dpr](QWidget* widget) {
-                        QImage image(widget->size() * dpr, QImage::Format_ARGB32_Premultiplied);
-                        image.setDevicePixelRatio(dpr);
-                        image.fill(Qt::transparent);
-                        widget->render(&image);
-                        return image;
-                    };
-                    for (int state = 0; state < 3; ++state) {
-                        control->setAttribute(Qt::WA_UnderMouse, state != 0);
-                        control->setDown(state == 2);
-                        const QImage image = render(control);
-                        const int edgeX = side == Side::Left ? 0 : image.width() - 1;
-                        const int inwardX = side == Side::Left ? image.width() - 1 : 0;
-                        for (const int y : {0, image.height() - 1}) {
-                            require(image.pixelColor(inwardX, y).alpha() == 0,
-                                    "only inward-facing corners must use the toolbar radius");
-                            require(
-                                image.pixelColor(edgeX, y).alpha() > 0,
+            fixture.toolbar.showWithoutActivating();
+            fixture.place(side);
+            fixture.collapse();
+            auto* control = qobject_cast<QAbstractButton*>(fixture.control());
+            require(control != nullptr && control->height() == fixture.row().height() &&
+                        control->geometry().top() == fixture.row().top(),
+                    "an existing edge control must track the toolbar row's size and alignment");
+            const qreal scale = fixture.toolbar.paletteHost()->physicalScale();
+            require(control->width() == qRound(20 * scale),
+                    "matching toolbar height must preserve the original narrow trigger width");
+            for (const int dpr : {1, 2}) {
+                const auto render = [dpr](QWidget* widget) {
+                    QImage image(widget->size() * dpr, QImage::Format_ARGB32_Premultiplied);
+                    image.setDevicePixelRatio(dpr);
+                    image.fill(Qt::transparent);
+                    widget->render(&image);
+                    return image;
+                };
+                for (int state = 0; state < 3; ++state) {
+                    control->setAttribute(Qt::WA_UnderMouse, state != 0);
+                    control->setDown(state == 2);
+                    const QImage image = render(control);
+                    const int edgeX = side == Side::Left ? 0 : image.width() - 1;
+                    const int inwardX = side == Side::Left ? image.width() - 1 : 0;
+                    for (const int y : {0, image.height() - 1}) {
+                        require(image.pixelColor(inwardX, y).alpha() == 0,
+                                "only inward-facing corners must use the toolbar radius");
+                        require(image.pixelColor(edgeX, y).alpha() > 0,
                                 "screen-facing corners must retain their original square shape");
-                        }
-                        const auto colors =
-                            adqt::theme::ThemeManager::instance().resolveTheme(control);
-                        QImage expected(1, 1, QImage::Format_ARGB32_Premultiplied);
-                        expected.fill(state == 2   ? colors.colorFillSecondary
-                                      : state == 1 ? colors.colorPrimaryBg
-                                                   : colors.colorBgContainer);
-                        require(image.pixelColor(image.width() / 2, image.height() / 4) ==
-                                    expected.pixelColor(0, 0),
-                                "height and corner changes must preserve the original state fills");
                     }
+                    const auto colors = adqt::theme::ThemeManager::instance().resolveTheme(control);
+                    QImage expected(1, 1, QImage::Format_ARGB32_Premultiplied);
+                    expected.fill(state == 2   ? colors.colorFillSecondary
+                                  : state == 1 ? colors.colorPrimaryBg
+                                               : colors.colorBgContainer);
+                    require(image.pixelColor(image.width() / 2, image.height() / 4) ==
+                                expected.pixelColor(0, 0),
+                            "height and corner changes must preserve the original state fills");
                 }
-                control->setDown(false);
-                control->setAttribute(Qt::WA_UnderMouse, false);
             }
+            control->setDown(false);
+            control->setAttribute(Qt::WA_UnderMouse, false);
+        }
     }
 }
 
@@ -963,58 +961,55 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
         const bool dark = appearance == styles::ThemeAppearance::Dark;
         const QString themeName = dark ? QStringLiteral("dark") : QStringLiteral("light");
         for (const int dpr : {1, 2}) {
-                const int rowTop = headerHeight + rowIndex * rowHeight;
-                sheet.fillRect(
-                    QRect(0, rowTop, contactSheet.width(), rowHeight),
-                    QColor(dark ? QStringLiteral("#141820") : QStringLiteral("#f3f6fb")));
-                sheet.setPen(QColor(dark ? QStringLiteral("#e4eaf5") : QStringLiteral("#172236")));
-                sheet.drawText(
-                    QRect(18, rowTop + 25, groupWidth - 28, 90), Qt::AlignLeft | Qt::AlignTop,
-                    QStringLiteral("%1\nfixed toolbar\n%2× raster DPR").arg(themeName).arg(dpr));
-                ToolbarFixture fixture;
-                for (const Side side : {Side::Left, Side::Right}) {
-                    fixture.toolbar.showWithoutActivating();
-                    fixture.place(side);
-                    fixture.collapse();
-                    auto* button = qobject_cast<QAbstractButton*>(fixture.control());
-                    require(button != nullptr, "render the actual recording edge-control widget");
-                    const QString sideName =
-                        side == Side::Left ? QStringLiteral("left") : QStringLiteral("right");
-                    for (int state = 0; state < stateLabels.size(); ++state) {
-                        button->setAttribute(Qt::WA_UnderMouse, state != 0);
-                        button->setDown(state == 2);
-                        QImage capture(button->width() * dpr, button->height() * dpr,
-                                       QImage::Format_ARGB32_Premultiplied);
-                        capture.setDevicePixelRatio(dpr);
-                        capture.fill(Qt::transparent);
-                        QPainter paint(&capture);
-                        button->render(&paint);
-                        paint.end();
-                        const QString filename =
-                            QStringLiteral("%1-%2-%3-%4-%5x.png")
-                                .arg(themeName, QStringLiteral("fixed"), sideName,
-                                     stateLabels.at(state).toLower())
-                                .arg(dpr);
-                        require(capture.save(directory.filePath(filename)),
-                                "save actual edge-control raster preview");
-                        const int column = (side == Side::Left ? 0 : 3) + state;
-                        const QSize viewSize(button->width() * 4, button->height() * 4);
-                        const QRect view(groupWidth + column * cellWidth +
-                                             (cellWidth - viewSize.width()) / 2,
-                                         rowTop + (rowHeight - viewSize.height()) / 2,
-                                         viewSize.width(), viewSize.height());
-                        const int edgeX = side == Side::Left ? view.left() : view.right();
-                        sheet.setPen(QPen(
-                            QColor(dark ? QStringLiteral("#64738a") : QStringLiteral("#99a8bd")),
-                            1));
-                        sheet.drawLine(edgeX, rowTop + 12, edgeX, rowTop + rowHeight - 12);
-                        sheet.setRenderHint(QPainter::SmoothPixmapTransform, false);
-                        sheet.drawImage(QRectF(view), capture, QRectF(capture.rect()));
-                    }
-                    button->setDown(false);
-                    button->setAttribute(Qt::WA_UnderMouse, false);
+            const int rowTop = headerHeight + rowIndex * rowHeight;
+            sheet.fillRect(QRect(0, rowTop, contactSheet.width(), rowHeight),
+                           QColor(dark ? QStringLiteral("#141820") : QStringLiteral("#f3f6fb")));
+            sheet.setPen(QColor(dark ? QStringLiteral("#e4eaf5") : QStringLiteral("#172236")));
+            sheet.drawText(
+                QRect(18, rowTop + 25, groupWidth - 28, 90), Qt::AlignLeft | Qt::AlignTop,
+                QStringLiteral("%1\nfixed toolbar\n%2× raster DPR").arg(themeName).arg(dpr));
+            ToolbarFixture fixture;
+            for (const Side side : {Side::Left, Side::Right}) {
+                fixture.toolbar.showWithoutActivating();
+                fixture.place(side);
+                fixture.collapse();
+                auto* button = qobject_cast<QAbstractButton*>(fixture.control());
+                require(button != nullptr, "render the actual recording edge-control widget");
+                const QString sideName =
+                    side == Side::Left ? QStringLiteral("left") : QStringLiteral("right");
+                for (int state = 0; state < stateLabels.size(); ++state) {
+                    button->setAttribute(Qt::WA_UnderMouse, state != 0);
+                    button->setDown(state == 2);
+                    QImage capture(button->width() * dpr, button->height() * dpr,
+                                   QImage::Format_ARGB32_Premultiplied);
+                    capture.setDevicePixelRatio(dpr);
+                    capture.fill(Qt::transparent);
+                    QPainter paint(&capture);
+                    button->render(&paint);
+                    paint.end();
+                    const QString filename = QStringLiteral("%1-%2-%3-%4-%5x.png")
+                                                 .arg(themeName, QStringLiteral("fixed"), sideName,
+                                                      stateLabels.at(state).toLower())
+                                                 .arg(dpr);
+                    require(capture.save(directory.filePath(filename)),
+                            "save actual edge-control raster preview");
+                    const int column = (side == Side::Left ? 0 : 3) + state;
+                    const QSize viewSize(button->width() * 4, button->height() * 4);
+                    const QRect view(groupWidth + column * cellWidth +
+                                         (cellWidth - viewSize.width()) / 2,
+                                     rowTop + (rowHeight - viewSize.height()) / 2, viewSize.width(),
+                                     viewSize.height());
+                    const int edgeX = side == Side::Left ? view.left() : view.right();
+                    sheet.setPen(QPen(
+                        QColor(dark ? QStringLiteral("#64738a") : QStringLiteral("#99a8bd")), 1));
+                    sheet.drawLine(edgeX, rowTop + 12, edgeX, rowTop + rowHeight - 12);
+                    sheet.setRenderHint(QPainter::SmoothPixmapTransform, false);
+                    sheet.drawImage(QRectF(view), capture, QRectF(capture.rect()));
                 }
-                ++rowIndex;
+                button->setDown(false);
+                button->setAttribute(Qt::WA_UnderMouse, false);
+            }
+            ++rowIndex;
         }
     }
     sheet.end();

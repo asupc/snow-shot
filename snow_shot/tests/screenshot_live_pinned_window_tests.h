@@ -73,12 +73,6 @@ class ScreenshotLivePinnedWindowTestAccess {
     static void persist(ScreenshotPinnedWindow& window) {
         window.persistNow();
     }
-    static void split(ScreenshotPinnedWindow& window) {
-        window.splitLiveImage();
-    }
-    static void edit(ScreenshotPinnedWindow& window) {
-        window.editLiveImage();
-    }
     static bool editButtonHidden(const ScreenshotPinnedWindow& window) {
         return window.m_editButton == nullptr || window.m_editButton->isHidden();
     }
@@ -794,10 +788,6 @@ void deferredCopyRetainsItsActionTimeFrame() {
     const ClipboardRestorer restoreClipboard;
     const snow_shot::storage::ScreenshotSettings settings;
     QTemporaryDir directory;
-    cloud_upload_tests::S3Server server;
-    const snow_shot::storage::CloudUploadConfigurationSettings cloud;
-    const auto profile = cloud_upload_tests::configuration(server.url());
-    const auto previousCloud = cloud.settings();
     const auto previousDirectory = settings.imageSaveDirectory();
     const auto previousFormat = settings.imageFormat();
     const auto previousActions =
@@ -809,16 +799,13 @@ void deferredCopyRetainsItsActionTimeFrame() {
         static_cast<void>(settings.setCopyImageFileToClipboard(previousCopyFile));
         settings.setImageSaveDirectory(previousDirectory);
         settings.setImageFormat(previousFormat);
-        cloud.setSettings(previousCloud);
     });
     require(directory.isValid() && settings.setImageSaveDirectory(directory.path()) &&
                 settings.setImageFormat(QStringLiteral("png")) &&
-                cloud.setSettings({{profile}, profile.id}) &&
                 settings.setExportTasks(snow_shot::storage::ExportTrigger::PinnedCopy,
-                                        snow_shot::storage::ExportTask::AutoSave |
-                                            snow_shot::storage::ExportTask::Upload) &&
+                                        snow_shot::storage::ExportTask::AutoSave) &&
                 settings.setCopyImageFileToClipboard(false),
-            "configure live viewport auto-save and an otherwise usable cloud destination");
+            "configure live viewport auto-save");
     auto source = std::make_shared<FakeSource>();
     source->deferFrames = true;
     ScreenshotPinnedWindow window;
@@ -855,9 +842,8 @@ void deferredCopyRetainsItsActionTimeFrame() {
             return files.size() == 1 && saved.load(output.filePath(files.first()));
         },
         "live viewport auto-save commits a readable PNG");
-    require(saved.size() == copied.size() && saved.pixelColor(0, 0) == QColor(Qt::red) &&
-                server.count == 0 && !window.findChild<ScreenshotCloudUploadJob*>(),
-            "live pins save their copied frame and skip the unsupported upload");
+    require(saved.size() == copied.size() && saved.pixelColor(0, 0) == QColor(Qt::red),
+            "live pins save their copied frame");
     window.closeLiveWindow();
 }
 
@@ -1185,37 +1171,12 @@ void statusAndCapabilityGates() {
     auto source = std::make_shared<FakeSource>();
     ScreenshotPinnedWindow window;
     present(window, config(source));
-    const snow_shot::storage::PinToScreenShortcutSettings shortcuts;
-    const QString splitId = QStringLiteral("split_image");
-    const QString editId = QStringLiteral("image_editing");
-    const QString compressId = QStringLiteral("image_compression");
-    const auto clearShortcuts = qScopeGuard([&] {
-        for (const auto& id : {splitId, editId, compressId})
-            shortcuts.setShortcuts(id, {});
-    });
-    require(shortcuts.setShortcuts(splitId, {QStringLiteral("F6")}) &&
-                shortcuts.setShortcuts(editId, {QStringLiteral("F7")}) &&
-                shortcuts.setShortcuts(compressId, {QStringLiteral("F8")}),
-            "assign live image shortcuts");
-    int splits = 0, edits = 0, compressions = 0;
-    QObject observer;
-    QObject::connect(&window, &ScreenshotPinnedWindow::splitRequested, &observer,
-                     [&](const auto&) { ++splits; });
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingSnapshotRequested, &observer,
-                     [&](const auto&) { ++edits; });
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageCompressionRequested, &observer,
-                     [&](const auto&) { ++compressions; });
-    const auto sendImageShortcuts = [&] {
-        for (const auto key : {Qt::Key_F6, Qt::Key_F7, Qt::Key_F8})
-            sendShortcut(window, key);
-    };
     window.activateWindow();
     window.setFocus();
     waitForUi(10);
-    const QStringList frameCommands{
-        QStringLiteral("copy_to_clipboard"), QStringLiteral("save_as_file"),
-        QStringLiteral("convert_to_image"),  QStringLiteral("split_image"),
-        QStringLiteral("image_editing"),     QStringLiteral("image_compression")};
+    const QStringList frameCommands{QStringLiteral("copy_to_clipboard"),
+                                    QStringLiteral("save_as_file"),
+                                    QStringLiteral("convert_to_image")};
     const QStringList independent{
         QStringLiteral("toggle_click_through"), QStringLiteral("toggle_lock"),
         QStringLiteral("always_on_top"),        QStringLiteral("show_border"),
@@ -1229,10 +1190,8 @@ void statusAndCapabilityGates() {
             require(!Access::allowed(window, command), "source status disables frame operations");
         for (const QString& command : independent)
             require(Access::allowed(window, command), "source status retains window operations");
-        for (const char* name :
-             {"screenshotPinnedCopyAction", "screenshotPinnedSaveAsFileAction",
-              "screenshotPinnedConvertToImageAction", "screenshotPinnedSplitImageAction",
-              "screenshotPinnedImageEditingAction", "screenshotPinnedImageCompressionAction"}) {
+        for (const char* name : {"screenshotPinnedCopyAction", "screenshotPinnedSaveAsFileAction",
+                                 "screenshotPinnedConvertToImageAction"}) {
             auto* action = menu->findChild<QAction*>(QString::fromLatin1(name));
             require(action && !action->isEnabled(),
                     "all materialized menu frame operations track source status");
@@ -1256,17 +1215,10 @@ void statusAndCapabilityGates() {
                 "closed sources show the specified message");
         const int requests = source->requests;
         Access::convert(window);
-        sendImageShortcuts();
-        require(!splits && !edits && !compressions, "inactive live frames reject image shortcuts");
-        Access::split(window);
-        Access::edit(window);
         require(source->requests == requests && window.isLiveWindow(),
-                "disabled image operations cannot execute through direct handlers");
+                "disabled live conversion cannot execute through direct handlers");
     }
     source->setState(State::Live);
-    sendImageShortcuts();
-    wait([&] { return splits == 1 && edits == 1 && compressions == 1; },
-         "live frame recovery restores all image shortcuts");
     for (const QString& command : frameCommands)
         require(Access::allowed(window, command),
                 "restored source reenables every frame operation");
@@ -1282,10 +1234,8 @@ void statusAndCapabilityGates() {
     }
     auto* menu = ScreenshotPinnedWindowTestAccess::contextMenu(window);
     materializePinnedMenuTree(window);
-    for (const char* name :
-         {"screenshotPinnedCopyAction", "screenshotPinnedSaveAsFileAction",
-          "screenshotPinnedConvertToImageAction", "screenshotPinnedSplitImageAction",
-          "screenshotPinnedImageEditingAction", "screenshotPinnedImageCompressionAction"}) {
+    for (const char* name : {"screenshotPinnedCopyAction", "screenshotPinnedSaveAsFileAction",
+                             "screenshotPinnedConvertToImageAction"}) {
         auto* action = menu->findChild<QAction*>(QString::fromLatin1(name));
         require(action && action->isEnabled(),
                 "source recovery reenables materialized frame actions");
@@ -1451,67 +1401,6 @@ void retiredMenuDoesNotReceiveCurrentState() {
     window.closeLiveWindow();
 }
 
-void splittingAndEditingRetainTheirLiveSource() {
-    auto source = std::make_shared<FakeSource>();
-    ScreenshotPinnedWindow window;
-    present(window, config(source));
-    Access::scale(window, 150);
-    Access::opacity(window, 50);
-    const QSize output = source->frame.size();
-    require(output != exportSize(window), "live pin zoom differs from the capture resolution");
-    ScreenshotPinnedImageSnapshot split;
-    bool splitReceived = false;
-    QObject::connect(&window, &ScreenshotPinnedWindow::splitRequested, &window,
-                     [&](const ScreenshotPinnedImageSnapshot& value) {
-                         split = value;
-                         splitReceived = true;
-                     });
-    materializePinnedMenuTree(window);
-    auto* menu = ScreenshotPinnedWindowTestAccess::contextMenu(window);
-    auto* splitAction =
-        menu->findChild<QAction*>(QStringLiteral("screenshotPinnedSplitImageAction"));
-    require(splitAction && splitAction->isEnabled(),
-            "live splitting is available in the shared menu");
-    ScreenshotPinnedImageSnapshot compressed;
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageCompressionRequested, &window,
-                     [&](const ScreenshotPinnedImageSnapshot& value) { compressed = value; });
-    auto* compressAction =
-        menu->findChild<QAction*>(QStringLiteral("screenshotPinnedImageCompressionAction"));
-    require(compressAction && compressAction->isEnabled(),
-            "compression is available for the live frame");
-    compressAction->trigger();
-    splitAction->trigger();
-    source->publish(Qt::blue);
-    require(compressed.source.isValid(), "compression provides the live frame");
-    const auto compressedImage =
-        image(std::make_shared<ScreenshotExportArtifact>(compressed.source), &window);
-    require(compressedImage.size() == output && compressedImage.pixelColor(0, 0) == QColor(Qt::red),
-            "compression retains the action-time frame at source resolution");
-    require(splitReceived && split.source.isValid(), "splitting imports the current live frame");
-    const auto splitImage =
-        image(std::make_shared<ScreenshotExportArtifact>(split.source), &window);
-    require(splitImage.size() == output && splitImage.pixelColor(0, 0) == QColor(Qt::red),
-            "split input retains its action-time pixels while the source continues updating");
-    bool editReceived = false;
-    snow_shot::presentation::ImageEditingSource edited;
-    QObject::connect(&window, &ScreenshotPinnedWindow::imageEditingSnapshotRequested, &window,
-                     [&](const snow_shot::presentation::ImageEditingSource& value) {
-                         edited = value;
-                         editReceived = true;
-                     });
-    auto* editAction =
-        menu->findChild<QAction*>(QStringLiteral("screenshotPinnedImageEditingAction"));
-    require(editAction && editAction->isEnabled(), "live editing is available in the shared menu");
-    editAction->trigger();
-    source->publish(Qt::green);
-    wait([&] { return editReceived; }, "editing imports its current live frame asynchronously");
-    require(edited.flattened && edited.pixelSize == output && edited.image.size() == output &&
-                edited.image.pixelColor(0, 0) == QColor(Qt::blue) && window.isLiveWindow() &&
-                window.isVisible() && source->shutdowns == 0,
-            "editing receives the requested pixels and retains the original live pin");
-    window.closeLiveWindow();
-}
-
 void conversionAndPersistence() {
     auto source = std::make_shared<FakeSource>();
     ScreenshotPinnedWindow window;
@@ -1647,7 +1536,7 @@ void conversionRestoresOrdinaryContentFeatures() {
     int providerCalls = 0;
     value.recognitionProvider = [&] {
         ++providerCalls;
-        return ScreenshotPinnedRecognitionProviders{&recognition, nullptr, nullptr};
+        return ScreenshotPinnedRecognitionProviders{&recognition, nullptr};
     };
     present(window, value);
     require(
@@ -1749,8 +1638,7 @@ void configuredShortcutsRespectCapabilities() {
     {
         const auto binding =
             snow_shot::mouse::defaultBindings().get(snow_shot::mouse::Action::Destroy);
-        require(binding.kind == snow_shot::mouse::Kind::None,
-                "Destroy has no fixed mouse binding");
+        require(binding.kind == snow_shot::mouse::Kind::None, "Destroy has no fixed mouse binding");
         const QPoint local = window.rect().center();
         for (auto type : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease}) {
             QMouseEvent event(type, local, window.mapToGlobal(local), Qt::BackButton,
@@ -1759,10 +1647,10 @@ void configuredShortcutsRespectCapabilities() {
             QApplication::sendEvent(&window, &event);
         }
         QApplication::processEvents();
-        require(window.isVisible() && source->shutdowns == 0 &&
-                    !window.findChild<QObject*>(
-                        QStringLiteral("screenshotPinnedDestroyConfirmation")),
-                "an unbound side-button click cannot destroy a live pin");
+        require(
+            window.isVisible() && source->shutdowns == 0 &&
+                !window.findChild<QObject*>(QStringLiteral("screenshotPinnedDestroyConfirmation")),
+            "an unbound side-button click cannot destroy a live pin");
     }
     source->setState(State::Minimized);
     const int requests = source->requests;

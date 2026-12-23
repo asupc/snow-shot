@@ -1524,11 +1524,11 @@ void selectionQuickSetsKeepToolbarFittedToCurrentContent() {
             QWidget host;
             host.resize(1000, 400);
             ScreenshotSelectionToolbarWidget toolbar(commands, &host);
-            toolbar.setSelectionState(
-                QRect(50, 50, 320, 180), locked, 0, 0,
-                ScreenshotSelectionToolbarWidget::DisplayMode::Full, false, std::nullopt,
-                locked ? ScreenshotSelectionAspectRatioPreset::Landscape16x9
-                       : ScreenshotSelectionAspectRatioPreset::Free);
+            toolbar.setSelectionState(QRect(50, 50, 320, 180), locked, 0, 0,
+                                      ScreenshotSelectionToolbarWidget::DisplayMode::Full, false,
+                                      std::nullopt,
+                                      locked ? ScreenshotSelectionAspectRatioPreset::Landscape16x9
+                                             : ScreenshotSelectionAspectRatioPreset::Free);
             host.show();
             toolbar.show();
             QCoreApplication::processEvents();
@@ -1562,16 +1562,14 @@ void selectionQuickSetsKeepToolbarFittedToCurrentContent() {
                 QMouseEvent press(QEvent::MouseButtonPress, position, position, globalPosition,
                                   Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
                 QApplication::sendEvent(view->viewport(), &press);
-                QMouseEvent release(QEvent::MouseButtonRelease, position, position,
-                                    globalPosition, Qt::LeftButton, Qt::NoButton,
-                                    Qt::NoModifier);
+                QMouseEvent release(QEvent::MouseButtonRelease, position, position, globalPosition,
+                                    Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
                 QApplication::sendEvent(view->viewport(), &release);
             }
             QCoreApplication::processEvents();
             require(commands.appliedParams.size() == 1 &&
                         commands.appliedParams.front() == params &&
-                        select->currentValue() == QStringLiteral("free") &&
-                        !select->popupVisible(),
+                        select->currentValue() == QStringLiteral("free") && !select->popupVisible(),
                     "size preset must apply once and show the resulting active ratio");
 
             NoOpSelectionToolbarCommands referenceCommands;

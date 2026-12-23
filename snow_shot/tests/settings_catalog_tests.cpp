@@ -102,9 +102,10 @@ bool isRemovedSurfaceKey(const QString& key) {
                        [&](const QString& prefix) { return key.startsWith(prefix); });
 }
 
-const settings::SettingsFieldDescriptor& requireField(
-    const settings::SettingsRegistry& registry, const settings::SettingsFieldDescriptor* field,
-    const QString& key, const char* message) {
+const settings::SettingsFieldDescriptor&
+requireField(const settings::SettingsRegistry& registry,
+             const settings::SettingsFieldDescriptor* field, const QString& key,
+             const char* message) {
     require(field != nullptr && field->configurationKey == key, message);
     require(registry.validationErrors().isEmpty(), "field lookup should use a valid registry");
     return *field;
@@ -116,18 +117,12 @@ void builtInCatalogContainsOnlyTheBasicProductSurface() {
             "the built-in settings catalog should validate");
 
     const QSet<QString> expectedPages{
-        QStringLiteral("global-hotkeys"),
-        QStringLiteral("pin-to-screen-management"),
-        QStringLiteral("general"),
-        QStringLiteral("general-appearance"),
-        QStringLiteral("screenshots"),
-        QStringLiteral("pinned-windows"),
-        QStringLiteral("screen-recording"),
-        QStringLiteral("text-recognition"),
-        QStringLiteral("shortcuts-mouse"),
-        QStringLiteral("desktop-tools"),
-        QStringLiteral("files-history"),
-        QStringLiteral("about"),
+        QStringLiteral("global-hotkeys"),   QStringLiteral("pin-to-screen-management"),
+        QStringLiteral("general"),          QStringLiteral("general-appearance"),
+        QStringLiteral("screenshots"),      QStringLiteral("pinned-windows"),
+        QStringLiteral("screen-recording"), QStringLiteral("text-recognition"),
+        QStringLiteral("shortcuts-mouse"),  QStringLiteral("desktop-tools"),
+        QStringLiteral("files-history"),    QStringLiteral("about"),
 #ifdef Q_OS_MACOS
         QStringLiteral("app-permissions"),
 #endif
@@ -160,37 +155,38 @@ void builtInCatalogContainsOnlyTheBasicProductSurface() {
 
 void basicCaptureOcrAndRecordingSettingsRemain() {
     const auto& registry = settings::builtInSettingsRegistry();
-    requireField(registry, registry.fieldForShortcut(presentation::GlobalShortcutAction::Screenshot),
+    requireField(registry,
+                 registry.fieldForShortcut(presentation::GlobalShortcutAction::Screenshot),
                  QStringLiteral("global_shortcuts/screenshot"),
                  "the base screenshot shortcut should remain available");
-    requireField(registry, registry.fieldForShortcut(presentation::GlobalShortcutAction::ScreenshotOcr),
+    requireField(registry,
+                 registry.fieldForShortcut(presentation::GlobalShortcutAction::ScreenshotOcr),
                  QStringLiteral("global_shortcuts/screenshot_ocr"),
                  "the local OCR shortcut should remain available");
-    requireField(registry, registry.fieldForShortcut(presentation::GlobalShortcutAction::ScreenRecord),
+    requireField(registry,
+                 registry.fieldForShortcut(presentation::GlobalShortcutAction::ScreenRecord),
                  QStringLiteral("global_shortcuts/screen_record"),
                  "the basic screen recording shortcut should remain available");
     requireField(registry, registry.fieldForSelect(settings::SettingsSelectBinding::OcrFillStyle),
                  QStringLiteral("text_recognition/fill_style"),
                  "OCR background fill style should remain configurable");
-    requireField(registry, registry.fieldForSwitch(settings::SettingsSwitchBinding::ShowTextHighlighting),
+    requireField(registry,
+                 registry.fieldForSwitch(settings::SettingsSwitchBinding::ShowTextHighlighting),
                  QStringLiteral("text_recognition/show_text_highlighting"),
                  "OCR text highlighting should remain configurable");
-    requireField(
-        registry,
-        registry.fieldForSwitch(settings::SettingsSwitchBinding::ShowOriginalImagePreview),
-        QStringLiteral("text_recognition/show_original_image_preview"),
-        "the OCR original-image preview should remain configurable");
-    requireField(
-        registry,
-        registry.fieldForSelect(settings::SettingsSelectBinding::ScreenshotImageFormat),
-        QStringLiteral("screenshot/image_format"),
-        "screenshot image format should remain configurable");
-    requireField(
-        registry,
-        registry.fieldForDirectoryPath(
-            settings::SettingsDirectoryPathBinding::ScreenRecordingVideoDirectory),
-        QStringLiteral("screen_recording/video_save_directory"),
-        "the basic recording output directory should remain configurable");
+    requireField(registry,
+                 registry.fieldForSwitch(settings::SettingsSwitchBinding::ShowOriginalImagePreview),
+                 QStringLiteral("text_recognition/show_original_image_preview"),
+                 "the OCR original-image preview should remain configurable");
+    requireField(registry,
+                 registry.fieldForSelect(settings::SettingsSelectBinding::ScreenshotImageFormat),
+                 QStringLiteral("screenshot/image_format"),
+                 "screenshot image format should remain configurable");
+    requireField(registry,
+                 registry.fieldForDirectoryPath(
+                     settings::SettingsDirectoryPathBinding::ScreenRecordingVideoDirectory),
+                 QStringLiteral("screen_recording/video_save_directory"),
+                 "the basic recording output directory should remain configurable");
     requireField(
         registry,
         registry.fieldForText(settings::SettingsTextBinding::ScreenRecordingVideoFilenameFormat),
@@ -208,26 +204,26 @@ void trayStartupAndSkinSettingsRemain() {
                  QStringLiteral("tray/enabled"), "the basic tray toggle should remain available");
     requireField(registry, registry.fieldForRadio(settings::SettingsRadioBinding::TrayIcon),
                  QStringLiteral("tray/icon"), "the tray icon should remain selectable");
-    requireField(registry, registry.fieldForSwitch(settings::SettingsSwitchBinding::AutoStartAtBoot),
+    requireField(registry,
+                 registry.fieldForSwitch(settings::SettingsSwitchBinding::AutoStartAtBoot),
                  QStringLiteral("system/auto_start_at_boot"),
                  "the login start toggle should remain available");
-    requireField(registry, registry.fieldForSelect(settings::SettingsSelectBinding::SkinDisplayMode),
-                 QStringLiteral("interface/skin_display_mode"),
-                 "skin display mode should remain available");
+    requireField(
+        registry, registry.fieldForSelect(settings::SettingsSelectBinding::SkinDisplayMode),
+        QStringLiteral("interface/skin_display_mode"), "skin display mode should remain available");
     requireField(registry, registry.fieldForFilePath(settings::SettingsFilePathBinding::SkinPath),
                  QStringLiteral("interface/skin_path"), "skin selection should remain available");
     requireField(
-        registry,
-        registry.fieldForFilePath(settings::SettingsFilePathBinding::ToolbarSkinPath),
+        registry, registry.fieldForFilePath(settings::SettingsFilePathBinding::ToolbarSkinPath),
         QStringLiteral("interface/toolbar_skin_path"), "toolbar skin should remain available");
     requireField(
-        registry,
-        registry.fieldForFilePath(settings::SettingsFilePathBinding::TrayMenuSkinPath),
+        registry, registry.fieldForFilePath(settings::SettingsFilePathBinding::TrayMenuSkinPath),
         QStringLiteral("interface/tray_menu_skin_path"), "tray menu skin should remain available");
 
     require(registry.pagePlan(QStringLiteral("pin-to-screen-management")) != nullptr,
             "pinned-window management should remain accessible");
-    require(registry.fieldForCustom(settings::SettingsCustomRenderer::PinnedToolbarEditor) != nullptr,
+    require(registry.fieldForCustom(settings::SettingsCustomRenderer::PinnedToolbarEditor) !=
+                nullptr,
             "the pinned-window toolbar editor should remain available");
 }
 
@@ -270,9 +266,11 @@ void trayManifestContainsOnlyBaseActions() {
                         !option.id.contains(QStringLiteral("cloud"), Qt::CaseInsensitive) &&
                         !option.id.contains(QStringLiteral("account"), Qt::CaseInsensitive),
                     "the tray manifest must not expose removed feature commands");
-            hasScreenshot |= option.shortcutAction == presentation::GlobalShortcutAction::Screenshot;
+            hasScreenshot |=
+                option.shortcutAction == presentation::GlobalShortcutAction::Screenshot;
             hasOcr |= option.shortcutAction == presentation::GlobalShortcutAction::ScreenshotOcr;
-            hasRecording |= option.shortcutAction == presentation::GlobalShortcutAction::ScreenRecord;
+            hasRecording |=
+                option.shortcutAction == presentation::GlobalShortcutAction::ScreenRecord;
         }
     }
     require(hasScreenshot && hasOcr && hasRecording,
@@ -290,8 +288,7 @@ void searchIndexMatchesTheTrimmedSurface() {
     require(index.search(QStringLiteral("Radial menu")).isEmpty(),
             "the removed radial menu should not appear in search");
 
-    require(index.search(QStringLiteral("MCP")).isEmpty(),
-            "MCP should not appear in search");
+    require(index.search(QStringLiteral("MCP")).isEmpty(), "MCP should not appear in search");
 }
 } // namespace
 

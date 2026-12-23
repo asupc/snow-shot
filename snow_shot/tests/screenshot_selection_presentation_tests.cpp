@@ -2230,8 +2230,7 @@ void restrictedToolsPreserveSessionGuides() {
                 mode == Mode::AlwaysShow || (mode != Mode::AlwaysHide && visible);
             require(renderer->guideLinesVisible() == visible && picker->isVisible() == showPicker,
                     "Move must respect the initial guide preference and session changes");
-            for (const auto tool :
-                 {ScreenshotActiveTool::Ocr, ScreenshotActiveTool::Qr}) {
+            for (const auto tool : {ScreenshotActiveTool::Ocr, ScreenshotActiveTool::Qr}) {
                 fixture.requestMagnifier(QPointF(270, 170));
                 fixture.interaction.setCanvasTool(tool);
                 fixture.services->updateOverlayState();

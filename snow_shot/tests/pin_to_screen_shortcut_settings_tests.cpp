@@ -34,8 +34,8 @@ int main(int argc, char** argv) {
     const storage::PinToScreenShortcutSettings pinned;
     const auto defaults = pinned.allShortcuts();
     const QStringList menuShortcuts{
-        QStringLiteral("apply_crop"),         QStringLiteral("cancel_crop"),
-        QStringLiteral("show_all_windows"),   QStringLiteral("hide_other_windows"),
+        QStringLiteral("apply_crop"),          QStringLiteral("cancel_crop"),
+        QStringLiteral("show_all_windows"),    QStringLiteral("hide_other_windows"),
         QStringLiteral("close_other_windows"), QStringLiteral("close_all_windows")};
     const auto menuShortcut = [](qsizetype index) {
         return snow_shot::shortcuts::ShortcutBindingList{
@@ -105,10 +105,10 @@ int main(int argc, char** argv) {
         require(session.reset(settings::SettingsSectionReset::PinToScreenShortcuts) &&
                     pinned.allShortcuts() == defaults,
                 "reset must restore defaults after Enter assignments");
-        for (const QString& id : {QStringLiteral("always_on_top"), QStringLiteral("show_border"),
-                                  QStringLiteral("show_shadow"), QStringLiteral("toggle_lock"),
-                                  QStringLiteral("print"),
-                                  QStringLiteral("batch_copy_files_to_clipboard")}) {
+        for (const QString& id :
+             {QStringLiteral("always_on_top"), QStringLiteral("show_border"),
+              QStringLiteral("show_shadow"), QStringLiteral("toggle_lock"), QStringLiteral("print"),
+              QStringLiteral("batch_copy_files_to_clipboard")}) {
             require(session.localShortcuts(scope, id) == defaults.value(id),
                     "settings must expose default pinned shortcuts");
             require(

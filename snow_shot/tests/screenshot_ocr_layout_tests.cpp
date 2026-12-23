@@ -25,13 +25,12 @@ ScreenshotOcrLine box(const QString& text, qreal x, qreal y, qreal width, qreal 
 }
 void expect(const QVector<ScreenshotOcrLine>& input, const QStringList& expected,
             const char* name) {
-    const auto result = snow_shot::presentation::mergeOcrParagraphs(
-        input, [&input] {
-            QVector<QVector<int>> groups;
-            for (int index = 0; index < input.size(); ++index)
-                groups.append({index});
-            return groups;
-        }());
+    const auto result = snow_shot::presentation::mergeOcrParagraphs(input, [&input] {
+        QVector<QVector<int>> groups;
+        for (int index = 0; index < input.size(); ++index)
+            groups.append({index});
+        return groups;
+    }());
     QStringList actual;
     for (const auto& line : result.value_or(QVector<ScreenshotOcrLine>{}))
         actual.push_back(line.text);
@@ -302,8 +301,7 @@ int main(int argc, char** argv) {
                 "model membership overrides gaps while host geometry determines reading order");
         require(!mergeOcrParagraphs(lines, {{0, 1}}) &&
                     !mergeOcrParagraphs(lines, {{0, 1}, {1, 2}}) &&
-                    !mergeOcrParagraphs(lines, {{0, 1, 3}}) &&
-                    !mergeOcrParagraphs({}, {{0}}),
+                    !mergeOcrParagraphs(lines, {{0, 1, 3}}) && !mergeOcrParagraphs({}, {{0}}),
                 "incomplete, duplicate and out-of-range membership must fail without guessing");
     }
     {

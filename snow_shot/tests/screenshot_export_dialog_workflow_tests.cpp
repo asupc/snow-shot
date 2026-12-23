@@ -569,15 +569,16 @@ void pdfDialogAndSettings(QWidget& owner, const QTemporaryDir& temp) {
             backend.applySliderValue(settings::SettingsSliderBinding::ScreenshotImageQuality, 0) &&
             backend.sliderValue(settings::SettingsSliderBinding::ScreenshotImageQuality) == 0,
         "global image encoding settings must round-trip through the settings backend");
-    require(storage::ConfigurationSchema::defaultValue(
-                QStringLiteral("screenshot/compression_level")) == QStringLiteral("medium") &&
-                backend.selectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel) ==
-                    QStringLiteral("high") &&
-                settings.compressionLevel() == QStringLiteral("high") &&
-                !backend.applySelectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel,
-                                          QStringLiteral("invalid")) &&
-                settings.compressionLevel() == QStringLiteral("high"),
-            "image compression must validate and preserve the accepted value");
+    require(
+        storage::ConfigurationSchema::defaultValue(
+            QStringLiteral("screenshot/compression_level")) == QStringLiteral("medium") &&
+            backend.selectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel) ==
+                QStringLiteral("high") &&
+            settings.compressionLevel() == QStringLiteral("high") &&
+            !backend.applySelectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel,
+                                      QStringLiteral("invalid")) &&
+            settings.compressionLevel() == QStringLiteral("high"),
+        "image compression must validate and preserve the accepted value");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotOutput) &&
                 settings.pdfPageSize() == QStringLiteral("a4_portrait") &&
                 settings.compressionLevel() == QStringLiteral("medium") &&

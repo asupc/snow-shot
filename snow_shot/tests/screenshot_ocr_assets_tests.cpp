@@ -28,15 +28,13 @@ const QString kPlatform = QStringLiteral("windows-arm64");
 const QString kPlatform = QStringLiteral("windows-x64");
 #endif
 
-const QString kRuntimeVersion =
-    QString::fromLatin1(snow_shot::ocr::protocol::kRuntimeVersion);
+const QString kRuntimeVersion = QString::fromLatin1(snow_shot::ocr::protocol::kRuntimeVersion);
 const QString kSmallModelId = QStringLiteral("ppocrv6-small-463ea9f");
 const QString kSmallDetector = QStringLiteral("PP-OCRv6_det_small.onnx");
 const QString kSmallRecognizer = QStringLiteral("PP-OCRv6_rec_small.onnx");
 const QString kSmallDictionary = QStringLiteral("ppocrv6_dict.txt");
 const QString kParagraphModelId = QStringLiteral("line2para-1-2-956253e");
-const QString kParagraphModelFile =
-    QStringLiteral("line2para_1_2-epoch12-signed-1.625.onnx");
+const QString kParagraphModelFile = QStringLiteral("line2para_1_2-epoch12-signed-1.625.onnx");
 
 void require(bool condition, const char* message) {
     if (!condition) {
@@ -95,13 +93,14 @@ struct Fixture {
 #ifdef Q_OS_MACOS
         : runtimeRoot(QDir(temporary.path()).filePath(QStringLiteral("bundle/Contents/MacOS"))),
           offlineRoot(QDir(temporary.path())
-                          .filePath(QStringLiteral("bundle/Contents/Resources/assets/ocr"))) {}
+                          .filePath(QStringLiteral("bundle/Contents/Resources/assets/ocr"))){}
 #else
-        : offlineRoot(QDir(temporary.path()).filePath(QStringLiteral("assets/ocr"))) {}
+        : offlineRoot(QDir(temporary.path()).filePath(QStringLiteral("assets/ocr"))) {
+    }
 #endif
 
 #ifdef Q_OS_MACOS
-    QString runtimeRoot;
+          QString runtimeRoot;
 #endif
     QString offlineRoot;
     QByteArray workerBytes = QByteArrayLiteral("worker");
@@ -119,8 +118,8 @@ struct Fixture {
 #ifdef Q_OS_MACOS
         return runtimeRoot;
 #else
-        return QDir(offlineRoot).filePath(
-            QStringLiteral("runtimes/%1/%2").arg(kRuntimeVersion, kPlatform));
+        return QDir(offlineRoot)
+            .filePath(QStringLiteral("runtimes/%1/%2").arg(kRuntimeVersion, kPlatform));
 #endif
     }
 
@@ -187,8 +186,7 @@ struct Fixture {
         };
 #ifdef Q_OS_MACOS
         runtime.insert(QStringLiteral("delivery"), QStringLiteral("bundled"));
-        runtime.insert(QStringLiteral("protocol"),
-                       snow_shot::ocr::protocol::kProtocolVersion);
+        runtime.insert(QStringLiteral("protocol"), snow_shot::ocr::protocol::kProtocolVersion);
         runtime.insert(QStringLiteral("executable"), workerName);
 #endif
 
@@ -255,10 +253,10 @@ void offlineSmallModelAndParagraphModelResolve() {
     QObject::connect(&assets, &ScreenshotOcrAssets::failed, &assets,
                      [&](const QString&) { failed = true; });
     assets.prepare();
-    require(waitUntil([&] { return ready || failed; }, 5000),
-            "offline OCR assets should settle");
+    require(waitUntil([&] { return ready || failed; }, 5000), "offline OCR assets should settle");
     require(ready && !failed, "verified local OCR assets should resolve");
-    require(resolved.valid() && resolved.offline, "resolved OCR assets should be valid offline data");
+    require(resolved.valid() && resolved.offline,
+            "resolved OCR assets should be valid offline data");
     require(resolved.modelId == kSmallModelId, "OCR should always select the fixed Small model");
     require(QFileInfo(resolved.detectorModelPath).fileName() == kSmallDetector &&
                 QFileInfo(resolved.recognizerModelPath).fileName() == kSmallRecognizer &&
@@ -295,11 +293,10 @@ void missingOrCorruptOfflineAssetsFailWithoutFallback() {
     QString error;
     QObject::connect(&assets, &ScreenshotOcrAssets::ready, &assets,
                      [&](const ScreenshotOcrResolvedAssets&) { ready = true; });
-    QObject::connect(&assets, &ScreenshotOcrAssets::failed, &assets,
-                     [&](const QString& value) {
-                         error = value;
-                         failed = true;
-                     });
+    QObject::connect(&assets, &ScreenshotOcrAssets::failed, &assets, [&](const QString& value) {
+        error = value;
+        failed = true;
+    });
     assets.prepare();
     require(waitUntil([&] { return ready || failed; }, 5000),
             "corrupt offline OCR assets should settle");

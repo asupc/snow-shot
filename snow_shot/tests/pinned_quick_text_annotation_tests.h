@@ -191,8 +191,7 @@ QImage exportedImage(ScreenshotPinnedWindow& window) {
                                                    finished = true;
                                                }),
             "selected-text annotation export starts");
-    translation_tests::waitUntil([&] { return finished; },
-                                 "selected-text annotation export finishes");
+    test_async::waitUntil([&] { return finished; }, "selected-text annotation export finishes");
     require(result.succeeded(), "selected-text annotation image export succeeds");
     return result.image;
 }
@@ -435,10 +434,8 @@ void settingsRenderingAndPersistence() {
     require(widgetBackground(fixture.window) == applied,
             "leaving annotation mode restores selected-text annotation visibility");
     const auto record = fixture.window.persistenceSnapshot();
-    const auto editingSource = pinnedRenderedEditingSource(fixture.window);
-    require(record.textAnnotations == payload && editingSource.textAnnotations.empty() &&
-                editingSource.image == exported,
-            "pin persistence retains text marks and editing consumes their rendered pixels");
+    require(record.textAnnotations == payload && exportedImage(fixture.window) == exported,
+            "pin persistence retains text marks and rendered export pixels");
     auto restoredConfig = fixture.config;
     restoredConfig.restorePersistentState = true;
     restoredConfig.persistedTextAnnotations = record.textAnnotations;
@@ -621,11 +618,10 @@ void nativeExportsFollowTextAnnotationPolicy() {
                 pinnedExportSnapshotPixels(Access::imageOutput(fixture.window), fixture.window);
             fixture.session->activate(ScreenshotRecognitionSessionController::Mode::Text);
             QApplication::processEvents();
-            snow_shot::presentation::ImageEditingSource source;
-            source.image = Access::displayImage(fixture.window);
-            source.canvasRect = fixture.window.persistenceSnapshot().contentCanvasRect;
+            const QImage sourceImage = Access::displayImage(fixture.window);
+            const QRectF sourceCanvasRect = fixture.window.persistenceSnapshot().contentCanvasRect;
             const auto marks = Access::quickTextSnapshot(fixture.window);
-            require(!source.image.isNull() && !marks.empty(),
+            require(!sourceImage.isNull() && !marks.empty(),
                     "native export retains the pristine image and separate text marks");
             for (const int filter : {0, 1, 2}) {
                 if (kind != 0 && filter != 0)
@@ -633,10 +629,10 @@ void nativeExportsFollowTextAnnotationPolicy() {
                 QImage filtered;
                 QRectF filteredRect;
                 if (filter != 0) {
-                    filteredRect = source.canvasRect;
+                    filteredRect = sourceCanvasRect;
                     if (filter == 2)
                         filteredRect.setLeft(filteredRect.center().x());
-                    filtered = QImage(filteredRect.size().toSize(), source.image.format());
+                    filtered = QImage(filteredRect.size().toSize(), sourceImage.format());
                     filtered.fill(QColor(200, 220, 240));
                     Access::renderer(fixture.window).setOcrFilteredImage(filtered, filteredRect);
                 } else {
@@ -654,16 +650,16 @@ void nativeExportsFollowTextAnnotationPolicy() {
                                       &fixture.window,
                                       [&](auto result) { complete = std::move(result.image); }),
                         "warm the annotated viewport cache before native export");
-                translation_tests::waitUntil([&] { return !complete.isNull(); },
-                                             "complete the annotated viewport cache entry");
+                test_async::waitUntil([&] { return !complete.isNull(); },
+                                      "complete the annotated viewport cache entry");
                 QImage printed, shared;
                 ScreenshotPrintService printer([&](QWidget*, QImage image, auto completion) {
                     printed = std::move(image);
                     completion({ScreenshotPrintService::Status::Cancelled, {}});
                 });
                 Access::print(fixture.window, &printer);
-                translation_tests::waitUntil([&] { return !Access::printPending(fixture.window); },
-                                             "finish annotated recognition printing");
+                test_async::waitUntil([&] { return !Access::printPending(fixture.window); },
+                                      "finish annotated recognition printing");
                 require(!printed.isNull() &&
                             printed == ScreenshotPrintService::opaqueImage(expected),
                         "Print matches the saved image with rotation, crop and opacity");
@@ -672,58 +668,13 @@ void nativeExportsFollowTextAnnotationPolicy() {
                     completion({ScreenshotAirDropService::Status::Shared, {}});
                 });
                 Access::airDrop(fixture.window, &sharing);
-                translation_tests::waitUntil(
-                    [&] { return !Access::airDropPending(fixture.window); },
-                    "finish annotated recognition sharing");
+                test_async::waitUntil([&] { return !Access::airDropPending(fixture.window); },
+                                      "finish annotated recognition sharing");
                 require(!shared.isNull() && shared.convertToFormat(QImage::Format_ARGB32) ==
                                                 expected.convertToFormat(QImage::Format_ARGB32),
                         "AirDrop matches the saved image and its alpha");
             }
         }
-    }
-}
-
-void croppedMasksSurviveImageEditingTransfer() {
-    using namespace snow_shot::presentation;
-    SettingsGuard settings;
-    const auto preparation = captureScreenshotPinnedTextPreparation();
-    for (const int kind : {0, 2}) {
-        Fixture fixture(kind, 1.0, true);
-        fixture.drag();
-        fixture.click(Tool::Highlight);
-        fixture.click(Tool::Underline);
-        fixture.content->clearTextSelection();
-        const auto full = Access::visibleCrop(fixture.window);
-        require(Access::crop(fixture.window, full.adjusted(0, 0, -20, -10)),
-                "crop the masked text annotation transfer fixture");
-        const auto expected = exportedImage(fixture.window);
-        require(!expected.isNull() && expected.pixelColor(10, 10).alpha() == 0,
-                "the cropped pin export retains its excluded left half");
-        const auto record = fixture.window.persistenceSnapshot();
-        for (const bool open : {true, false}) {
-            const auto source = open ? pinnedRenderedEditingSource(fixture.window)
-                                     : readImageEditingPinned(record, preparation);
-            ImageEditingWindow editor;
-            bool loaded = false;
-            QObject::connect(&editor, &ImageEditingWindow::loaded, &editor, [&](bool success) {
-                require(success, "cropped masked text annotations import successfully");
-                loaded = true;
-            });
-            editor.present(source);
-            translation_tests::waitUntil([&] { return loaded; },
-                                         "complete cropped masked text annotation import");
-            require(
-                editor.document()->image().convertToFormat(QImage::Format_ARGB32_Premultiplied) ==
-                    expected.convertToFormat(QImage::Format_ARGB32_Premultiplied),
-                "open and stored cropped pins preserve text marks inside their mask exactly once");
-            require(source.textAnnotations.empty() && !source.resultStyle &&
-                        source.samplingSources.isEmpty() && source.canvasSession.isEmpty() &&
-                        source.canvasRect == QRectF(QPointF(), QSizeF(expected.size())),
-                    "masked imports consume one rendered raster without old annotation donors");
-            editor.shutdown();
-        }
-        require(fixture.window.persistenceSnapshot().textAnnotations == record.textAnnotations,
-                "importing a cropped mask leaves the original pin's text annotations unchanged");
     }
 }
 
@@ -771,7 +722,6 @@ void run() {
     croppedSelectionAnchorsToolbarToVisibleText();
     transformsAndCommittedCrop();
     nativeExportsFollowTextAnnotationPolicy();
-    croppedMasksSurviveImageEditingTransfer();
     sourceFingerprintsAreDeferredUntilAnnotation();
 }
 } // namespace pinned_quick_text_annotation_tests

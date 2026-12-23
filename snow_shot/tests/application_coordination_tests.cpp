@@ -19,10 +19,10 @@ void verifyAdmissionMatrix() {
     using namespace snow_shot::app;
     // Columns follow the operation-specific product policy, independently of the
     // predicate implementation. Setting one fact must produce exactly the listed reason.
-    constexpr std::array operations{
-        ApplicationOperation::Restart, ApplicationOperation::UpdateRequest,
-        ApplicationOperation::UpdateHandoff, ApplicationOperation::Relocation,
-        ApplicationOperation::Store};
+    constexpr std::array operations{ApplicationOperation::Restart,
+                                    ApplicationOperation::UpdateRequest,
+                                    ApplicationOperation::UpdateHandoff,
+                                    ApplicationOperation::Relocation, ApplicationOperation::Store};
     using B = OperationBlocker;
     struct Row {
         bool OperationFacts::* fact;
@@ -46,13 +46,11 @@ void verifyAdmissionMatrix() {
         Row{&OperationFacts::diagnosticsBusy,
             {B::None, B::None, B::None, B::Diagnostics, B::Diagnostics}},
         Row{&OperationFacts::exports, {B::None, B::None, B::None, B::Export, B::Export}},
-        Row{&OperationFacts::globalCanvas,
-            {B::None, B::None, B::None, B::None, B::Interaction}},
+        Row{&OperationFacts::globalCanvas, {B::None, B::None, B::None, B::None, B::Interaction}},
         Row{&OperationFacts::pinOrToolbarInteraction,
             {B::None, B::None, B::None, B::None, B::Interaction}}};
     for (size_t column = 0; column != operations.size(); ++column) {
-        require(inspectOperation(operations[column], {}).allowed(),
-                "empty facts permit operation");
+        require(inspectOperation(operations[column], {}).allowed(), "empty facts permit operation");
         std::uint32_t combined = 0;
         OperationFacts all;
         for (const auto& row : rows) {

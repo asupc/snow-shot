@@ -58,20 +58,17 @@ void pathsAndFilters() {
             "unrelated filters must leave the explicit path untouched");
     require(ScreenshotRecognitionFileExport::normalizedPath(QString(), Kind::Text).isEmpty(),
             "an empty save path must remain invalid");
-    require(ScreenshotRecognitionFileExport::normalizedPath(QStringLiteral("  result.md  "),
-                                                             Kind::Text) ==
-                QStringLiteral("result.txt"),
+    require(ScreenshotRecognitionFileExport::normalizedPath(
+                QStringLiteral("  result.md  "), Kind::Text) == QStringLiteral("result.txt"),
             "legacy output suffixes must normalize to .txt");
-    require(ScreenshotRecognitionFileExport::normalizedPath(QStringLiteral("result."),
-                                                             Kind::Qr) ==
+    require(ScreenshotRecognitionFileExport::normalizedPath(QStringLiteral("result."), Kind::Qr) ==
                 QStringLiteral("result.txt"),
             "a trailing separator before the suffix must normalize cleanly");
-    require(ScreenshotRecognitionFileExport::normalizedPath(QStringLiteral("archive.tar.gz"),
-                                                             Kind::Qr) ==
-                QStringLiteral("archive.tar.txt"),
+    require(ScreenshotRecognitionFileExport::normalizedPath(
+                QStringLiteral("archive.tar.gz"), Kind::Qr) == QStringLiteral("archive.tar.txt"),
             "only the final suffix must be replaced with .txt");
-    require(ScreenshotRecognitionFileExport::outputPaths(
-                QStringLiteral("primary.txt"), {Kind::Text, QStringLiteral("data")}) ==
+    require(ScreenshotRecognitionFileExport::outputPaths(QStringLiteral("primary.txt"),
+                                                         {Kind::Text, QStringLiteral("data")}) ==
                 QStringList{QStringLiteral("primary.txt")},
             "recognition export must publish one file");
     require(ScreenshotRecognitionFileExport::outputPaths(QString(), {}).isEmpty(),
@@ -100,12 +97,11 @@ void saveTextAndQr() {
     const QString mixed = QStringLiteral("第一行\nsecond line\nemoji: 😀\n");
     for (const auto kind : {Kind::Text, Kind::Qr}) {
         const ScreenshotRecognitionFileSnapshot snapshot{kind, mixed};
-        const QString requested = directory.filePath(
-            QStringLiteral("nested/result-%1.html").arg(static_cast<int>(kind)));
+        const QString requested =
+            directory.filePath(QStringLiteral("nested/result-%1.html").arg(static_cast<int>(kind)));
         const auto saved = ScreenshotRecognitionFileExport::saveToPath(snapshot, requested);
         require(saved.succeeded() && QFileInfo(saved.path).suffix() == QStringLiteral("txt") &&
-                    QFileInfo(saved.path).absolutePath() ==
-                        QFileInfo(requested).absolutePath() &&
+                    QFileInfo(saved.path).absolutePath() == QFileInfo(requested).absolutePath() &&
                     read(saved.path) == mixed.toUtf8(),
                 "text and QR recognition results must publish one UTF-8 .txt file");
         require(!QFileInfo::exists(requested),
@@ -113,7 +109,8 @@ void saveTextAndQr() {
     }
     const auto missing = ScreenshotRecognitionFileExport::saveToPath(
         {Kind::Text, {}}, directory.filePath(QStringLiteral("empty.txt")));
-    require(!missing.succeeded() && !QFileInfo::exists(directory.filePath(QStringLiteral("empty.txt"))),
+    require(!missing.succeeded() &&
+                !QFileInfo::exists(directory.filePath(QStringLiteral("empty.txt"))),
             "an empty recognition result must not create a file");
     const auto noPath = ScreenshotRecognitionFileExport::saveToPath(
         {Kind::Text, QStringLiteral("content")}, QString());
@@ -178,17 +175,17 @@ void quickSaveNamesAndErrors() {
     QTemporaryDir directory;
     require(directory.isValid(), "quick save directory unavailable");
     const ScreenshotRecognitionFileSnapshot snapshot{Kind::Qr, QStringLiteral("qr result")};
-    const auto first =
-        ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(), QStringLiteral("Auto"));
+    const auto first = ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(),
+                                                                  QStringLiteral("Auto"));
     require(first.succeeded() && QFileInfo(first.path).fileName() == QStringLiteral("Auto.txt") &&
                 read(first.path) == snapshot.source.toUtf8(),
             "quick save must publish one text file using the configured stem");
-    const auto second =
-        ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(), QStringLiteral("Auto"));
+    const auto second = ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(),
+                                                                   QStringLiteral("Auto"));
     require(second.succeeded() && QFileInfo(second.path).fileName() == QStringLiteral("Auto_1.txt"),
             "quick save must choose the next suffix for an existing result");
-    const auto third =
-        ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(), QStringLiteral("Auto"));
+    const auto third = ScreenshotRecognitionFileExport::quickSave(snapshot, directory.path(),
+                                                                  QStringLiteral("Auto"));
     require(third.succeeded() && QFileInfo(third.path).fileName() == QStringLiteral("Auto_2.txt"),
             "quick save must continue past multiple existing results");
     require(!ScreenshotRecognitionFileExport::quickSave(snapshot, QString(), QStringLiteral("Auto"))
@@ -202,13 +199,13 @@ void quickSaveNamesAndErrors() {
                      .succeeded(),
                 "quick save must reject path separators in the stem");
     }
-    const auto missing =
-        ScreenshotRecognitionFileExport::quickSave({Kind::Text, {}}, directory.path(),
-                                                   QStringLiteral("Auto"));
+    const auto missing = ScreenshotRecognitionFileExport::quickSave(
+        {Kind::Text, {}}, directory.path(), QStringLiteral("Auto"));
     require(!missing.succeeded(), "quick save must reject empty results");
     int cancelChecks = 0;
     const auto cancelled = ScreenshotRecognitionFileExport::quickSave(
-        snapshot, directory.path(), QStringLiteral("Cancelled"), [&] { return ++cancelChecks == 1; });
+        snapshot, directory.path(), QStringLiteral("Cancelled"),
+        [&] { return ++cancelChecks == 1; });
     require(cancelled.wasCancelled && cancelChecks == 1 &&
                 !QFileInfo::exists(directory.filePath(QStringLiteral("Cancelled.txt"))),
             "quick save must stop before creating a cancelled output");

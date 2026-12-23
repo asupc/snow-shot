@@ -4,7 +4,7 @@ void waitUntil(const std::function<bool()>& condition, const char* message) {
     QElapsedTimer timer;
     timer.start();
     while (!condition() && timer.elapsed() < 5000) {
-        translation_tests::flushEvents();
+        test_async::flushEvents();
         QThread::msleep(1);
     }
     require(condition(), message);
@@ -104,8 +104,8 @@ void exerciseRestorationPaths(const QString& mode, bool verifyZoom) {
                           "enabled automatic recognition must run after restore");
             }
             // Drain the zero-delay prefetch queued by deferred presentation setup.
-            translation_tests::flushEvents();
-            translation_tests::flushEvents();
+            test_async::flushEvents();
+            test_async::flushEvents();
             require(recognition.requests == expectedRequests,
                     "restoration must respect disabled automatic text recognition");
         }

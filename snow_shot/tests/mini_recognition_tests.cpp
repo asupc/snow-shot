@@ -4,36 +4,16 @@
 #include "snow_shot/presentation/screenshotrecognitionwindow.h"
 #include "snow_shot/presentation/screenshotrecognitionsessioncontroller.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
-#include "snow_shot/presentation/screenshotimageconversionpersistence.h"
-#include "snow_shot/presentation/screenshotrecognitionmodelpersistence.h"
 #include "snow_shot/storage/applicationstorage.h"
-#include "widgets/context_menu.h"
 
-#include <QAction>
 #include <QApplication>
-#include <QDir>
 #include <QDataStream>
+#include <QDir>
 #include <QMimeData>
 #include <QTemporaryDir>
 
 #include <cstdlib>
 #include <iostream>
-
-class ScreenshotPinnedWindowTestAccess {
-  public:
-    static void textTypeMenu(ScreenshotPinnedWindow& window) {
-        ScreenshotPinnedWindow::Config config;
-        config.restorePersistentState = true;
-        config.persistedTextType = snow_shot::storage::PinnedTextType::TranslationResults;
-        config.persistedTranslationVisible = true;
-        window.initializeTextType(config);
-        window.createContextMenu();
-        QMetaObject::invokeMethod(window.m_textTypeAction->menu(), "aboutToShow",
-                                  Qt::DirectConnection);
-        window.refreshContextMenu();
-        window.setTextType(snow_shot::storage::PinnedTextType::TranslationResults);
-    }
-};
 
 namespace {
 void require(bool condition, const char* message) {
@@ -82,100 +62,58 @@ void manualRecognitionWithoutRemoteProviders() {
     LocalTextRecognition recognition;
     ScreenshotRecognitionSessionActions actions;
     actions.ensureContent = []() -> ScreenshotRecognitionWindow* { return nullptr; };
-    ScreenshotRecognitionSessionController session(&recognition, nullptr, nullptr, actions);
+    ScreenshotRecognitionSessionController session(&recognition, nullptr, actions);
     QImage image(120, 40, QImage::Format_ARGB32);
     image.fill(Qt::white);
     session.setTarget({QStringLiteral("mini-manual-text"), image, QRectF(0, 0, 120, 40)});
     require(recognition.requests == 0, "creating a text session must not start recognition");
     using Mode = ScreenshotRecognitionSessionController::Mode;
-    for (const auto mode :
-         {Mode::Table, Mode::Qr, Mode::Latex, Mode::Markdown, Mode::Html, Mode::Document}) {
-        session.activate(mode);
-        require(!session.active() && recognition.requests == 0,
-                "removed modes must not activate providers or change session state");
-    }
+    session.activate(Mode::Qr);
+    require(!session.active() && recognition.requests == 0,
+            "Mini must reject QR activation without dispatching providers");
     session.activate(Mode::Text);
     require(session.hasTextResult() && recognition.requests == 1,
             "manual Mini text recognition must work without QR or API providers");
     require(session.workflowResult().value(QStringLiteral("text")).toString() ==
                 QStringLiteral("Recognized locally"),
             "manual OCR must expose recognized text");
-    require(!session.fileExportSnapshot(),
-            "Mini text recognition must keep image saving instead of removed text exports");
+    const auto fileSnapshot = session.fileExportSnapshot();
+    require(fileSnapshot && fileSnapshot->kind == ScreenshotRecognitionFileKind::Text &&
+                fileSnapshot->source == QStringLiteral("Recognized locally"),
+            "Mini text recognition must expose plain text file export");
     const auto copied = session.recognitionClipboardMimeData();
     require(copied && copied->text() == QStringLiteral("Recognized locally"),
             "Mini manual OCR must preserve plain text clipboard export");
-    session.beginTextTranslation();
-    require(!session.translating() && !session.activateCachedTextTranslation(),
-            "translation must remain unavailable within text recognition");
     require(session.editWorkflow({{QStringLiteral("action"), QStringLiteral("set_text")},
                                   {QStringLiteral("text"), QStringLiteral("Edited locally")}}),
             "Mini recognized text must remain editable");
     require(session.workflowResult().value(QStringLiteral("text")).toString() ==
                 QStringLiteral("Edited locally"),
             "edited Mini OCR text must remain exportable");
-
-    auto results = session.cachedRecognitionResults();
-    results.table.emplace().html = QStringLiteral("<table><tr><td>x</td></tr></table>");
-    results.qr.emplace().contents = {QStringLiteral("qr")};
-    results.latex.emplace().latex = QStringLiteral("x^2");
-    results.visibleLatex = true;
-    results.tableEntries.append({QStringLiteral("dedicated"), {}, 1, *results.table, std::nullopt});
-    results.latexEntries.append(
-        {QStringLiteral("snow-shot:vision"), {}, 1, *results.latex, QString()});
-    results.tableModelSelection = QStringLiteral("dedicated");
-    results.latexModelSelection = QStringLiteral("snow-shot:vision");
-    results.tableEffectiveModel = QStringLiteral("dedicated");
-    results.latexEffectiveModel = QStringLiteral("vision-model");
-    results.translatedText = std::make_shared<ScreenshotOcrPresentation>();
-    results.conversions.append({SnowShotImageConversionFormat::Markdown, QStringLiteral("model"),
-                                QStringLiteral("# Converted")});
-    results.visibleConversion = SnowShotImageConversionFormat::Markdown;
-    sanitizeEditionRecognitionResults(results);
-    require(results.text.has_value() && !results.table && !results.qr && !results.latex &&
-                !results.visibleLatex && !results.translatedText && results.conversions.isEmpty() &&
-                !results.visibleConversion && results.tableEntries.isEmpty() &&
-                results.latexEntries.isEmpty() && results.tableModelSelection.isEmpty() &&
-                results.latexModelSelection.isEmpty() && results.tableEffectiveModel.isEmpty() &&
-                results.latexEffectiveModel.isEmpty(),
-            "legacy recognition payloads must retain text and discard removed feature state");
+    const auto results = session.cachedRecognitionResults();
+    require(results.text.has_value() && !results.qr,
+            "Mini cached results must retain only local text recognition");
 }
 
 void removedProvidersAndCachesDoNotParticipateInTextSessions() {
     LocalTextRecognition recognition;
     QrRecognitionProbe qr;
-    ScreenshotRecognitionSessionController session(&recognition, &qr, nullptr, {});
-    for (QObject* child : session.findChildren<QObject*>()) {
-        require(QByteArray(child->metaObject()->className()) !=
-                    QByteArrayLiteral("ScreenshotImageConversionController"),
-                "Mini text sessions must not instantiate a disabled conversion controller");
-    }
-
+    ScreenshotRecognitionSessionController session(&recognition, &qr, {});
     QImage image(120, 40, QImage::Format_ARGB32);
     image.fill(Qt::white);
     const QString key = QStringLiteral("mini-legacy-recognition");
     session.setTarget({key, image, QRectF(0, 0, 120, 40)});
     ScreenshotRecognitionResults legacy;
     legacy.key = key;
-    legacy.table.emplace().html = QStringLiteral("<table><tr><td>x</td></tr></table>");
     legacy.qr.emplace().contents = {QStringLiteral("qr")};
-    legacy.latex.emplace().latex = QStringLiteral("x^2");
-    legacy.visibleLatex = true;
-    legacy.conversions.append({SnowShotImageConversionFormat::Markdown, QStringLiteral("model"),
-                               QStringLiteral("# Converted")});
-    legacy.visibleConversion = SnowShotImageConversionFormat::Markdown;
     session.seedRecognitionResults(legacy);
     require(session.cachedRecognitionResults().isEmpty() && !session.fileExportSnapshot(),
-            "Mini must discard imported results for all removed recognition modes");
-
+            "Mini must discard imported QR results");
     using Mode = ScreenshotRecognitionSessionController::Mode;
     session.activate(Mode::Text);
-    for (const auto mode :
-         {Mode::Table, Mode::Qr, Mode::Latex, Mode::Markdown, Mode::Html, Mode::Document}) {
-        session.activate(mode);
-        require(session.active() && session.mode() == Mode::Text && !session.busy(mode),
-                "removed modes must preserve an active Mini text session");
-    }
+    session.activate(Mode::Qr);
+    require(session.active() && session.mode() == Mode::Text && !session.busy(Mode::Qr),
+            "unavailable QR mode must preserve an active Mini text session");
     session.cancelWorkflow();
     session.invalidate();
     require(recognition.requests == 1 && qr.requests == 0 && qr.cancellations == 0,
@@ -185,9 +123,6 @@ void removedProvidersAndCachesDoNotParticipateInTextSessions() {
 void removedRecognitionViewsRemainUnavailable() {
     ScreenshotRecognitionWindow window(
         {}, nullptr, ScreenshotRecognitionWindow::PresentationMode::EmbeddedChild);
-    window.setTableSession({});
-    window.showImageConversion(SnowShotImageConversionFormat::Markdown, QStringLiteral("# Text"),
-                               false, {});
     window.showQrContents({QStringLiteral("https://example.invalid")});
     window.showQrContents({QStringLiteral("x^2")}, false);
     require(window.findChild<QWidget*>(QStringLiteral("snowShotRecognizedTable")) == nullptr &&
@@ -198,70 +133,28 @@ void removedRecognitionViewsRemainUnavailable() {
 }
 
 void legacyPinPayloadsRetainOnlySupportedRecognition() {
-    for (const quint8 translationVersion :
-         {quint8(1), quint8(2), quint8(3), quint8(4), quint8(5)}) {
-        QByteArray bytes;
-        QDataStream stream(&bytes, QIODevice::WriteOnly);
-        stream.setVersion(QDataStream::Qt_6_11);
-        ScreenshotOcrLine line;
-        line.text = QStringLiteral("Legacy local text");
-        line.confidence = 0.99;
-        line.quad = QPolygonF{QPointF(0, 0), QPointF(100, 0), QPointF(100, 20), QPointF(0, 20)};
-        const QRect selection(0, 0, 120, 40);
-        stream << QStringLiteral("legacy-pin") << quint8(1) << quint8(1) << quint8(1) << QString()
-               << selection << qint64(1) << line.text << line.confidence << line.quad << quint8(0);
-        stream << QStringLiteral("<table><tr><td>Unavailable</td></tr></table>") << QString()
-               << QString() << int(0) << QStringList{QStringLiteral("Unavailable QR")} << QString();
-        const QByteArray conversion = QByteArrayLiteral("Legacy conversion bytes");
-        stream << snow_shot::presentation::kImageConversionPayloadMarker
-               << snow_shot::presentation::kImageConversionPayloadVersion
-               << quint32(conversion.size());
-        stream.writeRawData(conversion.constData(), static_cast<int>(conversion.size()));
-        stream << quint32(0x4C415458) << quint8(1) << QStringLiteral("x^2") << true;
-        const QByteArray models = QByteArrayLiteral(
-            "{\"table_selection\":\"dedicated\",\"latex_selection\":\"snow-shot:vision\","
-            "\"tables\":[{\"model\":\"dedicated\",\"html\":\"<table><tr><td>x</td></tr></table>\","
-            "\"prompt_version\":1}],\"latex\":[{\"model\":\"snow-shot:vision\",\"latex\":\"x^2\","
-            "\"draft\":\"\",\"prompt_version\":1}]}");
-        stream << snow_shot::presentation::kRecognitionModelPayloadMarker
-               << snow_shot::presentation::kRecognitionModelPayloadVersion
-               << quint32(models.size());
-        stream.writeRawData(models.constData(), static_cast<int>(models.size()));
-        stream << quint32(0x53535452) << translationVersion;
-        if (translationVersion >= 4)
-            stream << true;
-        if (translationVersion == 1) {
-            stream << QStringList{QStringLiteral("Unavailable translation")};
-        } else {
-            stream << selection << qint64(1) << QStringLiteral("Unavailable translation")
-                   << line.confidence << line.quad << quint8(0) << line.paragraph
-                   << line.sourceLineQuads;
-            if (translationVersion >= 3)
-                stream << line.sourceLineIndices;
-            if (translationVersion >= 5)
-                stream << true;
-        }
-        require(stream.status() == QDataStream::Ok, "prepare a legacy Full recognition payload");
-        const auto results = ScreenshotPinnedWindow::decodeRecognitionSnapshot(bytes);
-        require(results.key == QStringLiteral("legacy-pin") && results.text &&
-                    results.text->presentation && !results.text->presentation->lines.isEmpty() &&
-                    results.text->presentation->lines.front().text == line.text && !results.table &&
-                    !results.qr && !results.latex && !results.visibleLatex &&
-                    !results.translatedText && !results.translatedTextComplete &&
-                    results.conversions.isEmpty() && !results.visibleConversion &&
-                    results.tableEntries.isEmpty() && results.latexEntries.isEmpty() &&
-                    results.tableModelSelection.isEmpty() && results.latexModelSelection.isEmpty(),
-                "Mini pin restore must skip removed payloads while retaining local text");
-    }
+    QByteArray bytes;
+    QDataStream stream(&bytes, QIODevice::WriteOnly);
+    stream.setVersion(QDataStream::Qt_6_11);
+    const QString text = QStringLiteral("Legacy local text");
+    const QPolygonF quad{QPointF(0, 0), QPointF(100, 0), QPointF(100, 20), QPointF(0, 20)};
+    const QRect selection(0, 0, 120, 40);
+    stream << QStringLiteral("legacy-pin") << quint8(1) << quint8(1);
+    stream << QString() << selection << qint64(1);
+    stream << text << qreal(0.99) << quad << quint8(0);
+    stream << QStringList{QStringLiteral("Unavailable QR")} << QString();
+    require(stream.status() == QDataStream::Ok, "prepare a legacy pin recognition payload");
+    const auto results = ScreenshotPinnedWindow::decodeRecognitionSnapshot(bytes);
+    require(results.key == QStringLiteral("legacy-pin") && results.text &&
+                results.text->presentation && !results.text->presentation->lines.isEmpty() &&
+                results.text->presentation->lines.front().text == text && !results.qr,
+            "Mini pin restore must skip QR payloads while retaining local text");
 }
 
 void removedPaletteToolsCannotMaterializeControls() {
     ScreenshotToolPalette::Options options;
     options.showOcrTool = true;
-    options.showTextTranslationTool = true;
-    options.showTableTool = true;
     options.showQrTool = true;
-    options.showImageConversionTools = true;
     ScreenshotToolPalette palette(options);
     using Tool = ScreenshotToolPalette::Tool;
     palette.setActiveTool(Tool::Ocr);
@@ -273,48 +166,17 @@ void removedPaletteToolsCannotMaterializeControls() {
                 palette.findChild<QWidget*>(QStringLiteral("screenshotOcrTextEditButton")) &&
                 palette.findChild<QWidget*>(QStringLiteral("screenshotOcrTextFormattingSelect")),
             "Mini manual OCR must retain editing and formatting controls");
-    for (const auto tool : {Tool::TextTranslation, Tool::Table, Tool::Qr, Tool::Latex,
-                            Tool::Markdown, Tool::Html, Tool::Document}) {
-        palette.setActiveTool(tool);
-        require(palette.activeTool() == Tool::Ocr,
-                "removed recognition tools must not replace the active Mini OCR tool");
-    }
-    palette.setRecognitionTextState({.available = true,
-                                     .mode = ScreenshotRecognitionTextState::Mode::Translation,
-                                     .streaming = true});
-    palette.setTableEditingState({.available = true,
-                                  .canUndo = true,
-                                  .canRedo = true,
-                                  .canMerge = true,
-                                  .canSplit = true,
-                                  .canReset = true});
-    palette.setRecognitionProgress({.markdown = true, .html = true});
-    require(!palette.ensureActionFamily(ScreenshotToolPalette::ActionFamily::TableRecognition) &&
-                !palette.ensureActionFamily(ScreenshotToolPalette::ActionFamily::ImageConversion),
-            "Mini must reject direct requests to materialize removed recognition action families");
-    require(palette.findChild<QWidget*>(QStringLiteral("screenshotOcrTextTranslateButton")) ==
+    palette.setActiveTool(Tool::Qr);
+    require(palette.activeTool() == Tool::Ocr, "Mini must ignore unavailable QR tool activation");
+    palette.setRecognitionProgress({.ocr = true, .qr = true});
+    require(palette.ensureActionFamily(ScreenshotToolPalette::ActionFamily::TextRecognition) &&
+                palette.findChild<QWidget*>(QStringLiteral("screenshotOcrTextTranslateButton")) ==
                     nullptr &&
                 palette.findChild<QWidget*>(QStringLiteral("screenshotTableMergeButton")) ==
                     nullptr &&
                 palette.findChild<QWidget*>(
-                    QStringLiteral("screenshotImageConversionSettingsButton")) == nullptr &&
-                palette.activeTool() == Tool::Ocr,
-            "disabled palette state must not create controls or change active OCR");
-}
-
-void pinnedTextTypeKeepsTranslationUnavailable() {
-    ScreenshotPinnedWindow window;
-    ScreenshotPinnedWindowTestAccess::textTypeMenu(window);
-    auto* original =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedRecognitionResultsAction"));
-    auto* translation =
-        window.findChild<QAction*>(QStringLiteral("screenshotPinnedTranslationResultsAction"));
-    require(original && translation && original->isChecked() && !translation->isChecked() &&
-                !translation->isEnabled() &&
-                window.persistenceSnapshot().textType ==
-                    snow_shot::storage::PinnedTextType::RecognitionResults,
-            "Mini keeps the translation option disabled and sanitizes restored translation "
-            "preferences");
+                    QStringLiteral("screenshotImageConversionSettingsButton")) == nullptr,
+            "Mini must not materialize removed recognition controls");
 }
 } // namespace
 
@@ -335,7 +197,6 @@ int main(int argc, char** argv) {
     removedRecognitionViewsRemainUnavailable();
     legacyPinPayloadsRetainOnlySupportedRecognition();
     removedPaletteToolsCannotMaterializeControls();
-    pinnedTextTypeKeepsTranslationUnavailable();
     storage.shutdown();
     return 0;
 }

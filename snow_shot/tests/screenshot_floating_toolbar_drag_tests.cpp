@@ -1316,8 +1316,7 @@ void toolSwitchPreservesNativeFrame() {
                 window.setActiveTool(tool);
                 settleQueuedRefreshes();
                 require(window.geometry() == frame &&
-                            window.palette()->mainPanel()->mapToGlobal(QPoint()) ==
-                                mainPosition,
+                            window.palette()->mainPanel()->mapToGlobal(QPoint()) == mainPosition,
                         "switching secondary rows must preserve the native frame and main row");
                 require(monitor.moves == 0 && monitor.resizes == 0,
                         "tool switches must not expose intermediate native moves or resizes");
@@ -1962,12 +1961,11 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
                     snow_shot::storage::ScreenshotToolbarLayoutKind::ActionTools, {}),
                 "failed to restore the default screenshot action layout");
         settleQueuedRefreshes();
-        require(
-            actionToolbarButtonCount(*screenshotToolbar.palette()) ==
-                    expectedDefaultActionButtonCount &&
-                screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
-                    QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
-            "restoring the default layout should restore the default action slots");
+        require(actionToolbarButtonCount(*screenshotToolbar.palette()) ==
+                        expectedDefaultActionButtonCount &&
+                    screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
+                        QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
+                "restoring the default layout should restore the default action slots");
         require(actionToolbarButtonCount(*genericToolbar.palette()) == 2,
                 "restoring the screenshot layout must not modify generic palettes");
     }

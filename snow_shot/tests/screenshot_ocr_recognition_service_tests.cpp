@@ -74,8 +74,8 @@ QString stagedModelDirectory() {
     const QDir root(stagedAssetRoot());
     const QString small = root.filePath(QStringLiteral("models/ppocrv6-small-463ea9f"));
     const QString paragraph = root.filePath(QStringLiteral("models/line2para-1-2-956253e"));
-    require(QFileInfo(QDir(paragraph).filePath(
-                          QStringLiteral("line2para_1_2-epoch12-signed-1.625.onnx")))
+    require(QFileInfo(
+                QDir(paragraph).filePath(QStringLiteral("line2para_1_2-epoch12-signed-1.625.onnx")))
                 .isFile(),
             "the staged paragraph model must exist");
     require(QFileInfo(QDir(small).filePath(QStringLiteral("PP-OCRv6_det_small.onnx"))).isFile(),
@@ -90,10 +90,10 @@ ScreenshotOcrRecognitionService::Options explicitOptions(bool paragraph = false)
     ScreenshotOcrRecognitionService::Options options;
     options.processPath = runtime;
     if (paragraph) {
-        options.paragraphModelPath = QDir(stagedAssetRoot())
-                                         .filePath(QStringLiteral(
-                                             "models/line2para-1-2-956253e/"
-                                             "line2para_1_2-epoch12-signed-1.625.onnx"));
+        options.paragraphModelPath =
+            QDir(stagedAssetRoot())
+                .filePath(QStringLiteral("models/line2para-1-2-956253e/"
+                                         "line2para_1_2-epoch12-signed-1.625.onnx"));
     } else {
         options.detectorModelPath = models.filePath(QStringLiteral("PP-OCRv6_det_small.onnx"));
         options.recognizerModelPath = models.filePath(QStringLiteral("PP-OCRv6_rec_small.onnx"));
@@ -108,18 +108,17 @@ QImage whiteImage(int width = 48, int height = 48) {
     return image;
 }
 
-ScreenshotOcrRecognitionResult recognize(ScreenshotOcrRecognitionService& service,
-                                         QObject* receiver, const QImage& image,
-                                         ScreenshotOcrRequestPriority priority =
-                                             ScreenshotOcrRequestPriority::Interactive) {
+ScreenshotOcrRecognitionResult
+recognize(ScreenshotOcrRecognitionService& service, QObject* receiver, const QImage& image,
+          ScreenshotOcrRequestPriority priority = ScreenshotOcrRequestPriority::Interactive) {
     ScreenshotOcrRequest request;
     request.image = image;
     request.canvasRect = QRectF(QPointF(), QSizeF(image.size()));
     request.priority = priority;
     ScreenshotOcrRecognitionResult output;
     bool completed = false;
-    const auto token = service.recognize(
-        std::move(request), receiver, [&](ScreenshotOcrRecognitionResult result) {
+    const auto token =
+        service.recognize(std::move(request), receiver, [&](ScreenshotOcrRecognitionResult result) {
             output = std::move(result);
             completed = true;
         });
@@ -155,9 +154,9 @@ void recognitionStartsOnDemandAndWorkerRetiresWhenIdle() {
     const auto first = recognize(service, &receiver, whiteImage());
     require(first.error.isEmpty() && first.presentation != nullptr,
             "local OCR should return a presentation");
-    require(waitUntil([&] { return service.processId() == 0 && service.liveWorkerCount() == 0; },
-                      5000),
-            "the worker should exit after the queue becomes idle");
+    require(
+        waitUntil([&] { return service.processId() == 0 && service.liveWorkerCount() == 0; }, 5000),
+        "the worker should exit after the queue becomes idle");
 
     const auto second = recognize(service, &receiver, whiteImage(40, 40));
     require(second.error.isEmpty() && second.presentation != nullptr,
@@ -206,8 +205,7 @@ void cancellationAndReceiverDestructionSuppressCallbacks() {
     request.image = whiteImage();
     request.canvasRect = QRectF(QPointF(), QSizeF(request.image.size()));
     const auto cancelled = service.recognize(
-        std::move(request), &receiver,
-        [&](ScreenshotOcrRecognitionResult) { callback = true; });
+        std::move(request), &receiver, [&](ScreenshotOcrRecognitionResult) { callback = true; });
     require(cancelled != 0, "the cancellable request should be accepted");
     service.cancel(cancelled);
     require(waitUntil([&] { return !service.storageBusy() && service.processId() == 0; }, 5000),
@@ -217,11 +215,9 @@ void cancellationAndReceiverDestructionSuppressCallbacks() {
     auto destroyedReceiver = std::make_unique<QObject>();
     ScreenshotOcrRequest destroyedRequest;
     destroyedRequest.image = whiteImage();
-    destroyedRequest.canvasRect =
-        QRectF(QPointF(), QSizeF(destroyedRequest.image.size()));
-    const auto token = service.recognize(
-        std::move(destroyedRequest), destroyedReceiver.get(),
-        [&](ScreenshotOcrRecognitionResult) { callback = true; });
+    destroyedRequest.canvasRect = QRectF(QPointF(), QSizeF(destroyedRequest.image.size()));
+    const auto token = service.recognize(std::move(destroyedRequest), destroyedReceiver.get(),
+                                         [&](ScreenshotOcrRecognitionResult) { callback = true; });
     require(token != 0, "the receiver-bound request should be accepted");
     destroyedReceiver.reset();
     require(waitUntil([&] { return !service.storageBusy(); }, 5000),
@@ -269,9 +265,8 @@ void renderOnlyWorkNeedsNoWorker() {
 
     ScreenshotOcrRecognitionResult output;
     bool completed = false;
-    const auto token = service.render(
-        std::move(request), &receiver,
-        [&](ScreenshotOcrRecognitionResult result) {
+    const auto token =
+        service.render(std::move(request), &receiver, [&](ScreenshotOcrRecognitionResult result) {
             output = std::move(result);
             completed = true;
         });
@@ -290,20 +285,18 @@ void paragraphGroupingUsesOnlyTheParagraphModel() {
     QObject receiver;
     QImage image(160, 100, QImage::Format_ARGB32);
     image.fill(Qt::white);
-    ScreenshotOcrParagraphRequest request{
-        image,
-        QRectF(-50, -30, 80, 50),
-        {{{-45, -25}, {20, -25}, {20, -20}, {-45, -20}},
-         {{-45, -17}, {20, -17}, {20, -12}, {-45, -12}},
-         {{-45, 5}, {20, 5}, {20, 10}, {-45, 10}}}};
+    ScreenshotOcrParagraphRequest request{image,
+                                          QRectF(-50, -30, 80, 50),
+                                          {{{-45, -25}, {20, -25}, {20, -20}, {-45, -20}},
+                                           {{-45, -17}, {20, -17}, {20, -12}, {-45, -12}},
+                                           {{-45, 5}, {20, 5}, {20, 10}, {-45, 10}}}};
     ScreenshotOcrParagraphResult output;
     bool completed = false;
-    const auto token = service.groupParagraphs(
-        std::move(request), &receiver,
-        [&](ScreenshotOcrParagraphResult result) {
-            output = std::move(result);
-            completed = true;
-        });
+    const auto token = service.groupParagraphs(std::move(request), &receiver,
+                                               [&](ScreenshotOcrParagraphResult result) {
+                                                   output = std::move(result);
+                                                   completed = true;
+                                               });
     require(token != 0, "a paragraph grouping request should be accepted");
     require(waitUntil([&] { return completed; }, kRecognitionTimeoutMs),
             "paragraph grouping should complete");

@@ -8105,7 +8105,8 @@ void regionEventsRemainOwnedByOverlay() {
         send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point);
         send(QEvent::MouseMove, Qt::NoButton, Qt::MiddleButton, point + QPointF(40, 0));
         send(QEvent::MouseButtonRelease, Qt::MiddleButton, {}, point);
-        send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point, Qt::ShiftModifier);
+        send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point,
+             Qt::ShiftModifier);
         send(QEvent::MouseButtonRelease, Qt::MiddleButton, {}, point, Qt::ShiftModifier);
         require(sink.completions == 1,
                 "crossing the drag threshold and extra modifiers suppress completion");
