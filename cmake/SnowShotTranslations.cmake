@@ -41,12 +41,8 @@ if(SNOW_APPS_BUILD_SNOW_SHOT_MINI)
         list(APPEND _snow_shot_mini_merged_ts
             "${_snow_shot_mini_merged_dir}/snow_shot_${_locale}.ts")
     endforeach()
-    set(_snow_shot_mini_catalog_arguments --exclude-module translation)
-    foreach(_context IN ITEMS AccountPageWidget AccountSessionService
-            snow_shot::app::AccountSessionService SnowShotApiClient CustomAiModelsSettingsWidget
-            TextTranslationSettingsWidget ScreenshotQrController
-            ScreenshotImageConversionController ScreenshotImageConversionView
-            ScreenshotTableEditor ScreenshotRecognitionFileExport)
+    set(_snow_shot_mini_catalog_arguments)
+    foreach(_context IN ITEMS ScreenshotQrController ScreenshotRecognitionFileExport)
         list(APPEND _snow_shot_mini_catalog_arguments --exclude-context "${_context}")
     endforeach()
     execute_process(
@@ -99,24 +95,16 @@ function(snow_shot_add_translations target)
             snow_draw_qt
             snow_shot_canvas_status_readout
             snow_shot_login_item
-            snow_shot_administrator
             snow_shot
             snow_shot_storage
             snow_shot_shortcuts
             snow_shot_clipboard_files
-            snow_shot_collage_core
-            snow_shot_collage
-            snow_shot_image_split_core
-            snow_shot_image_split
             snow_shot_image_codec
             snow_shot_main_window_skin
             snow_shot_settings_catalog
             snow_shot_settings_search
             snow_shot_settings
             snow_shot_permissions
-            snow_shot_global_mouse
-            snow_shot_translation
-            snow_shot_cloud_upload
             snow_shot_print
             snow_shot_airdrop
             snow_shot_diagnostics
