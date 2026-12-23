@@ -29,7 +29,7 @@ members = [
     "crates/snow-recording-effects-c",
     "crates/snow-recording-export",
 ]
-# Keep the independent OCR submodule on its own nightly toolchain and lockfile.
+# Keep the independent OCR crate on its own nightly toolchain and lockfile.
 exclude = ["crates/simd-paddle-ocr-rs"]
 resolver = "3"
 

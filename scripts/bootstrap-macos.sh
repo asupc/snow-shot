@@ -64,7 +64,7 @@ if [[ "$snow_rust_target" != "$rust_host" ]] &&
 fi
 printf 'Using the active Rust toolchain with target %s.\n' "$snow_rust_target"
 ocr_pin="$snow_repo_root/snow-crates/crates/simd-paddle-ocr-rs/rust-toolchain.toml"
-[[ -f "$ocr_pin" ]] || snow_die 'Initialize Git submodules before building OCR.'
+[[ -f "$ocr_pin" ]] || snow_die 'Restore the OCR worker sources before building OCR.'
 ocr_toolchain="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' "$ocr_pin")"
 [[ "$ocr_toolchain" == nightly-* ]] || snow_die 'Invalid OCR toolchain pin.'
 if ! rustup toolchain list | grep -Fq "$ocr_toolchain-$rust_host"; then

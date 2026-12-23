@@ -4,7 +4,7 @@ if(NOT APPLE AND NOT SNOW_SHOT_DISTRIBUTION_CHANNEL STREQUAL "store")
         "${CMAKE_CURRENT_SOURCE_DIR}/rust/snow-shot-updater")
     if(NOT EXISTS "${_snow_shot_updater_manifest_dir}/Cargo.toml")
         message(FATAL_ERROR
-            "Initialize Snow Updater with git submodule update --init --recursive -- snow_shot/rust/snow-shot-updater")
+            "Restore the Snow Updater sources at snow_shot/rust/snow-shot-updater")
     endif()
     set(_snow_shot_updater_environment
         ${SNOW_UPDATER_CRASH_ENVIRONMENT}
