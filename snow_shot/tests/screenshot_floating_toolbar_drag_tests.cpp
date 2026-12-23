@@ -233,24 +233,6 @@ class NoOpToolbarCommands final : public ScreenshotToolbarCommandSink {
     void previewWatermarkFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void setFilterStyleFromToolbar(const SnowCanvasFilterStyle&, quint32) override {}
     void setOcrTool() override {}
-    void openSpreadsheetFile() override {
-        ++openSpreadsheetCount;
-    }
-    int openSpreadsheetCount = 0;
-    void setTextTranslationTool() override {
-        ++textTranslationToolCount;
-    }
-    void toggleTextTranslation() override {
-        ++textTranslationToggleCount;
-    }
-    void jumpToTranslationPage() override {
-        ++jumpToTranslationPageCount;
-        // Mirrors the real sink: the command ends the capture, whose teardown
-        // resets the toolbar and evicts the secondary contents synchronously.
-        if (jumpToTranslationPageResetTarget != nullptr) {
-            jumpToTranslationPageResetTarget->resetForNewCapture();
-        }
-    }
     void startScrollingScreenshot() override {}
     void pinSelectionToScreen() override {
         ++pinSelectionCount;
@@ -281,10 +263,6 @@ class NoOpToolbarCommands final : public ScreenshotToolbarCommandSink {
     int pinSelectionCount = 0;
     int deleteAllElementsCount = 0;
     int presentationRepositionCount = 0;
-    int textTranslationToolCount = 0;
-    int textTranslationToggleCount = 0;
-    int jumpToTranslationPageCount = 0;
-    ScreenshotToolbarWindow* jumpToTranslationPageResetTarget = nullptr;
 };
 
 #if defined(Q_OS_WIN) || defined(_WIN32)
@@ -1325,27 +1303,24 @@ void toolSwitchPreservesNativeFrame() {
         ScreenshotToolbarWindow window(commands);
         window.show();
         using Tool = ScreenshotToolPalette::Tool;
-        for (const QString& size : {QStringLiteral("normal"), QStringLiteral("small")}) {
-            window.setToolbarSize(size);
-            for (bool above : {false, true}) {
-                window.setActiveTool(Tool::Select);
-                window.setStyleToolbarAboveMain(above);
-                window.moveContentTo(QPoint(300, 300));
+        for (bool above : {false, true}) {
+            window.setActiveTool(Tool::Select);
+            window.setStyleToolbarAboveMain(above);
+            window.moveContentTo(QPoint(300, 300));
+            settleQueuedRefreshes();
+            const QRect frame = window.geometry();
+            const QPoint mainPosition = window.palette()->mainPanel()->mapToGlobal(QPoint());
+            ToolbarGeometryEventMonitor monitor;
+            window.installEventFilter(&monitor);
+            for (Tool tool : {Tool::Qr, Tool::Shape, Tool::Qr, Tool::Select, Tool::Qr}) {
+                window.setActiveTool(tool);
                 settleQueuedRefreshes();
-                const QRect frame = window.geometry();
-                const QPoint mainPosition = window.palette()->mainPanel()->mapToGlobal(QPoint());
-                ToolbarGeometryEventMonitor monitor;
-                window.installEventFilter(&monitor);
-                for (Tool tool : {Tool::Qr, Tool::Shape, Tool::Qr, Tool::Select, Tool::Qr}) {
-                    window.setActiveTool(tool);
-                    settleQueuedRefreshes();
-                    require(window.geometry() == frame &&
-                                window.palette()->mainPanel()->mapToGlobal(QPoint()) ==
-                                    mainPosition,
-                            "switching secondary rows must preserve the native frame and main row");
-                    require(monitor.moves == 0 && monitor.resizes == 0,
-                            "tool switches must not expose intermediate native moves or resizes");
-                }
+                require(window.geometry() == frame &&
+                            window.palette()->mainPanel()->mapToGlobal(QPoint()) ==
+                                mainPosition,
+                        "switching secondary rows must preserve the native frame and main row");
+                require(monitor.moves == 0 && monitor.resizes == 0,
+                        "tool switches must not expose intermediate native moves or resizes");
             }
         }
     }
@@ -1710,22 +1685,6 @@ void screenshotSelectionUnitSurvivesWindowAndCaptureReset() {
     require(settings.setSelectionDisplayUnit(saved), "restore unit preference");
 }
 
-void screenshotToolbarSizeMultiplierSurvivesCaptureReset() {
-    NoOpToolbarCommands commands;
-    ScreenshotToolbarWindow window(commands);
-    window.setToolbarSize(QStringLiteral("small"));
-    window.prepareForDisplay();
-    require(qFuzzyCompare(window.paletteHost()->physicalScale() + 1.0, 1.8),
-            "small screenshot toolbar should apply the 0.8 palette multiplier");
-    window.resetForNewCapture();
-    require(qFuzzyCompare(window.paletteHost()->physicalScale() + 1.0, 1.8),
-            "capture reset should preserve the configured small toolbar multiplier");
-    window.setToolbarSize(QStringLiteral("normal"));
-    window.prepareForDisplay();
-    require(qFuzzyCompare(window.paletteHost()->physicalScale() + 1.0, 2.0),
-            "normal screenshot toolbar should restore the unmodified DPI scale");
-}
-
 void requireDynamicToolbarContentFits(ScreenshotFloatingToolPaletteWindow& window,
                                       const char* description) {
     const QRect outerRect = window.rect();
@@ -1887,22 +1846,6 @@ void recognitionControlsFollowCaptureReset(ScreenshotToolbarWindow& toolbar) {
     require(textChoice(formatting).isEmpty() && textChoice(punctuation).isEmpty(),
             "reopening OCR must not replay transforms from a previous capture");
 
-    const auto canOpenDocument = [palette] {
-        const auto* open = palette->findChild<adqt::widgets::AdButton*>(
-            QStringLiteral("screenshotOpenDocumentFileButton"));
-        require(open, "document mode provides an open action");
-        return open->isEnabled();
-    };
-    toolbar.setActiveTool(Tool::Document);
-    require(!canOpenDocument(), "a new document toolbar has no file to open");
-    palette->setRecognitionProgress({.documentAvailable = true});
-    require(canOpenDocument(), "a completed document can be opened");
-    palette->setRecognitionProgress({.document = true, .documentAvailable = true});
-    require(!canOpenDocument(), "opening a document cannot be started twice");
-    toolbar.resetForNewCapture();
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    toolbar.setActiveTool(Tool::Document);
-    require(!canOpenDocument(), "the next capture must wait for its own document");
     toolbar.resetForNewCapture();
 }
 
@@ -1962,7 +1905,6 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
         ScreenshotToolPalette::Options genericOptions;
         genericOptions.showSelectTool = false;
         genericOptions.showShapeTool = false;
-        genericOptions.showTableTool = true;
         genericOptions.showQrTool = true;
         genericOptions.showScreenRecordButton = true;
         genericOptions.enableStyleToolbar = false;
@@ -1984,9 +1926,7 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
                     screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
                         QStringLiteral("screenshotPinToScreenButton")) != nullptr &&
                     screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
-                        QStringLiteral("screenshotQrRecognitionButton")) != nullptr &&
-                    screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
-                        QStringLiteral("screenshotTableRecognitionButton")) != nullptr,
+                        QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
                 "the screenshot window should live-reload every independent action slot");
         require(actionToolbarButtonCount(*genericToolbar.palette()) == 2,
                 "screenshot action layout reloads must not modify generic palettes");
@@ -1994,35 +1934,28 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
             screenshotToolbar,
             "the widest screenshot action layout must fit the fixed window preset");
 
-        // Independent slots expose every recognition button, including those normally
-        // represented by a shared group trigger.
+        // Independent recognition slots expose OCR and QR progress for this capture.
         auto* palette = screenshotToolbar.palette();
-        palette->setLatexEnabled(false);
-        palette->setRecognitionProgress({.table = true,
-                                         .qr = true,
-                                         .latex = true,
-                                         .markdown = true,
-                                         .html = true,
-                                         .document = true});
+        palette->setRecognitionProgress({.ocr = true, .qr = true});
         const auto checkProgress = [palette](bool busy) {
-            for (const auto& name :
-                 {"screenshotTableRecognitionButton", "screenshotQrRecognitionButton",
-                  "screenshotDocumentRecognitionButton", "screenshotLatexRecognitionButton",
-                  "screenshotConvertToMarkdownButton", "screenshotConvertToHtmlButton"}) {
-                auto* button =
-                    palette->findChild<adqt::widgets::AdButton*>(QString::fromLatin1(name));
-                require(button && button->busy() == busy,
-                        "each recognition button must reflect only this capture's progress");
+            auto* qr = palette->findChild<adqt::widgets::AdButton*>(
+                QStringLiteral("screenshotQrRecognitionButton"));
+            require(qr && qr->busy() == busy,
+                    "the QR recognition button must reflect only this capture's progress");
+            auto* ocr = static_cast<adqt::widgets::AdButton*>(nullptr);
+            for (auto* button : palette->findChildren<adqt::widgets::AdButton*>()) {
+                if (button->property("screenshotToolbarItemId").toString() ==
+                    QStringLiteral("text-recognition")) {
+                    ocr = button;
+                    break;
+                }
             }
+            require(ocr && ocr->busy() == busy,
+                    "the OCR recognition button must reflect only this capture's progress");
         };
         checkProgress(true);
         screenshotToolbar.resetForNewCapture();
         checkProgress(false);
-        require(!palette
-                     ->findChild<adqt::widgets::AdButton*>(
-                         QStringLiteral("screenshotLatexRecognitionButton"))
-                     ->isEnabled(),
-                "clearing progress must preserve provider availability");
         recognitionControlsFollowCaptureReset(screenshotToolbar);
 
         require(toolbarSettings.setLayout(
@@ -2033,8 +1966,8 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
             actionToolbarButtonCount(*screenshotToolbar.palette()) ==
                     expectedDefaultActionButtonCount &&
                 screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
-                    QStringLiteral("screenshotTableQrButton")) != nullptr,
-            "restoring the default layout should restore the shared recognition/conversion slot");
+                    QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
+            "restoring the default layout should restore the default action slots");
         require(actionToolbarButtonCount(*genericToolbar.palette()) == 2,
                 "restoring the screenshot layout must not modify generic palettes");
     }
@@ -2042,11 +1975,9 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
 
 void floatingToolbarsUseTheFixedWindowPreset() {
     constexpr QSize normalPreset(1242, 142);
-    constexpr QSize smallPreset(994, 114);
 
     NoOpToolbarCommands commands;
     ScreenshotToolbarWindow screenshotToolbar(commands);
-    screenshotToolbar.setToolbarSize(QStringLiteral("normal"));
     screenshotToolbar.prepareForDisplay();
     require(screenshotToolbar.windowSizeHint() == normalPreset &&
                 screenshotToolbar.size() == normalPreset,
@@ -2090,14 +2021,6 @@ void floatingToolbarsUseTheFixedWindowPreset() {
     require(topSecondary.right() == topMain.right() &&
                 topMain.top() - topSecondary.bottom() - 1 == 6,
             "the top arrangement should place the secondary row above the main row");
-
-    screenshotToolbar.setToolbarSize(QStringLiteral("small"));
-    screenshotToolbar.prepareForDisplay();
-    require(screenshotToolbar.windowSizeHint() == smallPreset &&
-                screenshotToolbar.size() == smallPreset,
-            "screenshot toolbar should use the rounded small window preset");
-    requireDynamicToolbarContentFits(screenshotToolbar,
-                                     "screenshot toolbar content must fit the fixed small preset");
 
     ScreenshotFloatingToolPaletteWindow recordingToolbar(recordingToolbarOptionsForPresetTest());
     recordingToolbar.prepareForDisplay();
@@ -2302,161 +2225,6 @@ void prewarmedToolbarSurfaceStaysHiddenUntilShown() {
             "a prewarmed toolbar must still show normally when the presenter reveals it");
 }
 
-void translateButtonRoutesEveryClickThroughTheToggleCommand() {
-    NoOpToolbarCommands commands;
-    ScreenshotToolbarWindow window(commands);
-    window.setActiveTool(ScreenshotToolPalette::Tool::Ocr);
-    window.palette()->setRecognitionTextState({.available = true});
-
-    auto* translate =
-        window.findChild<QAbstractButton*>(QStringLiteral("screenshotOcrTextTranslateButton"));
-    require(translate != nullptr && translate->isEnabled(),
-            "Translate should be available for a completed OCR result");
-    translate->click();
-    require(commands.textTranslationToggleCount == 1,
-            "the first Translate click should enter through the toggle command");
-
-    window.palette()->setRecognitionTextState(
-        {.available = true,
-         .mode = ScreenshotRecognitionTextState::Mode::Translation,
-         .streaming = true});
-    require(translate->isEnabled(),
-            "active Translate should stay clickable while translation is streaming");
-    translate->click();
-    require(commands.textTranslationToggleCount == 2,
-            "clicking active Translate should exit through the same toggle command");
-}
-
-void jumpToTranslationPageFollowsLiveSettingsAndOcrAvailability() {
-    QTemporaryDir directory;
-    require(directory.isValid(), "jump toolbar test requires isolated storage");
-    auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    require(storage.initialize({directory.path(), directory.path(), 60000}).success,
-            "initialize jump toolbar test storage");
-
-    const snow_shot::storage::ExtendedFeaturesSettings settings;
-    NoOpToolbarCommands commands;
-    ScreenshotToolbarWindow window(commands);
-    window.setActiveTool(ScreenshotToolPalette::Tool::Ocr);
-    auto* jump = window.findChild<QAbstractButton*>(
-        QStringLiteral("screenshotOcrJumpToTranslationPageButton"));
-    auto* translate =
-        window.findChild<QAbstractButton*>(QStringLiteral("screenshotOcrTextTranslateButton"));
-    auto* formatting =
-        window.findChild<QWidget*>(QStringLiteral("screenshotOcrTextFormattingSelect"));
-    require(jump != nullptr && translate != nullptr && formatting != nullptr && jump->isHidden(),
-            "default-off setting must hide the OCR jump action");
-    QLayout* row = jump->parentWidget()->layout();
-    require(row != nullptr, "the OCR jump action must live in a laid-out action row");
-    // The whole-window hint only grows when the action row is the widest row, which
-    // depends on unrelated toolbar content; the row width is the real contract.
-    const int hiddenRowWidth = row->sizeHint().width();
-
-    require(settings.setJumpToTranslationPage(true), "enable preserved child preference");
-    QCoreApplication::processEvents();
-    require(jump->isHidden(), "master-off setting must keep the OCR jump action hidden");
-    require(settings.setTranslationPageEnabled(true), "enable Translation page master");
-    QCoreApplication::processEvents();
-    require(!jump->isHidden() && !jump->isEnabled() && row->sizeHint().width() > hiddenRowWidth,
-            "both settings must reveal a result-gated OCR jump action and expand the row");
-
-    require(row->indexOf(translate) < row->indexOf(jump) &&
-                row->indexOf(jump) < row->indexOf(formatting),
-            "OCR jump action must follow Text translation and precede formatting");
-    window.palette()->setRecognitionTextState({.available = true});
-    require(jump->isEnabled(), "completed OCR must enable the jump action");
-    jump->click();
-    require(commands.jumpToTranslationPageCount == 1,
-            "OCR jump action must dispatch exactly one toolbar command");
-
-    require(settings.setTranslationPageEnabled(false), "disable Translation page master");
-    QCoreApplication::processEvents();
-    require(jump->isHidden() && settings.jumpToTranslationPage() &&
-                row->sizeHint().width() == hiddenRowWidth,
-            "master-off must hide the action, restore row width, and preserve child preference");
-    storage.shutdown();
-}
-
-void jumpToTranslationPageCommandMustOutliveItsClickDispatch() {
-    QTemporaryDir directory;
-    require(directory.isValid(), "jump teardown test requires isolated storage");
-    auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    require(storage.initialize({directory.path(), directory.path(), 60000}).success,
-            "initialize jump teardown test storage");
-
-    const snow_shot::storage::ExtendedFeaturesSettings settings;
-    require(settings.setTranslationPageEnabled(true) && settings.setJumpToTranslationPage(true),
-            "reveal the OCR jump action for the teardown test");
-    QCoreApplication::processEvents();
-
-    NoOpToolbarCommands commands;
-    ScreenshotToolbarWindow window(commands);
-    commands.jumpToTranslationPageResetTarget = &window;
-    window.setActiveTool(ScreenshotToolPalette::Tool::Ocr);
-    QCoreApplication::processEvents();
-    QPointer<QAbstractButton> jump = window.findChild<QAbstractButton*>(
-        QStringLiteral("screenshotOcrJumpToTranslationPageButton"));
-    require(jump != nullptr && !jump->isHidden(), "OCR jump action must be visible");
-    window.palette()->setRecognitionTextState({.available = true});
-    require(jump->isEnabled(), "completed OCR must enable the jump action");
-
-    // Release through the real mouse path: the command resets the toolbar for a new
-    // capture, which synchronously evicts the secondary toolbar contents from the
-    // dispatching button's own mouseReleaseEvent. The eviction must detach the
-    // widgets but defer their destruction, so the button survives its release
-    // event and the event loop reaps it afterwards.
-    const QPointF local = QPointF(jump->rect().center());
-    QMouseEvent press(QEvent::MouseButtonPress, local, QPointF(jump->mapToGlobal(local.toPoint())),
-                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-    QApplication::sendEvent(jump.data(), &press);
-    QMouseEvent release(QEvent::MouseButtonRelease, local,
-                        QPointF(jump->mapToGlobal(local.toPoint())), Qt::LeftButton, Qt::NoButton,
-                        Qt::NoModifier);
-    QApplication::sendEvent(jump.data(), &release);
-    require(commands.jumpToTranslationPageCount == 1,
-            "the jump command must dispatch synchronously from the click");
-    require(!jump.isNull(),
-            "eviction must not destroy the dispatching button inside its own mouseReleaseEvent");
-    require(window.palette()->activeToolForTests() == ScreenshotToolPalette::Tool::Move,
-            "the jump command must still reset the toolbar for the next capture");
-    QCoreApplication::processEvents();
-    require(jump.isNull(),
-            "evicted secondary contents must be destroyed once control returns to the event loop");
-
-    require(settings.setTranslationPageEnabled(false) && settings.setJumpToTranslationPage(false),
-            "restore jump teardown test settings");
-    storage.shutdown();
-}
-
-void mainTextTranslationButtonUsesTranslationPresentation() {
-    NoOpToolbarCommands commands;
-    ScreenshotToolbarWindow window(commands);
-    auto* translation = window.findChild<adqt::widgets::AdButton*>(
-        QStringLiteral("screenshotTextTranslationButton"));
-    auto* recognition = window.findChild<adqt::widgets::AdButton*>(
-        QStringLiteral("screenshotTextRecognitionButton"));
-    require(translation != nullptr, "the main Text translation control should be present");
-
-    translation->click();
-    require(commands.textTranslationToolCount == 1 &&
-                window.palette()->activeToolForTests() == ScreenshotToolPalette::Tool::Move,
-            "the translation request must wait for the controller to select the tool");
-    window.setActiveTool(ScreenshotToolPalette::Tool::TextTranslation);
-    window.palette()->setRecognitionProgress({.ocr = true});
-    require(translation->busy() && (recognition == nullptr || !recognition->busy()),
-            "recognition for Text translation should load on the translation control");
-    window.palette()->setRecognitionProgress({});
-    window.palette()->setRecognitionTextState(
-        {.available = true,
-         .mode = ScreenshotRecognitionTextState::Mode::Translation,
-         .streaming = true});
-    require(translation->busy(),
-            "streaming translation should load on the main translation control");
-    window.palette()->setRecognitionTextState(
-        {.available = true, .mode = ScreenshotRecognitionTextState::Mode::Translation});
-    require(!translation->busy(),
-            "the main translation control should stop loading when streaming completes");
-}
 } // namespace
 
 void floatingToolbarInputsAcquireKeyboardFocus() {
@@ -2750,7 +2518,6 @@ void macosToolbarPlacementAtDisplayEdges() {
         owner.setAttribute(Qt::WA_TranslucentBackground);
         NoOpToolbarCommands commands;
         ScreenshotToolbarWindow window(commands);
-        window.setToolbarSize(QStringLiteral("normal"));
         const bool native = QGuiApplication::platformName() == QStringLiteral("cocoa");
         for (QScreen* screen : QGuiApplication::screens()) {
             const QRect bounds = native ? screen->geometry() : QRect(0, 0, 1600, 900);
@@ -2910,8 +2677,7 @@ void macosToolbarShadowClickThrough() {
             }
             return nullptr;
         };
-        for (const auto& size : {QStringLiteral("normal"), QStringLiteral("small")}) {
-            window.setToolbarSize(size);
+        {
             window.prepareForDisplay();
             settleQueuedRefreshes();
             for (const auto& id : {QStringLiteral("arrow"), QStringLiteral("highlighter")}) {
@@ -3095,15 +2861,14 @@ void macosToolbarUsesLogicalGeometry() {
                         "toolbar surface edge must not have a border stroke");
             }
         };
-        for (const qreal multiplier : {1.0, 0.8}) {
-            window.setToolbarSize(multiplier == 1.0 ? QStringLiteral("normal")
-                                                    : QStringLiteral("small"));
+        {
+            constexpr qreal multiplier = 1.0;
             window.setActiveTool(ScreenshotToolPalette::Tool::Shape);
             window.prepareForDisplay();
             settleQueuedRefreshes();
             const QSize logicalSize = window.size();
-            require(logicalSize == QSize(qRound(1242 * multiplier), qRound(142 * multiplier)),
-                    "macOS must share the fixed normal and small toolbar frame presets");
+            require(logicalSize == QSize(1242, 142),
+                    "macOS must share the fixed toolbar frame preset");
             const QSize contentSize = window.contentSizeHint();
             const QPoint anchor = window.contentPosition();
             for (const qreal dpr : {1.0, 2.0, 1.0, 2.0}) {
@@ -3348,9 +3113,6 @@ int main(int argc, char* argv[]) {
             NoOpToolbarCommands commands;
             ScreenshotToolbarWindow window(commands);
             require(window.palette(), "screenshot toolbar palette unavailable");
-            window.palette()->openSpreadsheetFileRequested();
-            require(commands.openSpreadsheetCount == 1,
-                    "spreadsheet opening forwards exactly one command to the screenshot host");
             window.palette()->airDropRequested();
             require(commands.airDropCount == 1, "AirDrop forwards exactly one screenshot command");
             window.palette()->printRequested();
@@ -3395,22 +3157,11 @@ int main(int argc, char* argv[]) {
                     "screenshot reset should forward exactly one canvas command");
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--ocr-translation-toggle-only"))) {
-            translateButtonRoutesEveryClickThroughTheToggleCommand();
-            mainTextTranslationButtonUsesTranslationPresentation();
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--jump-to-translation-page-only"))) {
-            jumpToTranslationPageFollowsLiveSettingsAndOcrAvailability();
-            jumpToTranslationPageCommandMustOutliveItsClickDispatch();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--selection-unit-only"))) {
             screenshotSelectionUnitSurvivesWindowAndCaptureReset();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--toolbar-size-only"))) {
-            screenshotToolbarSizeMultiplierSurvivesCaptureReset();
             floatingToolbarsUseTheFixedWindowPreset();
             return 0;
         }
@@ -3447,15 +3198,12 @@ int main(int argc, char* argv[]) {
         placementRectsTrackTheDisplayedStyleToolbar();
         toolChangesRepositionOnlyBeforeManualDrag();
         unchangedShadowMarginsAreNoOps();
-        screenshotToolbarSizeMultiplierSurvivesCaptureReset();
         floatingToolbarsUseTheFixedWindowPreset();
         scrollingModeRequestsPresentationReposition();
         firstDisplayUsesThePreparedToolbarGeometry();
         captureResetRestoresTheNormalFrameAnchor();
         toolbarNativeSurfaceCanBeRetiredAndRestored();
         prewarmedToolbarSurfaceStaysHiddenUntilShown();
-        translateButtonRoutesEveryClickThroughTheToggleCommand();
-        mainTextTranslationButtonUsesTranslationPresentation();
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
