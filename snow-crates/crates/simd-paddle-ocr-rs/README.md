@@ -27,7 +27,7 @@ Acquire the supported model files from the pinned upstream checkout, then run
 the JPEG/PNG example with your own image:
 
 ```powershell
-git clone https://github.com/mg-chao/SimdPaddleOCR.git ../SimdPaddleOCR
+git clone https://github.com/Sdcb/SimdPaddleOCR.git ../SimdPaddleOCR
 git -C ../SimdPaddleOCR checkout 33ff8a81672452041d110e8ba52dcd2639e54228
 cargo run --release --locked --example ocr -- --models-dir ../SimdPaddleOCR/models --preset tiny input.jpg
 ```

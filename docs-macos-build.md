@@ -119,7 +119,7 @@ signing identity and verify continuity of macOS permissions across replacement.
 
 ## Homebrew installation
 
-The project tap is `mg-chao/homebrew-tap`. Stable releases update `snow-shot`;
+The project tap is `asupc/homebrew-tap`. Stable releases update `snow-shot`;
 beta releases update `snow-shot@beta`, independently of the stable channel.
 Tags accept `v<version>` with an optional `_snow-shot` suffix; beta versions use
 `-beta` or `-beta.<number>`. Other prerelease versions are not supported.
@@ -130,12 +130,12 @@ Keep Homebrew current with `brew update`.
 
 ```sh
 brew update
-brew install --cask mg-chao/tap/snow-shot
+brew install --cask asupc/tap/snow-shot
 brew upgrade --cask snow-shot
 brew uninstall --cask snow-shot
 ```
 
-For beta releases, use `brew install --cask mg-chao/tap/snow-shot@beta` and
+For beta releases, use `brew install --cask asupc/tap/snow-shot@beta` and
 `brew upgrade --cask snow-shot@beta`. Quit the app and uninstall the current cask
 before switching channels because both install `Snow Shot.app`. User data and
 the signing identity are retained. Each release needs its versioned DMG and a
@@ -148,8 +148,8 @@ Refresh the tap before retrying:
 
 ```sh
 brew update
-brew info --cask mg-chao/tap/snow-shot
-brew install --cask mg-chao/tap/snow-shot
+brew info --cask asupc/tap/snow-shot
+brew install --cask asupc/tap/snow-shot
 ```
 
 Homebrew may defer automatic updates, and `HOMEBREW_NO_AUTO_UPDATE` disables
@@ -157,7 +157,7 @@ them. If the stable cask is still missing after `brew update`, inspect the tap
 checkout and its remote before changing or removing it:
 
 ```sh
-tap_dir="$(brew --repository mg-chao/tap)"
+tap_dir="$(brew --repository asupc/tap)"
 git -C "$tap_dir" status --short --branch
 git -C "$tap_dir" remote -v
 ls "$tap_dir/Casks/snow-shot.rb"
@@ -202,7 +202,7 @@ A custom destination is supported through Homebrew's standard option:
 
 ```sh
 mkdir -p "$HOME/Applications"
-brew install --cask --appdir="$HOME/Applications" mg-chao/tap/snow-shot
+brew install --cask --appdir="$HOME/Applications" asupc/tap/snow-shot
 ```
 
 If signature verification fails, obtain the matching current DMG and installer;
@@ -286,7 +286,7 @@ asset as your normal desktop user:
 ```sh
 curl --fail --location --proto '=https' --proto-redir '=https' \
   --output install-snow-shot-macos.sh \
-  "https://github.com/mg-chao/snow-shot/releases/download/v<version>_snow-shot/install-snow-shot-macos.sh"
+  "https://github.com/asupc/snow-shot/releases/download/v<version>_snow-shot/install-snow-shot-macos.sh"
 bash install-snow-shot-macos.sh --lang en
 ```
 

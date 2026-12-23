@@ -25,8 +25,8 @@ share/snow-shot/licenses/third-party/
 every collected package and source license file. The bundle includes the Ant Design
 Icons MIT notice from `ant_design_qt/THIRD_PARTY_NOTICES.md`.
 
-The [Rust drawing engine](https://github.com/mg-chao/snow-draw-engine) and
-[Qt canvas](https://github.com/mg-chao/snow_draw_qt) are Apache-2.0 components.
+The Rust drawing engine (`snow-draw-engine/`) and the
+Qt canvas (`snow_draw_qt/`) are Apache-2.0 components.
 Their license and copyright notices are bundled separately.
 
 The Rust drawing engine uses ICU4X Unicode bidirectional character properties
@@ -116,7 +116,7 @@ for build-time compression and lazy runtime decompression. Its resolved
 dependency licenses are included in the generated Rust dependency notice bundle.
 
 The GPL-3.0-only `snow-shot-updater` sidecar is maintained in the
-[Snow Updater](https://github.com/mg-chao/snow-updater) sources and
+`snow_shot/rust/snow-shot-updater/` sources and
 distributed as part of Snow Shot. Its resolved normal and build dependency
 graph—including Tokio, Reqwest with native platform TLS, Serde, RustCrypto RSA
 (MIT OR Apache-2.0) for RSA-PSS/SHA-256 release verification,

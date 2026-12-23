@@ -1,7 +1,7 @@
 # snow_draw_qt
 
 Snow Draw Qt connects Snow Shot's Qt views to
-[Snow Draw Engine](https://github.com/mg-chao/snow-draw-engine). Its API follows
+[Snow Draw Engine](../snow-draw-engine). Its API follows
 Snow Shot's requirements.
 
 Link the `snow_draw_qt` CMake target. The host owns the drawing runtime and can
@@ -21,7 +21,7 @@ Use `setDecorationRenderAreas()` to update watermark and spotlight bounds togeth
 
 ## Build in Snow Apps
 
-The [Snow Apps workspace](https://github.com/mg-chao/snow-apps) supplies the
+The [Snow Apps workspace](https://github.com/asupc/snow-shot) supplies the
 shared CMake modules, pixel buffer, Ant Design Qt, test fixtures and Qt/OpenCV
 toolchain. From its root, initialize the submodules and build the canvas.
 

@@ -9,16 +9,16 @@
 
   <p>
     <a href="https://snowshot.top"><strong>官方网站</strong></a> ·
-    <a href="https://github.com/mg-chao/snow-shot/releases"><strong>下载使用</strong></a> ·
-    <a href="https://github.com/mg-chao/snow-shot/issues">反馈问题</a> ·
+    <a href="https://github.com/asupc/snow-shot/releases"><strong>下载使用</strong></a> ·
+    <a href="https://github.com/asupc/snow-shot/issues">反馈问题</a> ·
     <a href="README.md">English</a> · 简体中文
   </p>
 
   <p>
-    <a href="https://github.com/mg-chao/snow-shot/releases"><img src="https://img.shields.io/github/v/release/mg-chao/snow-shot?style=flat-square&amp;color=9254DE&amp;logo=github&amp;label=release" alt="最新版本"></a>
-    <a href="https://github.com/mg-chao/snow-shot/releases"><img src="https://img.shields.io/github/downloads/mg-chao/snow-shot/total?style=flat-square&amp;color=1677FF&amp;label=downloads" alt="GitHub 发布文件累计下载量"></a>
-    <a href="https://github.com/mg-chao/snow-shot/stargazers"><img src="https://img.shields.io/github/stars/mg-chao/snow-shot?style=flat-square&amp;color=B88718&amp;label=stars" alt="GitHub Star 数"></a>
-    <a href="https://github.com/mg-chao/snow-shot/commits"><img src="https://img.shields.io/github/last-commit/mg-chao/snow-shot?style=flat-square&amp;color=389E8D&amp;label=last%20commit" alt="最近提交时间"></a>
+    <a href="https://github.com/asupc/snow-shot/releases"><img src="https://img.shields.io/github/v/release/asupc/snow-shot?style=flat-square&amp;color=9254DE&amp;logo=github&amp;label=release" alt="最新版本"></a>
+    <a href="https://github.com/asupc/snow-shot/releases"><img src="https://img.shields.io/github/downloads/asupc/snow-shot/total?style=flat-square&amp;color=1677FF&amp;label=downloads" alt="GitHub 发布文件累计下载量"></a>
+    <a href="https://github.com/asupc/snow-shot/stargazers"><img src="https://img.shields.io/github/stars/asupc/snow-shot?style=flat-square&amp;color=B88718&amp;label=stars" alt="GitHub Star 数"></a>
+    <a href="https://github.com/asupc/snow-shot/commits"><img src="https://img.shields.io/github/last-commit/asupc/snow-shot?style=flat-square&amp;color=389E8D&amp;label=last%20commit" alt="最近提交时间"></a>
     <a href="snow_shot/COPYRIGHT"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-81B950?style=flat-square" alt="GPL-3.0-or-later 许可证"></a>
   </p>
 </div>
@@ -42,7 +42,7 @@
 [![Scoop](https://img.shields.io/badge/Scoop-2E8B57?style=flat-square)](docs/snow-shot-releases.md#scoop)
 [![Homebrew](https://img.shields.io/badge/Homebrew-B88718?style=flat-square&logo=homebrew&logoColor=white)](docs-macos-build.md#homebrew-installation)
 
-前往 [GitHub Releases](https://github.com/mg-chao/snow-shot/releases)，选择与你的系统和处理器匹配的安装包。
+前往 [GitHub Releases](https://github.com/asupc/snow-shot/releases)，选择与你的系统和处理器匹配的安装包。
 
 | 平台                                  | 安装方式                                                |
 | ------------------------------------- | ------------------------------------------------------- |
@@ -53,7 +53,7 @@
 <summary><strong>Windows · WinGet</strong></summary>
 
 ```powershell
-winget install --exact --id mg-chao.snow-shot --source winget
+winget install --exact --id asupc.snow-shot --source winget
 ```
 
 包含默认 OCR 资源，软件源也可能收录已发布的 Beta 版本。
@@ -81,7 +81,7 @@ scoop install extras/snowshot
 
 ```sh
 brew update
-brew install --cask mg-chao/tap/snow-shot
+brew install --cask asupc/tap/snow-shot
 ```
 
 更新时先退出 Snow Shot，再运行 `brew upgrade --cask snow-shot`。
@@ -119,7 +119,7 @@ cd snow-shot
 
 ## 🤝 参与贡献
 
-遇到问题，可以[提交 Issue](https://github.com/mg-chao/snow-shot/issues)，并附上操作系统、Snow Shot 版本与复现步骤。
+遇到问题，可以[提交 Issue](https://github.com/asupc/snow-shot/issues)，并附上操作系统、Snow Shot 版本与复现步骤。
 
 目前仅审查修复问题的 PR。新增功能或功能增强请先在社区讨论，再明确后续安排。
 提交修改前，请阅读[贡献指南](CONTRIBUTING.md)和[开发规范](AGENTS.md)。

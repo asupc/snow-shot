@@ -62,7 +62,8 @@ See [AGENTS.md](../AGENTS.md) for formatting, linting, translations, and test na
 `snow-draw-engine/` contains the Rust workspace and C API, and `snow_draw_qt/`
 provides the Qt canvas. Both are part of this repository. The Qt target and the
 Snow Shot Rust bundle use the same engine sources.
-[snow-draw-gpui](https://github.com/mg-chao/snow-draw-gpui) is maintained separately.
+A separate GPUI canvas consumes the same engine API and lives outside this
+repository.
 
 After building the Windows dependencies, check the shared API from the repository root.
 
@@ -82,11 +83,9 @@ git commit -m "build(canvas): update drawing libraries"
 ## Maintain the OCR crate
 
 [`snow-crates/crates/simd-paddle-ocr-rs/`](../snow-crates/crates/simd-paddle-ocr-rs/)
-is an in-tree crate that keeps its own
-[upstream repository](https://github.com/mg-chao/simd-paddle-ocr-rs), history,
-branches, and releases. It is excluded from the Snow Crates Cargo workspace so
-it retains its own pinned nightly toolchain and lockfile. Run its Cargo
-commands from the crate directory.
+is an in-tree crate that keeps its own Cargo workspace. It is excluded from the
+Snow Crates Cargo workspace so it retains its own pinned nightly toolchain and
+lockfile. Run its Cargo commands from the crate directory.
 
 Follow the crate's README and AGENTS.md for build and validation commands.
 Commit OCR changes together with the rest of the repository:

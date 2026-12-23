@@ -1,8 +1,8 @@
 # snow-draw-engine
 
 Snow Draw Engine is the shared Rust workspace for the
-[Qt](https://github.com/mg-chao/snow_draw_qt) and
-[GPUI](https://github.com/mg-chao/snow-draw-gpui) canvases.
+[Qt](../snow_draw_qt) canvas and for the GPUI canvas maintained outside this
+repository.
 It builds independently of both UI toolkits.
 
 Use [snow-draw-engine](crates/snow-draw-engine) for the Rust API. Its supporting
@@ -23,5 +23,5 @@ cargo test --locked -p snow-draw-engine -p snow-draw-engine-c annotation_
 ```
 
 The source and its history were extracted from
-[snow-apps](https://github.com/mg-chao/snow-apps/tree/5400a347fcbe0743db157ac5536fb164c6be0186).
+[snow-apps](https://github.com/asupc/snow-shot/tree/5400a347fcbe0743db157ac5536fb164c6be0186).
 See [LICENSE](LICENSE) and [COPYRIGHT](COPYRIGHT) for the Apache-2.0 terms.

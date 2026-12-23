@@ -12,10 +12,10 @@ Auto Filter. Its style controls supply type, strength, opacity, and pen width.
 The overlay command workflow forwards changes to the canvas presenter. Pinned
 editing and Image Editing drive the same widget and runtime, including
 selected-element style previews and committed changes. Rectangle and pen family
-defaults are kept separately. [Toolbar](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/tools/screenshottoolpalette.cpp),
-[overlay commands](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/tools/screenshottoolcommandworkflow.cpp),
-[pinned editing](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/pinned/screenshotpinnededitcontroller.cpp),
-[defaults](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/core/screenshotcanvastoolstyles.cpp).
+defaults are kept separately. [Toolbar](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/tools/screenshottoolpalette.cpp),
+[overlay commands](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/tools/screenshottoolcommandworkflow.cpp),
+[pinned editing](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/pinned/screenshotpinnededitcontroller.cpp),
+[defaults](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/core/screenshotcanvastoolstyles.cpp).
 
 `SnowCanvasWidget` maps mouse/tablet input to viewport commands. The C ABI
 enters the Rust editor, which converts view coordinates to canvas coordinates.
@@ -27,11 +27,11 @@ generation, and publishes the region record. Its pen/eraser gesture fills or
 removes eligible regions, producing ordinary rectangle filter items with a
 separate normalized source order. [Widget](../src/widget/snow_canvas_widget.cpp),
 [viewport commands](../src/core/snow_canvas_commands.cpp),
-[rectangle creation](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-editor/src/creation_workflow.rs),
-[pen creation](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-editor/src/pen_filter_workflow.rs),
-[Auto Filter detection](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/tools/screenshotautofiltercontroller.cpp),
-[Auto Filter gestures](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-editor/src/auto_filter_workflow.rs),
-[document ordering](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-document/src/auto_filter.rs).
+[rectangle creation](../../snow-draw-engine/crates/snow-draw-engine-editor/src/creation_workflow.rs),
+[pen creation](../../snow-draw-engine/crates/snow-draw-engine-editor/src/pen_filter_workflow.rs),
+[Auto Filter detection](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/tools/screenshotautofiltercontroller.cpp),
+[Auto Filter gestures](../../snow-draw-engine/crates/snow-draw-engine-editor/src/auto_filter_workflow.rs),
+[document ordering](../../snow-draw-engine/crates/snow-draw-engine-document/src/auto_filter.rs).
 
 Rust turns committed and preview items into an ordered scene and emits dirty
 rectangles, source-pass runs, and geometry changes. The C ABI transports those
@@ -42,9 +42,9 @@ physical tiles, expands work for sampling halos, replays lower-z content, and
 builds rectangle coverage or retrieves pen-mask tiles. Consecutive equivalent
 effects can share one source snapshot and dispatch. A drawing or source-pass
 boundary can change the backdrop sampled by the next filter. Editor outlines
-and handles are painted after document content. [Scene conversion](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-scene/src/item_conversions.rs),
-[scene patch builder](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-scene/src/lib.rs),
-[ABI payload](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-c/src/abi/convert/patch_payloads.rs),
+and handles are painted after document content. [Scene conversion](../../snow-draw-engine/crates/snow-draw-engine-scene/src/item_conversions.rs),
+[scene patch builder](../../snow-draw-engine/crates/snow-draw-engine-scene/src/lib.rs),
+[ABI payload](../../snow-draw-engine/crates/snow-draw-engine-c/src/abi/convert/patch_payloads.rs),
 [display cache](../src/rendering/snow_canvas_display_cache.cpp),
 [render plan and compositor](../src/rendering/snow_canvas_renderer.cpp),
 [pen-mask atlas](../src/rendering/snow_canvas_pen_mask_atlas.cpp).
@@ -55,7 +55,7 @@ Scene patches describe changed output pixels. Rust propagates removed content
 through the old render plan and added content through the new one. Filters in
 one pass read the same input, so only later passes can spread a filter edit.
 Both Qt viewports consume these rectangles directly. The engine uses a
-[conservative sampling radius](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-display/src/lib.rs)
+[conservative sampling radius](../../snow-draw-engine/crates/snow-draw-engine-display/src/lib.rs)
 because it does not know the device pixel ratio. The [reference scene tests](snow_canvas_reference_scene_tests.cpp)
 check that radius against the Qt kernels at multiple zoom levels and device scales.
 
@@ -79,7 +79,7 @@ needed to redraw it. Those extra inputs do not enlarge the requested repaint.
 | 7 Restore Background | Rectangle Eraser and Brush Eraser copy or blend pristine background pixels at their chronological position. They preserve transparency and use rectangle coverage or the pen-mask atlas. Later filters can sample the restored pixels. |
 
 The effect table follows the [public enum](../include/snow_draw_qt/snow_canvas_types.h)
-and [ABI enum](https://github.com/mg-chao/snow-draw-engine/blob/main/crates/snow-draw-engine-c/include/snow_draw_engine.h).
+and [ABI enum](../../snow-draw-engine/crates/snow-draw-engine-c/include/snow_draw_engine.h).
 Implementation details are in the [ordinary kernels](../src/rendering/snow_canvas_filter_render.cpp),
 [Smart Erase coordinator](../src/rendering/snow_canvas_smart_erase.cpp),
 [reconstruction algorithm](../src/rendering/snow_canvas_smart_erase_algorithm.cpp),
@@ -89,8 +89,8 @@ Magnifier is a separate sampling item. Snow Shot's selection frosted-glass
 and OCR blur are host effects. The OCR and skin code can call shared region
 kernels. [Spotlight](../src/rendering/snow_canvas_spotlight_renderer.cpp),
 [Magnifier](../src/rendering/snow_canvas_magnifier_renderer.cpp),
-[selection rendering](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/overlay/screenshotcanvasrenderer.cpp),
-[OCR effects](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/ocr/screenshotocrvisuals.cpp),
+[selection rendering](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/overlay/screenshotcanvasrenderer.cpp),
+[OCR effects](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/ocr/screenshotocrvisuals.cpp),
 [region API](../src/rendering/snow_canvas_region_filter.cpp).
 
 ### Pinned display and export
@@ -104,8 +104,8 @@ switches the compositor maps changed source pixels to the view with a margin
 for interpolation. Content revisions, backdrop changes, and grid changes drive rebuilds.
 Pins without a materialized reference use the regular viewport path where
 applicable. Selection, spotlight outside the image, and other live presentation
-areas still use viewport coordinates. [Pinned reference provider](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/overlay/screenshotcanvasrenderer.cpp),
-[Image Editing reference](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/imageediting/imageeditingcanvas.cpp),
+areas still use viewport coordinates. [Pinned reference provider](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/overlay/screenshotcanvasrenderer.cpp),
+[Image Editing reference](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/imageediting/imageeditingcanvas.cpp),
 [fixed-grid compositor](../src/rendering/snow_canvas_reference_scene.cpp).
 
 Capture export uses the virtual selection and its source coverage. Sparse
@@ -114,14 +114,14 @@ gaps. Pinned export captures the document session, transformed source,
 appearance and Smart Erase state. The export runtime restores the document,
 prepares the export viewport and background at the requested scale, and uses
 the shared scene compositor. Decorations and Snow Shot's result composition
-follow, then the requested image or clipboard encoding. [Selection export](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/services/screenshotexportservice.cpp),
-[pinned snapshot](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/pinned/screenshotpinnedwindow.cpp),
-[pinned export](https://github.com/mg-chao/snow-apps/blob/main/snow_shot/src/presentation/services/screenshotexportpinnedsource.cpp),
+follow, then the requested image or clipboard encoding. [Selection export](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/services/screenshotexportservice.cpp),
+[pinned snapshot](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/pinned/screenshotpinnedwindow.cpp),
+[pinned export](https://github.com/asupc/snow-shot/blob/main/snow_shot/src/presentation/services/screenshotexportpinnedsource.cpp),
 [runtime export](../src/rendering/snow_canvas_export.cpp).
 
 ## Reproducing the measurements
 
-The [original measurement procedure](https://github.com/mg-chao/snow_draw_qt/blob/fc8cc5c76b2df6f2660b0419311d2d881c0d35c1/tests/snow_canvas_filter_optimization.md#reproducing-the-measurements)
+The [original measurement procedure](snow_canvas_filter_optimization.md#reproducing-the-measurements)
 uses the source layout at the time of the audit. To compare a new build with a
 saved baseline, run the following from the Snow Apps root on Apple Silicon.
 

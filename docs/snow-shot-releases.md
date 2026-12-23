@@ -67,7 +67,7 @@ Identical retries reuse existing assets; conflicting bytes fail without overwrit
 Configure `GITEE_TOKEN` locally with Gitee tag and release write access. The publisher
 reads the process environment, then the Windows user/system environment when the
 running shell predates the setting. Never paste tokens into release notes, command
-arguments, or checked-in configuration. Optional `GITEE_USERNAME` defaults to `mg-chao`.
+arguments, or checked-in configuration. Optional `GITEE_USERNAME` defaults to `asupc`.
 
 The default publisher authenticates Gitee before building. After the compiled updater
 audits the signed packages, it saves `artifacts/publish-*/local-release.json`, prepares
@@ -241,7 +241,7 @@ in `snow-shot-mini-installation.json`, its portable marker is
 `bin/__mini_data_directory`, and its installed helpers are
 `bin/snow-shot-mini-updater.exe` and `bin/snow-shot-mini-mcp.exe` beside
 `bin/snow_shot_mini.exe`. Publish and verify both signed feeds together. Package
-manager submissions use separate Mini identities (`mg-chao.snow-shot-mini`,
+manager submissions use separate Mini identities (`asupc.snow-shot-mini`,
 `snowshot-mini`, and `snow-shot-mini` Homebrew casks).
 
 GitHub publishes versioned Windows installer and update assets, their checksum
@@ -454,14 +454,15 @@ functions rather than the complete interactive Scoop CLI.
 ### WinGet
 
 The independent **Snow Shot WinGet** GitHub Actions workflow submits Full's offline
-Windows x64 and ARM64 installers as `mg-chao.snow-shot` to `microsoft/winget-pkgs`.
+Windows x64 and ARM64 installers as `asupc.snow-shot` to `microsoft/winget-pkgs`.
 Historical x64-only releases remain supported. Mini is not distributed through WinGet;
 its assets are not required for WinGet generation, validation, or submission. Stable and
 beta releases share this identifier; published betas are eligible even when GitHub
 does not mark them as prereleases. Draft releases are never submitted.
 
-Reuse the existing community identifier `mg-chao.snow-shot`; `1.1.5-beta` is already
-published upstream. Do not introduce a second identifier for the same application.
+The community identifier is `asupc.snow-shot`. Earlier releases were published
+under the previous publisher identifier and stay available there; do not introduce
+a second identifier for the same application.
 
 The workflow runs on `release: published`, or manually with a published tag such as
 `v1.1.5-beta` or `v1.1.5-beta_snow-shot`. It reads automation from the default branch
@@ -518,12 +519,13 @@ token is read from the environment, never passed as a command-line argument. Gen
 manifests use schema 1.12.0, preserve the release version including beta suffixes, and
 calculate SHA-256 from the downloaded offline installer.
 
-The existing community package can be installed and updated now:
+The community package can be installed and updated once the first
+`asupc.snow-shot` manifest is merged upstream:
 
 ```powershell
-winget install --exact --id mg-chao.snow-shot --source winget
-winget upgrade --exact --id mg-chao.snow-shot --source winget
-winget uninstall --exact --id mg-chao.snow-shot --source winget
+winget install --exact --id asupc.snow-shot --source winget
+winget upgrade --exact --id asupc.snow-shot --source winget
+winget uninstall --exact --id asupc.snow-shot --source winget
 ```
 
 Installation is machine-wide and requires elevation. Newly built silent installers
@@ -547,7 +549,7 @@ Focused verification:
 Before submitting a new version, use a disposable Windows VM for the real package:
 enable local manifests with `winget settings --enable LocalManifestFiles`, install with
 `winget install --manifest <manifest-directory> --silent`, and confirm detection with
-`winget list --exact --id mg-chao.snow-shot`. Install an older version first to exercise
+`winget list --exact --id asupc.snow-shot`. Install an older version first to exercise
 an upgrade, including a custom installation directory and a user-settings sentinel.
 Confirm the version changes, directory/settings survive, a fresh silent install does not
 launch the app, and an upgrade of a running app closes and restarts it after installing.
@@ -754,7 +756,7 @@ in-app.
 ## Homebrew tap publication
 
 The separate `snow-shot-homebrew.yml` workflow updates
-`mg-chao/homebrew-tap` (`main`, `Casks/snow-shot.rb` and edition/channel casks)
+`asupc/homebrew-tap` (`main`, `Casks/snow-shot.rb` and edition/channel casks)
 from published stable and beta GitHub releases. It does not change the Windows
 packaging workflow or Gitee downloads. Homebrew distribution archives are hosted
 only on GitHub. The tag must be `v<version>[_snow-shot]`,
@@ -765,10 +767,10 @@ an installer from `main`.
 
 One-time setup:
 
-1. Create the public `mg-chao/homebrew-tap` repository with an initial `main`
+1. Create the public `asupc/homebrew-tap` repository with an initial `main`
    commit. Copy `homebrew/README.md` as its README. The workflow generates the
    first `Casks/snow-shot.rb`; do not publish a placeholder checksum or cask.
-2. Configure `HOMEBREW_TAP_TOKEN` as a secret in `mg-chao/snow-shot`. Use a
+2. Configure `HOMEBREW_TAP_TOKEN` as a secret in `asupc/snow-shot`. Use a
    fine-grained token restricted to the tap repository with Contents read/write.
    Its branch policy must allow the automation to push to `main`.
 3. Include each supported architecture's matching DMG and `.dmg.sha256`
@@ -817,7 +819,7 @@ pair, retry with Actions → Publish Snow Shot Homebrew cask → Run workflow, s
 the stable tag. With GitHub CLI:
 
 ```sh
-gh workflow run snow-shot-homebrew.yml --repo mg-chao/snow-shot \
+gh workflow run snow-shot-homebrew.yml --repo asupc/snow-shot \
   -f tag=v1.2.3_snow-shot
 ```
 
@@ -840,8 +842,8 @@ A nonexistent `--current-cask` means first publication. The output includes the
 archives and `Casks/snow-shot.rb`; it performs no network or Git writes. Run
 `python3 scripts/test-snow-shot-homebrew.py` for the release helper's focused tests.
 With Homebrew installed and the generated cask in the tap, run
-`brew style --cask mg-chao/tap/snow-shot` and
-`brew audit --cask mg-chao/tap/snow-shot`. Native installation/upgrade qualification
+`brew style --cask asupc/tap/snow-shot` and
+`brew audit --cask asupc/tap/snow-shot`. Native installation/upgrade qualification
 is described in `docs-macos-build.md` and is required separately from these tests.
 
 The pull-request workflow `snow-shot-homebrew-checks.yml` runs the two focused

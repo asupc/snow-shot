@@ -1,6 +1,6 @@
 # Snow Updater
 
-Snow Updater is the Windows update helper for [Snow Shot](https://github.com/mg-chao/snow-shot)
+Snow Updater is the Windows update helper for [Snow Shot](https://github.com/asupc/snow-shot)
 and Snow Shot Mini. It verifies signed releases, downloads packages, installs
 updates, and recovers interrupted transactions. The Cargo package and binary
 retain the name `snow-shot-updater`.
@@ -35,7 +35,7 @@ For a custom build, set `SNOW_SHOT_UPDATE_KEYS_PATH` to an absolute path to
 your public key file. Keep private signing keys outside the repository.
 
 The local [`snow-diagnostics`](crates/snow-diagnostics) crate contains the
-panic hook from [Snow Shot](https://github.com/mg-chao/snow-shot/tree/881132435ee26efd9fc41f27782ec01b060fc70b/snow-crates/crates/snow-diagnostics).
+panic hook from [Snow Shot](https://github.com/asupc/snow-shot/tree/881132435ee26efd9fc41f27782ec01b060fc70b/snow-crates/crates/snow-diagnostics).
 When updating the hook, keep the bounded, location-only panic report compatible
 with the native diagnostics bridge.
 
