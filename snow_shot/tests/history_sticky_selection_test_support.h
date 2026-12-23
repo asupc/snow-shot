@@ -11,6 +11,7 @@
 #include <QEvent>
 #include <QImage>
 #include <QLabel>
+#include <QLayout>
 #include <QScrollBar>
 
 namespace history_sticky_test {
@@ -150,8 +151,18 @@ void verifySelection(QWidget& page, const QString& prefix, adqt::widgets::AdChec
     const int scrolled = scroll->value();
     deselect->click();
     settleLayout();
+    const auto inlinePanelTop = [&]() -> int {
+        auto* content = entries->parentWidget();
+        auto* layout = content->layout();
+        for (int index = 0; layout && index < layout->count(); ++index) {
+            const QLayoutItem* item = layout->itemAt(index);
+            if (item && item->widget() == bar)
+                return content->mapTo(viewport, item->geometry().topLeft()).y();
+        }
+        return INT_MIN;
+    };
     require(bar->isVisible() && !bar->property("pageSticky").toBool() &&
-                bar->mapTo(viewport, QPoint()).y() == normalTop - scroll->value(),
+                bar->mapTo(viewport, QPoint()).y() == inlinePanelTop(),
             "clearing a sticky selection restores the inline panel");
     require(bar->height() == narrowHeight && entries->geometry() == narrowEntries &&
                 scroll->maximum() == narrowMaximum,

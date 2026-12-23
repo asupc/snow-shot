@@ -30,7 +30,7 @@ class AdSelect;
 } // namespace adqt::widgets
 
 namespace snow_shot::storage {
-enum class HistoryViewMode;
+enum class PinnedWindowViewMode;
 }
 
 namespace snow_shot::presentation::components::history_page {
@@ -57,10 +57,6 @@ enum class EntryActionId {
     Show,
     Delete,
     Pin,
-    Stitch,
-    Split,
-    ImageEditing,
-    ImageCompression,
     CopyImagePath,
     Reveal
 };
@@ -82,7 +78,7 @@ struct DeletePrompt {
     QString cancel;
 };
 
-void configureViewSwitch(adqt::widgets::AdSegmented* control, storage::HistoryViewMode mode);
+void configureViewSwitch(adqt::widgets::AdSegmented* control, storage::PinnedWindowViewMode mode);
 [[nodiscard]] QString previewActionText();
 void updateEntryButton(adqt::widgets::AdButton* button, const EntryAction& definition);
 void addEntryAction(adqt::widgets::AdContextMenu* menu, EntryActionId id,

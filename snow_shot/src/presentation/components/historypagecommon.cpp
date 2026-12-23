@@ -41,8 +41,8 @@ void updateAction(QAction* action, const EntryAction& definition) {
 }
 } // namespace
 
-void configureViewSwitch(adqt::widgets::AdSegmented* control, storage::HistoryViewMode mode) {
-    using storage::HistoryViewMode;
+void configureViewSwitch(adqt::widgets::AdSegmented* control, storage::PinnedWindowViewMode mode) {
+    using storage::PinnedWindowViewMode;
     namespace icons = adqt::icons::antd::outlined;
     const QSignalBlocker blocker(control);
     control->setAccessibleName(QCoreApplication::translate("HistoryView", "View mode"));
@@ -51,10 +51,10 @@ void configureViewSwitch(adqt::widgets::AdSegmented* control, storage::HistoryVi
     if (control->count() == 0) {
         const bool animated = control->animated();
         control->setAnimated(false);
-        control->setOptions({{.value = QVariant::fromValue(HistoryViewMode::List),
+        control->setOptions({{.value = QVariant::fromValue(PinnedWindowViewMode::List),
                               .label = list,
                               .icon = icons::UnorderedList()},
-                             {.value = QVariant::fromValue(HistoryViewMode::Grid),
+                             {.value = QVariant::fromValue(PinnedWindowViewMode::Grid),
                               .label = grid,
                               .icon = icons::Appstore()}});
         control->setCurrentValue(QVariant::fromValue(mode));
