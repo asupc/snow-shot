@@ -10,9 +10,6 @@
 !ifndef SNOW_SHOT_INSTALLER_UPDATER
 !define SNOW_SHOT_INSTALLER_UPDATER "snow-shot-updater"
 !endif
-!ifndef SNOW_SHOT_INSTALLER_MCP
-!searchreplace SNOW_SHOT_INSTALLER_MCP "${SNOW_SHOT_INSTALLER_UPDATER}" "-updater" "-mcp"
-!endif
 
 Var SnowShotAppWasClosed
 Var SnowShotRestartRequired
@@ -202,8 +199,8 @@ Function SnowShotEnsureMainAppClosed
 FunctionEnd
 
 ; All installer entry points use the same shipped executable inventory. Check
-; even when the main app is missing: MCP clients outlive the UI and can keep
-; the payload mapped after a previous partial uninstall or self-update.
+; even when the main app is missing: helper processes can keep the payload
+; mapped after a previous partial uninstall or self-update.
 !macro SnowShotInstallationClosedFunction Prefix
 Function ${Prefix}SnowShotEnsureInstallationClosed
   Exch $0
@@ -213,8 +210,6 @@ Function ${Prefix}SnowShotEnsureInstallationClosed
 !else
   Call un.SnowShotEnsureAppClosed
 !endif
-  Push "$0\bin\${SNOW_SHOT_INSTALLER_MCP}.exe"
-  Call ${Prefix}SnowShotEnsureAppClosed
   Push "$0\bin\${SNOW_SHOT_INSTALLER_UPDATER}.exe"
   Call ${Prefix}SnowShotEnsureAppClosed
 !if "${SNOW_SHOT_INSTALLER_EXECUTABLE}" == "snow_shot"

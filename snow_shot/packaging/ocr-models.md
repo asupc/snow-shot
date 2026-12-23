@@ -10,21 +10,13 @@ classification is disabled. The CPU context uses the physical-core budget.
 
 | Label | Configuration value | Cache ID | ModelScope directory |
 | --- | --- | --- | --- |
-| Ultra Small V6 | `extra_small` | `ppocrv6-tiny-cd609a1` | `PP-OCRv6/tiny` |
 | Small V6 | `small` | `ppocrv6-small-463ea9f` | `PP-OCRv6/small` |
-| Medium V6 | `medium` | `ppocrv6-medium-f5063c6` | `PP-OCRv6/medium` |
-| Russian V5 | `russian_v5` | `ppocrv5-eslav-bdfaaff` | `PP-OCRv5/mobile` |
-| Korean V5 | `korean_v5` | `ppocrv5-korean-6ec2f5c` | `PP-OCRv5/mobile` |
 
-Small V6 remains the default. The original V6 model files, dictionaries, hashes,
-and cache IDs are unchanged. Legacy V4/V5 size selections normalize to Small. Obsolete
-DirectML settings have no effect, and existing cached files need no deletion.
-The selected model reports acquisition failure without switching to another model.
-Verified caches are retained and stale activation results are discarded.
-
-The Russian and Korean bundles pair their PP-OCRv5 recognizers with the PP-OCRv6
-Small detector. Both require worker 1.5.5 or later and use their embedded character
-dictionaries. The language bundles download on demand.
+Small V6 is the only supported recognition model. The original V6 model files,
+dictionary, hashes, and cache ID are unchanged. Legacy model selections normalize to
+Small. Obsolete DirectML settings have no effect, and existing cached files need no
+deletion. The selected model reports acquisition failure without switching to another
+model. Verified caches are retained and stale activation results are discarded.
 
 Downloads, extracted runtime files, and packaged assets are verified with SHA-256
 before publication. Normal startup reuses installed assets after checking the
@@ -145,7 +137,7 @@ output directory. Use the same worker and fixture set for both policies.
 
 ## On-demand paragraphs
 
-`paragraph_model` supplies paragraph grouping for all five OCR model selections. Its pinned
+`paragraph_model` supplies paragraph grouping for the OCR model selection. Its pinned
 `line2para_1_2-epoch12-signed-1.625.onnx` (3,061,303 bytes) lives in
 `models/line2para-1-2-956253e`, with the
 same verified publication and completion-marker policy as OCR weights. Online
