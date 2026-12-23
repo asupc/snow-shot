@@ -169,7 +169,6 @@ void inkAndPolicyChangesRefreshOnlyDependentFills() {
     QPainter(&image).fillRect(20, 20, 95, 50, Qt::white);
     ScreenshotOcrPresentation result;
     result.lines = {box(20, 20, 140, 50), box(200, 20, 140, 50)};
-    result.lines[0].smartMergeTranslation = true;
     prepareScreenshotOcrFillColors(result, image, image.rect(), true);
     const auto shared = result;
     result.lines[0].sourceTextColor = Qt::white;
@@ -179,9 +178,9 @@ void inkAndPolicyChangesRefreshOnlyDependentFills() {
                 shared.lines.at(0).backgroundFillColor == Qt::white,
             "new ink must refresh its own fill without mutating a shared presentation");
     prepareScreenshotOcrFillColors(result, image, image.rect(), false);
-    require(result.lines.at(0).backgroundFillColor == panel &&
+    require(!result.lines.at(0).backgroundFillColor.isValid() &&
                 !result.lines.at(1).backgroundFillColor.isValid(),
-            "switching to blur must preserve the smart-merge fill");
+            "switching to blur must clear every solid fill");
     result.lines[1].sourceTextColor = Qt::red;
     auto snapshot = result;
     prepareScreenshotOcrFillColors(snapshot, image, image.rect(), false);
@@ -268,11 +267,11 @@ void smartMergeFillsTheWholeParagraphWithTheSourceColor() {
     ScreenshotOcrPresentation presentation;
     presentation.lines = {box(30, 25, 100, 50)};
     auto& line = presentation.lines[0];
-    line.smartMergeTranslation = true;
+    line.paragraph = true;
     line.sourceLineQuads = {box(36, 25, 70, 14).quad, box(30, 60, 100, 15).quad};
-    prepareScreenshotOcrFillColors(presentation, source, source.rect(), false);
-    require(line.backgroundFillColor == background && !presentation.solidBackgroundFill,
-            "Smart Merge samples its background even when the general OCR style is Blur");
+    prepareScreenshotOcrFillColors(presentation, source, source.rect(), true);
+    require(line.backgroundFillColor == background && presentation.solidBackgroundFill,
+            "a paragraph samples its background under solid fill policy");
     const auto region = screenshotOcrFilterRegion(presentation, source.rect(), source.size());
     QRect pixels;
     const auto fill = renderScreenshotOcrFilteredImage(source, source.rect(), presentation,
@@ -292,9 +291,8 @@ void smartMergeFillsTheWholeParagraphWithTheSourceColor() {
     require(result.pixelColor(29, 50) == QColor(Qt::blue),
             "a neighboring pixel beside the inter-row gap stays intact");
 
-    line.smartMergeTranslation = false;
     prepareScreenshotOcrFillColors(presentation, source, source.rect(), false);
-    require(!line.backgroundFillColor.isValid(), "Original restores the general OCR fill policy");
+    require(!line.backgroundFillColor.isValid(), "Blur policy clears the solid paragraph fill");
 }
 
 void smartMergeRetainsOcrEraseMarginsAcrossTransforms() {
@@ -317,7 +315,6 @@ void smartMergeRetainsOcrEraseMarginsAcrossTransforms() {
         auto paragraph = box(-12, 0, 96, 46);
         paragraph.quad = toCanvas.map(paragraph.quad);
         paragraph.sourceLineQuads = {original.lines[0].quad, original.lines[1].quad};
-        paragraph.smartMergeTranslation = true;
         translated.lines = {paragraph};
         const auto merged = screenshotOcrFilterRegion(translated, canvas, pixels);
         require(!ocr.isEmpty() && ocr.subtracted(merged).isEmpty() &&
@@ -326,10 +323,10 @@ void smartMergeRetainsOcrEraseMarginsAcrossTransforms() {
 
         original.lines.resize(1);
         translated.lines = original.lines;
-        translated.lines[0].smartMergeTranslation = true;
+        translated.lines[0].paragraph = true;
         require(screenshotOcrFilterRegion(translated, canvas, pixels) ==
                     screenshotOcrFilterRegion(original, canvas, pixels),
-                "a translation with no saved source rows uses the OCR margin on its own quad");
+                "a paragraph with no saved source rows uses the OCR margin on its own quad");
     }
 }
 

@@ -525,7 +525,7 @@ void serviceTogglesPersistedAndPendingPeers() {
     presentation::PinnedWindowGroupManager groups(&repository);
     const auto otherGroup = groups.createGroup(QStringLiteral("Other shakes"));
     require(otherGroup.has_value(), "create an unrelated group");
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     QScreen* screen = QGuiApplication::primaryScreen();
     require(screen, "service shake fixture requires a screen");
     QImage image(100, 80, QImage::Format_ARGB32_Premultiplied);
@@ -749,7 +749,7 @@ void pinnedShakeNativeFocus() {
     require(Settings().setAutomaticTextRecognition(false),
             "disable recognition for native shaking");
     snow_shot::presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     auto* screen = QGuiApplication::primaryScreen();
     require(screen, "native shaking needs a screen");
     QImage image(240, 160, QImage::Format_ARGB32_Premultiplied);

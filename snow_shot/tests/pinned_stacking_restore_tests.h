@@ -32,8 +32,7 @@ void pinnedStackingSurvivesRestoration() {
     for (int session = 0; session < 2; ++session) {
         {
             snow_shot::presentation::PinnedWindowGroupManager groups(&store.pinnedWindows());
-            ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {},
-                                                         &groups);
+            ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
             auto* stacking = groups.stackingCoordinator();
             QObject connections;
             QObject::connect(&store, &snow_shot::storage::ApplicationStorage::checkpointRequested,
@@ -150,7 +149,7 @@ void pinnedStackingExplicitShowDuringRestore() {
     require(store.pinnedWindows().updateStackingOrder("default", ids).success,
             "seed delayed order");
     snow_shot::presentation::PinnedWindowGroupManager groups(&store.pinnedWindows());
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QSemaphore started, release;
     store.pinnedFullImagePool().start([&] {
         started.release();
@@ -162,7 +161,7 @@ void pinnedStackingExplicitShowDuringRestore() {
     });
     require(started.tryAcquire(1, 5000), "block image loader deterministically");
     {
-        ScreenshotSelectionExportUiServices canceled(nullptr, nullptr, nullptr, {}, {}, &groups);
+        ScreenshotSelectionExportUiServices canceled(nullptr, nullptr, {}, {}, &groups);
         canceled.restorePersistedWindows();
     }
     // Old service callbacks remain queued behind the gate while replacements reuse the IDs.
@@ -225,7 +224,7 @@ void pinnedStackingRestoreDuringMutation() {
     require(store.pinnedWindows().updateStackingOrder("default", ids).success,
             "seed suspended order");
     snow_shot::presentation::PinnedWindowGroupManager groups(&store.pinnedWindows());
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QSemaphore started, release;
     store.pinnedFullImagePool().start([&] {
         started.release();

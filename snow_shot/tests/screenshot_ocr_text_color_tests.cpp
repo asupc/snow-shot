@@ -134,7 +134,6 @@ void denseCaptionInkDoesNotBecomeTheFill() {
     image.fill(background);
     auto result = presentation(QRectF(20, 20, 360, 84));
     auto& line = result.lines[0];
-    line.smartMergeTranslation = true;
     {
         QPainter painter(&image);
         for (int y : {20, 50, 80}) {
@@ -147,16 +146,16 @@ void denseCaptionInkDoesNotBecomeTheFill() {
         }
     }
     // A fill cached before recognition supplied ink must be reconsidered with that evidence.
-    prepareScreenshotOcrFillColors(result, image, image.rect(), false);
+    prepareScreenshotOcrFillColors(result, image, image.rect(), true);
     prepareScreenshotOcrTextColors(result, image, image.rect());
     expectColor(line.sourceTextColor, Qt::white, "dense caption strokes must retain white ink");
-    prepareScreenshotOcrFillColors(result, image, image.rect(), false);
+    prepareScreenshotOcrFillColors(result, image, image.rect(), true);
     expectColor(line.backgroundFillColor, background,
-                "dense caption ink must not become the merged translation background");
+                "dense caption ink must not become the paragraph background");
 
     image.fill(QColor(253, 253, 253));
     QPainter(&image).fillRect(20, 20, 10, 84, background);
-    prepareScreenshotOcrFillColors(result, image, image.rect(), false);
+    prepareScreenshotOcrFillColors(result, image, image.rect(), true);
     expectColor(line.backgroundFillColor, Qt::white,
                 "a few outliers must not replace a uniform fill close to the ink");
 }

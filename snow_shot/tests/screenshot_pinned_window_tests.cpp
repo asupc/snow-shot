@@ -10448,7 +10448,7 @@ void pinnedEscapeBurst(bool nativeKeys = false) {
     QImage background(400, 400, QImage::Format_ARGB32_Premultiplied);
     background.fill(QColor(42, 84, 126));
     snow_shot::presentation::PinnedWindowGroupManager groupManager;
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groupManager);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groupManager);
     for (int batch = 0; batch < 4; ++batch) {
         std::vector<QPointer<ScreenshotPinnedWindow>> windows;
         for (int index = 0; index < 16; ++index) {
@@ -23944,7 +23944,7 @@ void duplicatePinActions() {
     auto& repository = storage::ApplicationStorage::instance().pinnedWindows();
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false), "disable OCR");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     QScreen* screen = QGuiApplication::primaryScreen();
     QImage image(100, 60, QImage::Format_RGB32);
     image.fill(Qt::green);
@@ -24182,7 +24182,7 @@ void pinnedTransactionsReleaseSubscriptions() {
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable automatic OCR for transaction lifetime fixture");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     auto* screen = QGuiApplication::primaryScreen();
     QImage image(100, 60, QImage::Format_RGB32);
     image.fill(Qt::green);
@@ -24217,7 +24217,7 @@ void pinnedLargePixelsReleaseOnClose() {
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable automatic OCR for pixel lifetime fixture");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     auto* screen = QGuiApplication::primaryScreen();
     const QSize pixels(1600, 900);
     const QRect geometry = physicalPinGeometry(*screen, {50, 50}, QSize(800, 450));
@@ -24258,7 +24258,7 @@ void pinnedPersistenceBackpressure() {
     auto& application = storage::ApplicationStorage::instance();
     auto& repository = application.pinnedWindows();
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QScreen* screen = QGuiApplication::primaryScreen();
     require(screen, "pin persistence needs a screen");
 
@@ -24393,7 +24393,7 @@ void pinnedHiddenWindowsPersistAndRestore() {
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable automatic recognition for hidden lifecycle");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QObject visibilityConnections;
     QObject::connect(&applicationStorage, &storage::ApplicationStorage::pinnedWindowsChanged,
                      &visibilityConnections, [&] { groups.onPinnedRecordsChanged(); });
@@ -24543,8 +24543,7 @@ void pinnedHideBeforeFirstSaveKeepsLatestVisibility() {
             showRequest == ShowRequest::RoutedRecord
                 ? std::function<void()>([&] { automaticRestoreRequested = true; })
                 : std::function<void()>{};
-        ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups, {},
-                                                     {}, {}, automaticRestore);
+        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups, {}, {}, {}, automaticRestore);
         QScreen* screen = QGuiApplication::primaryScreen();
         require(screen, "pending Hide needs a screen");
         QImage image(120, 80, QImage::Format_RGB32);
@@ -24642,7 +24641,7 @@ void pinnedGroupCloseDuringRestore() {
         require(storage::PinToScreenSettings().setConfirmBeforeClosingWindow(true),
                 "confirm group close during restore");
         presentation::PinnedWindowGroupManager groups(&repository);
-        ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
         auto* screen = QGuiApplication::primaryScreen();
         const auto owner = savedPinnedRecord(*screen, 1.0, {100, 60}, 100.0, {50, 50});
         const auto peer = savedPinnedRecord(*screen, 1.0, {120, 80}, 100.0, {190, 50});
@@ -24726,7 +24725,7 @@ void pinnedGroupCloseBeforeHiddenSourceSave() {
         policy.enabled = keepHistory;
         require(repository.setPolicy(policy).success, "configure pending pin history");
         presentation::PinnedWindowGroupManager groups(&repository);
-        ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
         auto* screen = QGuiApplication::primaryScreen();
         const auto owner = savedPinnedRecord(*screen, 1.0, {100, 60}, 100.0, {50, 50});
         require(repository.upsert(owner).success && services.restoreRecord(owner.id, false),
@@ -24784,7 +24783,7 @@ void pinnedHideCancelsRestoreAndRejectsStaleCallbacks() {
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable recognition for restore visibility races");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     int failures = 0;
     services.setRestoreFailureHandler([&] { ++failures; });
     services.setVisibilityFailureHandler([&] { ++failures; });
@@ -24865,7 +24864,7 @@ void pinnedBatchRestoreValidatesAndActivatesOneGroup() {
     presentation::PinnedWindowGroupManager groups(&repository);
     const auto group = groups.createGroup(QStringLiteral("Batch"));
     require(group.has_value(), "create a second restore group");
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QObject connections;
     int changes = 0;
     QObject::connect(&groups, &presentation::PinnedWindowGroupManager::activeGroupChanged,
@@ -24923,7 +24922,7 @@ void pinnedManagementLifecycle() {
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable automatic OCR for lifecycle fixture");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices service(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices service(nullptr, nullptr, {}, {}, &groups);
     QScreen* screen = QGuiApplication::primaryScreen();
     QImage image(100, 60, QImage::Format_RGB32);
     image.fill(Qt::green);
@@ -25919,7 +25918,6 @@ class PinnedSelectionFixture final {
 };
 
 #include "pinned_batch_actions_tests.h"
-#include "history_batch_export_tests.h"
 
 void pinnedRightQuickSelectionPreservesWindowSelection() {
     using canvas_quick_selection_test::mouse;
@@ -26512,8 +26510,7 @@ void pinnedImageEditingServiceRequests() {
     require(screen != nullptr, "pinned editing requires a screen");
     int requests = 0;
     QString requestedId;
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, nullptr, {}, {},
-                                                 [&](const QString& id) {
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, nullptr, {}, {}, [&](const QString& id) {
                                                      ++requests;
                                                      requestedId = id;
                                                  });
@@ -29873,25 +29870,25 @@ void pinnedMemoryIdleSafety() {
     Access::prepareReplacement(window, cachedOcrPinConfig(nullptr));
     window.show();
     waitForUi(30);
-    require(!window.blocksMemoryTrimming(), "a prepared static pin permits memory trimming");
+    require(!window.blocksApplicationUpdate(), "a prepared static pin permits memory trimming");
 
     Access::editSelectionOffscreen(window, true);
-    require(window.blocksMemoryTrimming(), "an open pin editing session blocks memory trimming");
+    require(window.blocksApplicationUpdate(), "an open pin editing session blocks memory trimming");
     Access::editSelectionOffscreen(window, false);
     waitForUi(30);
-    require(!window.blocksMemoryTrimming(), "closing pin editing restores memory trim eligibility");
+    require(!window.blocksApplicationUpdate(), "closing pin editing restores memory trim eligibility");
 
     Access::beginAuxiliaryInteraction(window);
-    require(window.blocksMemoryTrimming(), "an auxiliary pin interaction blocks memory trimming");
+    require(window.blocksApplicationUpdate(), "an auxiliary pin interaction blocks memory trimming");
     Access::endAuxiliaryInteraction(window);
-    require(!window.blocksMemoryTrimming(), "settled auxiliary pin interaction permits trimming");
+    require(!window.blocksApplicationUpdate(), "settled auxiliary pin interaction permits trimming");
 
     auto& geometry = Access::nativeController(window);
     require(geometry.beginMove(QPoint(40, 40)),
             "begin a deterministic native pin move transaction");
-    require(window.blocksMemoryTrimming(), "an admitted native pin move blocks memory trimming");
+    require(window.blocksApplicationUpdate(), "an admitted native pin move blocks memory trimming");
     geometry.cancelPendingInteraction();
-    require(!window.blocksMemoryTrimming(), "cancelled native pin move restores trim eligibility");
+    require(!window.blocksApplicationUpdate(), "cancelled native pin move restores trim eligibility");
 
     Access::enableLockAttentionFixture(window);
     window.shakeForAttention();
@@ -29900,11 +29897,11 @@ void pinnedMemoryIdleSafety() {
     require(animation && animation->state() == QAbstractAnimation::Running,
             "pin attention fixture starts its actual bounded animation");
     animation->pause();
-    require(window.blocksMemoryTrimming(), "a paused pin animation remains an active interaction");
+    require(window.blocksApplicationUpdate(), "a paused pin animation remains an active interaction");
     animation->resume();
     animation->setCurrentTime(animation->duration());
     waitForUi(30);
-    require(!window.blocksMemoryTrimming(),
+    require(!window.blocksApplicationUpdate(),
             "a settled static pin permits trimming after animation");
     window.hide();
 }
@@ -31217,10 +31214,6 @@ int main(int argc, char* argv[]) {
             pinnedBatchActionsTests();
             return 0;
         }
-        if (app.arguments().contains(QStringLiteral("--history-batch-export-only"))) {
-            history_batch_export_test::run();
-            return 0;
-        }
         if (app.arguments().contains(QStringLiteral("--multi-selection-only"))) {
             pinnedImageStitchingSnapshots();
             pinnedImageStitchingTextAndDeferredContent();
@@ -31423,7 +31416,6 @@ int main(int argc, char* argv[]) {
             pinnedHiddenTextSelectionDragExportOffscreen();
             pinnedDragFileRetention();
             pinnedDragExportOffscreen();
-            history_batch_export_test::recordDrags();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--automation-only"))) {

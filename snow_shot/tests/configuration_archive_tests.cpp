@@ -3,7 +3,6 @@
 #include "snow_shot/storage/configurationstore.h"
 #include "snow_shot/storage/exporttasks.h"
 #include "snow_shot/platform/minizippath.h"
-#include "snow_shot/customaimodelconfiguration.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -143,26 +142,23 @@ void exportsOmitLocalDirectories(const QTemporaryDir& temporary) {
                                    : QJsonValue(variant == 1 ? QStringLiteral("D:/custom/output")
                                                              : QString()));
         }
-        for (const bool redactCredentials : {false, true}) {
-            const QString path = temporary.filePath(
-                QStringLiteral("local-directories-%1-%2.zip").arg(variant).arg(redactCredentials));
-            require(storage::ConfigurationArchive::write(
-                        path, values, storage::ConfigurationStore::currentSchemaVersion(),
-                        redactCredentials)
-                        .isEmpty(),
-                    "directory fixtures must export with either credential policy");
-            const QJsonObject configuration = readZipConfiguration(path);
-            for (const auto& key : directoryKeys) {
-                require(!configuration.contains(key),
-                        "raw exported JSON must omit default, custom, and empty directories");
-            }
-            for (auto it = portableValues.cbegin(); it != portableValues.cend(); ++it) {
-                require(configuration.value(it.key()) == it.value(),
-                        "exports must retain ordinary settings, skin paths, and path shortcuts");
-            }
-            require(storage::ConfigurationArchive::read(path).isValid(),
-                    "an archive without local directories must remain readable");
+        const QString path =
+            temporary.filePath(QStringLiteral("local-directories-%1.zip").arg(variant));
+        require(storage::ConfigurationArchive::write(
+                    path, values, storage::ConfigurationStore::currentSchemaVersion())
+                    .isEmpty(),
+                "directory fixtures must export successfully");
+        const QJsonObject configuration = readZipConfiguration(path);
+        for (const auto& key : directoryKeys) {
+            require(!configuration.contains(key),
+                    "raw exported JSON must omit default, custom, and empty directories");
         }
+        for (auto it = portableValues.cbegin(); it != portableValues.cend(); ++it) {
+            require(configuration.value(it.key()) == it.value(),
+                    "exports must retain ordinary settings, skin paths, and path shortcuts");
+        }
+        require(storage::ConfigurationArchive::read(path).isValid(),
+                "an archive without local directories must remain readable");
     }
 }
 
@@ -238,7 +234,7 @@ void autoSaveAfterExecutionArchivesMigrateAndRoundTrip(const QTemporaryDir& temp
         {old,
          QJsonArray{QStringLiteral("copy_scrolling_screenshot"), QStringLiteral("pin_to_screen")}},
         {QStringLiteral("screenshot/copy_after_pinning_to_screen"), true},
-        {QStringLiteral("export_tasks/pinned_copy"), QJsonArray{QStringLiteral("upload_to_cloud")}},
+        {QStringLiteral("export_tasks/pinned_copy"), QJsonArray{QStringLiteral("auto_save")}},
         {QStringLiteral("export_tasks/pinned_print"),
          QJsonArray{QStringLiteral("unsupported-task")}},
         {QStringLiteral("export_tasks/pinned_save"), QJsonArray{}}};
@@ -260,11 +256,11 @@ void autoSaveAfterExecutionArchivesMigrateAndRoundTrip(const QTemporaryDir& temp
                                       60000);
     require(store.applySnapshot(imported.values, imported.schemaVersion) &&
                 store.value(QStringLiteral("export_tasks/pinned_copy")) ==
-                    QJsonArray{QStringLiteral("upload_to_cloud")},
+                    QJsonArray{QStringLiteral("auto_save")},
             "snapshot replacement preserves the independent pinned rows");
     const auto scopedKey = storage::exportTaskScopedKey(storage::ExportTrigger::ScreenshotCopy);
     const QJsonArray selected{QStringLiteral("auto_save.normal"),
-                              QStringLiteral("upload_to_cloud.current_monitor")};
+                              QStringLiteral("auto_save.current_monitor")};
     require(store.setValues({{key, save}, {scopedKey, selected}}),
             "select all-types and scoped options together");
     const QString exported = temporary.filePath(QStringLiteral("tasks-round-trip.zip"));
@@ -295,99 +291,6 @@ void pinnedOcrShortcutArchiveMigrates(const QTemporaryDir& temporary) {
     require(imported.isValid() && imported.values.value(shared) == expected &&
                 !imported.values.contains(legacy),
             "older archives preserve a custom pin OCR shortcut in the shared setting");
-}
-
-void recognitionModelPreferencesSurviveRestart(const QTemporaryDir& temporary) {
-    const QString tableKey = QStringLiteral("screenshot_table/model");
-    const QString latexKey = QStringLiteral("screenshot_latex/model");
-    const QString path = temporary.filePath(QStringLiteral("recognition-models.json"));
-    const QString custom = QStringLiteral("custom:11111111-1111-4111-8111-111111111111");
-    const QString fast = QStringLiteral("snow-shot:vision");
-    const QString dedicated = QStringLiteral("dedicated");
-    {
-        storage::ConfigurationStore store(path, true, true);
-        require(store.value(tableKey).toString() == fast &&
-                    store.value(latexKey).toString() == fast,
-                "Table and LaTeX both default to the fast vision model");
-        require(store.setValue(tableKey, custom) && store.value(latexKey).toString() == fast,
-                "saving a table model must preserve the LaTeX model preference");
-        require(store.setValue(latexKey, dedicated),
-                "LaTeX supports an independently saved dedicated model");
-        for (const QString& invalid :
-             {QString(), QStringLiteral("bad\nmodel"), QStringLiteral("model with spaces"),
-              QString(257, u'x'), QString(QChar(0))}) {
-            require(!store.setValue(tableKey, invalid) &&
-                        store.value(tableKey).toString() == custom,
-                    "invalid recognition identities must not overwrite a saved selection");
-        }
-        require(store.flushNow().success, "recognition preferences flush to storage");
-    }
-    storage::ConfigurationStore restored(path, true, true);
-    require(restored.value(tableKey).toString() == custom &&
-                restored.value(latexKey).toString() == dedicated,
-            "both recognition preferences survive a fresh configuration store");
-    const QString archive = temporary.filePath(QStringLiteral("recognition-models.zip"));
-    require(storage::ConfigurationArchive::write(
-                archive, restored.snapshot(), storage::ConfigurationStore::currentSchemaVersion())
-                .isEmpty(),
-            "recognition preferences export through configuration archives");
-    const auto imported = storage::ConfigurationArchive::read(archive);
-    require(imported.isValid() && imported.values.value(tableKey).toString() == custom &&
-                imported.values.value(latexKey).toString() == dedicated,
-            "configuration archives retain both model identities");
-}
-
-void legacyRecognitionModelPreferencesMigrateOnce(const QTemporaryDir& temporary) {
-    const auto tableKey = QStringLiteral("screenshot_table/model");
-    const auto latexKey = QStringLiteral("screenshot_latex/model");
-    const auto fast = QStringLiteral("snow-shot:vision");
-    const auto dedicated = QStringLiteral("dedicated");
-    const auto expert = QStringLiteral("expert-model");
-    const auto custom = QStringLiteral("custom:11111111-1111-4111-8111-111111111111");
-    const auto conversionKey = QStringLiteral("screenshot_conversion/vision_model");
-    const auto conversionModel = QStringLiteral("vision-custom");
-    const QString path = temporary.filePath(QStringLiteral("legacy-recognition-models.json"));
-    QFile file(path);
-    require(file.open(QIODevice::WriteOnly), "open the version 5 settings fixture");
-    const auto legacySettings =
-        QByteArrayLiteral(R"({"storage":{"schema_version":5},)"
-                          R"("screenshot_table":{"model":"dedicated"},)"
-                          R"("screenshot_latex":{"model":"expert-model"},)"
-                          R"("screenshot_conversion":{"vision_model":"vision-custom"}})");
-    require(file.write(legacySettings) == legacySettings.size(), "write legacy model preferences");
-    file.close();
-
-    const auto requireModels = [&](const storage::ConfigurationStore& store, const QString& table,
-                                   const QString& latex) {
-        require(store.value(tableKey).toString() == table &&
-                    store.value(latexKey).toString() == latex &&
-                    store.value(conversionKey).toString() == conversionModel,
-                "migration replaces the old default and preserves explicit model choices");
-    };
-    {
-        storage::ConfigurationStore store(path, true, true);
-        requireModels(store, fast, expert);
-        require(store.flushNow().success, "persist migrated settings");
-    }
-    storage::ConfigurationStore restored(path, true, true);
-    requireModels(restored, fast, expert);
-    require(restored.value(QStringLiteral("storage/schema_version")).toInt() ==
-                    storage::ConfigurationStore::currentSchemaVersion() &&
-                restored.setValue(tableKey, dedicated) && restored.flushNow().success,
-            "the upgraded schema permits a new dedicated model selection");
-    storage::ConfigurationStore reopened(path, true, true);
-    requireModels(reopened, dedicated, expert);
-
-    const QString archive = temporary.filePath(QStringLiteral("legacy-recognition-models.zip"));
-    require(storage::ConfigurationArchive::write(
-                archive,
-                {{tableKey, custom}, {latexKey, dedicated}, {conversionKey, conversionModel}}, 5)
-                .isEmpty(),
-            "write a version 5 settings archive");
-    const auto imported = storage::ConfigurationArchive::read(archive);
-    require(imported.isValid() && reopened.applySnapshot(imported.values, imported.schemaVersion),
-            "import the version 5 settings archive");
-    requireModels(reopened, custom, fast);
 }
 
 void readRejectsInvalidArchives(const QTemporaryDir& temporary) {
@@ -481,34 +384,6 @@ void readRejectsInvalidArchives(const QTemporaryDir& temporary) {
                                               {QStringLiteral("also/unknown"), true}})}});
     require(!storage::ConfigurationArchive::read(unknownKeys).isValid(),
             "an archive without any compatible settings must be rejected");
-
-    const auto legacyMode = QStringLiteral("system/context_menu_mode");
-    const auto legacyAnnotation = QStringLiteral("system/annotation_mode_when_opening_for_editing");
-    const auto legacyShortcut = QStringLiteral("context_menu_shortcuts/edit_with_snow_shot");
-    const auto menuOptions = QStringLiteral("system/context_menu_options");
-    const auto readLegacy = [&](const QJsonObject& values) {
-        writeZip(unknownKeys, {{QStringLiteral("manifest.json"), manifestBytes(11)},
-                               {QStringLiteral("config.json"), configurationBytes(values)}});
-        return storage::ConfigurationArchive::read(unknownKeys);
-    };
-    for (const auto& invalid :
-         {QJsonObject{{QStringLiteral("not/a_key"), 1}}, QJsonObject{{legacyMode, 42}},
-          QJsonObject{{legacyAnnotation, QStringLiteral("false")}},
-          QJsonObject{{legacyShortcut, QJsonArray{QStringLiteral("Ctrl+E")}}}})
-        require(!readLegacy(invalid).isValid(),
-                "an inferred menu default cannot make invalid legacy settings importable");
-    const auto validShortcut = readLegacy({{legacyShortcut, QJsonArray{QStringLiteral("E")}}});
-    require(validShortcut.isValid() && !validShortcut.explicitlyImported.contains(menuOptions) &&
-                validShortcut.explicitlyImported.contains(
-                    QStringLiteral("context_menu_shortcuts/pin_to_screen_and_annotate")),
-            "a valid legacy shortcut remains importable on its own");
-    const auto mixed =
-        readLegacy({{legacyMode, 42},
-                    {legacyAnnotation, QStringLiteral("false")},
-                    {QStringLiteral("interface/theme_mode"), QStringLiteral("dark")}});
-    require(
-        mixed.isValid() && !mixed.explicitlyImported.contains(menuOptions),
-        "invalid legacy menu fields cannot publish inferred options during a compatible import");
 
     const QString oversized = temporary.filePath(QStringLiteral("oversized.zip"));
     writeZip(oversized, {{QStringLiteral("manifest.json"),
@@ -761,70 +636,6 @@ void selectionAspectRatioArchivesPreservePreferences(const QTemporaryDir& tempor
 }
 } // namespace
 
-void mcpCredentialRedactionAndRevision(const QTemporaryDir& temporary) {
-    const QString key = QStringLiteral("api_configuration/custom_models");
-    const snow_shot::CustomAiModelConfiguration model{
-        QStringLiteral("11111111-1111-4111-8111-111111111111"),
-        QStringLiteral("Example"),
-        QStringLiteral("https://example.invalid/v1"),
-        QStringLiteral("private-test-secret"),
-        QStringLiteral("model"),
-        false,
-        false,
-        4,
-        QStringLiteral("doubao")};
-    const QMap<QString, QJsonValue> original{{key, snow_shot::customAiModelsToJson({model})}};
-    const auto path = temporary.filePath(QStringLiteral("mcp-redacted.zip"));
-    require(storage::ConfigurationArchive::write(
-                path, original, storage::ConfigurationStore::currentSchemaVersion(), true)
-                .isEmpty(),
-            "MCP archive export must succeed with redacted credentials");
-    auto imported = storage::ConfigurationArchive::read(path);
-    require(imported.isValid() && imported.redactedCredentialIds.contains(model.id),
-            "redacted archives identify omitted credentials");
-    require(snow_shot::customAiModelsFromJson(imported.values.value(key)).first().provider ==
-                model.provider,
-            "redacted archives retain the custom model provider");
-    require(snow_shot::customAiModelsFromJson(imported.values.value(key)).first().apiKey.isEmpty(),
-            "an MCP archive must not contain the stored credential");
-    imported.preserveOmittedCredentials(original);
-    require(snow_shot::customAiModelsFromJson(imported.values.value(key)).first().apiKey ==
-                model.apiKey,
-            "redacted import must preserve matching existing credentials");
-    auto unrelated = model;
-    unrelated.baseUrl = QStringLiteral("https://other.invalid/v1");
-    imported = storage::ConfigurationArchive::read(path);
-    imported.preserveOmittedCredentials({{key, snow_shot::customAiModelsToJson({unrelated})}});
-    require(snow_shot::customAiModelsFromJson(imported.values.value(key)).first().apiKey.isEmpty(),
-            "redacted imports must not copy credentials to a different provider URL");
-
-    storage::ConfigurationStore store(temporary.filePath(QStringLiteral("mcp-cas.json")), true,
-                                      true);
-    const auto revision = store.revision();
-    bool conflict = true;
-    require(store.mutateIfRevision(
-                revision, [&] { return store.setValue(QStringLiteral("mcp/enabled"), true); },
-                &conflict) &&
-                !conflict,
-            "revision transaction permits nested runtime backend writes");
-    require(store.revision() > revision, "semantic configuration writes advance the revision");
-    bool called = false;
-    require(!store.mutateIfRevision(
-                revision,
-                [&] {
-                    called = true;
-                    return true;
-                },
-                &conflict) &&
-                conflict && !called,
-            "stale revisions must reject before any runtime side effect");
-    const auto current = store.revision();
-    require(store.mutateIfRevision(
-                current, [&] { return store.setValue(QStringLiteral("mcp/enabled"), true); }) &&
-                store.revision() == current,
-            "no-op writes preserve revision");
-}
-
 void smartSelectionArchivesMigrateAndRoundTrip(const QTemporaryDir& temporary) {
     const QString key = QStringLiteral("screenshot_selection/smart_selection");
     const QString targetKey = QStringLiteral("screenshot_selection/selection_target");
@@ -878,11 +689,6 @@ int main(int argc, char** argv) {
         selectionAspectRatioArchivesPreservePreferences(temporary);
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--recognition-models-only"))) {
-        recognitionModelPreferencesSurviveRestart(temporary);
-        legacyRecognitionModelPreferencesMigrateOnce(temporary);
-        return 0;
-    }
     smartSelectionArchivesMigrateAndRoundTrip(temporary);
     roundTripPreservesValuesAndSchemaVersion(temporary);
     exportsOmitLocalDirectories(temporary);
@@ -895,8 +701,5 @@ int main(int argc, char** argv) {
     applySnapshotReplacesConfiguration(temporary);
     pinnedShortcutDefaultsRespectExclusiveContexts(temporary);
     selectionAspectRatioArchivesPreservePreferences(temporary);
-    recognitionModelPreferencesSurviveRestart(temporary);
-    legacyRecognitionModelPreferencesMigrateOnce(temporary);
-    mcpCredentialRedactionAndRevision(temporary);
     return 0;
 }

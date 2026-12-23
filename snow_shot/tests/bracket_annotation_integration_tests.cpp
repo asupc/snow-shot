@@ -1,4 +1,3 @@
-#include "snow_shot/app/mcp/mcpstylepatch.h"
 #include "snow_shot/presentation/screenshotcanvastoolstyles.h"
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
@@ -78,26 +77,6 @@ void integration() {
     require(editor.isValid(), "headless bracket editor");
     require(editor.canvasStyleToolbarState().bracketStyle == style,
             "runtime inherits the saved symbol type and stroke");
-    const auto patch = [&](const QJsonObject& value) {
-        return app::mcp::mcpStylePatch(editor, editor, {{"target", "bracket"}, {"style", value}});
-    };
-    require(patch({{"symbol_type", "cross"}}) &&
-                editor.canvasStyleToolbarState().bracketStyle.symbolType ==
-                    SnowCanvasSymbolType::Cross,
-            "MCP switches symbol type");
-    require(patch({{"symbol_width", 512}}) &&
-                editor.canvasStyleToolbarState().bracketStyle.symbolWidth == 512 &&
-                editor.canvasStyleToolbarState().bracketStyle.strokeWidth == 6,
-            "MCP updates only symbol width");
-    require(patch({{"stroke_width", 72}}) &&
-                editor.canvasStyleToolbarState().bracketStyle.strokeWidth == 72,
-            "MCP style reaches bracket defaults");
-    for (const auto& invalid :
-         {QJsonObject{{"symbol_width", 5}}, QJsonObject{{"symbol_width", 513}},
-          QJsonObject{{"symbol_type", "unknown"}}, QJsonObject{{"stroke_width", 0}},
-          QJsonObject{{"stroke_width", 73}}, QJsonObject{{"unit", "degrees"}},
-          QJsonObject{{"fill", QJsonArray{0, 0, 0, 255}}}})
-        require(!patch(invalid), "invalid bracket properties reject atomically");
 }
 } // namespace
 int main(int argc, char** argv) {

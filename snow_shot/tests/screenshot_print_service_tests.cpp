@@ -590,14 +590,16 @@ void cancellationDuringBackendStartupUsesLateHook() {
     Service::Completion native;
     int nativeCancels = 0;
     int completions = 0;
+    Service* startupService = nullptr;
     Service service(
         [&](QWidget*, QImage, Service::Completion done, Service::CancelNative& cancelNative) {
-            require(service.cancel(&receiver) && service.busy(),
+            require(startupService && startupService->cancel(&receiver) && startupService->busy(),
                     "backend startup can receive cancellation before installing its hook");
             native = std::move(done);
             cancelNative = [&] { ++nativeCancels; };
         },
         {}, nullptr);
+    startupService = &service;
     require(service.printImage(&receiver, &owner, image(),
                                [&](auto result) {
                                    require(result.status == Service::Status::Cancelled,

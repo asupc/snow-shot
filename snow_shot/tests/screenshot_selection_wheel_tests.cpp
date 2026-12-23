@@ -306,17 +306,11 @@ void preciseWheelAccumulatesAndResetsWithInputOwnership() {
                 fixture.scroll({}, QPoint(0, 500), Qt::ScrollEnd) && fixture.updates == 2,
             "momentum and scroll-end deltas must not resize the selection");
 
-    fixture.input->setExternalDragActive(true);
-    require(fixture.scroll(QPoint(0, 120)) && fixture.updates == 2,
-            "external drag must consume wheel input without changing selection geometry");
-    fixture.input->setExternalDragActive(false);
-    require(fixture.scroll({}, QPoint(0, 1), Qt::ScrollUpdate) && fixture.updates == 3,
-            "resizing after external drag must start with a fresh precise wheel accumulator");
     fixture.presentation.interaction.setCanvasTool(ScreenshotActiveTool::Text);
-    require(!fixture.scroll({}, QPoint(0, 99), Qt::ScrollUpdate) && fixture.updates == 3,
+    require(!fixture.scroll({}, QPoint(0, 99), Qt::ScrollUpdate) && fixture.updates == 2,
             "drawing tools must retain wheel ownership without resizing the screenshot");
     fixture.presentation.interaction.setMoveTool(true, false);
-    require(fixture.scroll({}, QPoint(0, 1), Qt::ScrollUpdate) && fixture.updates == 4,
+    require(fixture.scroll({}, QPoint(0, 1), Qt::ScrollUpdate) && fixture.updates == 3,
             "reactivating Edit Selection must discard the previous tool's wheel remainder");
 }
 
@@ -356,8 +350,7 @@ void wheelDoesNotReplaceCustomRegionsOrInterruptSelectionGestures() {
     checkProperties();
     auto* toolbar = fixture.presentation.coordinator.selectionToolbar();
     using Tool = ScreenshotActiveTool;
-    for (const auto tool : {Tool::Ocr, Tool::TextTranslation, Tool::Table, Tool::Qr, Tool::Document,
-                            Tool::Markdown, Tool::Html, Tool::Latex}) {
+    for (const auto tool : {Tool::Ocr, Tool::Qr}) {
         fixture.presentation.interaction.setCanvasTool(tool);
         fixture.presentation.services->updateOverlayState();
         require(!toolbar->isVisible() && fixture.scroll(QPoint(0, 120)),

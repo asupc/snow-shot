@@ -38,22 +38,18 @@ void settingsExcludeRemovedFeatures() {
         require(catalog.page(page) == nullptr, "removed settings pages must be unavailable");
     }
     require(
-        catalog.page(QStringLiteral("text-recognition-translation"))->title.translated() ==
+        catalog.page(QStringLiteral("text-recognition")) != nullptr &&
+            catalog.page(QStringLiteral("text-recognition"))->title.translated() ==
                 QStringLiteral("Text recognition") &&
-            catalog.section(QStringLiteral("connections-services"), QStringLiteral("network")) &&
-            !catalog.section(QStringLiteral("connections-services"), QStringLiteral("ai-model")) &&
-            !catalog.section(QStringLiteral("text-recognition-translation"),
-                             QStringLiteral("translation")),
-        "Mini keeps OCR and network settings without advertising unavailable providers");
+            catalog.section(QStringLiteral("text-recognition"),
+                            QStringLiteral("text-recognition-settings")) &&
+            catalog.section(QStringLiteral("text-recognition"),
+                            QStringLiteral("interface-text-recognition")) &&
+            !catalog.section(QStringLiteral("text-recognition"), QStringLiteral("translation")),
+        "Mini keeps local OCR settings without translation sections");
     require(catalog.itemForShortcut(snow_shot::presentation::GlobalShortcutAction::ScreenshotOcr) !=
                 nullptr,
             "manual text recognition shortcut must remain available");
-    require(catalog.itemForShortcut(
-                snow_shot::presentation::GlobalShortcutAction::ScreenshotTranslation) == nullptr &&
-                catalog.itemForShortcut(
-                    snow_shot::presentation::GlobalShortcutAction::TranslateSelectedText) ==
-                    nullptr,
-            "translation shortcuts must not be exposed");
     const settings::SettingsSearchIndex index(registry);
 #ifdef Q_OS_WIN
     const auto* other = catalog.section(QStringLiteral("global-hotkeys"), QStringLiteral("other"));
@@ -70,7 +66,7 @@ void settingsExcludeRemovedFeatures() {
         topmost != other->items.cend() && toggles != other->items.cend() && topmost < toggles &&
             catalog.itemForShortcut(
                 snow_shot::presentation::GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop),
-        "Mini exposes window-under-cursor topmost before the hotkey toggles without translation");
+        "Mini exposes window-under-cursor topmost before the hotkey toggles");
 #endif
     require(index.search(QStringLiteral("API key")).isEmpty(),
             "Mini search must not advertise credentials for unavailable online providers");
@@ -80,31 +76,16 @@ void settingsExcludeRemovedFeatures() {
                     snow_shot::app::editionConfigurationKeyAvailable(item->configurationKey),
                 "search must not expose removed configuration keys");
     }
-    for (const auto& group : settings::builtInTrayCommandManifest().groups) {
-        for (const auto& option : group.options) {
-            require(option.shortcutAction !=
-                            snow_shot::presentation::GlobalShortcutAction::ScreenshotTranslation &&
-                        option.shortcutAction !=
-                            snow_shot::presentation::GlobalShortcutAction::TranslateSelectedText,
-                    "tray customization must exclude translation actions");
-        }
-    }
 }
 
 void toolbarDefaultsAndImports() {
     namespace layout = snow_shot::presentation::toolbar_layout;
     namespace storage = snow_shot::storage;
     for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                            storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools}) {
+                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
         const auto defaults = layout::normalizedLayout({}, kind);
         require(defaults.hidden.contains(QStringLiteral("text-recognition")),
                 "fresh action toolbars must hide text recognition");
-        if (kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools) {
-            require(defaults.positions.first() == QStringList{QStringLiteral("pin-to-screen")} &&
-                        defaults.positions.last() == QStringList{QStringLiteral("expand-columns")},
-                    "Mini image editing must keep Pin first and the strip tools at the end");
-        }
         require(layout::defaultOrder(kind).contains(QStringLiteral("text-recognition")),
                 "manual OCR must remain configurable");
         auto enabled =
@@ -130,8 +111,7 @@ void toolbarDefaultsAndImports() {
                 "partial imported layouts must preserve hidden default OCR");
     }
     for (const QString& key : {QStringLiteral("screenshot_toolbar/action_tools_layout"),
-                               QStringLiteral("pin_to_screen/action_tools_layout"),
-                               QStringLiteral("image_editing/action_tools_layout")}) {
+                               QStringLiteral("pin_to_screen/action_tools_layout")}) {
         const auto value = storage::ConfigurationSchema::defaultValue(key).toObject();
         require(value.value(QStringLiteral("hidden"))
                     .toArray()
@@ -146,12 +126,10 @@ void toolbarDefaultsAndImports() {
             "pin automatic recognition must default off");
     for (const QString& key :
          {QStringLiteral("api_configuration/server_url"),
-          QStringLiteral("screenshot/auto_recognize_qr_code"),
           QStringLiteral("screenshot_shortcuts/table_recognition"),
           QStringLiteral("screenshot_shortcuts/text_translation"),
           QStringLiteral("screenshot_conversion/vision_model"),
           QStringLiteral("screenshot_table/model"), QStringLiteral("screenshot_latex/model"),
-          QStringLiteral("screenshot_toolbar/table_qr_tool"),
           QStringLiteral("interface/translation_window_size"),
           QStringLiteral("interface/translation_window_geometry"),
           QStringLiteral("extended_features/translation_page_enabled")}) {
@@ -198,8 +176,7 @@ void isolatedStorageAndPinnedRecognitionOptIn() {
             "Mini users must be able to opt into automatic pinned OCR");
     const storage::ScreenshotToolbarSettings toolbarSettings;
     for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                            storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools}) {
+                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
         const auto defaults = toolbarSettings.layout(kind);
         require(defaults.hidden.contains(QStringLiteral("text-recognition")),
                 "fresh stored action layouts must hide manual OCR");
@@ -213,8 +190,7 @@ void isolatedStorageAndPinnedRecognitionOptIn() {
     require(appStorage.initialize(options).success && pinnedSettings.automaticTextRecognition(),
             "automatic pinned OCR opt-in must survive a Mini storage restart");
     for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                            storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools}) {
+                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
         const auto enabled = toolbarSettings.layout(kind);
         require(!enabled.hidden.contains(QStringLiteral("text-recognition")) &&
                     enabled.positions.constFirst().contains(QStringLiteral("text-recognition")),
@@ -239,15 +215,13 @@ void fullArchiveImportPreservesSupportedChoices() {
     auto& appStorage = storage::ApplicationStorage::instance();
     require(appStorage.initialize(options).success, "initialize isolated archive import storage");
     const auto original = appStorage.configuration().snapshot();
-    const QJsonObject fullLayout{
+    const QJsonObject legacyLayout{
         {QStringLiteral("positions"),
          QJsonArray{
-             QJsonArray{QStringLiteral("text-recognition"), QStringLiteral("table-recognition"),
-                        QStringLiteral("barcode-recognition"),
-                        QStringLiteral("convert-to-markdown"), QStringLiteral("convert-to-html")},
+             QJsonArray{QStringLiteral("text-recognition"), QStringLiteral("barcode-recognition")},
              QJsonArray{QStringLiteral("save-as-file")}}},
         {QStringLiteral("hidden"),
-         QJsonArray{QStringLiteral("latex-recognition"), QStringLiteral("text-translation")}}};
+         QJsonArray{QStringLiteral("barcode-recognition")}}};
     const QMap<QString, QJsonValue> unavailable{
         {QStringLiteral("api_configuration/server_url"), QStringLiteral("https://example.test")},
         {QStringLiteral("api_configuration/custom_models"), QJsonArray()},
@@ -256,7 +230,6 @@ void fullArchiveImportPreservesSupportedChoices() {
         {QStringLiteral("global_shortcuts/screenshot_translation"),
          QJsonArray{QStringLiteral("Ctrl+Alt+T")}},
         {QStringLiteral("global_mouse/screenshot_translation"), QJsonObject()},
-        {QStringLiteral("screenshot/auto_recognize_qr_code"), true},
         {QStringLiteral("screenshot_shortcuts/table_recognition"),
          QJsonArray{QStringLiteral("Ctrl+Alt+1")}},
         {QStringLiteral("screenshot_shortcuts/qr_code_recognition"),
@@ -273,16 +246,17 @@ void fullArchiveImportPreservesSupportedChoices() {
     QMap<QString, QJsonValue> fullSnapshot = unavailable;
     fullSnapshot.insert(QStringLiteral("interface/theme_mode"), QStringLiteral("dark"));
     fullSnapshot.insert(QStringLiteral("pin_to_screen/automatic_text_recognition"), true);
-    fullSnapshot.insert(QStringLiteral("screenshot_toolbar/action_tools_layout"), fullLayout);
-    fullSnapshot.insert(QStringLiteral("pin_to_screen/action_tools_layout"), fullLayout);
-    fullSnapshot.insert(QStringLiteral("image_editing/action_tools_layout"), fullLayout);
+    fullSnapshot.insert(QStringLiteral("screenshot_toolbar/action_tools_layout"), legacyLayout);
+    fullSnapshot.insert(QStringLiteral("pin_to_screen/action_tools_layout"), legacyLayout);
+    fullSnapshot.insert(QStringLiteral("image_editing/action_tools_layout"), legacyLayout);
     const QString archivePath = temporary.filePath(QStringLiteral("full-settings.snowshot"));
     require(storage::ConfigurationArchive::write(
                 archivePath, fullSnapshot, storage::ConfigurationStore::currentSchemaVersion())
                 .isEmpty(),
             "write Full-like archive through the public snapshot API");
     const auto imported = storage::ConfigurationArchive::read(archivePath);
-    require(imported.isValid() && imported.values.size() == 5,
+    require(imported.isValid(), "archive read must succeed");
+    require(imported.values.size() == 4,
             "archive read must keep only the supported Full settings");
     require(appStorage.configuration().snapshot() == original,
             "reading an archive must not mutate live Mini settings");
@@ -291,8 +265,7 @@ void fullArchiveImportPreservesSupportedChoices() {
                 "archive read must remove unsupported API, translation, QR and table keys");
     }
     for (const QString& key : {QStringLiteral("screenshot_toolbar/action_tools_layout"),
-                               QStringLiteral("pin_to_screen/action_tools_layout"),
-                               QStringLiteral("image_editing/action_tools_layout")}) {
+                               QStringLiteral("pin_to_screen/action_tools_layout")}) {
         const auto layout = imported.values.value(key).toObject();
         const auto hidden = layout.value(QStringLiteral("hidden")).toArray();
         require(!hidden.contains(QStringLiteral("text-recognition")),
@@ -314,6 +287,8 @@ void fullArchiveImportPreservesSupportedChoices() {
                     "archive normalization must remove unavailable hidden tools");
         }
     }
+    require(!imported.values.contains(QStringLiteral("image_editing/action_tools_layout")),
+            "archive read must drop removed image-editing toolbar layouts");
     require(appStorage.configuration().applySnapshot(imported.values, imported.schemaVersion),
             "apply normalized Full archive into Mini storage");
     const storage::ScreenshotToolbarSettings toolbarSettings;
@@ -324,8 +299,7 @@ void fullArchiveImportPreservesSupportedChoices() {
                     pinSettings.automaticTextRecognition(),
                 "Mini import must preserve supported theme and automatic OCR choices");
         for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                                storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                                storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools}) {
+                                storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
             const auto layout = toolbarSettings.layout(kind);
             require(!layout.hidden.contains(QStringLiteral("text-recognition")) &&
                         layout.positions.constFirst().contains(QStringLiteral("text-recognition")),

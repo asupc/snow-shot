@@ -1,4 +1,3 @@
-#include "snow_shot/presentation/globalmousetypes.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 
 #include "antd_icons.h"
@@ -40,53 +39,12 @@ enum class WriteMode {
     Pending,
 };
 
-QString globalMouseFieldId(settings::SettingsGlobalMouseAction action) {
-    switch (action) {
-    case settings::SettingsGlobalMouseAction::Screenshot:
-        return QStringLiteral("global-mouse.screenshot");
-    case settings::SettingsGlobalMouseAction::ScreenshotCopy:
-        return QStringLiteral("global-mouse.screenshot-copy");
-    case settings::SettingsGlobalMouseAction::ScreenshotPinToScreen:
-        return QStringLiteral("global-mouse.screenshot-fixed");
-    case settings::SettingsGlobalMouseAction::ScreenshotOcr:
-        return QStringLiteral("global-mouse.screenshot-ocr");
-    case settings::SettingsGlobalMouseAction::ScreenshotOcrCopy:
-        return QStringLiteral("global-mouse.screenshot-ocr-copy");
-    case settings::SettingsGlobalMouseAction::ScreenshotTranslation:
-        return QStringLiteral("global-mouse.screenshot-translation");
-    case settings::SettingsGlobalMouseAction::ScreenshotSave:
-        return QStringLiteral("global-mouse.screenshot-save");
-    case settings::SettingsGlobalMouseAction::ScreenshotQuickSave:
-        return QStringLiteral("global-mouse.screenshot-quick-save");
-    case settings::SettingsGlobalMouseAction::RadialMenu:
-        return QStringLiteral("global-mouse.radial-menu");
-    case settings::SettingsGlobalMouseAction::ScreenRecording:
-        return QStringLiteral("global-mouse.screen-recording");
-    }
-    return {};
-}
-
 class FakeSettingsBackend final : public settings::SettingsBackend {
   public:
     FakeSettingsBackend() {
         m_status.writeAvailable = true;
         m_status.effectiveMode = storage::StorageMode::ApplicationData;
         m_status.effectiveDirectory = QStringLiteral("C:/settings-runtime-tests");
-        m_status.historyUsage.entryCount = 1;
-        m_status.historyUsage.totalBytes = 128;
-    }
-
-    snow_shot::CustomAiModels m_customAiModels;
-    snow_shot::CustomAiModels customAiModels() const override {
-        return m_customAiModels;
-    }
-    bool applyCustomAiModels(const snow_shot::CustomAiModels& models) override {
-        bool valid = false;
-        snow_shot::customAiModelsFromJson(snow_shot::customAiModelsToJson(models), &valid);
-        return valid && applyField(QStringLiteral("api.custom-models"), QVariant::fromValue(models),
-                                   [this](const QVariant& next) {
-                                       m_customAiModels = next.value<snow_shot::CustomAiModels>();
-                                   });
     }
 
     QVariant selectValue(settings::SettingsSelectBinding binding) const override {
@@ -100,7 +58,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
 
     QVector<settings::SettingsRuntimeOption>
     dynamicSelectOptions(settings::SettingsSelectBinding binding) const override {
-        if (binding == settings::SettingsSelectBinding::AppFont) {
+        if (binding == settings::SettingsSelectBinding::PinTextFont) {
             ++fontOptionRequests;
             return {{QStringLiteral("Test Font"), QStringLiteral("Test Font")}};
         }
@@ -119,17 +77,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     bool switchValue(settings::SettingsSwitchBinding binding) const override {
-        if (binding == settings::SettingsSwitchBinding::TranslationPageEnabled) {
-            return m_translationPageEnabled;
-        }
-        if (binding == settings::SettingsSwitchBinding::HistoryKeepPermanently ||
-            binding == settings::SettingsSwitchBinding::PinnedHistoryKeepPermanently) {
-            return m_keepPermanently;
-        }
-        if (binding == settings::SettingsSwitchBinding::TrayEnabled) {
-            return m_trayEnabled;
-        }
-        return false;
+        return binding == settings::SettingsSwitchBinding::TrayEnabled && m_trayEnabled;
     }
 
     bool switchEnabled(settings::SettingsSwitchBinding) const override {
@@ -137,17 +85,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     bool applySwitchValue(settings::SettingsSwitchBinding binding, bool value) override {
-        if (binding == settings::SettingsSwitchBinding::TranslationPageEnabled) {
-            return applyField(
-                QStringLiteral("extended-features.translation-page"), value,
-                [this](const QVariant& next) { m_translationPageEnabled = next.toBool(); });
-        }
-        if (binding == settings::SettingsSwitchBinding::HistoryKeepPermanently ||
-            binding == settings::SettingsSwitchBinding::PinnedHistoryKeepPermanently) {
-            m_keepPermanently = value;
-            emit synchronized();
-            return true;
-        }
         if (binding != settings::SettingsSwitchBinding::TrayEnabled) {
             return false;
         }
@@ -156,9 +93,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     QVariantList multiSelectValue(settings::SettingsMultiSelectBinding binding) const override {
-        if (binding == settings::SettingsMultiSelectBinding::TrayMenuOptions) {
-            return m_trayOptions;
-        }
         if (binding ==
             settings::exportTaskBinding(snow_shot::storage::ExportTrigger::ScreenshotCopy)) {
             return m_exportTasks;
@@ -168,31 +102,27 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
 
     bool applyMultiSelectValue(settings::SettingsMultiSelectBinding binding,
                                const QVariantList& value) override {
-        if (binding ==
+        if (binding !=
             settings::exportTaskBinding(snow_shot::storage::ExportTrigger::ScreenshotCopy)) {
-            return applyField(QStringLiteral("export_tasks.screenshot_copy"), value,
-                              [this](const QVariant& next) { m_exportTasks = next.toList(); });
-        }
-        if (binding != settings::SettingsMultiSelectBinding::TrayMenuOptions) {
             return false;
         }
-        return applyField(QStringLiteral("tray-options"), value,
-                          [this](const QVariant& next) { m_trayOptions = next.toList(); });
+        return applyField(QStringLiteral("export_tasks.screenshot_copy"), value,
+                          [this](const QVariant& next) { m_exportTasks = next.toList(); });
     }
 
     int integerValue(settings::SettingsIntegerBinding binding) const override {
-        if (binding == settings::SettingsIntegerBinding::ScreenshotDelaySeconds) {
-            return m_delay;
+        if (binding == settings::SettingsIntegerBinding::PinTextMaximumWidth) {
+            return m_pinTextMaximumWidth;
         }
         return 0;
     }
 
     bool applyIntegerValue(settings::SettingsIntegerBinding binding, int value) override {
-        if (binding != settings::SettingsIntegerBinding::ScreenshotDelaySeconds) {
+        if (binding != settings::SettingsIntegerBinding::PinTextMaximumWidth) {
             return false;
         }
-        return applyField(QStringLiteral("delay"), value,
-                          [this](const QVariant& next) { m_delay = next.toInt(); });
+        return applyField(QStringLiteral("pin-text-maximum-width"), value,
+                          [this](const QVariant& next) { m_pinTextMaximumWidth = next.toInt(); });
     }
 
     int sliderValue(settings::SettingsSliderBinding) const override {
@@ -364,22 +294,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
         return false;
     }
 
-    settings::SettingsGlobalMouseCombination
-    globalMouseCombination(settings::SettingsGlobalMouseAction action) const override {
-        return m_globalMouseCombinations.value(static_cast<int>(action));
-    }
-
-    bool applyGlobalMouseCombination(
-        settings::SettingsGlobalMouseAction action,
-        const settings::SettingsGlobalMouseCombination& combination) override {
-        return applyField(globalMouseFieldId(action), QVariant::fromValue(combination),
-                          [this, action](const QVariant& next) {
-                              m_globalMouseCombinations.insert(
-                                  static_cast<int>(action),
-                                  next.value<settings::SettingsGlobalMouseCombination>());
-                          });
-    }
-
     settings::SettingsActionState actionState(settings::SettingsActionBinding) const override {
         return {true, false};
     }
@@ -420,16 +334,11 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
 
     settings::SettingsResetResult
     resetSectionWithResults(settings::SettingsSectionReset reset) override {
+        Q_UNUSED(reset);
         if (!m_resetAccepted) {
             m_status.lastConfigurationError = QStringLiteral("reset rejected");
             emit synchronized();
             return false;
-        }
-        if (m_resetHistoryPending) {
-            m_status.historyPolicyUpdating = true;
-        }
-        if (reset == settings::SettingsSectionReset::GlobalMouse) {
-            m_globalMouseCombinations.clear();
         }
         settings::SettingsResetResult result(true);
         result.fields = m_resetFieldResults;
@@ -443,7 +352,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     bool fieldPending(const QString& fieldId) const override {
         const auto found = m_pending.constFind(fieldId);
         return (found != m_pending.cend() && !found->isEmpty()) ||
-               (m_status.historyPolicyUpdating && fieldId == QStringLiteral("theme"));
+               (m_resetPending && fieldId == QStringLiteral("theme"));
     }
 
     void setMode(const QString& fieldId, WriteMode mode) {
@@ -458,12 +367,12 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
         m_resetFieldResults.insert(fieldId, std::move(result));
     }
 
-    void setResetHistoryPending(bool pending) {
-        m_resetHistoryPending = pending;
+    void setResetPending(bool pending) {
+        m_resetPending = pending;
     }
 
-    void completeHistoryReset() {
-        m_status.historyPolicyUpdating = false;
+    void completeReset() {
+        m_resetPending = false;
         emit synchronized();
     }
 
@@ -509,8 +418,8 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     bool trayEnabled() const {
         return m_trayEnabled;
     }
-    int delay() const {
-        return m_delay;
+    int pinTextMaximumWidth() const {
+        return m_pinTextMaximumWidth;
     }
 
   private:
@@ -544,10 +453,8 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
             m_theme = value.toString();
         } else if (fieldId == QStringLiteral("tray-enabled")) {
             m_trayEnabled = value.toBool();
-        } else if (fieldId == QStringLiteral("delay")) {
-            m_delay = value.toInt();
-        } else if (fieldId == QStringLiteral("tray-options")) {
-            m_trayOptions = value.toList();
+        } else if (fieldId == QStringLiteral("pin-text-maximum-width")) {
+            m_pinTextMaximumWidth = value.toInt();
         } else if (fieldId == QStringLiteral("export_tasks.screenshot_copy")) {
             m_exportTasks = value.toList();
         } else if (fieldId == QStringLiteral("toolbar")) {
@@ -558,23 +465,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
             m_actionToolbar = value.value<storage::ScreenshotToolbarLayout>();
         } else if (fieldId == QStringLiteral("recording-toolbar")) {
             m_recordingToolbar = value.value<storage::ScreenshotToolbarLayout>();
-        } else if (fieldId.startsWith(QStringLiteral("global-mouse."))) {
-            for (const auto action : {
-                     settings::SettingsGlobalMouseAction::Screenshot,
-                     settings::SettingsGlobalMouseAction::ScreenshotCopy,
-                     settings::SettingsGlobalMouseAction::ScreenshotPinToScreen,
-                     settings::SettingsGlobalMouseAction::ScreenshotOcr,
-                     settings::SettingsGlobalMouseAction::ScreenshotTranslation,
-                     settings::SettingsGlobalMouseAction::ScreenshotQuickSave,
-                     settings::SettingsGlobalMouseAction::ScreenshotSave,
-                 }) {
-                if (globalMouseFieldId(action) == fieldId) {
-                    m_globalMouseCombinations.insert(
-                        static_cast<int>(action),
-                        value.value<settings::SettingsGlobalMouseCombination>());
-                    break;
-                }
-            }
         }
     }
 
@@ -605,10 +495,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     QString m_trayIconPath;
     QString m_trayDarkIconPath;
     bool m_trayEnabled = true;
-    bool m_keepPermanently = false;
-    bool m_translationPageEnabled = false;
-    int m_delay = 3;
-    QVariantList m_trayOptions{QStringLiteral("quick.screenshot")};
+    int m_pinTextMaximumWidth = 1024;
     QVariantList m_exportTasks;
     storage::ScreenshotToolbarLayout m_drawingToolbar{{{QStringLiteral("select")}},
                                                       {QStringLiteral("eraser")}};
@@ -618,7 +505,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     storage::ScreenshotToolbarLayout m_actionToolbar{
         {{QStringLiteral("table-recognition")}, {QStringLiteral("save-as-file")}},
         {QStringLiteral("barcode-recognition")}};
-    QHash<int, settings::SettingsGlobalMouseCombination> m_globalMouseCombinations;
     storage::StorageStatus m_status;
     QHash<QString, WriteMode> m_modes;
     QHash<QString, int> m_applyCounts;
@@ -626,7 +512,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     QHash<QString, QVector<QVariant>> m_pending;
     bool m_resetAccepted = true;
     QHash<QString, settings::SettingsFieldResetResult> m_resetFieldResults;
-    bool m_resetHistoryPending = false;
+    bool m_resetPending = false;
     int m_refreshCount = 0;
     QStringList m_importConfigurationPaths;
     bool m_importConfigurationAccepted = true;
@@ -643,12 +529,9 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
     settings::SettingsSwitchDefinition trayEnabled;
     trayEnabled.binding = settings::SettingsSwitchBinding::TrayEnabled;
 
-    settings::SettingsIntegerDefinition delay;
-    delay.binding = settings::SettingsIntegerBinding::ScreenshotDelaySeconds;
-    delay.suffix = text("s");
-
-    settings::SettingsCustomDefinition trayOptions;
-    trayOptions.renderer = settings::SettingsCustomRenderer::TrayMenuOptions;
+    settings::SettingsIntegerDefinition pinTextMaximumWidth;
+    pinTextMaximumWidth.binding = settings::SettingsIntegerBinding::PinTextMaximumWidth;
+    pinTextMaximumWidth.suffix = text("px");
 
     settings::SettingsCustomDefinition toolbar;
     toolbar.renderer = settings::SettingsCustomRenderer::DrawingToolbarEditor;
@@ -676,18 +559,12 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
           {},
           QStringLiteral("tray/enabled"),
           trayEnabled},
-         {QStringLiteral("delay"),
-          text("Delay"),
-          text("Delay"),
+         {QStringLiteral("pin-text-maximum-width"),
+          text("Pin text maximum width"),
+          text("Limit the width of pinned text"),
           {},
-          QStringLiteral("screenshot/delay_seconds"),
-          delay},
-         {QStringLiteral("tray-options"),
-          text("Tray options"),
-          text("Tray options"),
-          {},
-          QStringLiteral("tray/menu_options"),
-          trayOptions},
+          QStringLiteral("pin_to_screen/text_maximum_width"),
+          pinTextMaximumWidth},
          {QStringLiteral("toolbar"),
           text("Toolbar"),
           text("Toolbar"),
@@ -733,43 +610,17 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
     return settings::SettingsRegistry::fromCatalog(catalog, QStringLiteral("test-provider"));
 }
 
-settings::SettingsRegistry registryWithoutStandaloneDelay() {
-    settings::SettingsSelectDefinition theme;
-    theme.binding = settings::SettingsSelectBinding::Theme;
-    settings::SettingsSectionDefinition section{QStringLiteral("general"),
-                                                text("General"),
-                                                text("General settings"),
-                                                settings::SettingsSectionReset::None,
-                                                {{QStringLiteral("theme"),
-                                                  text("Theme"),
-                                                  text("Theme"),
-                                                  {},
-                                                  QStringLiteral("interface/theme_mode"),
-                                                  theme}}};
-    settings::SettingsPageDefinition page{QStringLiteral("test-page"),
-                                          QStringLiteral("/test"),
-                                          text("Test"),
-                                          text("Test settings"),
-                                          {section}};
-    settings::SettingsNavigationPageDefinition navigation{
-        QStringLiteral("nav.test"), page.id,
-        []() { return adqt::icons::antd::outlined::Appstore(); }};
-    return settings::SettingsRegistry::fromCatalog(
-        settings::SettingsCatalog({page}, {navigation}, {page.id, section.id, {}}),
-        QStringLiteral("test-provider"));
-}
-
 void fontOptionsLoadOnlyWhenRequested() {
     const auto registry = settings::buildBuiltInSettingsRegistry();
     FakeSettingsBackend backend;
     settings::SettingsRuntimeSession session(registry, backend);
     session.refreshAll();
     require(backend.fontOptionRequests == 0 &&
-                session.dynamicSelectOptions(settings::SettingsSelectBinding::AppFont).isEmpty(),
+                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).isEmpty(),
             "session construction and refresh must not enumerate fonts");
     session.requestFontOptions();
     require(backend.fontOptionRequests == 1 &&
-                session.dynamicSelectOptions(settings::SettingsSelectBinding::AppFont).size() == 1,
+                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).size() == 1,
             "explicit font request loads options");
     session.requestFontOptions();
     session.refreshAll();
@@ -786,7 +637,7 @@ void exportTasksUseMultiSelectRuntimeState() {
         settings::exportTaskBinding(snow_shot::storage::ExportTrigger::ScreenshotCopy);
     require(session.multiSelectValue(binding).isEmpty() &&
                 session.state(fieldId).acceptedValue.toList().isEmpty() &&
-                session.options(fieldId).values.size() == 15,
+                session.options(fieldId).values.size() == 10,
             "automatic image saving must start empty with all execution options available");
 
     for (const auto& option : session.options(fieldId).values) {
@@ -796,8 +647,7 @@ void exportTasksUseMultiSelectRuntimeState() {
                     backend.multiSelectValue(binding) == selection && !session.state(fieldId).dirty,
                 "each automatic image saving action must be independently selectable");
     }
-    const QVariantList mixed{QStringLiteral("auto_save"), QStringLiteral("upload_to_cloud"),
-                             QStringLiteral("pin_to_screen")};
+    const QVariantList mixed{QStringLiteral("auto_save"), QStringLiteral("pin_to_screen")};
     require(session.applyMultiSelectValue(binding, mixed) &&
                 session.state(fieldId).acceptedValue.toList() == mixed,
             "multiple execution scenarios must share one persisted multi-select value");
@@ -899,12 +749,12 @@ void storageUsagePropagation() {
                      });
 
     storage::AppStorageUsage usage;
-    usage.thumbnailCacheBytes = 2048;
+    usage.pinnedWindowBytes = 2048;
     usage.recordingTempBytes = 4096;
     backend.setAppUsage(usage);
     flushEvents();
     require(statusChanges >= 1, "an app usage change must emit storageStateChanged");
-    require(latest.appUsage.thumbnailCacheBytes == 2048 &&
+    require(latest.appUsage.pinnedWindowBytes == 2048 &&
                 latest.appUsage.recordingTempBytes == 4096 && latest.appUsage.totalBytes() == 6144,
             "the emitted status must carry the updated app usage");
 
@@ -932,7 +782,7 @@ void synchronousWriteAndFieldSignals() {
                 signalCounts.value("theme") > 0,
             "synchronous write must settle the field and emit its field signal");
     require(signalCounts.value(QStringLiteral("tray-enabled")) == 0 &&
-                signalCounts.value(QStringLiteral("delay")) == 0,
+                signalCounts.value(QStringLiteral("pin-text-maximum-width")) == 0,
             "a field write must not refresh unrelated field subscribers");
     require(session.selectValue(settings::SettingsSelectBinding::Theme) == QStringLiteral("dark"),
             "compatibility reads must expose the accepted draft");
@@ -1084,26 +934,26 @@ void conflictAndScopedErrorSnapshots() {
     require(session.state(QStringLiteral("theme")).phase == settings::SettingsWritePhase::Clean,
             "a stale global error must not turn a successful write into a failure");
 
-    backend.setMode(QStringLiteral("delay"), WriteMode::Pending);
-    require(session.submitDraft(QStringLiteral("delay"), 7),
+    backend.setMode(QStringLiteral("pin-text-maximum-width"), WriteMode::Pending);
+    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 7),
             "the delayed field must enter pending state");
     backend.setConfigurationError(QStringLiteral("new configuration failure"));
     flushEvents();
-    const settings::SettingsFieldState failed = session.state(QStringLiteral("delay"));
+    const settings::SettingsFieldState failed = session.state(QStringLiteral("pin-text-maximum-width"));
     require(failed.dirty && !failed.busy && failed.phase == settings::SettingsWritePhase::Failed &&
                 failed.error == QStringLiteral("new configuration failure") &&
                 failed.draftValue == 7,
             "a new scoped backend error must fail only the affected pending write and retain its "
             "draft");
 
-    require(session.discard(QStringLiteral("delay")),
+    require(session.discard(QStringLiteral("pin-text-maximum-width")),
             "a failed asynchronous write must be discardable");
-    require(session.state(QStringLiteral("delay")).draftValue == 3 &&
-                !session.state(QStringLiteral("delay")).dirty,
+    require(session.state(QStringLiteral("pin-text-maximum-width")).draftValue == 1024 &&
+                !session.state(QStringLiteral("pin-text-maximum-width")).dirty,
             "discard after failure must restore the accepted baseline");
-    backend.complete(QStringLiteral("delay"));
+    backend.complete(QStringLiteral("pin-text-maximum-width"));
     flushEvents();
-    require(session.state(QStringLiteral("delay")).acceptedValue == 3,
+    require(session.state(QStringLiteral("pin-text-maximum-width")).acceptedValue == 1024,
             "a completion that arrives after a failed draft was discarded must stay quarantined");
 }
 
@@ -1179,32 +1029,18 @@ void deterministicDirtyOrderAndCustomValues() {
     FakeSettingsBackend backend;
     settings::SettingsRuntimeSession session(registry, backend);
 
-    backend.setMode(QStringLiteral("delay"), WriteMode::Pending);
+    backend.setMode(QStringLiteral("pin-text-maximum-width"), WriteMode::Pending);
     backend.setMode(QStringLiteral("theme"), WriteMode::Pending);
-    require(session.submitDraft(QStringLiteral("delay"), 8), "integer draft must be accepted");
+    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 8), "integer draft must be accepted");
     require(session.submitDraft(QStringLiteral("theme"), QStringLiteral("dark")),
             "select draft must be accepted");
     require(session.dirtyFieldIds() ==
-                QStringList{QStringLiteral("theme"), QStringLiteral("delay")},
+                QStringList{QStringLiteral("theme"), QStringLiteral("pin-text-maximum-width")},
             "dirty fields must follow catalog order even when submitted in reverse order");
     backend.complete(QStringLiteral("theme"));
-    backend.complete(QStringLiteral("delay"));
+    backend.complete(QStringLiteral("pin-text-maximum-width"));
     flushEvents();
     require(session.dirtyFieldIds().isEmpty(), "completed writes must leave no dirty fields");
-
-    backend.setMode(QStringLiteral("tray-options"), WriteMode::Pending);
-    const QVariantList options{QStringLiteral("quick.screenshot"), QStringLiteral("tray.exit")};
-    require(session.applyMultiSelectValue(settings::SettingsMultiSelectBinding::TrayMenuOptions,
-                                          options),
-            "custom tray values must use the indexed custom descriptor");
-    require(session.multiSelectValue(settings::SettingsMultiSelectBinding::TrayMenuOptions) ==
-                options,
-            "custom tray compatibility reads must expose the draft");
-    require(session.dirtyFieldIds() == QStringList{QStringLiteral("tray-options")},
-            "dirty fields must be reported in catalog order");
-    backend.complete(QStringLiteral("tray-options"));
-    flushEvents();
-    require(!session.hasDirtyFields(), "custom tray completion must clear its dirty state");
 
     storage::ScreenshotToolbarLayout layout;
     layout.positions = {{QStringLiteral("brush")}};
@@ -1365,12 +1201,13 @@ void acceptedResetClearsDraftAndQuarantinesLateCompletion() {
 
 void asynchronousResetTracksPendingStateAndLateUserEdits() {
     const settings::SettingsRegistry registry =
-        testRegistry(settings::SettingsSectionReset::HistoryPolicy);
+        testRegistry(settings::SettingsSectionReset::GeneralSettings);
     FakeSettingsBackend backend;
-    backend.setResetHistoryPending(true);
+    backend.setResetFieldResult(QStringLiteral("theme"), {true, {}, QStringLiteral("system")});
+    backend.setResetPending(true);
     settings::SettingsRuntimeSession session(registry, backend);
 
-    require(session.reset(settings::SettingsSectionReset::HistoryPolicy),
+    require(session.reset(settings::SettingsSectionReset::GeneralSettings),
             "an accepted asynchronous reset must be reported to the caller");
     const settings::SettingsFieldState pending = session.state(QStringLiteral("theme"));
     require(!pending.dirty && pending.busy &&
@@ -1384,7 +1221,7 @@ void asynchronousResetTracksPendingStateAndLateUserEdits() {
     require(edited.dirty && edited.busy && edited.draftValue == QStringLiteral("dark"),
             "a user edit after reset must become the active field generation");
 
-    backend.completeHistoryReset();
+    backend.completeReset();
     flushEvents();
     const settings::SettingsFieldState afterResetCompletion =
         session.state(QStringLiteral("theme"));
@@ -1396,12 +1233,13 @@ void asynchronousResetTracksPendingStateAndLateUserEdits() {
 
 void discardingAsynchronousResetQuarantinesLateCompletion() {
     const settings::SettingsRegistry registry =
-        testRegistry(settings::SettingsSectionReset::HistoryPolicy);
+        testRegistry(settings::SettingsSectionReset::GeneralSettings);
     FakeSettingsBackend backend;
-    backend.setResetHistoryPending(true);
+    backend.setResetFieldResult(QStringLiteral("theme"), {true, {}, QStringLiteral("system")});
+    backend.setResetPending(true);
     settings::SettingsRuntimeSession session(registry, backend);
 
-    require(session.reset(settings::SettingsSectionReset::HistoryPolicy),
+    require(session.reset(settings::SettingsSectionReset::GeneralSettings),
             "the reset must start before it can be discarded");
     const quint64 pendingRevision = session.state(QStringLiteral("theme")).revision;
     require(session.discard(QStringLiteral("theme")),
@@ -1412,7 +1250,7 @@ void discardingAsynchronousResetQuarantinesLateCompletion() {
                 discarded.revision > pendingRevision,
             "discarding a reset must retire its active generation");
 
-    backend.completeHistoryReset();
+    backend.completeReset();
     flushEvents();
     const settings::SettingsFieldState afterCompletion = session.state(QStringLiteral("theme"));
     require(afterCompletion.acceptedValue == discarded.acceptedValue &&
@@ -1485,242 +1323,6 @@ void partialResetSettlesOnlySuccessfulFields() {
                 session.state(theme).phase == settings::SettingsWritePhase::Clean &&
                 session.state(theme).error.isEmpty() && !session.state(theme).dirty,
             "a successful reset retry clears the previous field failure");
-}
-
-void auxiliaryIntegerValuesRemainReactiveWithoutSyntheticFields() {
-    const settings::SettingsRegistry registry = registryWithoutStandaloneDelay();
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(registry, backend);
-    require(registry.fieldForInteger(settings::SettingsIntegerBinding::ScreenshotDelaySeconds) ==
-                    nullptr &&
-                session.integerValue(settings::SettingsIntegerBinding::ScreenshotDelaySeconds) == 3,
-            "auxiliary runtime values must not require synthetic catalog fields");
-
-    int changedValue = 0;
-    int changeCount = 0;
-    QObject::connect(
-        &session, &settings::SettingsRuntimeSession::auxiliaryIntegerChanged, &session,
-        [&changedValue, &changeCount](settings::SettingsIntegerBinding binding, int value) {
-            if (binding == settings::SettingsIntegerBinding::ScreenshotDelaySeconds) {
-                changedValue = value;
-                ++changeCount;
-            }
-        });
-    require(
-        session.applyIntegerValue(settings::SettingsIntegerBinding::ScreenshotDelaySeconds, 5) &&
-            session.integerValue(settings::SettingsIntegerBinding::ScreenshotDelaySeconds) == 5 &&
-            changedValue == 5 && changeCount == 1,
-        "auxiliary integer writes must update session consumers immediately");
-
-    backend.setExternal(QStringLiteral("delay"), 7);
-    flushEvents();
-    require(session.integerValue(settings::SettingsIntegerBinding::ScreenshotDelaySeconds) == 7 &&
-                changedValue == 7 && changeCount == 2,
-            "backend synchronization must refresh auxiliary integer consumers exactly once");
-}
-
-void globalMouseCombinationsUseTypedStateAndRejectDuplicates() {
-    using Action = settings::SettingsGlobalMouseAction;
-    using Combination = settings::SettingsGlobalMouseCombination;
-    const Action actions[]{
-        Action::Screenshot,          Action::ScreenshotCopy,    Action::ScreenshotPinToScreen,
-        Action::ScreenshotOcr,       Action::ScreenshotOcrCopy, Action::ScreenshotTranslation,
-        Action::ScreenshotQuickSave, Action::ScreenshotSave,    Action::RadialMenu};
-    const Combination combinations[]{
-        {{snow_shot::presentation::globalMouseActivationKeys().at(0)}, QStringLiteral("left_drag")},
-        {{snow_shot::presentation::globalMouseActivationKeys().at(1)},
-         QStringLiteral("right_drag")},
-        {{snow_shot::presentation::globalMouseActivationKeys().at(2)},
-         QStringLiteral("wheel_drag")},
-        {{QStringLiteral("shift")}, QStringLiteral("right_drag")},
-        {{QStringLiteral("shift")}, QStringLiteral("side_button_1_drag")},
-        {{snow_shot::presentation::globalMouseActivationKeys().at(0)},
-         QStringLiteral("side_button_2_drag")},
-        {{snow_shot::presentation::globalMouseActivationKeys().at(1),
-          snow_shot::presentation::globalMouseActivationKeys().at(2)},
-         QStringLiteral("left_drag")},
-        {{QStringLiteral("shift")}, QStringLiteral("side_button_2_drag")},
-        {{QStringLiteral("shift")}, QStringLiteral("wheel_drag")},
-    };
-
-    const settings::SettingsRegistry& registry = settings::builtInSettingsRegistry();
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(registry, backend);
-    for (const Action action : actions) {
-        require(session.globalMouseCombination(action).isUnset(),
-                "global mouse defaults must load as Unset typed values");
-    }
-
-    require(session.applyGlobalMouseCombination(actions[0], combinations[0]) &&
-                session.globalMouseCombination(actions[0]) == combinations[0] &&
-                session.globalMouseCombinationAvailable(actions[0], combinations[0]),
-            "a global mouse combination must round-trip and remain available to its own action");
-    require(!session.globalMouseCombinationAvailable(actions[1], combinations[0]) &&
-                !session.applyGlobalMouseCombination(actions[1], combinations[0]) &&
-                backend.applyCount(globalMouseFieldId(actions[1])) == 0,
-            "a duplicate global mouse combination must be rejected before persistence");
-    require(session.globalMouseCombinationAvailable(actions[1], Combination{}),
-            "Unset must always remain available to every global mouse action");
-    const Combination multi{
-        {QStringLiteral("shift"), snow_shot::presentation::globalMouseActivationKeys().at(1)},
-        QStringLiteral("left_drag")};
-    require(session.applyGlobalMouseCombination(actions[0], multi),
-            "multiple activation keys must use typed settings state");
-    require(!session.globalMouseCombinationAvailable(
-                actions[1], {{snow_shot::presentation::globalMouseActivationKeys().at(1),
-                              QStringLiteral("shift")},
-                             QStringLiteral("left_drag")}),
-            "selection order must not bypass duplicate-combination validation");
-    require(!session.globalMouseCombinationAvailable(actions[1], {{}, QStringLiteral("left_drag")}),
-            "a global binding must require at least one activation key");
-
-    for (std::size_t index = 1; index < std::size(actions); ++index) {
-        require(session.applyGlobalMouseCombination(actions[index], combinations[index]),
-                "each global mouse action must accept an independent unique combination");
-    }
-    backend.setMode(globalMouseFieldId(actions[0]), WriteMode::Reject);
-    const Combination rejected{{snow_shot::presentation::globalMouseActivationKeys().at(1)},
-                               QStringLiteral("wheel_drag")};
-    require(!session.applyGlobalMouseCombination(actions[0], rejected),
-            "backend persistence failures must reject a global mouse write");
-    const settings::SettingsFieldState rejectedState =
-        session.state(globalMouseFieldId(actions[0]));
-    require(rejectedState.dirty && !rejectedState.busy &&
-                rejectedState.phase == settings::SettingsWritePhase::Rejected &&
-                rejectedState.draftValue.value<Combination>() == rejected &&
-                rejectedState.error == QStringLiteral("rejected"),
-            "global mouse persistence failures must use normal field error state");
-    const auto* owner = session.globalMouseCombinationOwner(actions[1], multi);
-    require(owner && owner->id == globalMouseFieldId(actions[0]) &&
-                !session.clearBinding(owner->id) &&
-                session.globalMouseCombination(actions[0]) == multi &&
-                session.globalMouseCombinationOwner(actions[1], multi) == owner,
-            "a rejected unregister keeps the assigned owner visible and the conflict active");
-
-    require(session.reset(settings::SettingsSectionReset::GlobalMouse),
-            "the Global mouse reset must be accepted");
-    for (const Action action : actions) {
-        const settings::SettingsFieldState state = session.state(globalMouseFieldId(action));
-        require(session.globalMouseCombination(action).isUnset() && !state.dirty && !state.busy &&
-                    state.phase == settings::SettingsWritePhase::Clean,
-                "reset must clear every global mouse field and retire failed drafts");
-    }
-}
-
-} // namespace
-
-void permanentHistoryDisablesOnlyLimitControls() {
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(settings::builtInSettingsRegistry(), backend);
-    const QString toggle = QStringLiteral("history.keep-permanently");
-    const QStringList limits{QStringLiteral("history.retention-days"),
-                             QStringLiteral("history.max-entries"),
-                             QStringLiteral("history.max-disk-mib")};
-    require(!session.state(toggle).acceptedValue.toBool() && session.state(toggle).enabled,
-            "permanent history toggle must default to off and be available");
-    for (const auto& id : limits)
-        require(session.state(id).enabled, "history limits must initially be enabled");
-    require(session.submitDraft(toggle, true), "permanent history toggle write failed");
-    flushEvents();
-    for (const auto& id : limits) {
-        require(!session.state(id).enabled, "permanent history must disable limit controls");
-    }
-    require(session.state(QStringLiteral("history.enabled")).enabled &&
-                session.state(QStringLiteral("history.clear")).enabled &&
-                session.state(QStringLiteral("history.compression-level")).enabled &&
-                session.state(toggle).enabled,
-            "permanent history must leave saving, compression, clearing, and its toggle available");
-    require(session.submitDraft(toggle, false), "disabling permanent history failed");
-    flushEvents();
-    for (const auto& id : limits)
-        require(session.state(id).enabled,
-                "disabling permanent history must restore limit controls");
-}
-
-void permanentPinnedHistoryDisablesOnlyLimitControls() {
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(settings::builtInSettingsRegistry(), backend);
-    const QString toggle = QStringLiteral("pinned-history.keep-permanently");
-    const QStringList limits{QStringLiteral("pinned-history.retention-days"),
-                             QStringLiteral("pinned-history.max-entries"),
-                             QStringLiteral("pinned-history.max-disk-mib")};
-    require(!session.state(toggle).acceptedValue.toBool() && session.state(toggle).enabled,
-            "permanent history toggle must default to off and be available");
-    for (const auto& id : limits)
-        require(session.state(id).enabled, "history limits must initially be enabled");
-    require(session.submitDraft(toggle, true), "permanent history toggle write failed");
-    flushEvents();
-    for (const auto& id : limits) {
-        require(!session.state(id).enabled, "permanent history must disable limit controls");
-    }
-    require(session.state(QStringLiteral("pinned-history.enabled")).enabled &&
-                session.state(QStringLiteral("pinned-history.clear")).enabled &&
-                session.state(QStringLiteral("pinned-history.compression-level")).enabled &&
-                session.state(toggle).enabled,
-            "permanent history must leave saving, compression, clearing, and its toggle available");
-    require(session.submitDraft(toggle, false), "disabling permanent history failed");
-    flushEvents();
-    for (const auto& id : limits)
-        require(session.state(id).enabled,
-                "disabling permanent history must restore limit controls");
-}
-
-void customModelsPreserveAcceptedStateOnRejectedWrites() {
-    FakeSettingsBackend backend;
-    const auto registry = settings::buildBuiltInSettingsRegistry();
-    settings::SettingsRuntimeSession session(registry, backend);
-    const QString field = QStringLiteral("api.custom-models");
-    snow_shot::CustomAiModelConfiguration model{QUuid::createUuid().toString(QUuid::WithoutBraces),
-                                                QStringLiteral(" Model "),
-                                                QStringLiteral(" http://localhost:1234/v1/ "),
-                                                {},
-                                                QStringLiteral(" local "),
-                                                false};
-    backend.setMode(field, WriteMode::Reject);
-    require(!session.applyCustomAiModels({model}) && session.customAiModels().isEmpty(),
-            "rejected model save preserves accepted list");
-    require(session.state(field).dirty && !session.state(field).error.isEmpty(),
-            "rejected model draft retains error and can retry");
-    backend.setMode(field, WriteMode::Immediate);
-    require(session.retry(field), "model draft retries through runtime session");
-    model = snow_shot::normalizeCustomAiModel(model);
-    require(session.customAiModels() == snow_shot::CustomAiModels{model} &&
-                !session.state(field).dirty,
-            "retry publishes normalized accepted models");
-    backend.setMode(field, WriteMode::Reject);
-    require(!session.applyCustomAiModels({}) && session.customAiModels().size() == 1,
-            "failed deletion retains model");
-    require(session.discard(field) && !session.state(field).dirty,
-            "failed deletion draft can be discarded");
-}
-
-void categoryResetFailuresRetainAcceptedValues() {
-    FakeSettingsBackend backend;
-    const auto registry = settings::buildBuiltInSettingsRegistry();
-    settings::SettingsRuntimeSession session(registry, backend);
-    const QString modelsId = QStringLiteral("api.custom-models");
-    const QString featureId = QStringLiteral("extended-features.translation-page");
-    const snow_shot::CustomAiModels models{{QUuid::createUuid().toString(QUuid::WithoutBraces),
-                                            QStringLiteral("Model"),
-                                            QStringLiteral("http://localhost:1234/v1"),
-                                            {},
-                                            QStringLiteral("local"),
-                                            false}};
-    require(session.applyCustomAiModels(models) && session.submitDraft(featureId, true),
-            "prepare nondefault category values");
-    backend.setResetAccepted(false);
-    for (const auto group : {settings::SettingsSectionReset::CustomAiModels,
-                             settings::SettingsSectionReset::ExtendedTranslation}) {
-        const auto id =
-            group == settings::SettingsSectionReset::CustomAiModels ? modelsId : featureId;
-        require(!session.reset(group), "failed category reset must report rejection");
-        backend.notify();
-        require(session.state(id).phase == settings::SettingsWritePhase::Rejected &&
-                    !session.state(id).error.isEmpty() && session.customAiModels() == models &&
-                    session.state(featureId).acceptedValue.toBool(),
-                "failed reset retains persisted values and exposes a stable field error");
-        require(session.discard(id), "reset failure can be dismissed through the shared session");
-    }
 }
 
 void configurationImportsDelegateToBackend() {
@@ -1857,20 +1459,14 @@ void surfaceSkinPathsRemainIndependent() {
     }
 }
 
+} // namespace
+
 int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
-    if (application.arguments().contains(QStringLiteral("--global-mouse-only"))) {
-        globalMouseCombinationsUseTypedStateAndRejectDuplicates();
-        return 0;
-    }
     fontOptionsLoadOnlyWhenRequested();
     exportTasksUseMultiSelectRuntimeState();
-    customModelsPreserveAcceptedStateOnRejectedWrites();
     notificationBurstsAreCoalesced();
-    categoryResetFailuresRetainAcceptedValues();
     initialStateAndNoOp();
-    permanentHistoryDisablesOnlyLimitControls();
-    permanentPinnedHistoryDisablesOnlyLimitControls();
     storageUsagePropagation();
     synchronousWriteAndFieldSignals();
     rejectedWriteRetainsDraftAndCanRetry();
@@ -1887,8 +1483,6 @@ int main(int argc, char** argv) {
     discardingAsynchronousResetQuarantinesLateCompletion();
     rejectedResetRetainsStateAndErrorUntilDiscarded();
     partialResetSettlesOnlySuccessfulFields();
-    auxiliaryIntegerValuesRemainReactiveWithoutSyntheticFields();
-    globalMouseCombinationsUseTypedStateAndRejectDuplicates();
     configurationImportsDelegateToBackend();
     skinPathReloadAndStatusAreIndependentOfPersistence();
     surfaceSkinPathsRemainIndependent();

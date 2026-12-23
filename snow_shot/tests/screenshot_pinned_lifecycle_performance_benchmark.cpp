@@ -444,7 +444,7 @@ int runPinnedLifecyclePerformanceBenchmark(QApplication& application) {
         }
         require(repository.flush().success, "commit lifecycle fixture");
         snow_shot::presentation::PinnedWindowGroupManager groups(&repository);
-        ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+        ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
         std::vector<Sample> samples;
         for (int cycle = -3; cycle < count; ++cycle) {
             const auto sample =

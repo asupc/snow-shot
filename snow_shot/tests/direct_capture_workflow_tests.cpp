@@ -50,14 +50,12 @@ DirectCaptureFrame frame() {
 struct Fixture {
     std::function<void(DirectCaptureFrame)> acquired;
     DirectCapturePorts::CopyCompletion copied;
-    DirectCapturePorts::Completion recorded;
     QVector<DirectCaptureRequest> requests;
     QVector<DirectCaptureRequest> copyRequests;
     QStringList events;
     QImage output;
     bool acceptAcquire = true;
     bool acceptCopy = true;
-    bool acceptHistory = true;
     bool stopOnCaptureRequested = false;
     bool stopOnReport = false;
     int completed = 0;
@@ -74,12 +72,6 @@ struct Fixture {
             output = result.image;
             copied = std::move(done);
             return acceptCopy;
-        },
-        [this](const auto&, const auto& result, auto done) {
-            events << "history";
-            output = result.image;
-            recorded = std::move(done);
-            return acceptHistory;
         },
         [this](const QString&, bool warning) {
             events << (warning ? "warning" : "error");
@@ -150,8 +142,9 @@ void blockingFirstFrameTimeoutFinishesSilently() {
     f.workflow.enqueue(request);
     f.workflow.enqueue(request);
     DirectCaptureFrame timedOut;
-    timedOut.failure = QStringLiteral("capture timeout");
-    timedOut.failure.kind = snow_shot::CaptureFailure::Kind::BlockingFirstFrameTimeout;
+    timedOut.failure =
+        snow_shot::CaptureFailure(QStringLiteral("capture timeout"),
+                                  snow_shot::CaptureFailure::Kind::BlockingFirstFrameTimeout);
     f.acquired(timedOut);
     QCoreApplication::processEvents();
     require(f.events == QStringList({"acquire", "acquire"}) && f.completed == 1,
@@ -171,7 +164,6 @@ void outputsKeepRawPixelsAndProcessEveryRequest() {
         require(result.image == frame().image, "follow-up tasks lost the captured pixels");
         f.events << "tasks";
     };
-    first.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
     first.encoding.quality = 35;
     first.encoding.compressionLevel = ScreenshotCompressionLevel::High;
     first.filenameFormat = QStringLiteral("first");
@@ -194,8 +186,7 @@ void outputsKeepRawPixelsAndProcessEveryRequest() {
     require(f.events.back() == "copy", "automatic saving delayed clipboard publication");
     require(!f.copyRequests.back().copyFile, "auto save incorrectly selected file clipboard mode");
     f.copied(true, {});
-    require(f.workflow.pendingCount() == 2, "next capture began before history completion");
-    f.recorded({});
+    require(f.workflow.pendingCount() == 1, "next capture began before the current request retired");
     QCoreApplication::processEvents();
     require(f.requests.size() == 2 && f.requests.back().monitorName == second.monitorName &&
                 f.requests.back().apiMode == capture::ScreenshotApiMode::Auto &&
@@ -206,7 +197,7 @@ void outputsKeepRawPixelsAndProcessEveryRequest() {
     f.copied(true, {});
     require(f.workflow.pendingCount() == 0 && f.completed == 2,
             "successful queue did not drain or release each export");
-    require(f.events == QStringList({"shutter", "acquire", "shutter", "copy", "tasks", "history",
+    require(f.events == QStringList({"shutter", "acquire", "shutter", "copy", "tasks",
                                      "acquire", "copy"}),
             "output ordering changed");
 }
@@ -219,7 +210,6 @@ void tasksRequireAConfirmedCopy() {
             DirectCaptureRequest request;
             request.target = target;
             request.afterCopy = [&](const auto&) { f.events << "tasks"; };
-            request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
             f.acceptCopy = outcome != 0;
             f.workflow.enqueue(request);
             f.workflow.enqueue({});
@@ -227,31 +217,24 @@ void tasksRequireAConfirmedCopy() {
             const bool published = outcome == 3;
             if (f.acceptCopy)
                 f.copied(published, outcome == 1 ? QStringLiteral("clipboard error") : QString{});
-            require(f.events.count("tasks") == int(published) &&
-                        f.events.count("history") == int(published),
+            require(f.events.count("tasks") == int(published),
                     "rejection, failure and supersession must skip post-copy work");
-            if (published)
-                f.recorded({});
             QCoreApplication::processEvents();
             require(f.requests.size() == 2, "post-copy work stalled the next capture");
         }
     }
 }
 
-void fileCopyHistoryFailureAndLateCallbacks() {
+void fileCopyFailureAndLateCallbacks() {
     Fixture f;
     DirectCaptureRequest request;
     request.copyFile = true;
-    request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
     f.workflow.enqueue(request);
     auto oldAcquired = f.acquired;
     f.acquired(frame());
     require(f.copyRequests.back().copyFile,
             "file copy must prepare its own temporary file without automatic saving");
     f.copied(true, {});
-    auto oldRecorded = f.recorded;
-    f.recorded(QStringLiteral("history failed"));
-    oldRecorded({});
     oldAcquired(frame());
     require(f.workflow.pendingCount() == 0 && f.events.count("copy") == 1,
             "duplicate callbacks repeated output");
@@ -265,14 +248,12 @@ void fileCopyHistoryFailureAndLateCallbacks() {
 }
 
 void rejectedOperationsFinishAndDestroyedReceiversIgnoreResults() {
-    for (int stage = 0; stage < 3; ++stage) {
+    for (int stage = 0; stage < 2; ++stage) {
         Fixture f;
         f.acceptAcquire = stage != 0;
         f.acceptCopy = stage != 1;
-        f.acceptHistory = stage != 2;
         DirectCaptureRequest request;
         request.copyFile = true;
-        request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
         f.workflow.enqueue(request);
         if (stage > 0)
             f.acquired(frame());
@@ -296,7 +277,6 @@ void queuedRequestsRetainTargetsAndOutputSettings() {
     request.window = 8765;
     request.requestedAt = QDateTime::fromMSecsSinceEpoch(123456).toUTC();
     request.copyFile = true;
-    request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
     request.imageFormat = QStringLiteral("pdf");
     request.encoding.quality = 42;
     request.encoding.compressionLevel = ScreenshotCompressionLevel::High;
@@ -316,7 +296,6 @@ void queuedRequestsRetainTargetsAndOutputSettings() {
         const auto& queued = f.requests.back();
         require(queued.target == DirectCaptureTarget::FocusedWindow &&
                     queued.window == static_cast<quintptr>(8765 + i) && queued.copyFile &&
-                    queued.historyMode == snow_shot::storage::CaptureHistoryMode::Full &&
                     queued.requestedAt.toMSecsSinceEpoch() == 123456 &&
                     queued.imageFormat == QStringLiteral("pdf") && queued.encoding.quality == 42 &&
                     queued.encoding.compressionLevel == ScreenshotCompressionLevel::High &&
@@ -326,7 +305,6 @@ void queuedRequestsRetainTargetsAndOutputSettings() {
                 "queued target or settings changed after invocation");
         f.acquired(frame());
         f.copied(true, {});
-        f.recorded({});
     }
     require(f.requests.size() == 13 && f.workflow.pendingCount() == 0,
             "burst requests were coalesced or dropped");
@@ -406,24 +384,20 @@ void shutdownDuringNotificationsStopsOutputs() {
         require(f.workflow.pendingCount() == 0 && f.events == QStringList({"shutter"}),
                 "request notification shutdown allowed acquisition or output");
     }
-    for (int stage = 0; stage < 3; ++stage) {
+    for (int stage = 0; stage < 2; ++stage) {
         Fixture f;
         f.stopOnReport = true;
         DirectCaptureRequest request;
-        request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
         f.workflow.enqueue(request);
         f.workflow.enqueue({});
         if (stage == 0)
             f.acquired({});
         else {
             f.acquired(frame());
-            f.copied(stage != 1, stage == 1 ? QStringLiteral("copy failed") : QString());
-            if (stage == 2)
-                f.recorded(QStringLiteral("history failed"));
+            f.copied(false, QStringLiteral("copy failed"));
         }
         QCoreApplication::processEvents();
-        require(f.workflow.pendingCount() == 0 && f.requests.size() == 1 &&
-                    (stage != 1 || !f.events.contains("save")),
+        require(f.workflow.pendingCount() == 0 && f.requests.size() == 1,
                 "error notification shutdown allowed further output or acquisition");
     }
 }
@@ -436,7 +410,7 @@ int main(int argc, char** argv) {
     shutterPreferenceAppliesToEachRequest();
     outputsKeepRawPixelsAndProcessEveryRequest();
     tasksRequireAConfirmedCopy();
-    fileCopyHistoryFailureAndLateCallbacks();
+    fileCopyFailureAndLateCallbacks();
     rejectedOperationsFinishAndDestroyedReceiversIgnoreResults();
     queuedRequestsRetainTargetsAndOutputSettings();
     windowNamesResolveAfterAcquisitionForTheQueuedTarget();

@@ -1,4 +1,4 @@
-#include "snow_shot/app/mcp/mcpstylepatch.h"
+#include "snow_shot/presentation/screenshotautomationstylepatch.h"
 #include "snow_shot/presentation/screenshotcanvastoolstyles.h"
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
@@ -151,14 +151,14 @@ void toolParticipatesInConfiguration() {
 }
 
 void mcpRoutesShapeStylesExplicitly() {
-    using namespace snow_shot::app::mcp;
-    require(mcpCanvasTools().value(QStringLiteral("speech_bubble")) == SnowCanvasTool::SpeechBubble,
+    using namespace snow_shot::presentation;
+    require(automationCanvasTools().value(QStringLiteral("speech_bubble")) == SnowCanvasTool::SpeechBubble,
             "MCP selects the Speech Bubble tool");
     SnowCanvasRuntime runtime;
     SnowCanvasRuntimeEditor editor(runtime, SnowCanvasTool::SpeechBubble);
     require(editor.isValid(), "create a headless Speech Bubble editor");
     const auto apply = [&](const QJsonObject& patch) {
-        return mcpStylePatch(editor, editor,
+        return automationStylePatch(editor, editor,
                              {{QStringLiteral("target"), QStringLiteral("speech_bubble")},
                               {QStringLiteral("style"), patch}});
     };
@@ -181,7 +181,7 @@ void mcpRoutesShapeStylesExplicitly() {
     const auto thought = editor.canvasStyleToolbarState().shapeStyle;
     for (const QString& target :
          {QStringLiteral("rectangle"), QStringLiteral("magnifier"), QStringLiteral("spotlight")}) {
-        require(!mcpStylePatch(
+        require(!automationStylePatch(
                     editor, editor,
                     {{QStringLiteral("target"), target},
                      {QStringLiteral("style"),

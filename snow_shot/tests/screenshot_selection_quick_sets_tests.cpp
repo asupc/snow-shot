@@ -1,7 +1,6 @@
 #include "screenshot_selection_presentation_fixture.h"
 #include "snow_shot/presentation/screenshotselectioneditworkflow.h"
 #include "snow_shot/presentation/screenshotselectionsettingsstore.h"
-#include "snow_shot/presentation/screenshothistoryservice.h"
 #include "widgets/select.h"
 
 #include <QEnterEvent>
@@ -28,13 +27,6 @@ void require(bool condition, const char* message) {
 struct QuickSetFixture {
     Fixture presentation{QSize(1200, 800), false};
     ScreenshotSelectionSettingsStore settings;
-    QTemporaryDir historyDirectory;
-    std::unique_ptr<snow_shot::storage::CaptureHistoryRepository> repository =
-        snow_shot::storage::makeCaptureHistoryRepository(historyDirectory.path());
-    ScreenshotHistoryService history{{presentation.displays, presentation.canvasRuntime,
-                                      presentation.selection, presentation.interaction,
-                                      presentation.intelligentSelection},
-                                     *repository};
     std::unique_ptr<ScreenshotSelectionEditWorkflow> workflow;
     ScreenshotApplySelectionCallback applyModal;
     int applications = 0;
@@ -63,7 +55,6 @@ struct QuickSetFixture {
                 }});
         presentation.commands.readSelectionQuickSets = [this] {
             ScreenshotSelectionToolbarQuickSets quickSets;
-            quickSets.previous = history.latestSelectionParams({bounds(), {}, false});
             quickSets.presets = sanitizeScreenshotSelectionPresets(settings.presets(), bounds());
             return quickSets;
         };
@@ -85,22 +76,6 @@ struct QuickSetFixture {
     QRect bounds() const {
         return ScreenshotHalfOpenRect::fromRectF(presentation.geometry.canvasBounds())
             .toAlignedQRect();
-    }
-
-    void remember(const ScreenshotSelectionParams& params) {
-        require(repository->requestClear().get().success, "test history must clear");
-        auto entry = history.snapshotCurrent(false);
-        require(entry.has_value(), "selection fixture must produce a history snapshot");
-        entry->selection = params;
-        entry->recordedCanvasBounds = entry->recordedCanvasBounds.united(params.selection);
-        entry->displays.first().image =
-            QImage(entry->recordedCanvasBounds.size(), QImage::Format_ARGB32_Premultiplied);
-        entry->displays.first().image.fill(Qt::white);
-        entry->displays.first().sourceCanvasOrigin = entry->recordedCanvasBounds.topLeft();
-        entry->displays.first().sourceCanvasRect = entry->recordedCanvasBounds;
-        history.commit(std::move(*entry));
-        history.drainPendingWrites();
-        require(repository->records().size() == 1, "Previous must use committed history");
     }
 
     void flush() {
@@ -181,89 +156,75 @@ ScreenshotSelectionParams shapedParams(bool custom, const QRect& rectangle) {
     return params;
 }
 
-void compoundSelectionsCanSwitchBetweenPreviousAndSavedPresets() {
-    for (const bool custom : {false, true}) {
-        for (const bool keyboard : {false, true}) {
-            QuickSetFixture fixture;
-            const auto previous = shapedParams(custom, QRect(30, 40, 240, 160));
-            ScreenshotSelectionParams saved;
-            saved.selection = QRect(60, 70, 320, 180);
-            saved.radius = 10;
-            saved.shadowWidth = 4;
-            saved.shadowOffset = {-1, 22};
-            saved.borderOffset = {4, 5};
-            fixture.remember(previous);
-            fixture.settings.setPresets({{QStringLiteral("Saved rectangle"), saved}});
-            fixture.choose(QStringLiteral("selection:previous"), keyboard);
-            require(fixture.presentation.selection.params(fixture.bounds()) == previous &&
-                        !fixture.presentation.selection.rectangular(),
-                    "Previous must restore full compound/custom geometry and effects");
-            require(fixture.settings.shadowColor() == previous.shadowColor &&
-                        fixture.settings.shadowOffset() == previous.shadowOffset &&
-                        fixture.settings.borderOffset() == previous.borderOffset,
-                    "applying a previous selection must remember its shadow color");
-            auto* dropdown = fixture.select();
-            require(!dropdown->disabled(),
-                    "compound geometry must retain access to selection presets");
-            require(dropdown->currentValue() == QStringLiteral("free") &&
-                        !dropdown->lineEdit()->text().isEmpty(),
-                    "a disabled current ratio must retain its value and indicator");
-            const QPointF position(dropdown->rect().center());
-            QEnterEvent hover(position, position, dropdown->mapToGlobal(position.toPoint()));
-            QApplication::sendEvent(dropdown, &hover);
-            fixture.flush();
-            require(dropdown->popupVisible(), "compound selection presets must open on hover");
-            for (const auto& option : dropdown->options()) {
-                if (!option.value.toString().startsWith(QStringLiteral("selection:"))) {
-                    require(option.disabled,
-                            "ratio options must be disabled for compound geometry");
-                }
+void compoundSelectionsCanApplySavedPresets() {
+    for (const bool keyboard : {false, true}) {
+        QuickSetFixture fixture;
+        ScreenshotSelectionParams saved;
+        saved.selection = QRect(60, 70, 320, 180);
+        saved.radius = 10;
+        saved.shadowWidth = 4;
+        saved.shadowOffset = {-1, 22};
+        saved.borderOffset = {4, 5};
+        fixture.settings.setPresets({{QStringLiteral("Saved rectangle"), saved}});
+        fixture.workflow->applySelectionParamsFromToolbar(
+            shapedParams(false, QRect(30, 40, 240, 160)));
+        fixture.flush();
+        auto* dropdown = fixture.select();
+        require(!dropdown->disabled(), "compound geometry must retain access to selection presets");
+        require(dropdown->currentValue() == QStringLiteral("free") &&
+                    !dropdown->lineEdit()->text().isEmpty(),
+                "a disabled current ratio must retain its value and indicator");
+        const QPointF position(dropdown->rect().center());
+        QEnterEvent hover(position, position, dropdown->mapToGlobal(position.toPoint()));
+        QApplication::sendEvent(dropdown, &hover);
+        fixture.flush();
+        require(dropdown->popupVisible(), "compound selection presets must open on hover");
+        for (const auto& option : dropdown->options()) {
+            if (!option.value.toString().startsWith(QStringLiteral("selection:"))) {
+                require(option.disabled, "ratio options must be disabled for compound geometry");
             }
-            auto* view = dropdown->view();
-            const auto freeOption = fixture.option(QStringLiteral("free"));
-            // QAbstractItemView refuses disabled indexes; exercise the command guard explicitly.
-            view->selectionModel()->setCurrentIndex(freeOption, QItemSelectionModel::NoUpdate);
-            require(view->currentIndex() == freeOption,
-                    "the disabled ratio row must be current before testing Enter");
-            QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
-            QApplication::sendEvent(view, &enter);
-            require(fixture.applications == 1 && fixture.ratioApplications == 0 &&
-                        fixture.presentation.selection.selectionRegion() == previous.region,
-                    "confirming disabled Free must not replace compound geometry");
-            dropdown->selected(QStringLiteral("16:9"), QString());
-            require(fixture.ratioApplications == 0,
-                    "ratio commands must remain guarded for compound geometry");
-            auto* toolbar = fixture.presentation.coordinator.selectionToolbar();
-            toolbar->setPointerInteractionEnabled(false);
-            require(dropdown->disabled() && !dropdown->popupVisible(),
-                    "a selection drag must close and disable compound selection presets");
-            dropdown->selected(QStringLiteral("selection:previous"), QString());
-            require(fixture.applications == 1,
-                    "disabled preset input must not dispatch selection replacements");
-            toolbar->setPointerInteractionEnabled(true);
-            require(!dropdown->disabled(),
-                    "compound selection presets must resume when pointer input is enabled");
-            dropdown->hidePopup();
-            fixture.choose(QStringLiteral("selection:preset:0"), !keyboard);
-            require(fixture.presentation.selection.params(fixture.bounds()).selection ==
-                            saved.selection &&
-                        fixture.presentation.selection.rectangular() && fixture.applications == 2,
-                    "a saved rectangle must replace compound geometry through the same dropdown");
-            dropdown->showPopup();
-            fixture.flush();
-            require(fixture.option(QStringLiteral("16:9")).flags().testFlag(Qt::ItemIsEnabled),
-                    "ratio choices must become enabled again for a saved rectangle");
-            dropdown->hidePopup();
-            fixture.choose(QStringLiteral("16:9"), !keyboard);
-            require(fixture.ratioApplications == 1 &&
-                        fixture.presentation.selection.aspectRatioPreset() ==
-                            ScreenshotSelectionAspectRatioPreset::Landscape16x9,
-                    "a restored rectangle must support aspect-ratio commands again");
-            fixture.choose(QStringLiteral("selection:previous"), keyboard);
-            require(fixture.applications == 3 &&
-                        fixture.presentation.selection.params(fixture.bounds()) == previous,
-                    "reopening the dropdown must allow repeated full-geometry restores");
         }
+        auto* view = dropdown->view();
+        const auto freeOption = fixture.option(QStringLiteral("free"));
+        // QAbstractItemView refuses disabled indexes; exercise the command guard explicitly.
+        view->selectionModel()->setCurrentIndex(freeOption, QItemSelectionModel::NoUpdate);
+        require(view->currentIndex() == freeOption,
+                "the disabled ratio row must be current before testing Enter");
+        const auto beforeRegion = fixture.presentation.selection.selectionRegion();
+        QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(view, &enter);
+        require(fixture.applications == 0 && fixture.ratioApplications == 0 &&
+                    fixture.presentation.selection.selectionRegion() == beforeRegion,
+                "confirming disabled Free must not replace compound geometry");
+        dropdown->selected(QStringLiteral("16:9"), QString());
+        require(fixture.ratioApplications == 0,
+                "ratio commands must remain guarded for compound geometry");
+        auto* toolbar = fixture.presentation.coordinator.selectionToolbar();
+        toolbar->setPointerInteractionEnabled(false);
+        require(dropdown->disabled() && !dropdown->popupVisible(),
+                "a selection drag must close and disable compound selection presets");
+        dropdown->selected(QStringLiteral("selection:preset:0"), QString());
+        require(fixture.applications == 0,
+                "disabled preset input must not dispatch selection replacements");
+        toolbar->setPointerInteractionEnabled(true);
+        require(!dropdown->disabled(),
+                "compound selection presets must resume when pointer input is enabled");
+        dropdown->hidePopup();
+        fixture.choose(QStringLiteral("selection:preset:0"), !keyboard);
+        require(fixture.presentation.selection.params(fixture.bounds()).selection ==
+                        saved.selection &&
+                    fixture.presentation.selection.rectangular() && fixture.applications == 1,
+                "a saved rectangle must replace compound geometry through the same dropdown");
+        dropdown->showPopup();
+        fixture.flush();
+        require(fixture.option(QStringLiteral("16:9")).flags().testFlag(Qt::ItemIsEnabled),
+                "ratio choices must become enabled again for a saved rectangle");
+        dropdown->hidePopup();
+        fixture.choose(QStringLiteral("16:9"), !keyboard);
+        require(fixture.ratioApplications == 1 &&
+                    fixture.presentation.selection.aspectRatioPreset() ==
+                        ScreenshotSelectionAspectRatioPreset::Landscape16x9,
+                "a restored rectangle must support aspect-ratio commands again");
     }
 }
 
@@ -288,31 +249,20 @@ void unavailableRestoresPreserveTheActiveSelection() {
                             ScreenshotSessionState::Editing &&
                         fixture.effectWrites == 0,
                     "an empty clamped restore must preserve geometry, mode and stored effects");
-            fixture.remember(outside);
-            fixture.select()->showPopup();
-            fixture.flush();
-            require(!fixture.option(QStringLiteral("selection:previous"))
-                         .flags()
-                         .testFlag(Qt::ItemIsEnabled),
-                    "Previous outside the current canvas must be unavailable");
-            fixture.select()->hidePopup();
             const auto partial = shapedParams(
                 custom, QRect(fixture.bounds().bottomRight() - QPoint(99, 99), QSize(200, 160)));
-            fixture.remember(partial);
-            fixture.choose(QStringLiteral("selection:previous"), true);
+            fixture.workflow->applySelectionParamsFromToolbar(partial);
+            fixture.flush();
             require(fixture.presentation.selection.selectionRegion() ==
                             partial.region->intersected(QRegion(fixture.bounds())) &&
                         fixture.effectWrites == 1,
-                    "partially clipped Previous must retain its nonempty geometry and effects");
+                    "partially clipped restores must retain their nonempty geometry and effects");
         }
     }
 }
 
-void previousAvailabilityUsesCurrentCanvasWithoutChangingStorage() {
-    QuickSetFixture fixture;
+void restoreValidationUsesCurrentCanvas() {
     const QRect bounds(-100, -50, 300, 200);
-    require(!fixture.history.latestSelectionParams({bounds, {}, false}),
-            "missing Previous must remain unavailable");
     require(!clampScreenshotSelectionParamsForRestore({}, bounds),
             "missing geometry must not become a one-pixel restore");
     ScreenshotSelectionParams emptyRegion;
@@ -322,28 +272,25 @@ void previousAvailabilityUsesCurrentCanvasWithoutChangingStorage() {
             "an authoritative empty region must remain unavailable");
     ScreenshotSelectionParams legacy;
     legacy.selection = QRect(500, 500, 100, 80);
-    fixture.remember(legacy);
-    const auto clamped = fixture.history.latestSelectionParams({bounds, {}, false});
+    const auto clamped = clampScreenshotSelectionParamsForRestore(legacy, bounds);
     require(clamped && clamped->selection == QRect(100, 70, 100, 80) && !clamped->region,
             "legacy rectangles must retain size and move inside the current canvas");
-    require(!fixture.history.latestSelectionParams({{}, {}, false}),
+    require(!clampScreenshotSelectionParamsForRestore(legacy, {}),
             "an unavailable canvas must not produce a restore");
+    const QRect canvas(0, 0, 1200, 800);
     for (const bool custom : {false, true}) {
-        const auto previous = shapedParams(custom, QRect(500, 500, 100, 80));
-        fixture.remember(previous);
-        require(!fixture.history.latestSelectionParams({bounds, {}, false}) &&
-                    fixture.history.latestSelectionParams({QRect(0, 0, 1200, 800), {}, false}) ==
-                        previous &&
-                    fixture.repository->records().first().selection.region == previous.region,
-                "Previous availability must follow the canvas without changing history");
-        auto authoritative = previous;
-        authoritative.selection = {};
-        require(clampScreenshotSelectionParamsForRestore(authoritative, QRect(0, 0, 1200, 800)) ==
-                    previous,
+        const auto shaped = shapedParams(custom, QRect(500, 500, 100, 80));
+        require(!clampScreenshotSelectionParamsForRestore(shaped, bounds),
+                "a region outside the current canvas must remain unavailable");
+        const auto restored = clampScreenshotSelectionParamsForRestore(shaped, canvas);
+        require(restored && restored->region == shaped.region,
                 "restore validation must honor region geometry over the legacy rectangle");
+        auto authoritative = shaped;
+        authoritative.selection = {};
+        require(clampScreenshotSelectionParamsForRestore(authoritative, canvas) == shaped,
+                "restore validation must preserve explicit region geometry");
     }
 }
-
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -352,10 +299,10 @@ int main(int argc, char* argv[]) {
     selection_presentation_test::IsolatedStorage storage;
     const auto arguments = application.arguments();
     if (!arguments.contains(QStringLiteral("--restore-only")))
-        compoundSelectionsCanSwitchBetweenPreviousAndSavedPresets();
+        compoundSelectionsCanApplySavedPresets();
     if (!arguments.contains(QStringLiteral("--compound-only"))) {
         unavailableRestoresPreserveTheActiveSelection();
-        previousAvailabilityUsesCurrentCanvasWithoutChangingStorage();
+        restoreValidationUsesCurrentCanvas();
     }
     return 0;
 }

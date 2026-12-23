@@ -386,70 +386,22 @@ void autoRecognizeQrCodeSettingsPersistAndReset(const QString& configurationPath
     require(!invalid.valid, "automatic QR recognition preference must reject nonboolean values");
 }
 
-void recordingApiModePersistsAndResets(const QString& configurationPath) {
-    snow_shot::presentation::GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    constexpr auto binding = settings::SettingsSelectBinding::ScreenRecordingApiMode;
-#ifdef Q_OS_WIN
-    const auto defaultMode = QStringLiteral("wgc");
-#else
-    const auto defaultMode = QStringLiteral("dxgi");
-#endif
-    require(backend.selectValue(binding) == defaultMode,
-            "recording API must use the platform default");
-    const QString screenshotApi = storage::ScreenshotSettings().apiMode();
-    for (const auto& mode :
-         {QStringLiteral("dxgi"), QStringLiteral("wgc"), QStringLiteral("gdi")}) {
-        require(backend.applySelectValue(binding, mode) && backend.selectValue(binding) == mode &&
-                    storage::RecordingSettings().apiMode() == mode,
-                "recording API selection must update storage");
-        require(storage::ApplicationStorage::instance().configuration().flushNow().success,
-                "recording API must be flushable");
-        storage::ConfigurationStore reloaded(configurationPath, true, true, 60000);
-        require(reloaded.value(QStringLiteral("screen_recording/api_mode")) == mode,
-                "recording API must survive a configuration reload");
-    }
-    for (const auto& invalid : {QString(), QStringLiteral("auto"), QStringLiteral("unknown")}) {
-        require(!backend.applySelectValue(binding, invalid) &&
-                    backend.selectValue(binding) == QStringLiteral("gdi"),
-                "invalid recording API values must be rejected without changing the setting");
-    }
-    require(storage::ScreenshotSettings().apiMode() == screenshotApi,
-            "recording API selection must not change screenshot API");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecording) &&
-                backend.selectValue(binding) == QStringLiteral("gdi"),
-            "function recording settings reset must preserve system recording API");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotCapture) &&
-                backend.selectValue(binding) == QStringLiteral("gdi"),
-            "screenshot settings reset must preserve recording API");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingCapture) &&
-                backend.selectValue(binding) == defaultMode,
-            "system recording settings reset must restore the platform default");
-}
-
 void ownUiCapturePreferencesPersistAndReset() {
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
     constexpr auto scrolling =
         settings::SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot;
-    constexpr auto recording = settings::SettingsSwitchBinding::ScreenRecordingCaptureToolbar;
-    require(backend.switchValue(scrolling) && backend.switchValue(recording),
-            "both own-UI capture preferences must default to enabled");
+    require(backend.switchValue(scrolling),
+            "scrolling screenshot UI capture must default to enabled");
     require(backend.applySwitchValue(scrolling, false) && !backend.switchValue(scrolling) &&
                 !storage::ScreenshotSettings().captureUiInScrollingScreenshot(),
             "scrolling screenshot UI capture must be disabled through the settings backend");
-    require(backend.applySwitchValue(recording, false) && !backend.switchValue(recording) &&
-                !storage::RecordingSettings().captureToolbarInRecording(),
-            "recording toolbar capture must be disabled through the settings backend");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecording) &&
-                !backend.switchValue(recording) && !backend.switchValue(scrolling),
-            "the Function screen recording reset must not own either capture preference");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingCapture) &&
-                backend.switchValue(recording) && !backend.switchValue(scrolling),
-            "the system Screen recording reset must restore only toolbar capture");
+    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotSettings) &&
+                !backend.switchValue(scrolling),
+            "screenshot interaction reset must not own scrolling screenshot UI capture");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotCapture) &&
                 backend.switchValue(scrolling),
-            "the system Screenshot reset must restore scrolling screenshot UI capture");
+            "system screenshot reset must restore scrolling screenshot UI capture");
 }
 
 void toolbarLayoutSectionResetsRemainIndependent() {
@@ -1135,11 +1087,6 @@ int main(int argc, char** argv) {
     static_cast<void>(
         applicationStorage.initialize({temporary.filePath(QStringLiteral("bin")),
                                        temporary.filePath(QStringLiteral("data")), 60000}));
-    if (application.arguments().contains(QStringLiteral("--recording-api-only"))) {
-        recordingApiModePersistsAndResets(temporary.filePath(QStringLiteral("data/config.json")));
-        applicationStorage.shutdown();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--smart-selection-only"))) {
         smartSelectionModesPersistAndDisablePendingLookup(
             temporary.filePath(QStringLiteral("data/config.json")));
@@ -1184,7 +1131,6 @@ int main(int argc, char** argv) {
         smartSelectionModesPersistAndDisablePendingLookup(
             temporary.filePath(QStringLiteral("data/config.json")));
         sessionModeChangesRetargetLookupWithoutRefreshing();
-        recordingApiModePersistsAndResets(temporary.filePath(QStringLiteral("data/config.json")));
         settingsPersistAndResetToUia(temporary.filePath(QStringLiteral("data/config.json")));
         shortcutExitConfirmationSettingsPersistAndReset(
             temporary.filePath(QStringLiteral("data/config.json")));

@@ -33,7 +33,7 @@ void replaceWhileInitialPngIsSaving(const pinned_animation_fixtures::Fixture& fi
     require(storage::PinToScreenSettings().setAutomaticTextRecognition(false),
             "disable automatic recognition for the pending-save race");
     presentation::PinnedWindowGroupManager groups(&repository);
-    ScreenshotSelectionExportUiServices services(nullptr, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(nullptr, nullptr, {}, {}, &groups);
     QObject connections;
     QObject::connect(&applicationStorage, &storage::ApplicationStorage::pinnedWindowsChanged,
                      &connections, [&] { groups.onPinnedRecordsChanged(); });

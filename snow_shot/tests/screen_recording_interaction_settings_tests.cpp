@@ -92,67 +92,44 @@ int main(int argc, char** argv) {
             "webcam settings reject invalid bounds and shapes");
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
-    constexpr auto promptsBinding =
-        settings::SettingsSwitchBinding::ScreenRecordingShowStatusPrompts;
     const QString promptsKey = QStringLiteral("screen_recording/show_status_prompts");
-    require(backend.switchEnabled(promptsBinding) && backend.switchValue(promptsBinding) &&
-                recording.showStatusPrompts() &&
+    require(recording.showStatusPrompts() &&
                 storage::ConfigurationSchema::defaultValue(promptsKey).toBool(),
             "recording status prompts must default to enabled");
-    require(backend.applySwitchValue(promptsBinding, false) &&
-                !backend.switchValue(promptsBinding) && !recording.showStatusPrompts(),
-            "recording status prompts must be disabled through the shared settings backend");
+    require(recording.setShowStatusPrompts(false) && !recording.showStatusPrompts(),
+            "recording status prompts must persist through RecordingSettings");
     require(!applicationStorage.configuration().setValue(promptsKey, QStringLiteral("false")) &&
                 !recording.showStatusPrompts(),
             "recording status prompts must reject non-boolean preferences");
-    constexpr auto autoHideBinding =
-        settings::SettingsSwitchBinding::ScreenRecordingAutoHideToolbar;
     const QString autoHideKey = QStringLiteral("screen_recording/auto_hide_toolbar");
-    require(backend.switchEnabled(autoHideBinding) && !backend.switchValue(autoHideBinding) &&
-                !storage::RecordingSettings().autoHideToolbar() &&
-                !storage::ConfigurationSchema::defaultValue(autoHideKey).toBool(),
-            "recording toolbar auto-hide must default to false");
-    require(backend.applySwitchValue(autoHideBinding, true) &&
-                backend.switchValue(autoHideBinding) &&
-                storage::RecordingSettings().autoHideToolbar(),
-            "toolbar auto-hide must apply through the shared settings backend");
+    require(!recording.autoHideToolbar() &&
+                !storage::ConfigurationSchema::defaultValue(autoHideKey).toBool() &&
+                recording.setAutoHideToolbar(true) && recording.autoHideToolbar(),
+            "recording toolbar auto-hide must default to false and persist");
     require(!applicationStorage.configuration().setValue(autoHideKey, QStringLiteral("true")) &&
-                storage::RecordingSettings().autoHideToolbar(),
+                recording.autoHideToolbar(),
             "toolbar auto-hide must reject non-boolean configuration values");
-    constexpr auto binding =
-        settings::SettingsSwitchBinding::ScreenRecordingAutoExitAfterRecordingEnds;
     const QString key = QStringLiteral("screen_recording/auto_exit_after_recording_ends");
-    constexpr auto notifyBinding =
-        settings::SettingsSwitchBinding::ScreenRecordingNotifyAfterExportCompletes;
+    require(!recording.autoExitAfterRecordingEnds() &&
+                !storage::ConfigurationSchema::defaultValue(key).toBool() &&
+                recording.setAutoExitAfterRecordingEnds(true) &&
+                recording.autoExitAfterRecordingEnds(),
+            "auto exit after recording must default to false and persist");
     const QString notifyKey = QStringLiteral("screen_recording/notify_after_export_completes");
-    constexpr auto deleteBinding =
-        settings::SettingsSwitchBinding::ScreenRecordingDeleteFilesOnRecordingClose;
+    require(!recording.notifyAfterExportCompletes() &&
+                !storage::ConfigurationSchema::defaultValue(notifyKey).toBool() &&
+                recording.setNotifyAfterExportCompletes(true) &&
+                recording.notifyAfterExportCompletes(),
+            "export completion notifications must default to false and persist");
     const QString deleteKey = QStringLiteral("screen_recording/delete_files_on_recording_close");
-    require(backend.switchEnabled(deleteBinding) && !backend.switchValue(deleteBinding) &&
-                !storage::RecordingSettings().deleteFilesOnRecordingClose() &&
-                !storage::ConfigurationSchema::defaultValue(deleteKey).toBool(),
-            "deleting files on recording close must default to false");
-    require(backend.applySwitchValue(deleteBinding, true) && backend.switchValue(deleteBinding) &&
-                storage::RecordingSettings().deleteFilesOnRecordingClose(),
-            "the delete-on-close setting must apply through the shared settings backend");
-    require(backend.switchEnabled(notifyBinding) && !backend.switchValue(notifyBinding) &&
-                !storage::RecordingSettings().notifyAfterExportCompletes() &&
-                !storage::ConfigurationSchema::defaultValue(notifyKey).toBool(),
-            "export completion notifications must default to false");
-    require(backend.applySwitchValue(notifyBinding, true) && backend.switchValue(notifyBinding) &&
-                storage::RecordingSettings().notifyAfterExportCompletes(),
-            "the notification setting must apply through the shared settings backend");
-    require(backend.switchEnabled(binding) && !backend.switchValue(binding) &&
-                !storage::RecordingSettings().autoExitAfterRecordingEnds() &&
-                !storage::ConfigurationSchema::defaultValue(key).toBool(),
-            "auto exit after recording must default to false");
-    require(backend.applySwitchValue(binding, true) && backend.switchValue(binding) &&
-                storage::RecordingSettings().autoExitAfterRecordingEnds(),
-            "the settings switch must apply and read the recording auto-exit preference");
-    require(storage::RecordingSettings().setMouseHighlightRadius(96),
-            "a custom highlight radius must be accepted");
+    require(!recording.deleteFilesOnRecordingClose() &&
+                !storage::ConfigurationSchema::defaultValue(deleteKey).toBool() &&
+                recording.setDeleteFilesOnRecordingClose(true) &&
+                recording.deleteFilesOnRecordingClose(),
+            "deleting files on recording close must default to false and persist");
+    require(recording.setMouseHighlightRadius(96), "a custom highlight radius must be accepted");
     require(applicationStorage.configuration().flushNow().success,
-            "recording auto-exit preference must be flushable");
+            "recording preferences must be flushable");
     storage::ConfigurationStore reloaded(temporary.filePath(QStringLiteral("data/config.json")),
                                          true, true, 60000);
     require(reloaded.value(followKey).toBool(), "follow mouse survives configuration reload");
@@ -185,55 +162,26 @@ int main(int argc, char** argv) {
             "deleting files on recording close must survive configuration reload");
     require(reloaded.value(QStringLiteral("screen_recording/mouse_highlight_radius")).toInt() == 96,
             "custom highlight radius must survive configuration reload");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingActionToolbar) &&
-                storage::RecordingSettings().mouseHighlightRadius() == 96 &&
-                backend.switchValue(binding) && backend.switchValue(notifyBinding) &&
-                backend.switchValue(deleteBinding) && backend.switchValue(autoHideBinding),
-            "Action Toolbar reset must preserve the Interaction preference");
+    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingActionToolbar),
+            "action toolbar reset must succeed");
+    require(recording.mouseHighlightRadius() == 96 &&
+                recording.autoExitAfterRecordingEnds() &&
+                recording.notifyAfterExportCompletes() &&
+                recording.deleteFilesOnRecordingClose() && recording.autoHideToolbar() &&
+                !recording.showStatusPrompts(),
+            "Action Toolbar reset must preserve recording interaction preferences");
     require(recording.recordNumberKeys() && recording.recordLettersAndSymbols() &&
                 recording.recordControlKeys() && recording.preserveKeyboardShortcuts(),
             "Action Toolbar reset must restore all keyboard options to checked");
     require(recording.followMouse() && recording.followMouseSmoothMovement() &&
                 recording.followMouseReduceJitter() && recording.followMouseOptimizeFullScreen(),
             "Action Toolbar reset checks all follow options and preserves Follow mouse");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecordingCapture) &&
-                backend.switchValue(autoHideBinding) && !backend.switchValue(promptsBinding),
-            "recording capture reset must preserve toolbar auto-hide");
-    require(storage::RecordingSettings().setCaptureToolbarInRecording(false) &&
-                backend.resetSection(settings::SettingsSectionReset::ScreenRecordingInteraction) &&
-                !backend.switchValue(binding) &&
-                !storage::RecordingSettings().autoExitAfterRecordingEnds() &&
-                !backend.switchValue(notifyBinding) &&
-                !storage::RecordingSettings().notifyAfterExportCompletes() &&
-                !backend.switchValue(deleteBinding) &&
-                !storage::RecordingSettings().deleteFilesOnRecordingClose() &&
-                !backend.switchValue(autoHideBinding) &&
-                !storage::RecordingSettings().autoHideToolbar() &&
-                backend.switchValue(promptsBinding) && recording.showStatusPrompts() &&
-                storage::RecordingSettings().mouseHighlightRadius() == 96 &&
-                !storage::RecordingSettings().captureToolbarInRecording(),
-            "Interaction reset must restore its behavior defaults and preserve capture settings");
-    require(storage::RecordingSettings().setAutoHideToolbar(true) &&
-                backend.switchValue(autoHideBinding) &&
-                storage::RecordingSettings().setAutoHideToolbar(false) &&
-                !backend.switchValue(autoHideBinding),
-            "external toolbar auto-hide writes must be reflected by the settings backend");
-    require(recording.setRecordNumberKeys(false) && recording.setRecordLettersAndSymbols(false) &&
-                recording.setRecordControlKeys(false) &&
-                recording.setPreserveKeyboardShortcuts(false),
-            "prepare unchecked filters before resetting recording settings");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenRecording) &&
-                recording.recordNumberKeys() && recording.recordLettersAndSymbols() &&
-                recording.recordControlKeys() && recording.preserveKeyboardShortcuts() &&
-                storage::RecordingSettings().mouseHighlightRadius() == 41,
-            "recording settings reset must restore the original highlight radius");
-    require(!recording.followMouse(), "recording reset restores follow mouse to disabled");
-    require(!recording.webcamEnabled() && recording.webcamSize() == 150 &&
-                recording.webcamFrameRate() == 30 &&
-                recording.webcamShape() == QStringLiteral("square") &&
-                recording.webcamOffsetLeft() == 48 && recording.webcamOffsetBottom() == 48 &&
-                recording.webcamOrientation() == 0,
-            "recording reset restores webcam defaults");
+    require(recording.webcamEnabled() && recording.webcamSize() == 500 &&
+                recording.webcamFrameRate() == 12 &&
+                recording.webcamShape() == QStringLiteral("circle") &&
+                recording.webcamOffsetLeft() == 320 && recording.webcamOffsetBottom() == 240 &&
+                recording.webcamOrientation() == 7,
+            "Action Toolbar reset preserves webcam preferences");
     applicationStorage.shutdown();
     return 0;
 }

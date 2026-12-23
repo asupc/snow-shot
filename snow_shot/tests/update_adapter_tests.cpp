@@ -552,7 +552,6 @@ int main(int argc, char** argv) {
             handoff = true;
             return true;
         });
-        service.setMode(QStringLiteral("next_launch"));
         service.start();
         service.check();
         service.download();
@@ -572,7 +571,6 @@ int main(int argc, char** argv) {
 
     {
         UpdateService service(options(QStringLiteral("default")));
-        service.setMode(QStringLiteral("download"));
         bool updateReady = false;
         bool handoff = false;
         QList<QPair<QString, QString>> operations;
@@ -740,9 +738,6 @@ int main(int argc, char** argv) {
 
     {
         UpdateService service(options(QStringLiteral("all-statuses")));
-        // This case tests status mapping. Automatic download from its intermediate Available
-        // frame would legitimately replace the final failure with a later successful operation.
-        service.setMode(QStringLiteral("manual"));
         QList<UpdateState> seen;
         bool progress = false;
         QObject::connect(&service, &UpdateService::statusChanged, &app, [&] {
@@ -860,7 +855,6 @@ int main(int argc, char** argv) {
 
     {
         UpdateService service(options(QStringLiteral("manual-respawn")));
-        service.setMode(QStringLiteral("download"));
         bool ready = false;
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ready = true; });
         service.start();
@@ -879,7 +873,6 @@ int main(int argc, char** argv) {
         const QString launches =
             QDir(scheduledOptions.cacheDirectory).filePath(QStringLiteral("launch-count"));
         UpdateService service(std::move(scheduledOptions));
-        service.setMode(QStringLiteral("check"));
         service.start();
         require(waitUntil([&] { return counterValue(launches) == 1 && !service.busy(); }),
                 "the startup probe finishes before its automatic check is due");
@@ -893,25 +886,10 @@ int main(int argc, char** argv) {
     }
 
     {
-        auto manualOptions = options(QStringLiteral("scheduled"));
-        const QString launches =
-            QDir(manualOptions.cacheDirectory).filePath(QStringLiteral("launch-count"));
-        UpdateService service(std::move(manualOptions));
-        service.setMode(QStringLiteral("manual"));
-        service.start();
-        require(waitUntil([&] { return counterValue(launches) == 1 && !service.busy(); }),
-                "manual mode launches the startup probe");
-        for (auto* timer : service.findChildren<QTimer*>())
-            require(!timer->isActive(),
-                    "manual mode leaves no resident or scheduled updater process");
-    }
-
-    {
         auto failureOptions = options(QStringLiteral("scheduled-failure"));
         const QString launches =
             QDir(failureOptions.cacheDirectory).filePath(QStringLiteral("launch-count"));
         UpdateService service(std::move(failureOptions));
-        service.setMode(QStringLiteral("check"));
         service.start();
         require(waitUntil([&] { return counterValue(launches) == 1 && !service.busy(); }),
                 "the failure fixture finishes its startup probe");
@@ -935,13 +913,9 @@ int main(int argc, char** argv) {
         const QString cache = policyOptions.cacheDirectory;
         const QString check = QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
         const QString download =
-            QDir(cache).filePath(QStringLiteral("download-policyChange-count"));
+            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(policyOptions));
-        service.setMode(QStringLiteral("download"));
-        QStringList announced;
         int readyCount = 0;
-        QObject::connect(&service, &UpdateService::automaticUpdateAvailable, &app,
-                         [&](const QString& version) { announced.append(version); });
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
@@ -954,9 +928,8 @@ int main(int argc, char** argv) {
                     return counterValue(check) == 1 && counterValue(download) == 1 &&
                            service.status().state == UpdateState::Ready;
                 }),
-                "adapter schedules a distinct download from current policy");
-        require(announced.isEmpty() && readyCount == 1,
-                "automatic download keeps its update-ready notification without an early notice");
+                "automatic check queues a distinct automatic download");
+        require(readyCount == 1, "automatic download announces the ready update once");
     }
 
     {
@@ -965,7 +938,7 @@ int main(int argc, char** argv) {
         const QString check = QDir(cache).filePath(QStringLiteral("check-user-complete"));
         const QString apply = QDir(cache).filePath(QStringLiteral("apply-user-complete"));
         const QString download =
-            QDir(cache).filePath(QStringLiteral("download-policyChange-count"));
+            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(applyOptions));
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
@@ -992,31 +965,35 @@ int main(int argc, char** argv) {
             QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
         const QString manualChecks = QDir(cache).filePath(QStringLiteral("check-user-complete"));
         const QString downloads =
-            QDir(cache).filePath(QStringLiteral("download-policyChange-count"));
+            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(checkOptions));
-        service.setMode(QStringLiteral("check"));
-        QStringList announced;
-        QObject::connect(&service, &UpdateService::automaticUpdateAvailable, &app,
-                         [&](const QString& version) { announced.append(version); });
+        int readyCount = 0;
+        QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
-                "notification-only probe completes");
+                "automatic-policy probe completes");
         service.check(false);
         require(waitUntil([&] {
                     return counterValue(automaticChecks) == 1 &&
-                           service.status().state == UpdateState::Available;
+                           counterValue(downloads) == 1 &&
+                           service.status().state == UpdateState::Ready && !service.busy();
                 }),
-                "notification-only check finds an update");
-        require(announced == QStringList{QStringLiteral("2.0.0")} && counterValue(downloads) == 0,
-                "check mode announces the available version without downloading");
+                "fixed automatic policy downloads after a periodic check finds an update");
+        require(readyCount == 1, "the automatic download announces the ready update once");
         service.check(false);
-        require(waitUntil([&] { return counterValue(automaticChecks) == 2; }),
+        require(waitUntil([&] {
+                    return counterValue(automaticChecks) == 2 &&
+                           counterValue(downloads) == 2 && !service.busy();
+                }),
                 "repeat automatic check completes");
         service.check(true);
-        require(waitUntil([&] { return counterValue(manualChecks) == 1; }),
+        require(waitUntil([&] {
+                    return counterValue(manualChecks) == 1 &&
+                           counterValue(downloads) == 3 && !service.busy();
+                }),
                 "manual check completes");
-        require(announced.size() == 1,
-                "repeat and manual checks do not duplicate the system notification");
+        require(readyCount == 1,
+                "repeat and manual checks do not duplicate the ready notification");
     }
 
     {
@@ -1024,23 +1001,20 @@ int main(int argc, char** argv) {
         const QString cache = policyOptions.cacheDirectory;
         const QString check = QDir(cache).filePath(QStringLiteral("check-periodic-complete"));
         const QString download =
-            QDir(cache).filePath(QStringLiteral("download-policyChange-count"));
+            QDir(cache).filePath(QStringLiteral("download-automatic-count"));
         UpdateService service(std::move(policyOptions));
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Idle; }),
-                "changed-policy probe");
+                "gated-download probe");
         service.check(false);
         require(waitUntil([&] { return service.status().state == UpdateState::Checking; }),
-                "changed-policy check starts");
-        service.setMode(QStringLiteral("check"));
+                "gated-download check starts");
         releaseSidecar(cache, QStringLiteral("check"));
         require(waitUntil([&] {
-                    return counterValue(check) == 1 && !service.busy() &&
-                           service.status().state == UpdateState::Available;
+                    return counterValue(check) == 1 && counterValue(download) == 1 &&
+                           !service.busy() && service.status().state == UpdateState::Ready;
                 }),
-                "changed policy keeps metadata-only result available");
-        require(counterValue(download) == 0,
-                "leaving download mode prevents a queued payload operation");
+                "a gated automatic check still queues its automatic download");
     }
 
     {
@@ -1049,7 +1023,6 @@ int main(int argc, char** argv) {
         const QString userComplete = QDir(cache).filePath(QStringLiteral("check-user-complete"));
         const QString periodic = QDir(cache).filePath(QStringLiteral("check-periodic-count"));
         UpdateService service(std::move(manualCheckOptions));
-        service.setMode(QStringLiteral("check"));
         service.start();
         service.check(true);
         require(waitUntil([&] { return service.status().state == UpdateState::Checking; }),
@@ -1076,7 +1049,6 @@ int main(int argc, char** argv) {
         const QString userComplete = QDir(cache).filePath(QStringLiteral("check-user-complete"));
         const QString periodic = QDir(cache).filePath(QStringLiteral("check-periodic-count"));
         UpdateService service(std::move(manualCheckOptions));
-        service.setMode(QStringLiteral("check"));
         service.start();
         service.check(true);
         require(waitUntil([&] { return service.status().state == UpdateState::Checking; }),
@@ -1095,34 +1067,26 @@ int main(int argc, char** argv) {
         const QString launches =
             QDir(availableOptions.cacheDirectory).filePath(QStringLiteral("launch-count"));
         UpdateService service(std::move(availableOptions));
-        service.setMode(QStringLiteral("manual"));
-        QStringList announced;
         int readyCount = 0;
-        QObject::connect(&service, &UpdateService::automaticUpdateAvailable, &app,
-                         [&](const QString& version) { announced.append(version); });
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
         service.start();
         require(waitUntil([&] { return service.status().state == UpdateState::Available; }),
                 "probe restores an available update");
-        require(announced.isEmpty(), "manual mode keeps cached discovery in About");
-        service.setMode(QStringLiteral("download"));
+        require(readyCount == 0, "cached discovery does not announce a ready update");
+        service.download();
         require(waitUntil([&] {
                     return counterValue(launches) >= 2 &&
-                           service.status().state == UpdateState::Ready;
+                           service.status().state == UpdateState::Ready && !service.busy();
                 }),
-                "enabling automatic download launches an immediate short-lived download");
-        require(announced.isEmpty() && readyCount == 1,
-                "switching to automatic download preserves the ready notification");
+                "an explicit download launches an immediate short-lived download");
+        require(readyCount == 1, "download completion announces the ready update");
     }
 
     {
         auto quietOptions = options(QStringLiteral("adapter-download-policy"));
         const QString cache = quietOptions.cacheDirectory;
         UpdateService service(std::move(quietOptions));
-        int availableCount = 0;
         int readyCount = 0;
-        QObject::connect(&service, &UpdateService::automaticUpdateAvailable, &app,
-                         [&](const QString&) { ++availableCount; });
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
         service.start();
         require(waitUntil([&] { return !service.busy(); }), "quiet startup probe completes");
@@ -1130,9 +1094,8 @@ int main(int argc, char** argv) {
         require(waitUntil([&] {
                     return service.status().state == UpdateState::Ready && !service.busy();
                 }),
-                "the default next-launch policy downloads updates automatically");
-        require(availableCount == 0 && readyCount == 0,
-                "next-launch updates suppress both available and ready notifications");
+                "the fixed automatic policy downloads updates automatically");
+        require(readyCount == 1, "automatic download announces the ready update");
         require(counterValue(QDir(cache).filePath(QStringLiteral("apply-startup-count"))) == 0 &&
                     counterValue(QDir(cache).filePath(QStringLiteral("apply-user-count"))) == 0,
                 "newly downloaded updates are not applied in the running session");
@@ -1142,11 +1105,10 @@ int main(int argc, char** argv) {
         UpdateService service(options(QStringLiteral("ready")));
         int readyCount = 0;
         QObject::connect(&service, &UpdateService::updateReady, &app, [&] { ++readyCount; });
-        service.setMode(QStringLiteral("next_launch"));
         service.start();
-        require(waitUntil([&] { return !service.busy(); }), "quiet cached probe completes");
-        require(service.status().state == UpdateState::Ready && readyCount == 0,
-                "cached-ready completion also suppresses its notification");
+        require(waitUntil([&] { return !service.busy(); }), "cached-ready probe completes");
+        require(service.status().state == UpdateState::Ready && readyCount == 1,
+                "cached-ready completion announces its ready notification");
     }
 
     {
@@ -1159,26 +1121,19 @@ int main(int argc, char** argv) {
             {QStringLiteral("fontFamily"), QStringLiteral("Segoe UI")},
             {QStringLiteral("fontSize"), 14}};
         service.setProgressAppearance(initialAppearance);
-        service.setProxyConfiguration(QStringLiteral("manual"),
-                                      QStringLiteral("http://127.0.0.1:7890"));
-        service.setMode(QStringLiteral("manual"));
         service.start();
         require(waitUntil([&] { return !service.busy(); }), "slow-download probe completes");
         const auto initialCommand = readJson(QDir(cache).filePath(QStringLiteral("execute.json")));
         require(initialCommand.value(QStringLiteral("progressAppearance")).toObject() ==
                     initialAppearance,
                 "initial appearance accompanies the first operation");
-        const auto proxyCommand = readJson(QDir(cache).filePath(QStringLiteral("execute.json")));
-        require(!proxyCommand.value(QStringLiteral("systemProxy")).toBool() &&
-                    proxyCommand.value(QStringLiteral("httpProxy")).toString() ==
-                        QStringLiteral("http://127.0.0.1:7890"),
-                "manual proxy is passed to the updater helper");
-        service.setMode(QStringLiteral("download"));
+        require(!initialCommand.contains(QStringLiteral("mode")) &&
+                    !initialCommand.contains(QStringLiteral("systemProxy")) &&
+                    !initialCommand.contains(QStringLiteral("httpProxy")),
+                "the fixed automatic policy sends no mode or proxy fields");
+        service.download();
         require(waitUntil([&] { return service.status().state == UpdateState::Downloading; }),
                 "slow payload download begins");
-        service.setMode(QStringLiteral("next_launch"));
-        service.setMode(QStringLiteral("download"));
-        service.setMode(QStringLiteral("next_launch"));
         QJsonObject changedAppearance = initialAppearance;
         changedAppearance.insert(QStringLiteral("background"), 0x1f1f1f);
         changedAppearance.insert(QStringLiteral("primary"), 0x722ed1);
@@ -1194,99 +1149,55 @@ int main(int argc, char** argv) {
         const QString configured = QDir(cache).filePath(QStringLiteral("configure.json"));
         require(waitUntil([&] {
                     return counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) >=
-                           5;
+                           2;
                 }),
-                "policy, appearance, and language changes configure the running updater");
+                "appearance and language changes configure the running updater");
         const auto command = readJson(configured);
-        require(
-            command.value(QStringLiteral("mode")).toString() == u"next_launch" &&
-                command.value(QStringLiteral("progressTexts")).toObject().size() == 15 &&
-                command.value(QStringLiteral("progressAppearance")).toObject() ==
-                    changedAppearance &&
-                counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) == 5 &&
-                counterValue(QDir(cache).filePath(QStringLiteral("cancel-count"))) == 0,
+        require(command.value(QStringLiteral("progressTexts")).toObject().size() == 15 &&
+                    command.value(QStringLiteral("progressAppearance")).toObject() ==
+                        changedAppearance &&
+                    !command.contains(QStringLiteral("mode")) &&
+                    counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) == 2 &&
+                    counterValue(QDir(cache).filePath(QStringLiteral("cancel-count"))) == 0,
             "live appearance changes preserve downloads and ignore redundant or oversized data");
         service.setProgressAppearance({});
         require(waitUntil([&] {
                     const auto configuration = readJson(configured);
                     return counterValue(QDir(cache).filePath(QStringLiteral("configure-count"))) ==
-                               6 &&
+                               3 &&
                            configuration.contains(QStringLiteral("progressAppearance")) &&
                            configuration.value(QStringLiteral("progressAppearance"))
                                .toObject()
                                .isEmpty();
                 }),
                 "clearing appearance explicitly restores updater defaults");
-        service.setMode(QStringLiteral("check"));
+        service.cancel();
         require(waitUntil([&] { return !service.busy(); }),
-                "leaving automatic download policies cancels the automatic payload operation");
+                "explicit cancellation ends the slow payload download");
     }
 
-    for (const int behavior : {0, 1, 2}) {
-        const bool explicitCancel = behavior == 1;
-        const bool reenableAtCompletion = behavior == 2;
+    {
         auto resumeOptions = options(QStringLiteral("policy-resume"));
         const QString cache = resumeOptions.cacheDirectory;
         UpdateService service(std::move(resumeOptions));
-        QObject::connect(&service, &UpdateService::operationFinished, &app,
-                         [&](const QString& operation, const QString& outcome) {
-                             if (reenableAtCompletion && operation == u"download" &&
-                                 outcome == u"cancelled")
-                                 service.setMode(QStringLiteral("next_launch"));
-                         });
-        service.setMode(QStringLiteral("manual"));
         service.start();
         require(waitUntil([&] { return !service.busy(); }), "policy-resume probe completes");
-        service.setMode(QStringLiteral("download"));
+        service.download();
         require(waitUntil([&] { return service.status().state == UpdateState::Downloading; }),
-                "automatic download starts before its policy cancellation");
-        if (explicitCancel) {
-            service.cancel();
-            service.setMode(QStringLiteral("next_launch"));
-        } else {
-            service.setMode(QStringLiteral("check"));
-            if (!reenableAtCompletion)
-                service.setMode(QStringLiteral("next_launch"));
-        }
+                "automatic download starts before its cancellation");
+        service.cancel();
         require(waitUntil([&] {
                     return QFileInfo::exists(
                         QDir(cache).filePath(QStringLiteral("cancel-blocked")));
                 }),
                 "the original download remains owned until its cancellation is acknowledged");
         releaseSidecar(cache, QStringLiteral("cancel"));
-        require(waitUntil([&] {
-                    return !service.busy() &&
-                           service.status().state ==
-                               (explicitCancel ? UpdateState::Available : UpdateState::Ready) &&
-                           counterValue(QDir(cache).filePath(QStringLiteral(
-                               "download-policyChange-count"))) == (explicitCancel ? 1 : 2);
-                }),
-                "download cancellation and any requested resumption finish");
-        require(counterValue(QDir(cache).filePath(QStringLiteral("download-policyChange-count"))) ==
-                    (explicitCancel ? 1 : 2),
-                "only a reversed policy cancellation resumes the automatic download exactly once");
-        require(service.status().state ==
-                    (explicitCancel ? UpdateState::Available : UpdateState::Ready),
-                "explicit cancellation stays stopped while re-enabled automatic policy downloads");
-    }
-
-    {
-        auto pendingOptions = options(QStringLiteral("available"));
-        const QString cache = pendingOptions.cacheDirectory;
-        UpdateService service(std::move(pendingOptions));
-        service.setMode(QStringLiteral("manual"));
-        service.start();
-        require(waitUntil([&] { return !service.busy(); }), "pending policy probe completes");
-        service.setMode(QStringLiteral("download"));
-        service.setMode(QStringLiteral("check"));
-        service.setMode(QStringLiteral("next_launch"));
         require(waitUntil([&] { return !service.busy(); }),
-                "policy cancellation withdrawn before handshake finishes");
-        require(counterValue(QDir(cache).filePath(QStringLiteral("cancel-count"))) == 0 &&
-                    counterValue(
-                        QDir(cache).filePath(QStringLiteral("download-policyChange-count"))) == 1 &&
-                    service.status().state == UpdateState::Ready,
-                "unsent policy cancellation keeps the original download without a replacement");
+                "download cancellation finishes");
+        const QString download =
+            QDir(cache).filePath(QStringLiteral("download-user-count"));
+        require(counterValue(download) == 1 && service.status().state == UpdateState::Available,
+                "explicit cancellation stays stopped after the download is cancelled");
     }
 
     {
@@ -1320,7 +1231,6 @@ int main(int argc, char** argv) {
         });
         QObject::connect(&service, &UpdateService::handoffCommitted, &app,
                          [&] { committed = true; });
-        service.setMode(QStringLiteral("next_launch"));
         service.applyAtStartup();
         require(waitUntil([&] {
                     return prepared && QFileInfo::exists(
@@ -1341,7 +1251,7 @@ int main(int argc, char** argv) {
         const auto execute = readJson(QDir(cache).filePath(QStringLiteral("execute.json")));
         require(execute.value(QStringLiteral("operation")).toString() == u"apply" &&
                     execute.value(QStringLiteral("trigger")).toString() == u"startup" &&
-                    execute.value(QStringLiteral("mode")).toString() == u"next_launch" &&
+                    !execute.contains(QStringLiteral("mode")) &&
                     execute.value(QStringLiteral("progressTexts")).toObject().size() == 15,
                 "startup apply uses the cached-only protocol and translated progress text");
         const auto decision = readJson(QDir(cache).filePath(QStringLiteral("handoff.json")));
@@ -1358,7 +1268,6 @@ int main(int argc, char** argv) {
         service.setHandoffApproval(&app, [] { return true; });
         service.setHandoffValidation(&app, [] { return true; });
         const QString image = directory.filePath(QStringLiteral("selected image.png"));
-        service.setMode(QStringLiteral("manual"));
         service.setRelaunchArguments({QStringLiteral("--edit-with-snow-shot"), image,
                                       QStringLiteral("--skip-startup-update")});
         QObject::connect(&service, &UpdateService::handoffPendingChanged, &app, [&](bool pending) {

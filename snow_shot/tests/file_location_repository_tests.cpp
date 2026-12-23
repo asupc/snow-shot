@@ -1,4 +1,3 @@
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "snow_shot/storage/pinnedwindowrepository.h"
 #include "snowimageqtcodec.h"
 #include "pinned_animation_fixtures.h"
@@ -37,76 +36,6 @@ QImage image() {
     QImage result(16, 12, QImage::Format_ARGB32);
     result.fill(Qt::green);
     return result;
-}
-
-void historyLocations() {
-    QTemporaryDir directory;
-    QTemporaryDir moved;
-    std::atomic<int> payloadReads = 0;
-    storage::CaptureHistoryRepositoryOptions options;
-    options.operationObserved = [&](storage::CaptureHistoryOperation operation) {
-        if (operation == storage::CaptureHistoryOperation::PayloadRead)
-            ++payloadReads;
-    };
-    auto repository = storage::makeCaptureHistoryRepository(directory.path(), options);
-    QVector<storage::CaptureHistoryRecord> records;
-    for (int kind = 0; kind < 3; ++kind) {
-        storage::CaptureHistoryDraft draft;
-        draft.id = newId();
-        draft.createdUtc = QDateTime::currentDateTimeUtc();
-        draft.canvasBounds = image().rect();
-        draft.selection.rectangle = draft.canvasBounds;
-        draft.selection.shadowColor = QColor(Qt::black);
-        draft.canvasHistory =
-            QByteArrayLiteral("{\"schemaVersion\":1,\"document\":{},\"history\":{}}");
-        draft.displays.append({QStringLiteral("one"), QStringLiteral("One"), image()});
-        if (kind == 0)
-            draft.resultImage = image();
-        if (kind == 2)
-            draft.displays.append({QStringLiteral("two"), QStringLiteral("Two"), image()});
-        const auto published = repository->publish(draft).get();
-        require(published.storage.success, "publish location fixture");
-        records.append(published.record);
-    }
-    repository->drain();
-    const QString manifest = directory.filePath(QStringLiteral("capture_history/index.json"));
-    const QByteArray before = bytes(manifest);
-    const auto resultAssets = repository->displayAssets(records[0]);
-    const auto displayAssets = repository->displayAssets(records[1]);
-    require(resultAssets && resultAssets->result && displayAssets, "resolve fixture assets");
-    const QString result = resultAssets->result->localFileUrl.toLocalFile();
-    require(repository->revealPath(records[0].id) == result, "history reveals saved result");
-    require(repository->revealPath(records[1].id) ==
-                displayAssets->displays.front().localFileUrl.toLocalFile(),
-            "resultless single-display history reveals its display");
-    const QString multiDirectory =
-        directory.filePath(QStringLiteral("capture_history/records/%1").arg(records[2].id));
-    require(repository->revealPath(records[2].id) == multiDirectory,
-            "multi-display history opens its entry directory");
-    require(QFile::remove(result), "remove primary history file");
-    require(repository->revealPath(records[0].id) == QFileInfo(result).absolutePath(),
-            "a missing result falls back to its directory");
-    require(!repository->revealPath(QStringLiteral("../records")) &&
-                !repository->revealPath(newId()),
-            "unknown history IDs never reveal directories");
-    require(payloadReads == 0 && bytes(manifest) == before && repository->records().size() == 3,
-            "reveal does not decode, rewrite, or evict history with missing content");
-    repository->suspendWrites(true);
-    require(!repository->revealPath(records[1].id), "suspended storage cannot be revealed");
-    const QString oldRoot = directory.filePath(QStringLiteral("capture_history"));
-    const QString newRoot = moved.filePath(QStringLiteral("capture_history"));
-    require(QDir().rename(oldRoot, newRoot), "move fixture history storage");
-    require(repository->relocate(moved.path()).success, "reload relocated history metadata");
-    repository->suspendWrites(false);
-    const auto relocated = repository->revealPath(records[1].id);
-    require(relocated && relocated->startsWith(newRoot + u'/'),
-            "reveal uses the current storage root after relocation");
-    require(repository->remove(records[1].id).get().success &&
-                !repository->revealPath(records[1].id),
-            "deleted history cannot be revealed");
-    require(QDir(newRoot + QStringLiteral("/records/") + records[2].id).removeRecursively(),
-            "remove fixture entry directory");
-    require(!repository->revealPath(records[2].id), "missing entry directory fails safely");
 }
 
 void pinnedLocations() {
@@ -204,7 +133,6 @@ void pinnedLocations() {
 
 int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
-    historyLocations();
     pinnedLocations();
     std::cout << "File-location repository tests passed\n";
 }

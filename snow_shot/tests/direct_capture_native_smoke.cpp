@@ -51,18 +51,11 @@ int main(int argc, char** argv) {
     fixture.show();
     fixture.repaint();
     QTimer::singleShot(0, &app, [&]() {
-        const bool historyEnabled = app.arguments().contains(QStringLiteral("--with-history"));
         DirectCaptureRequest windowRequest;
-        windowRequest.historyMode = historyEnabled
-                                        ? snow_shot::storage::CaptureHistoryMode::Full
-                                        : snow_shot::storage::CaptureHistoryMode::Disabled;
         windowRequest.target = DirectCaptureTarget::FocusedWindow;
         windowRequest.window = fixture.winId();
         const auto window = captureDirectTarget(windowRequest);
         DirectCaptureRequest monitorRequest;
-        monitorRequest.historyMode = historyEnabled
-                                         ? snow_shot::storage::CaptureHistoryMode::Full
-                                         : snow_shot::storage::CaptureHistoryMode::Disabled;
         MONITORINFOEXW monitorInfo{};
         monitorInfo.cbSize = sizeof(monitorInfo);
         const auto nativeMonitor =
@@ -76,23 +69,18 @@ int main(int argc, char** argv) {
         const auto monitor = captureDirectTarget(monitorRequest);
         std::cout << "window: " << window.image.width() << 'x' << window.image.height()
                   << " backend=" << static_cast<int>(window.backend)
-                  << " error=" << window.error.toStdString() << '\n';
+                  << " error=" << window.failure.detail.toStdString() << '\n';
         std::cout << "monitor: " << monitor.image.width() << 'x' << monitor.image.height()
                   << " backend=" << static_cast<int>(monitor.backend)
-                  << " error=" << monitor.error.toStdString() << '\n';
+                  << " error=" << monitor.failure.detail.toStdString() << '\n';
         const bool pixelsValid = window.isValid() && monitor.isValid() &&
                                  hasFixturePixels(window.image) && hasFixturePixels(monitor.image);
         const bool preferredBackends = window.backend == SNOW_CAPTURE_BACKEND_WGC &&
                                        monitor.backend == SNOW_CAPTURE_BACKEND_DXGI;
         std::cout << "fixture_pixels=" << pixelsValid << " preferred_backends=" << preferredBackends
                   << '\n';
-        const bool valid =
-            pixelsValid && isConcreteBackend(window.backend) &&
-            isConcreteBackend(monitor.backend) &&
-            window.displays.size() == (historyEnabled ? GetSystemMetrics(SM_CMONITORS) : 0) &&
-            monitor.displays.size() == (historyEnabled ? GetSystemMetrics(SM_CMONITORS) : 1);
-        std::cout << "retained_displays: window=" << window.displays.size()
-                  << " monitor=" << monitor.displays.size() << '\n';
+        const bool valid = pixelsValid && isConcreteBackend(window.backend) &&
+                           isConcreteBackend(monitor.backend);
         const bool requirePreferred =
             app.arguments().contains(QStringLiteral("--require-preferred-backends"));
         app.exit(valid && (!requirePreferred || preferredBackends) ? 0 : 1);

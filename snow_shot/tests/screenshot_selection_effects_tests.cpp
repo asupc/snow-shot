@@ -6,7 +6,6 @@
 #include "snow_shot/presentation/screenshotselectionmodel.h"
 #include "snow_shot/presentation/screenshotresultcompositor.h"
 #include "snow_shot/presentation/screenshotselectionsettingsstore.h"
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "snow_shot/storage/persistedselectioncodec.h"
 #include "snow_shot/storage/applicationstorage.h"
 
@@ -229,8 +228,6 @@ void selectionEffectsPersistAcrossRestarts() {
     workflow.adjustSelectionEffectsFromWheel(-3, 2);
     require(settings.aspectRatioLocked(),
             "the toolbar aspect-ratio toggle must persist without exporting a screenshot");
-    require(storage.captureHistory().records().isEmpty(),
-            "editing effects must not create a previous selection rectangle");
 
     // Shutdown flushes the debounced writes, just as a normal application exit does.
     storage.shutdown();
@@ -279,8 +276,6 @@ void selectionEffectsPersistAcrossRestarts() {
             "confirmed resize parameters must update the persistent effects");
     require(selection.backgroundBlurPercent() == 66 && settings.backgroundBlurPercent() == 52,
             "applying a saved selection restores its blur while preserving the slider preference");
-    require(storage.captureHistory().records().isEmpty(),
-            "persisting the shadow color must not require a previous screenshot");
 
     storage.shutdown();
     require(storage.initialize(options).success, "custom shadow color must reload");
@@ -476,8 +471,6 @@ void selectionAspectRatioWorkflowPersistsOnlyUserPreferences() {
     require(storage.initialize(options).success, "aspect ratio preferences must reopen");
     require(settings.aspectRatioPreset() == Preset::Portrait2x3 && settings.aspectRatioLocked(),
             "a chosen preset and its lock must survive storage restart before export");
-    require(storage.captureHistory().records().isEmpty(),
-            "aspect ratio choices must not create a previous exported selection");
 
     workflow.openSelectionResizeModalFromToolbar();
     require(static_cast<bool>(applyResize), "explicit resize must provide its apply callback");

@@ -28,7 +28,7 @@ class CacheEnvironment final {
             QStringLiteral("thumbnail-tests-%1")
                 .arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
         m_valid = m_storeData.isValid() && qputenv("LOCALAPPDATA", m_storeData.path().toUtf8());
-        m_directory = snow_shot::storage::StorageUsageTracker::defaultThumbnailCacheDirectory();
+        m_directory = thumbnailCacheDirectory();
         m_valid = m_valid && !m_directory.isEmpty();
     }
 
@@ -53,6 +53,12 @@ class CacheEnvironment final {
         return m_directory;
     }
 
+    static QString thumbnailCacheDirectory() {
+        const QString root = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+        return root.isEmpty() ? QString()
+                              : QDir(root).filePath(QStringLiteral("snow-shot/history-thumbnails"));
+    }
+
   private:
     QTemporaryDir m_storeData;
     QString m_applicationName;
@@ -66,7 +72,9 @@ class CacheEnvironment final {
 
 inline QString legacyPath(const QString& key) {
     const auto digest = QCryptographicHash::hash(key.toUtf8(), QCryptographicHash::Sha256).toHex();
-    return QDir(snow_shot::storage::StorageUsageTracker::defaultThumbnailCacheDirectory())
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    return QDir(root.isEmpty() ? QString()
+                               : QDir(root).filePath(QStringLiteral("snow-shot/history-thumbnails")))
         .filePath(QString::fromLatin1(digest) + QStringLiteral(".png"));
 }
 

@@ -526,13 +526,6 @@ void shortcutSettings() {
             "Windows file pin description must identify File Explorer");
 #endif
     require(stored.pinSelectedFiles().isEmpty(), "selected files starts unassigned");
-    const storage::TraySettings tray;
-    const auto defaultMenu = tray.menuOptions();
-    require(!defaultMenu.contains(id), "new action must remain optional in tray menu");
-    auto menu = defaultMenu;
-    menu.append(id);
-    require(tray.setMenuOptions(menu) && tray.menuOptions() == menu,
-            "new tray option must persist");
     const snow_shot::shortcuts::ShortcutBindingList keys{QStringLiteral("Ctrl+Alt+P"),
                                                          QStringLiteral("Ctrl+Shift+P")};
     {

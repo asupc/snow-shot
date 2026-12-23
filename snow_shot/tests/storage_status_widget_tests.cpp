@@ -2,7 +2,6 @@
 #include "snow_shot/presentation/components/storagestatussettingswidget.h"
 #include "snow_shot/presentation/components/settingspagewidget.h"
 #include "snow_shot/presentation/components/formfields.h"
-#include "snow_shot/presentation/components/customaimodelssettingswidget.h"
 #include "snow_shot/presentation/components/settingscustomwidget.h"
 #include "snow_shot/presentation/components/pathinput.h"
 #include "snow_shot/presentation/styles/thememanager.h"
@@ -166,11 +165,8 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
         m_status.effectiveMode = storage::StorageMode::ApplicationData;
         m_status.effectiveDirectory = QStringLiteral("C:/storage-status-widget-tests");
         m_status.paths.defaultDirectory = m_status.effectiveDirectory;
-        m_status.historyUsage.entryCount = 3;
-        m_status.appUsage.historyBytes = 1024;
         m_status.appUsage.pinnedWindowBytes = 2048;
         m_status.appUsage.ocrAssetBytes = 5 * 1024 * 1024;
-        m_status.appUsage.thumbnailCacheBytes = 512;
         m_status.appUsage.recordingTempBytes = 3 * 1024 * 1024;
         m_status.appUsage.otherBytes = 128;
     }
@@ -414,8 +410,6 @@ void widgetRendersAppUsageBreakdown() {
     StorageStatusSettingsWidget widget(session);
 
     QLabel* total = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-total"));
-    QLabel* history = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-history"));
-    QLabel* entries = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-entries"));
     QLabel* pinned = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-pinned"));
     QLabel* ocr = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-ocr"));
     QLabel* thumbnails =
@@ -426,14 +420,12 @@ void widgetRendersAppUsageBreakdown() {
     QLabel* location = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-location"));
     QLabel* mode = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-mode"));
     QLabel* error = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-error"));
-    require(total != nullptr && history != nullptr && entries != nullptr && pinned != nullptr &&
-                ocr != nullptr && thumbnails == nullptr && recordingTemp != nullptr &&
-                other != nullptr && location != nullptr && mode != nullptr && error != nullptr,
-            "storage status keeps active categories and removes the obsolete thumbnail row");
+    require(total != nullptr && pinned != nullptr && ocr != nullptr && thumbnails == nullptr &&
+                recordingTemp != nullptr && other != nullptr && location != nullptr &&
+                mode != nullptr && error != nullptr,
+            "storage status keeps active categories and removes obsolete history rows");
 
     require(total->text() == QStringLiteral("8.00 MiB"), "total usage must be formatted");
-    require(history->text() == QStringLiteral("1.00 KiB"), "history usage must be formatted");
-    require(entries->text() == QStringLiteral("3"), "entry count must be rendered");
     require(pinned->text() == QStringLiteral("2.00 KiB"), "pinned window usage must be formatted");
     require(ocr->text() == QStringLiteral("5.00 MiB"), "ocr usage must be formatted");
     require(recordingTemp->text() == QStringLiteral("3.00 MiB"),
@@ -505,23 +497,23 @@ void pinnedToolbarSectionResetRefreshesEditor() {
     require(session.applyToolbarLayout(kind, hidden),
             "pinned editor writes must reach the real backend");
     flushEvents();
-    auto* table = editor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-table-recognition"));
-    require(backend.toolbarLayout(kind) == hidden && table != nullptr &&
-                !table->property("screenshotToolbarMainButton").toBool(),
+    auto* barcode = editor->findChild<QAbstractButton*>(
+        QStringLiteral("settings-pinned-toolbar-item-barcode-recognition"));
+    require(backend.toolbarLayout(kind) == hidden && barcode != nullptr &&
+                !barcode->property("screenshotToolbarMainButton").toBool(),
             "accepted hidden layout must update the editor preview");
     require(backend.resetSection(settings::SettingsSectionReset::PinToScreen),
             "pinned window appearance reset must succeed");
     flushEvents();
     require(backend.toolbarLayout(kind) == hidden && session.toolbarLayout(kind) == hidden &&
-                !table->property("screenshotToolbarMainButton").toBool(),
+                !barcode->property("screenshotToolbarMainButton").toBool(),
             "appearance reset must preserve the customized pinned toolbar");
     require(backend.resetSection(settings::SettingsSectionReset::PinToScreenToolbar),
             "pinned toolbar section reset must succeed");
     flushEvents();
     require(backend.toolbarLayout(kind) == layout::normalizedLayout({}, kind) &&
                 session.toolbarLayout(kind) == backend.toolbarLayout(kind) &&
-                table->property("screenshotToolbarMainButton").toBool() &&
+                barcode->property("screenshotToolbarMainButton").toBool() &&
                 backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools) ==
                     screenshotLayout,
             "section reset must restore the pinned preview without changing the screenshot layout");
@@ -550,31 +542,26 @@ void toolbarEditorsUseSeparateDefinitionsAndRetranslate() {
         QStringLiteral("settings-drawing-toolbar-item-shape"));
     QAbstractButton* barcode = screenshotEditor->findChild<QAbstractButton*>(
         QStringLiteral("settings-screenshot-toolbar-item-barcode-recognition"));
-    QAbstractButton* table = screenshotEditor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-screenshot-toolbar-item-table-recognition"));
     QWidget* drawingPreview =
         drawingEditor->findChild<QWidget*>(QStringLiteral("settings-drawing-toolbar-surface"));
     QWidget* screenshotPreview = screenshotEditor->findChild<QWidget*>(
         QStringLiteral("settings-screenshot-toolbar-surface"));
-    require(shape != nullptr && barcode != nullptr && table != nullptr &&
-                drawingPreview != nullptr && screenshotPreview != nullptr &&
+    require(shape != nullptr && barcode != nullptr && drawingPreview != nullptr &&
+                screenshotPreview != nullptr &&
                 drawingEditor->findChild<QAbstractButton*>(QStringLiteral(
                     "settings-drawing-toolbar-item-barcode-recognition")) == nullptr &&
                 screenshotEditor->findChild<QAbstractButton*>(
                     QStringLiteral("settings-screenshot-toolbar-item-shape")) == nullptr,
             "drawing and screenshot editors must expose only their own stable tool definitions");
-    require(!barcode->property("screenshotToolbarMainButton").toBool() &&
-                table->property("screenshotToolbarMainButton").toBool(),
-            "the default screenshot preview must stack Barcode below the visible Table trigger");
+    require(barcode->property("screenshotToolbarMainButton").toBool(),
+            "the default screenshot preview exposes Barcode as its recognition action");
 
     auto pinnedEditor = createEditor(settings::SettingsCustomRenderer::PinnedToolbarEditor);
     require(pinnedEditor != nullptr, "the pinned renderer must reuse the toolbar editor");
     for (const QString& id :
-         {QStringLiteral("table-recognition"), QStringLiteral("barcode-recognition"),
-          QStringLiteral("convert-to-markdown"), QStringLiteral("convert-to-html"),
-          QStringLiteral("text-recognition"), QStringLiteral("text-translation"),
-          QStringLiteral("latex-recognition"), QStringLiteral("separator"),
-          QStringLiteral("save-as-file"), QStringLiteral("quick-save"), QStringLiteral("copy")}) {
+         {QStringLiteral("barcode-recognition"), QStringLiteral("text-recognition"),
+          QStringLiteral("separator"), QStringLiteral("save-as-file"), QStringLiteral("quick-save"),
+          QStringLiteral("print"), QStringLiteral("copy"), QStringLiteral("confirm")}) {
         require(pinnedEditor->findChild<QAbstractButton*>(
                     QStringLiteral("settings-pinned-toolbar-item-%1").arg(id)) != nullptr,
                 "the pinned editor must expose each configurable tool");
@@ -582,10 +569,10 @@ void toolbarEditorsUseSeparateDefinitionsAndRetranslate() {
     require(pinnedEditor->findChild<QAbstractButton*>(
                 QStringLiteral("settings-pinned-toolbar-item-record-screen")) == nullptr,
             "the pinned editor must not offer screenshot-only actions");
-    auto* pinnedTable = pinnedEditor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-table-recognition"));
-    require(pinnedTable->property("screenshotToolbarMainButton").toBool(),
-            "pinned preview must show Table as the default stack entry");
+    auto* pinnedBarcode = pinnedEditor->findChild<QAbstractButton*>(
+        QStringLiteral("settings-pinned-toolbar-item-barcode-recognition"));
+    require(pinnedBarcode->property("screenshotToolbarMainButton").toBool(),
+            "pinned preview must expose Barcode as the default recognition entry");
 
     ToolbarEditorTranslator translator;
     require(QCoreApplication::installTranslator(&translator),
@@ -1122,7 +1109,6 @@ void diagnosticsStateAndExportRow() {
     status.diagnostics.loggingAvailable = true;
     status.diagnostics.exporting = true;
     status.appUsage.diagnosticsBytes = 2048;
-    status.lastHistoryError = QStringLiteral("history error");
     status.diagnostics.lastError = QStringLiteral("collector error");
     backend.publish(status);
     flushEvents();
@@ -1270,52 +1256,6 @@ class StorageDirectoryTranslator final : public QTranslator {
         return {};
     }
 };
-
-void directoryDialogMatchesApiEditor() {
-#ifdef Q_OS_WIN
-    using namespace adqt::widgets;
-    const auto registry = storageStatusRegistry();
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(registry, backend);
-    StorageStatusSettingsWidget storageWidget(session);
-    storageWidget.resize(650, 850);
-    storageWidget.show();
-    storageWidget.findChild<QAbstractButton*>(QStringLiteral("settings-storage-directory-choose"))
-        ->click();
-    flushEvents();
-
-    CustomAiModelsSettingsWidget apiWidget(session);
-    apiWidget.applyTheme(presentation::styles::ThemeManager::instance().themeColorScheme());
-    apiWidget.resize(880, 760);
-    apiWidget.show();
-    apiWidget.findChild<QAbstractButton*>(QStringLiteral("customAiModelAdd"))->click();
-    flushEvents();
-
-    auto* storageModal =
-        storageWidget.findChild<AdModal*>(QStringLiteral("settings-storage-directory-modal"));
-    auto* apiModal = apiWidget.findChild<AdModal*>(QStringLiteral("customAiModelEditor"));
-    require(storageModal && apiModal, "storage and API configuration editors open");
-    auto* storageBody = storageModal->contentWidget();
-    auto* apiBody = apiModal->contentWidget();
-    auto* migrate = storageBody->findChild<AdSwitch*>(QStringLiteral("storage-directory-migrate"));
-    auto* vision = apiBody->findChild<AdSwitch*>(QStringLiteral("visionSupport"));
-    require(migrate && vision && migrate->controlSize() == vision->controlSize() &&
-                migrate->size() == vision->size(),
-            "storage migration switch matches the API configuration switch size");
-
-    const auto bottomSpace = [](QWidget* body) {
-        QWidget* form = body->layout()->itemAt(0)->widget();
-        return body->height() - form->mapTo(body, QPoint(0, form->height())).y();
-    };
-    require(bottomSpace(storageBody) == bottomSpace(apiBody),
-            "storage form has the same bottom spacing as the API configuration form");
-    auto* error = storageBody->findChild<QWidget*>(QStringLiteral("storage-directory-error"));
-    require(error && error->isHidden(), "empty storage error feedback takes no layout space");
-    storageModal->rejectButton()->click();
-    apiModal->rejectButton()->click();
-    flushEvents();
-#endif
-}
 
 void restoreDefaultDirectory() {
 #ifdef Q_OS_WIN
@@ -1548,7 +1488,7 @@ void directoryDialogLifecycle() {
     require(modal->isOpen() && backend.migrations == 1,
             "close escape and duplicate submit ignored");
     emit backend.directoryChangeProgress(
-        {storage::StorageDirectoryProgress::Stage::Copying, QStringLiteral("history"), 3, 5});
+        {storage::StorageDirectoryProgress::Stage::Copying, QStringLiteral("pinned"), 3, 5});
     auto* progress =
         modal->contentWidget()->findChild<QLabel*>(QStringLiteral("storage-directory-progress"));
     require(progress && progress->text().contains(QStringLiteral("3/5")) && progress->isVisible(),
@@ -1558,7 +1498,7 @@ void directoryDialogLifecycle() {
     QCoreApplication::installTranslator(&translator);
     QEvent language(QEvent::LanguageChange);
     QCoreApplication::sendEvent(&widget, &language);
-    require(progress->text() == QStringLiteral("Translated: Migrating screenshot history — 3/5") &&
+    require(progress->text() == QStringLiteral("Translated: Migrating pinned windows — 3/5") &&
                 choose->text() == QStringLiteral("Translated: Choose directory") &&
                 modal->windowTitle() == QStringLiteral("Translated: Storage directory") &&
                 restore->text() == QStringLiteral("Translated: Restore default directory") &&
@@ -1698,7 +1638,6 @@ int main(int argc, char** argv) {
         storage::ApplicationStorage::instance().shutdown();
         return 0;
     }
-    directoryDialogMatchesApiEditor();
     restoreDefaultDirectory();
     directoryDialogLifecycle();
     if (application.arguments().contains(QStringLiteral("--storage-directory-only"))) {

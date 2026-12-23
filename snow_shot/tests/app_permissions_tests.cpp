@@ -288,8 +288,7 @@ void selectiveAdmissionAndFullRefresh() {
     require(native->queries == 2 && fullRefreshes == 2,
             "admission consumes the queued full refresh");
 
-    const auto gesture =
-        requiredPermissions(settings::SettingsGlobalMouseAction::Screenshot, false);
+    const auto gesture = pagePermissions(true, false, false);
     native->value.statuses.fill(S::Granted);
     native->queriedPermissions.clear();
     require(service.allow(gesture) && native->queriedPermissions == gesture,
@@ -303,70 +302,53 @@ void selectiveAdmissionAndFullRefresh() {
     require(!service.allow(gesture, {}, Admission::CheckedAtGesturePress),
             "a queued revocation must defeat a grant from the same press");
 }
-void freshSettingsActions() {
+void settingsPermissionBinding() {
     auto fake = std::make_unique<FakePermissions>();
     auto* native = fake.get();
     AppPermissionService service(std::move(fake));
     service.refreshNow();
     GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts, nullptr, nullptr, &service);
+    settings::BuiltInSettingsBackend backend(shortcuts, nullptr, &service);
+    require(backend.appPermissions() == &service,
+            "settings backend exposes the active permission service");
     native->value.statuses[2] = S::Missing;
-    backend.requestGlobalMousePermission();
-    require(native->requests == 1 && native->lastRequest == P::InputMonitoring,
-            "settings request selects a newly missing permission");
-    native->completion();
-    flush();
-    native->value.statuses[2] = S::Granted;
-    native->value.statuses[1] = S::Missing;
-    backend.openGlobalMousePermissionSettings();
-    require(native->opens == 1 && native->lastOpen == P::Accessibility,
-            "settings navigation selects current missing access rather than a stale permission");
+    service.refreshNow();
+    require(service.missing(pagePermissions(true, false, false)) ==
+                AppPermissions{P::InputMonitoring},
+            "permission settings report only the missing required grant");
 }
 void routingPolicy() {
     using A = GlobalShortcutAction;
     require(globalActionTraits(A::ScreenshotScrolling)->family == GlobalActionFamily::Screenshot,
             "scrolling screenshot must use the screenshot feature gate");
     for (auto action :
-         {A::Screenshot, A::ScreenshotDelay, A::ScreenshotPinToScreen, A::ScreenshotOcr,
-          A::ScreenshotOcrCopy, A::ScreenshotTranslation, A::ScreenshotScrolling, A::ScreenshotCopy,
-          A::ScreenshotSave, A::ScreenshotQuickSave, A::ScreenshotPinWindowToScreen,
-          A::ScreenshotFullScreen, A::ScreenshotFocusedWindow})
+         {A::Screenshot, A::ScreenshotPinToScreen, A::ScreenshotOcr, A::ScreenshotOcrCopy,
+          A::ScreenshotScrolling, A::ScreenshotCopy, A::ScreenshotSave, A::ScreenshotQuickSave,
+          A::ScreenshotPinWindowToScreen, A::ScreenshotFullScreen, A::ScreenshotFocusedWindow})
         require(requiredPermissions(action, true) == AppPermissions{P::ScreenRecording},
                 "capture must not require optional smart-selection access");
     for (auto action : {A::ScreenRecord, A::ScreenRecordCopy})
         require(requiredPermissions(action, true).isEmpty(),
                 "the recording owner admits audio-only launch or screen selection after resolving "
                 "the format");
-    require(requiredPermissions(A::TranslateSelectedText, false) ==
-                AppPermissions{P::Accessibility},
-            "selected text needs Accessibility");
     for (auto action :
-         {A::OpenScreenRecordingFolder, A::OpenCaptureHistory, A::OpenPinToScreenManagement,
-          A::RadialMenu, A::GlobalCanvas, A::StitchSelectedImages, A::SplitSelectedImages,
-          A::EditSelectedImages, A::CompressSelectedImages, A::OpenSettings, A::PinClipboardContent,
-          A::PinSelectedFiles, A::HideShowAllWindows, A::RestoreLastClosedWindows,
-          A::SwitchWindowGroup, A::ToggleGlobalShortcuts, A::ToggleGlobalMouse,
+         {A::OpenScreenRecordingFolder, A::OpenPinToScreenManagement, A::GlobalCanvas,
+          A::OpenSettings, A::PinClipboardContent, A::PinSelectedFiles, A::HideShowAllWindows,
+          A::RestoreLastClosedWindows, A::SwitchWindowGroup, A::ToggleGlobalShortcuts,
           A::ToggleDisableOnFocusedFullscreenWindow, A::ToggleWindowUnderCursorAlwaysOnTop})
         require(requiredPermissions(action, true).isEmpty(),
                 "permission-free actions must remain usable");
-    using M = settings::SettingsGlobalMouseAction;
-    require(requiredPermissions(M::RadialMenu, true) ==
-                AppPermissions{P::Accessibility, P::InputMonitoring},
-            "opening a radial gesture needs only native mouse permissions");
-    for (auto action : {M::ScreenshotCopy, M::ScreenshotPinToScreen, M::ScreenshotOcr,
-                        M::ScreenshotOcrCopy, M::ScreenshotTranslation, M::ScreenshotQuickSave,
-                        M::ScreenshotSave, M::ScreenRecording}) {
-        const auto required = requiredPermissions(action, true);
-        require(required.contains(P::ScreenRecording) && required.contains(P::Accessibility) &&
-                    required.contains(P::InputMonitoring),
-                "mouse action requirements");
-        require(!required.contains(P::Microphone),
-                "mouse selection defers microphone access until actual recording");
-    }
-    require(!pagePermissions(false, false, false).contains(P::InputMonitoring),
-            "Carbon hotkeys do not require Input Monitoring");
-    require(pagePermissions(false, false, true).contains(P::Accessibility),
-            "enabled selected text is relevant to hotkeys");
+    require(pagePermissions(false, false, false) == AppPermissions{P::ScreenRecording},
+            "hotkey settings need only screen recording access");
+    require(pagePermissions(false, false, true) ==
+                AppPermissions{P::ScreenRecording, P::Accessibility},
+            "selected text settings additionally require Accessibility");
+    require(pagePermissions(true, false, false) ==
+                AppPermissions{P::ScreenRecording, P::Accessibility, P::InputMonitoring},
+            "pointer-driven capture additionally requires Input Monitoring");
+    require(pagePermissions(false, true, false) ==
+                AppPermissions{P::ScreenRecording, P::Microphone},
+            "microphone capture additionally requires Microphone access");
     auto fake = std::make_unique<FakePermissions>();
     auto* native = fake.get();
     native->value.statuses[0] = S::Missing;
@@ -416,7 +398,7 @@ void pageAndAlerts() {
     static_cast<void>(
         storage.initialize({temporary.filePath(QStringLiteral("bin")), temporary.path()}));
     require(storage.isInitialized(), "isolated storage must initialize");
-    freshSettingsActions();
+    settingsPermissionBinding();
     styles::ThemeManager::instance().initialize(*qApp);
     {
         auto fake = std::make_unique<FakePermissions>();
@@ -427,7 +409,7 @@ void pageAndAlerts() {
         service.refresh();
         flush();
         GlobalShortcutManager shortcutManager;
-        settings::BuiltInSettingsBackend backend(shortcutManager, nullptr, nullptr, &service);
+        settings::BuiltInSettingsBackend backend(shortcutManager, nullptr, &service);
         const auto& registry = settings::builtInSettingsRegistry();
         require(registry.catalog().validationErrors().isEmpty(),
                 "permission catalog must validate");
@@ -445,7 +427,7 @@ void pageAndAlerts() {
         }
         require(followsSystem, "App Permissions must follow the shared connection settings");
         settings::SettingsSearchIndex search(registry);
-        const auto hits = search.search(QStringLiteral("Input Monitoring"));
+        const auto hits = search.search(QStringLiteral("Accessibility"));
         require(
             std::any_of(hits.begin(), hits.end(),
                         [](const auto& hit) { return hit.location.pageId == u"app-permissions"; }),
@@ -462,19 +444,14 @@ void pageAndAlerts() {
                 QStringLiteral("appPermission-screen-recording-settings"));
             auto* accessibility = page.findChild<adqt::widgets::AdButton*>(
                 QStringLiteral("appPermission-accessibility-settings"));
-            auto* input = page.findChild<adqt::widgets::AdButton*>(
-                QStringLiteral("appPermission-input-monitoring-settings"));
-            require(screen && accessibility && input && microphone,
+            require(screen && accessibility && microphone,
                     "all permission rows use one standard action button");
             const QVector<QStringList> expectedRows{
                 {QStringLiteral("screen-recording"),
                  QStringLiteral("Screen & System Audio Recording"),
                  QStringLiteral("Capture screenshots and record your screen and system audio")},
                 {QStringLiteral("accessibility"), QStringLiteral("Accessibility"),
-                 QStringLiteral("Use global mouse gestures, select individual window elements, "
-                                "and translate selected text")},
-                {QStringLiteral("input-monitoring"), QStringLiteral("Input Monitoring"),
-                 QStringLiteral("Recognize global mouse gestures while you use other apps")},
+                 QStringLiteral("Select individual window elements for smart selection")},
                 {QStringLiteral("microphone"), QStringLiteral("Microphone"),
                  QStringLiteral("Optional. Record your microphone when microphone audio is "
                                 "enabled for recording")}};
@@ -490,7 +467,7 @@ void pageAndAlerts() {
             }
             require(page.findChildren<adqt::widgets::AdAlert*>().isEmpty(),
                     "permission page has no inline status or error bars");
-            for (auto* button : {screen, accessibility, input, microphone}) {
+            for (auto* button : {screen, accessibility, microphone}) {
                 require(button->text() == u"Authorized" &&
                             button->accentRole() == adqt::widgets::AdButton::AccentRole::Success,
                         "granted permissions use the Authorized success button");
@@ -515,7 +492,7 @@ void pageAndAlerts() {
             native->value.statuses = {S::Missing, S::Denied, S::Restricted, S::NotDetermined};
             service.refresh();
             flush();
-            for (auto* button : {screen, accessibility, input}) {
+            for (auto* button : {screen, accessibility}) {
                 require(button->text() == u"Go to settings" &&
                             button->accentRole() == adqt::widgets::AdButton::AccentRole::Danger,
                         "unavailable core permissions use error actions");
@@ -591,84 +568,51 @@ void pageAndAlerts() {
         }
         require(!service.polling(), "recreated window releases observation on destruction");
         SettingsPageWidget shortcuts(registry, QStringLiteral("global-hotkeys"), runtime);
-        SettingsPageWidget mouse(registry, QStringLiteral("global-mouse"), runtime);
         shortcuts.show();
-        mouse.show();
         flush();
         auto* shortcutAlert =
             shortcuts.findChild<adqt::widgets::AdAlert*>(QStringLiteral("appPermissionsAlert"));
-        auto* mouseAlert =
-            mouse.findChild<adqt::widgets::AdAlert*>(QStringLiteral("appPermissionsAlert"));
-        require(shortcutAlert && mouseAlert && !shortcutAlert->isVisible() &&
-                    !mouseAlert->isVisible(),
-                "granted permissions hide both alerts");
+        require(shortcutAlert && !shortcutAlert->isVisible(),
+                "granted permissions hide the shortcut alert");
         const auto metric = styles::ThemeManager::instance().themeColorScheme().metricAlias;
-        for (SettingsPageWidget* currentPage : {&shortcuts, &mouse}) {
-            auto* content = currentPage->findChild<QWidget*>(QStringLiteral("settings-content-") +
-                                                             currentPage->pageId());
-            require(content != nullptr, "permission alert page content must be available");
-            const QMargins pageMargins = content->layout()->contentsMargins();
-            require(pageMargins.top() == metric.paddingXXS &&
-                        pageMargins.left() == metric.paddingLG &&
-                        pageMargins.right() == metric.paddingLG,
-                    "hidden permission alerts must retain the standard page top spacing");
-        }
+        auto* shortcutContent = shortcuts.findChild<QWidget*>(
+            QStringLiteral("settings-content-") + shortcuts.pageId());
+        require(shortcutContent != nullptr, "permission alert page content must be available");
+        QMargins pageMargins = shortcutContent->layout()->contentsMargins();
+        require(pageMargins.top() == metric.paddingXXS &&
+                    pageMargins.left() == metric.paddingLG &&
+                    pageMargins.right() == metric.paddingLG,
+                "hidden permission alerts must retain the standard page top spacing");
         native->value.statuses[2] = S::Missing;
         service.refresh();
         flush();
-        require(!shortcutAlert->isVisible() && mouseAlert->isVisible(),
-                "input monitoring warning belongs to mouse page only");
+        require(!shortcutAlert->isVisible(),
+                "Input Monitoring alone does not show a settings permission banner");
         native->value.statuses[0] = S::Missing;
         service.refresh();
         flush();
-        require(shortcutAlert->isVisible() && mouseAlert->isVisible(),
-                "screen capture access affects both pages");
-        for (SettingsPageWidget* currentPage : {&shortcuts, &mouse}) {
-            auto* content = currentPage->findChild<QWidget*>(QStringLiteral("settings-content-") +
-                                                             currentPage->pageId());
-            auto* alert = currentPage->findChild<adqt::widgets::AdAlert*>(
-                QStringLiteral("appPermissionsAlert"));
-            require(content && alert, "permission alert geometry must be available");
-            const QMargins pageMargins = content->layout()->contentsMargins();
-            require(pageMargins.top() == pageMargins.left() &&
-                        pageMargins.left() == pageMargins.right() && pageMargins.top() > 0,
-                    "permission alerts must have balanced top and horizontal page spacing");
-        }
-        auto* mouseScroll = mouse.findChild<adqt::widgets::AdScrollArea*>(
-            QStringLiteral("settings-scroll-global-mouse"));
-        require(mouseScroll && mouseScroll->verticalScrollBar()->maximum() > 0,
-                "global mouse settings must be scrollable in the test viewport");
-        mouseScroll->verticalScrollBar()->setValue(mouseScroll->verticalScrollBar()->maximum());
-        mouse.reveal({QStringLiteral("global-mouse"), {}, {}});
-        require(mouseScroll->verticalScrollBar()->value() ==
-                    mouseScroll->verticalScrollBar()->minimum(),
-                "opening a settings page must reveal introductory content above its first section");
-        mouse.reveal({QStringLiteral("global-mouse"), QStringLiteral("screenshot"), {}});
-        require(mouseScroll->verticalScrollBar()->value() >
-                    mouseScroll->verticalScrollBar()->minimum(),
-                "explicit section navigation must still align the requested section");
+        require(shortcutAlert->isVisible(),
+                "screen recording access displays the shortcut permission banner");
+        pageMargins = shortcutContent->layout()->contentsMargins();
+        require(pageMargins.top() == pageMargins.left() &&
+                    pageMargins.left() == pageMargins.right() && pageMargins.top() > 0,
+                "permission alerts must have balanced top and horizontal page spacing");
         settings::SettingsLocation destination;
         QObject::connect(
-            &mouse, &SettingsPageWidget::commandRequested,
+            &shortcuts, &SettingsPageWidget::commandRequested,
             [&](const settings::SettingsCommand& command) { destination = command.location; });
-        auto* action = qobject_cast<adqt::widgets::AdButton*>(mouseAlert->actionsWidget());
-        require(action != nullptr, "alert has a review action");
+        auto* action = qobject_cast<adqt::widgets::AdButton*>(shortcutAlert->actionsWidget());
+        require(action != nullptr, "permission alert has a review action");
         action->click();
         require(destination.pageId == u"app-permissions" &&
                     destination.itemId == u"screen-recording",
-                "alert navigates to first relevant permission");
+                "permission alert navigates to the first relevant permission");
         native->value.statuses.fill(S::Granted);
         service.refresh();
         flush();
-        for (SettingsPageWidget* currentPage : {&shortcuts, &mouse}) {
-            auto* content = currentPage->findChild<QWidget*>(QStringLiteral("settings-content-") +
-                                                             currentPage->pageId());
-            auto* alert = currentPage->findChild<adqt::widgets::AdAlert*>(
-                QStringLiteral("appPermissionsAlert"));
-            require(content && alert && !alert->isVisible() &&
-                        content->layout()->contentsMargins().top() == metric.paddingXXS,
-                    "hiding permission alerts must restore the standard page top spacing");
-        }
+        require(!shortcutAlert->isVisible() &&
+                    shortcutContent->layout()->contentsMargins().top() == metric.paddingXXS,
+                "hiding the permission alert restores standard page spacing");
         require(native->requests == 0, "page navigation and refresh must never prompt");
         SettingsPageWidget functions(registry, QStringLiteral("screenshots"), runtime);
         require(!functions.findChild<QWidget*>(QStringLiteral("smartSelectionPermission")),

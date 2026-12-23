@@ -12,8 +12,6 @@
 #include "snow_shot/presentation/screenshotcanvasrenderer.h"
 #include "snow_shot/presentation/crosshaircursor.h"
 #include "snow_shot/presentation/screenshotcursorimagesource.h"
-#include "snow_shot/presentation/directcapturehistory.h"
-#include "snow_shot/presentation/screenshothistoryservice.h"
 #include "snow_shot/presentation/screenshotinteractionstate.h"
 #include "snow_shot/presentation/screenshotpointerpolicy.h"
 #include "snow_shot/presentation/screenshotdisplaysession.h"
@@ -387,130 +385,6 @@ QImage renderCanvas(SnowCanvasWidget& canvas, qreal devicePixelRatio = 1.0) {
     canvas.render(&painter);
     painter.end();
     return output;
-}
-
-void directCaptureHistoryUsesTheEditorCoordinateSystem() {
-    using namespace snow_shot::presentation;
-    for (const auto target :
-         {DirectCaptureTarget::FocusedWindow, DirectCaptureTarget::CurrentMonitor}) {
-        for (int storedFormat = 0; storedFormat < 3; ++storedFormat) {
-            QTemporaryDir temporary;
-            auto repository = snow_shot::storage::makeCaptureHistoryRepository(temporary.path());
-            SnowCanvasRuntime runtime;
-            NoopOverlayEventSink sink;
-            ScreenshotOverlayWindow left(sink, new SnowCanvasWidget(runtime));
-            ScreenshotOverlayWindow right(sink, new SnowCanvasWidget(runtime));
-            ScreenshotDisplaySession displays;
-            DirectCaptureFrame captured;
-            const QRect physicalRects[] = {QRect(-400, -200, 200, 120), QRect(0, 0, 200, 120)};
-            const QColor colors[] = {QColor(180, 40, 60), QColor(40, 160, 80)};
-            ScreenshotOverlayWindow* overlays[] = {&left, &right};
-            for (int i = 0; i < 2; ++i) {
-                QImage image(physicalRects[i].size(), QImage::Format_RGB32);
-                image.fill(colors[i]);
-                image.setPixelColor(100, 60, QColor(30, 60, 190));
-                CapturedDisplayModel model;
-                model.stableId = QString::number(i);
-                model.name = QStringLiteral("History fixture %1").arg(i);
-                model.physicalRect = physicalRects[i];
-                model.active = true;
-                model.image = image;
-                captured.displays.push_back({image, physicalRects[i], model.stableId, model.name});
-                displays.appendDisplay(model, overlays[i]);
-            }
-            ScreenshotGeometryMapper geometry;
-            geometry.rebuild(displays);
-            // Keep widget geometry deterministic while retaining the real normalized canvas layout.
-            for (int i = 0; i < 2; ++i) {
-                displays.displayAt(i).screen = nullptr;
-                displays.displayAt(i).logicalRect = QRect(i * 200, 0, 200, 120);
-            }
-            captured.physicalBounds = target == DirectCaptureTarget::FocusedWindow
-                                          ? QRect(20, 25, 60, 40)
-                                          : physicalRects[1];
-            captured.image = captured.displays[1].image.copy(
-                captured.physicalBounds.translated(-physicalRects[1].topLeft()));
-            DirectCaptureRequest request;
-            request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
-            request.target = target;
-            request.requestedAt = QDateTime::currentDateTimeUtc();
-            auto draft = directCaptureHistoryDraft(request, captured);
-            if (storedFormat == 1) {
-                // Reproduce complete sessions written with absolute desktop coordinates.
-                draft.canvasBounds.translate(geometry.canvasOrigin());
-                draft.selection.rectangle.translate(geometry.canvasOrigin());
-                for (auto& saved : draft.displays)
-                    *saved.sourceCanvasOrigin += geometry.canvasOrigin();
-            } else if (storedFormat == 2) {
-                // The first direct-capture implementation persisted only the positioned target
-                // image.
-                draft.contentKind = snow_shot::storage::CaptureHistoryContentKind::Image;
-                draft.canvasBounds = captured.physicalBounds;
-                draft.selection.rectangle = captured.physicalBounds;
-                draft.displays = {{QStringLiteral("target"), QStringLiteral("Target"),
-                                   captured.image, captured.physicalBounds.topLeft()}};
-            }
-            const auto published = repository->publish(std::move(draft)).get();
-            require(published.storage.success, "failed to persist editor rendering fixture");
-            ScreenshotOverlayCanvasPresenter presenter(
-                [](ScreenshotOverlayWindow* overlay) { return overlay; });
-            presenter.applyDisplayModels(displays);
-            left.show();
-            right.show();
-            QApplication::processEvents();
-            ScreenshotSelectionModel selection;
-            selection.setSelectionRect(QRect(10, 10, 30, 30));
-            ScreenshotInteractionState interaction;
-            interaction.confirmSelection();
-            ScreenshotIntelligentSelectionModel intelligent;
-            ScreenshotHistoryService history({displays, runtime, selection, interaction,
-                                              intelligent,
-                                              [&]() { presenter.applyDisplayModels(displays); }},
-                                             *repository);
-            if (storedFormat == 2) {
-                require(!history.navigateToRecord(published.record.id),
-                        "legacy target-only sessions cannot be restored");
-                const auto result = repository->loadResultImagePreservingRecord(published.record);
-                require(result && result->size() == captured.image.size(),
-                        "legacy history retains its final image");
-                for (int y = 0; y < result->height(); ++y) {
-                    for (int x = 0; x < result->width(); ++x) {
-                        require(result->pixelColor(x, y) == captured.image.pixelColor(x, y),
-                                "legacy history retains the composited pixels");
-                    }
-                }
-                continue;
-            }
-            require(history.navigateToRecord(published.record.id),
-                    "history rendering navigation failed");
-            QElapsedTimer timer;
-            timer.start();
-            while (history.navigationInProgress() && timer.elapsed() < 5000) {
-                QApplication::processEvents();
-                QThread::msleep(1);
-            }
-            require(!history.navigationInProgress(), "history rendering navigation timed out");
-            const QRect expected =
-                geometry.canvasRectForPhysicalRect(displays, captured.physicalBounds)
-                    .toAlignedRect();
-            const bool selectionMatches = selection.pixelSelection() == expected;
-            bool pixelsMatch = true;
-            for (int i = 0; i < 2; ++i) {
-                overlays[i]->setScreenshotMaskVisible(false);
-                const QImage rendered = renderCanvas(*overlays[i]->canvas());
-                const QColor actual = rendered.pixelColor(30, 30);
-                pixelsMatch &=
-                    rendered.convertToFormat(QImage::Format_RGB32) == captured.displays[i].image;
-                std::cout << "history display " << i << " pixel=" << actual.name().toStdString()
-                          << " expected=" << colors[i].name().toStdString() << '\n';
-            }
-            std::cout << "selection actual=" << selection.pixelSelection().x() << ','
-                      << selection.pixelSelection().y() << " expected=" << expected.x() << ','
-                      << expected.y() << '\n';
-            require(selectionMatches && pixelsMatch,
-                    "history Edit displaced the selection or failed to render the saved desktop");
-        }
-    }
 }
 
 void layeredImageSourceMatchesMaterializedOutput() {
@@ -2192,8 +2066,6 @@ void shortcutHintStagesUseTheExactRequiredLines() {
         QStringLiteral("Switch color format: %1")
             .arg(snow_shot::shortcuts::ShortcutDisplayService::instance().modifierText(
                 Qt::ShiftModifier)),
-        keyLine(QStringLiteral("Switch screenshot history"),
-                {QStringLiteral(","), QStringLiteral(".")}),
     };
     QStringList selectionLines = cursorLines;
     selectionLines.append({
@@ -5711,28 +5583,6 @@ void ocrGlyphDeviceCachesMatchDirectPaintingAndInvalidate() {
                 "streaming replacement must update visible glyphs and partial selection geometry");
         presentation->selectAll();
         layer.updateSelection();
-        presentation->setLineText(
-            0, QStringLiteral("A long original OCR line constrained by the source box width"));
-        const auto sourceLines = presentation->lines;
-        QVector<QVector<int>> sourceIndices;
-        for (int index = 0; index < sourceLines.size(); ++index)
-            sourceIndices.push_back({index});
-        prepareScreenshotOcrTranslationLayout(presentation->lines, sourceLines, sourceIndices,
-                                              QApplication::font());
-        presentation->setLineText(0, QStringLiteral("M"));
-        layer.updateLineText(0);
-        compareWithDirect(1.5);
-        const auto fontCap = presentation->lines[0].fontSizeCapRatio;
-        require(fontCap.has_value(), "live translation must retain its source font cap");
-        const auto cappedRaster = renderOcrSelectionLayer(layer, 1.5);
-        presentation->lines[0].fontSizeCapRatio.reset();
-        layer.updateLineText(0);
-        require(renderOcrSelectionLayer(layer, 1.5) != cappedRaster,
-                "removing the cap must reveal the short-text enlargement regression");
-        presentation->lines[0].fontSizeCapRatio = fontCap;
-        layer.updateLineText(0);
-        require(renderOcrSelectionLayer(layer, 1.5) == cappedRaster,
-                "cap-only changes must invalidate both shaping and device glyph caches");
         const auto fontBuilds = layer.glyphRasterBuildCount();
         QFont boldFont = originalFont;
         boldFont.setBold(!originalFont.bold());
@@ -8235,29 +8085,28 @@ void regionEventsRemainOwnedByOverlay() {
             "Qt double-click sequence must reach region handling without invoking completion");
     {
         namespace mouse = snow_shot::mouse;
-        auto& config = snow_shot::storage::ApplicationStorage::instance().configuration();
-        const auto key = mouse::definition(mouse::Action::ShotPin).key();
-        const auto previous = config.value(key);
-        const auto restore = qScopeGuard([&] { config.setValue(key, previous); });
-        require(config.setValue(key, mouse::encode({mouse::Kind::Click, Qt::BackButton})),
-                "rebind Pin to side button 1");
+        require(mouse::match(mouse::Category::Screenshot,
+                             {mouse::Kind::Click, Qt::MiddleButton, Qt::NoModifier}) ==
+                    mouse::Action::ShotPin,
+                "middle-click remains the fixed screenshot Pin binding");
         const auto send = [&](QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons held,
                               QPointF local, Qt::KeyboardModifiers keys = {}) {
             QMouseEvent event(type, local, canvas->mapToGlobal(local), button, held, keys);
             QApplication::sendEvent(canvas, &event);
         };
-        for (auto button : {Qt::MiddleButton, Qt::BackButton}) {
-            send(QEvent::MouseButtonPress, button, button, point);
-            require(sink.completions == 0, "no action is dispatched on press");
-            send(QEvent::MouseButtonRelease, button, {}, point);
-        }
+        send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point);
+        require(sink.completions == 0, "no action is dispatched on press");
+        send(QEvent::MouseButtonRelease, Qt::MiddleButton, {}, point);
         require(sink.completions == 1 && sink.lastAction == mouse::Action::ShotPin,
-                "only the rebound side button completes Pin");
+                "middle-click completes the fixed Pin action");
         send(QEvent::MouseButtonPress, Qt::BackButton, Qt::BackButton, point);
-        send(QEvent::MouseMove, Qt::NoButton, Qt::BackButton, point + QPointF(40, 0));
         send(QEvent::MouseButtonRelease, Qt::BackButton, {}, point);
-        send(QEvent::MouseButtonPress, Qt::BackButton, Qt::BackButton, point, Qt::ShiftModifier);
-        send(QEvent::MouseButtonRelease, Qt::BackButton, {}, point, Qt::ShiftModifier);
+        require(sink.completions == 1, "unbound side buttons do not trigger Pin");
+        send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point);
+        send(QEvent::MouseMove, Qt::NoButton, Qt::MiddleButton, point + QPointF(40, 0));
+        send(QEvent::MouseButtonRelease, Qt::MiddleButton, {}, point);
+        send(QEvent::MouseButtonPress, Qt::MiddleButton, Qt::MiddleButton, point, Qt::ShiftModifier);
+        send(QEvent::MouseButtonRelease, Qt::MiddleButton, {}, point, Qt::ShiftModifier);
         require(sink.completions == 1,
                 "crossing the drag threshold and extra modifiers suppress completion");
     }
@@ -11788,7 +11637,6 @@ int main(int argc, char** argv) {
 #endif
     }
     if (application.arguments().contains(QStringLiteral("--direct-capture-history-rendering"))) {
-        directCaptureHistoryUsesTheEditorCoordinateSystem();
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--overlay-native-surface-release"))) {

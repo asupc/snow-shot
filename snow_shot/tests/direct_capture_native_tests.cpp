@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 #include "directcapturenative.h"
 #include "directcapturepixels.h"
 #include "captureframeimage.h"
@@ -11,7 +12,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdlib>
-#include <initializer_list>
 #include <iostream>
 #include <memory>
 
@@ -20,12 +20,13 @@ struct SnowCaptureCursorSnapshotImpl {
 };
 struct SnowCaptureDesktopSessionImpl {};
 struct SnowCaptureFrameLeaseImpl {
-    std::shared_ptr<std::array<uint8_t, 16>> pixels = std::make_shared<std::array<uint8_t, 16>>();
+    std::shared_ptr<std::array<uint8_t, 16>> pixels =
+        std::make_shared<std::array<uint8_t, 16>>();
 };
 struct SnowCaptureScreenshotResultImpl {
     std::array<SnowCaptureFrameLease, 3> frames;
     std::array<size_t, 2> displayIndices{0, 1};
-    size_t displayCount = 2;
+    size_t displayCount = 1;
     bool hasWindow = false;
 };
 
@@ -51,23 +52,21 @@ static_assert(offsetof(SnowCaptureTargetScreenshotRequest, admit_raster) ==
               offsetof(OriginalTargetScreenshotRequest, admit_raster));
 
 int leases = 0;
-int sessions = 0;
-int sessionCreations = 0;
 int snapshots = 0;
-int desktopCaptures = 0;
 int targetCaptures = 0;
-int targetCapturesAtSessionCreation = 0;
 intptr_t capturedWindow = 0;
-uint32_t capturedFlags = 0;
 uint32_t capturedTargetFlags = 0;
 uint8_t capturedBackend = SNOW_CAPTURE_BACKEND_AUTO;
-bool failCapture = false;
+bool failTarget = false;
+bool failWindow = false;
+bool failDisplayInfo = false;
+bool failDisplayRetain = false;
+bool failWindowInfo = false;
+bool failWindowRetain = false;
 bool failPatch = false;
 bool invalidPatch = false;
 int cursorCompositions = 0;
 int patchQueries = 0;
-bool failSecondDisplay = false;
-bool failWindow = false;
 SnowCaptureErrorStatus errorStatus = SNOW_CAPTURE_ERROR_OTHER;
 bool growTarget = false;
 bool fallbackAfterDenial = false;
@@ -103,11 +102,9 @@ extern "C" {
 uint8_t snow_capture_screenshot_result_composite_cursor(SnowCaptureScreenshotResult* result,
                                                         const SnowCaptureCursorSnapshot* cursor) {
     ++cursorCompositions;
-    require(result->hasWindow || result->displayCount == 1,
-            "desktop history must never be flattened");
     auto& frame = result->frames[result->hasWindow ? 2 : result->displayIndices[0]];
-    (*frame.pixels)[0] = result->hasWindow ? 0 : 255;
-    (*frame.pixels)[1] = result->hasWindow ? 0 : 255;
+    (*frame.pixels)[0] = 0;
+    (*frame.pixels)[1] = 0;
     (*frame.pixels)[2] = cursor->red;
     (*frame.pixels)[3] = 255;
     return 1;
@@ -139,7 +136,8 @@ uint8_t snow_capture_screenshot_result_cursor_patch(const SnowCaptureScreenshotR
     info->width = 1;
     info->height = 1;
     info->stride_bytes = 4;
-    info->x = invalidPatch ? 2 : (result->displayIndices[index] == 0 ? 1 : 0);
+    info->x = invalidPatch ? 2 : 0;
+    info->y = 0;
     return 1;
 }
 
@@ -148,30 +146,6 @@ const char* snow_capture_last_error_message() {
 }
 SnowCaptureErrorStatus snow_capture_last_error_status() {
     return errorStatus;
-}
-SnowCaptureDesktopSession*
-snow_capture_desktop_session_create(const SnowCaptureDesktopSessionConfig* config) {
-    require(config->pixel_format == SNOW_CAPTURE_PIXEL_FORMAT_BGRA8,
-            "direct desktop capture did not request BGRA pixels");
-    capturedBackend = config->capture_backend;
-    ++sessions;
-    ++sessionCreations;
-    targetCapturesAtSessionCreation = targetCaptures;
-    return new SnowCaptureDesktopSession;
-}
-void snow_capture_desktop_session_destroy(SnowCaptureDesktopSession* session) {
-    --sessions;
-    delete session;
-}
-SnowCaptureScreenshotResult*
-snow_capture_desktop_session_capture(SnowCaptureDesktopSession*,
-                                     const SnowCaptureScreenshotRequest* request) {
-    require(request->version == SNOW_CAPTURE_SCREENSHOT_REQUEST_VERSION &&
-                request->struct_size == sizeof(*request) && request->focused_window == 0,
-            "the desktop acquisition must request only display frames");
-    ++desktopCaptures;
-    capturedFlags = request->flags;
-    return failCapture ? nullptr : makeSnapshot();
 }
 SnowCaptureScreenshotResult*
 snow_capture_target_screenshot(const SnowCaptureTargetScreenshotRequest* request) {
@@ -193,21 +167,23 @@ snow_capture_target_screenshot(const SnowCaptureTargetScreenshotRequest* request
             return nullptr;
         }
     }
-    if (capturedWindow && failWindow)
+    if (failTarget || (capturedWindow && failWindow))
         return nullptr;
+    if (capturedWindow)
+        require(request->monitor_utf8 == nullptr, "window capture must not open a monitor");
+    else
+        require(request->monitor_utf8 != nullptr, "monitor capture must select an identity");
+
     auto* result = makeSnapshot();
     if (capturedWindow) {
-        require(request->monitor_utf8 == nullptr, "window capture must not open a monitor");
         result->hasWindow = true;
         result->displayCount = 0;
     } else {
-        require(request->monitor_utf8 != nullptr, "monitor capture must select an identity");
         const QByteArray identity(request->monitor_utf8);
         if (identity != "device-B" && identity != "stable-B" && identity != "display:2") {
             snow_capture_screenshot_result_destroy(result);
             return nullptr;
         }
-        result->displayCount = 1;
         result->displayIndices[0] = 1;
     }
     return result;
@@ -221,14 +197,14 @@ size_t snow_capture_screenshot_result_display_count(const SnowCaptureScreenshotR
 }
 uint8_t snow_capture_screenshot_result_display_info(const SnowCaptureScreenshotResult* result,
                                                     size_t index, SnowCaptureFrameInfo* info) {
-    index = result->displayIndices[index];
-    if (failSecondDisplay && index == 1)
+    if (failDisplayInfo)
         return 0;
+    index = result->displayIndices[index];
     fillInfo(info, result->frames[index]);
-    info->x = index == 0 ? -2 : 0;
+    info->x = 0;
     info->y = -1;
-    info->stable_id = index == 0 ? "stable-A" : "stable-B";
-    info->name = index == 0 ? "device-A" : "device-B";
+    info->stable_id = "stable-B";
+    info->name = "device-B";
     info->backend_kind = SNOW_CAPTURE_BACKEND_DXGI;
     return 1;
 }
@@ -250,17 +226,18 @@ uint8_t snow_capture_screenshot_result_focused_window_geometry(const SnowCapture
                                                                SnowCaptureFrameGeometry* geometry) {
     return snow_capture_screenshot_result_display_geometry(nullptr, 0, geometry);
 }
-
 SnowCaptureFrameLease*
 snow_capture_screenshot_result_display_retain(const SnowCaptureScreenshotResult* result,
                                               size_t index) {
+    if (failDisplayRetain)
+        return nullptr;
     ++leases;
     return new SnowCaptureFrameLease(result->frames[result->displayIndices[index]]);
 }
 uint8_t
 snow_capture_screenshot_result_focused_window_info(const SnowCaptureScreenshotResult* result,
                                                    SnowCaptureWindowFrameInfo* info) {
-    if (!result->hasWindow)
+    if (failWindowInfo || !result->hasWindow)
         return 0;
     fillInfo(info, result->frames[2]);
     info->x = -1;
@@ -269,6 +246,8 @@ snow_capture_screenshot_result_focused_window_info(const SnowCaptureScreenshotRe
 }
 SnowCaptureFrameLease*
 snow_capture_screenshot_result_focused_window_retain(const SnowCaptureScreenshotResult* result) {
+    if (failWindowRetain)
+        return nullptr;
     ++leases;
     return new SnowCaptureFrameLease(result->frames[2]);
 }
@@ -279,32 +258,26 @@ void snow_capture_frame_lease_release(SnowCaptureFrameLease* lease) {
 }
 
 namespace {
-void verifyExportRows(snow_shot::presentation::DirectCaptureRequest request,
+void verifyExportRows(const snow_shot::presentation::DirectCaptureRequest& base,
                       const QImage& expected) {
     using namespace snow_shot::presentation;
-    using snow_shot::storage::CaptureHistoryMode;
+    auto request = base;
     request.output = DirectCaptureOutput::Export;
-    for (const auto mode : {CaptureHistoryMode::Disabled, CaptureHistoryMode::ResultsOnly,
-                            CaptureHistoryMode::Full}) {
-        request.historyMode = mode;
-        const int before = cursorCompositions;
-        const auto frame = captureDirectTarget(request);
-        require(frame.isValid(), "direct export must acquire the requested target");
-        const bool sharedMonitor =
-            request.fullHistory() && request.target == DirectCaptureTarget::CurrentMonitor;
-        require(cursorCompositions == before &&
-                    frame.cursor.fits(frame.image) == (request.cursorVisible || sharedMonitor),
-                "exports must keep snapshots clean and retain visible cursors");
-        const auto rows = directCaptureRows(
-            frame.image, request.cursorVisible ? frame.cursor : ScreenshotCursorPatch{});
-        QImage pixels(expected.size(), QImage::Format_RGBA8888);
-        pixels.setColorSpace(QColorSpace::SRgb);
-        require(rows.isValid() &&
-                    rows.readRows(0, pixels.height(), pixels.bytesPerLine(), pixels.bits(),
-                                  pixels.sizeInBytes()) &&
-                    pixels == expected.convertToFormat(pixels.format()),
-                "exported rows must match the flat cursor and preserve window alpha");
-    }
+    const int before = cursorCompositions;
+    const auto frame = captureDirectTarget(request);
+    require(frame.isValid(), "direct export must acquire the requested target");
+    require(cursorCompositions == before &&
+                frame.cursor.fits(frame.image) == request.cursorVisible,
+            "exports must keep snapshots clean and retain visible cursors");
+    const auto rows = directCaptureRows(
+        frame.image, request.cursorVisible ? frame.cursor : ScreenshotCursorPatch{});
+    QImage pixels(expected.size(), QImage::Format_RGBA8888);
+    pixels.setColorSpace(QColorSpace::SRgb);
+    require(rows.isValid() &&
+                rows.readRows(0, pixels.height(), pixels.bytesPerLine(), pixels.bits(),
+                              pixels.sizeInBytes()) &&
+                pixels == expected.convertToFormat(pixels.format()),
+            "exported rows must match the flat cursor and preserve window alpha");
 }
 
 void cursorRowsMatchFlatPixels() {
@@ -350,17 +323,14 @@ void cursorRowsMatchFlatPixels() {
                                                         snow::image::Format::png, "cursor.png");
     const auto rendered = cursor.composited(base);
     require(decoded.size() == rendered.size() && base.pixelColor(21, 21) == QColor(Qt::white),
-            "row export must preserve the capture dimensions and leave history clean");
+            "row export must preserve the capture dimensions and leave base pixels clean");
     for (int y = 0; y < decoded.height(); ++y)
-        for (int x = 0; x < decoded.width(); ++x) {
+        for (int x = 0; x < decoded.width(); ++x)
             require(decoded.pixel(x, y) == rendered.pixel(x, y),
                     "row export must match the rendered image");
-        }
 }
-} // namespace
 
-int main() {
-    cursorRowsMatchFlatPixels();
+void premultipliedWindowPixelsSurviveSave() {
     using namespace snow_shot::presentation;
     {
         auto* lease = new SnowCaptureFrameLease;
@@ -378,127 +348,203 @@ int main() {
                 "window PNG must preserve straight colors and alpha");
     }
     require(leases == 0, "premultiplied image lease leaked");
-    for (const auto mode : {snow_shot::storage::CaptureHistoryMode::Full,
-                            snow_shot::storage::CaptureHistoryMode::ResultsOnly,
-                            snow_shot::storage::CaptureHistoryMode::Disabled}) {
+}
+} // namespace
+
+int main() {
+    cursorRowsMatchFlatPixels();
+    premultipliedWindowPixelsSurviveSave();
+    using namespace snow_shot::presentation;
+    using snow_shot::presentation::capture::ScreenshotApiMode;
+
+    {
         for (const auto target :
              {DirectCaptureTarget::CurrentMonitor, DirectCaptureTarget::FocusedWindow}) {
-            using capture::ScreenshotApiMode;
+            const bool window = target == DirectCaptureTarget::FocusedWindow;
             for (const auto apiMode : {ScreenshotApiMode::Auto, ScreenshotApiMode::Gdi,
                                        ScreenshotApiMode::Wgc, ScreenshotApiMode::Dxgi}) {
                 DirectCaptureRequest request;
                 request.target = target;
                 request.window = 123;
                 request.monitorName = QStringLiteral("device-B");
-                request.historyMode = mode;
                 request.apiMode = apiMode;
+                const int beforeTargets = targetCaptures;
+                const int beforeSnapshots = snapshots;
                 const auto result = captureDirectTarget(request);
-                require(result.isValid(), "backend preference capture failed");
-                if (mode == snow_shot::storage::CaptureHistoryMode::ResultsOnly)
-                    require(result.displays.size() ==
-                                (target == DirectCaptureTarget::CurrentMonitor ? 1 : 0),
-                            "results-only acquisition must request only the native target");
-                require(capturedBackend == (target == DirectCaptureTarget::CurrentMonitor
-                                                ? capture::nativeBackendForNormalScreenshot(apiMode)
-                                                : SNOW_CAPTURE_BACKEND_AUTO),
-                        "monitor capture must forward its preference and focused windows must keep "
-                        "Auto");
+                require(result.isValid() && targetCaptures == beforeTargets + 1 &&
+                            snapshots == beforeSnapshots,
+                        "direct capture must acquire only the explicit native target");
+                require(capturedBackend ==
+                            (window ? SNOW_CAPTURE_BACKEND_AUTO
+                                    : capture::nativeBackendForNormalScreenshot(apiMode)),
+                        "monitor capture must forward its preference and windows must keep Auto");
+                require(capturedWindow == (window ? 123 : 0),
+                        "targeted capture forwarded the wrong window identity");
+                require(result.identity ==
+                            (window ? QStringLiteral("window:123") : QStringLiteral("stable-B")),
+                        "targeted capture lost its stable identity");
+                require(result.physicalBounds == (window ? QRect(-1, 0, 2, 2) : QRect(0, -1, 2, 2)),
+                        "targeted capture lost its physical geometry");
+                require(result.backend == (window ? SNOW_CAPTURE_BACKEND_WGC
+                                                  : SNOW_CAPTURE_BACKEND_DXGI),
+                        "targeted capture lost its backend kind");
+                require((capturedTargetFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_INCLUDE_CURSOR) == 0,
+                        "direct capture must not ask the native backend to include the cursor");
+            }
+        }
+        require(leases == 0 && snapshots == 0, "targeted captures leaked native resources");
+    }
+
+    for (const auto target :
+         {DirectCaptureTarget::CurrentMonitor, DirectCaptureTarget::FocusedWindow}) {
+        const bool window = target == DirectCaptureTarget::FocusedWindow;
+        const QColor cleanColor = window ? QColor(30, 20, 10, 0) : QColor(70, 70, 70, 255);
+        for (const auto output : {DirectCaptureOutput::Export, DirectCaptureOutput::Image,
+                                  DirectCaptureOutput::EditableDocument}) {
+            for (const bool visible : {false, true}) {
+                DirectCaptureRequest request;
+                request.target = target;
+                request.window = 123;
+                request.monitorName = QStringLiteral("device-B");
+                request.output = output;
+                request.cursorVisible = visible;
+                request.cursorSnapshot = std::make_shared<SnowCaptureCursorSnapshot>();
+                request.restoreOriginalScreenColors = true;
+                const int before = cursorCompositions;
+                const int queries = patchQueries;
+                const auto frame = captureDirectTarget(request);
+                require(frame.isValid(), "cursor-policy capture failed");
+                require((capturedTargetFlags &
+                         SNOW_CAPTURE_SCREENSHOT_REQUEST_RESTORE_ORIGINAL_COLORS) != 0,
+                        "direct capture lost the color restoration policy");
+                if (output == DirectCaptureOutput::Image) {
+                    const bool composite = visible;
+                    require(cursorCompositions == before + int(composite) &&
+                                patchQueries == queries,
+                            "image output must composite natively and skip patch retention");
+                    require(frame.image.pixelColor(0, 0).red() == (composite ? 212 : cleanColor.red()),
+                            "image output produced the wrong cursor pixels");
+                    require(frame.cursor.image.isNull(),
+                            "image output must not retain a separate cursor patch");
+                } else {
+                    const bool retainPatch =
+                        output == DirectCaptureOutput::EditableDocument || visible;
+                    require(cursorCompositions == before,
+                            "export/editable output must keep native frames clean");
+                    require(patchQueries == queries + int(retainPatch),
+                            "export/editable output must query only retained cursor patches");
+                    require(frame.image.pixelColor(0, 0).red() == cleanColor.red(),
+                            "export/editable output must retain a clean image");
+                    require(frame.cursor.fits(frame.image) == retainPatch,
+                            "cursor retention did not follow the output policy");
+                    if (retainPatch) {
+                        require(frame.cursor.image.pixelColor(0, 0).red() == 212,
+                                "retained cursor patch lost its final pixels");
+                        require(frame.cursor.canvasRect(frame.image, QRectF(0, 0, 5, 3)) ==
+                                    (window ? QRectF(0, 0, 5, 3) : QRectF(0, 0, 2.5, 1.5)),
+                                "cursor mapping must use the actual image dimensions");
+                    }
+                    if (visible) {
+                        const QImage shown = frame.cursor.composited(frame.image);
+                        verifyExportRows(request, shown);
+                    }
+                }
             }
         }
     }
-    require(leases == 0 && sessions == 0 && snapshots == 0,
-            "backend preference captures leaked native resources");
-    for (const auto target :
-         {DirectCaptureTarget::FocusedWindow, DirectCaptureTarget::CurrentMonitor}) {
+    require(leases == 0 && snapshots == 0, "cursor-policy captures leaked native resources");
+
+    {
         DirectCaptureRequest request;
-        request.target = target;
-        request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
+        request.target = DirectCaptureTarget::FocusedWindow;
         request.window = 123;
+        request.output = DirectCaptureOutput::Image;
+        request.cursorVisible = true;
+        const auto frame = captureDirectTarget(request);
+        require(frame.isValid() && frame.image.pixelColor(0, 0).alpha() == 0 &&
+                    frame.image.pixelColor(1, 0).alpha() == 64 &&
+                    frame.image.pixelColor(0, 1).alpha() == 128 &&
+                    frame.cursor.image.isNull(),
+                "focused-window transparency must survive when no cursor snapshot exists");
+        const QImage decoded = snow_shot::image_codec::decode(
+            snow_shot::image_codec::encodePng(frame.image), snow::image::Format::png,
+            "focused-window.png");
+        require(!decoded.isNull(), "focused-window PNG encoding failed");
+        const std::array<int, 4> expectedAlpha{0, 64, 128, 255};
+        for (int pixel = 0; pixel < 4; ++pixel)
+            require(decoded.pixelColor(pixel % 2, pixel / 2).alpha() ==
+                        expectedAlpha[static_cast<size_t>(pixel)],
+                    "focused-window PNG lost native transparency");
+        QTemporaryDir directory;
+        require(directory.isValid(), "automatic-save directory could not be created");
+        for (const auto format : {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Webp}) {
+            const auto file = ScreenshotImageFileService::saveAutomatically(
+                frame.image, {directory.path()}, format, QStringLiteral("window"));
+            require(file.succeeded(), "focused-window automatic save failed");
+            const QImage saved = snow_shot::image_codec::decodeFile(
+                file.path, ScreenshotImageFileService::snowImageFormat(format));
+            require(!saved.isNull(), "focused-window saved image could not be decoded");
+            for (int pixel = 0; pixel < 4; ++pixel)
+                require(saved.pixelColor(pixel % 2, pixel / 2).alpha() ==
+                            expectedAlpha[static_cast<size_t>(pixel)],
+                        "focused-window automatic save lost native transparency");
+        }
+    }
+    require(leases == 0 && snapshots == 0, "focused-window save leaked native resources");
+
+    for (int failure = 0; failure < 4; ++failure) {
+        DirectCaptureRequest request;
+        request.target = DirectCaptureTarget::CurrentMonitor;
         request.monitorName = QStringLiteral("device-B");
-        {
-            const int beforeTarget = targetCaptures;
-            const int beforeDesktop = desktopCaptures;
-            const auto frame = captureDirectTarget(request);
-            require(frame.isValid() && frame.displays.size() == 2 &&
-                        desktopCaptures == beforeDesktop + 1,
-                    "direct capture lost the full desktop snapshot");
-            require(sessions == 0 && snapshots == 0 && leases > 0,
-                    "captured images did not outlive the native transaction");
-            require(frame.displays[0].physicalBounds == QRect(-2, -1, 2, 2) &&
-                        frame.displays[0].stableId == QStringLiteral("stable-A") &&
-                        frame.displays[0].image.pixelColor(0, 0).red() == 40 &&
-                        frame.displays[1].image.pixelColor(0, 0).red() == 70,
-                    "direct capture lost display identity, geometry, or pixels");
-            if (target == DirectCaptureTarget::FocusedWindow) {
-                require(targetCaptures == beforeTarget + 1 &&
-                            targetCapturesAtSessionCreation == targetCaptures,
-                        "focused-window acquisition must precede desktop session creation");
-                require(capturedWindow == 123 && frame.physicalBounds == QRect(-1, 0, 2, 2) &&
-                            frame.image.pixelColor(1, 0).red() == 100,
-                        "full history lost the separately captured window image");
-                const QImage saved =
-                    snow_shot::image_codec::decode(snow_shot::image_codec::encodePng(frame.image),
-                                                   snow::image::Format::png, "focused-window.png");
-                require(!saved.isNull(), "focused-window PNG encoding failed");
-                const std::array<int, 4> expectedAlpha{0, 64, 128, 255};
-                for (int pixel = 0; pixel < 4; ++pixel) {
-                    require(saved.pixelColor(pixel % 2, pixel / 2).alpha() ==
-                                expectedAlpha[static_cast<size_t>(pixel)],
-                            "focused-window PNG lost native transparency");
-                    require(frame.image.pixelColor(pixel % 2, pixel / 2) ==
-                                saved.pixelColor(pixel % 2, pixel / 2),
-                            "focused-window PNG changed native colors or alpha");
-                }
-                QTemporaryDir directory;
-                require(directory.isValid(), "automatic-save directory could not be created");
-                for (const auto format :
-                     {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Webp}) {
-                    const auto file = ScreenshotImageFileService::saveAutomatically(
-                        frame.image, {directory.path()}, format, QStringLiteral("window"));
-                    require(file.succeeded(), "focused-window automatic save failed");
-                    const QImage decoded = snow_shot::image_codec::decodeFile(
-                        file.path, ScreenshotImageFileService::snowImageFormat(format));
-                    require(!decoded.isNull(), "focused-window saved image could not be decoded");
-                    for (int pixel = 0; pixel < 4; ++pixel) {
-                        require(decoded.pixelColor(pixel % 2, pixel / 2).alpha() ==
-                                    expectedAlpha[static_cast<size_t>(pixel)],
-                                "focused-window automatic save lost native transparency");
-                    }
-                }
-            } else {
-                require(targetCaptures == beforeTarget &&
-                            frame.physicalBounds == QRect(0, -1, 2, 2) &&
-                            frame.image.cacheKey() == frame.displays[1].image.cacheKey() &&
-                            frame.image.format() == QImage::Format_RGB32 &&
-                            frame.image.pixelColor(0, 0).alpha() == 255,
-                        "monitor result did not reuse its captured desktop frame");
-            }
-        }
-        require(leases == 0, "direct capture leaked retained desktop or window frames");
-        for (const bool restoreColors : {true, false}) {
-            request.restoreOriginalScreenColors = restoreColors;
-            require(captureDirectTarget(request).isValid(), "color restoration capture failed");
-            require(((capturedFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_RESTORE_ORIGINAL_COLORS) !=
-                     0) == restoreColors,
-                    "direct capture must preserve the requested color restoration policy");
-            if (target == DirectCaptureTarget::FocusedWindow)
-                require(capturedTargetFlags == capturedFlags,
-                        "both acquisitions must receive the same capture flags");
-        }
-        for (bool* failure : {&failCapture, &failSecondDisplay, &failWindow}) {
-            if (failure == &failWindow && target != DirectCaptureTarget::FocusedWindow)
-                continue;
-            const int beforeSessionCreations = sessionCreations;
-            *failure = true;
-            require(!captureDirectTarget(request).isValid(),
-                    "partial native transaction was accepted as a successful capture");
-            *failure = false;
-            if (failure == &failWindow)
-                require(sessionCreations == beforeSessionCreations,
-                        "a failed window capture must not start desktop acquisition");
-            require(leases == 0 && sessions == 0 && snapshots == 0,
-                    "failed direct capture leaked native resources");
-        }
+        request.output = DirectCaptureOutput::EditableDocument;
+        request.cursorVisible = true;
+        if (failure != 0)
+            request.cursorSnapshot = std::make_shared<SnowCaptureCursorSnapshot>();
+        if (failure == 1)
+            request.cursorSnapshot->red = 0;
+        failPatch = failure == 2;
+        invalidPatch = failure == 3;
+        const auto frame = captureDirectTarget(request);
+        require(frame.isValid() && frame.image.pixelColor(0, 0).red() == 70 &&
+                    frame.cursor.image.isNull(),
+                "absent, hidden, failed and invalid cursors must preserve a clean capture");
+    }
+    failPatch = invalidPatch = false;
+    require(leases == 0 && snapshots == 0, "cursor failure captures leaked native resources");
+
+    {
+        DirectCaptureRequest request;
+        request.target = DirectCaptureTarget::CurrentMonitor;
+        const int before = targetCaptures;
+        require(!captureDirectTarget(request).isValid() && targetCaptures == before,
+                "a monitor capture without an identity must fail before native acquisition");
+        DirectCaptureRequest missingMonitor;
+        missingMonitor.monitorName = QStringLiteral("disconnected-device");
+        const auto missing = captureDirectTarget(missingMonitor);
+        require(!missing.isValid() && missing.failure.detail == QStringLiteral("fixture capture failure"),
+                "missing target monitor must surface the native failure");
+        require(leases == 0 && snapshots == 0, "missing monitor leaked native resources");
+    }
+
+    for (bool* failure : {&failTarget, &failDisplayInfo, &failDisplayRetain}) {
+        DirectCaptureRequest request;
+        request.target = DirectCaptureTarget::CurrentMonitor;
+        request.monitorName = QStringLiteral("device-B");
+        *failure = true;
+        const auto frame = captureDirectTarget(request);
+        *failure = false;
+        require(!frame.isValid(), "failed monitor acquisition was accepted");
+        require(leases == 0 && snapshots == 0, "failed monitor capture leaked native resources");
+    }
+    for (bool* failure : {&failWindow, &failWindowInfo, &failWindowRetain}) {
+        DirectCaptureRequest request;
+        request.target = DirectCaptureTarget::FocusedWindow;
+        request.window = 123;
+        *failure = true;
+        const auto frame = captureDirectTarget(request);
+        *failure = false;
+        require(!frame.isValid(), "failed window acquisition was accepted");
+        require(leases == 0 && snapshots == 0, "failed window capture leaked native resources");
     }
     {
         DirectCaptureRequest request;
@@ -515,152 +561,50 @@ int main() {
         errorStatus = SNOW_CAPTURE_ERROR_OTHER;
         failWindow = false;
     }
-    for (const auto target :
-         {DirectCaptureTarget::FocusedWindow, DirectCaptureTarget::CurrentMonitor}) {
-        DirectCaptureRequest request;
-        request.target = target;
-        request.window = 123;
-        request.monitorName = QStringLiteral("device-B");
-        request.historyMode = snow_shot::storage::CaptureHistoryMode::Disabled;
-        request.output = DirectCaptureOutput::Image;
-        request.cursorVisible = true;
-        request.cursorSnapshot = std::make_shared<SnowCaptureCursorSnapshot>();
-        request.restoreOriginalScreenColors = true;
-        const int beforeDesktop = desktopCaptures;
-        const int beforeSessionCreations = sessionCreations;
-        const int beforeTarget = targetCaptures;
-        {
-            const auto frame = captureDirectTarget(request);
-            require(frame.isValid() && sessions == 0 && snapshots == 0 &&
-                        desktopCaptures == beforeDesktop && targetCaptures == beforeTarget + 1 &&
-                        sessionCreations == beforeSessionCreations,
-                    "history-disabled direct capture must acquire only the explicit native target");
-            require(
-                !(capturedTargetFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_INCLUDE_CURSOR) &&
-                    frame.image.pixelColor(0, 0).red() == request.cursorSnapshot->red &&
-                    (capturedTargetFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_RESTORE_ORIGINAL_COLORS),
-                "target-only capture retains cursor and color policies");
-            require(frame.displays.size() == (target == DirectCaptureTarget::FocusedWindow ? 0 : 1),
-                    "target-only capture must not retain unrelated display images");
-            if (target == DirectCaptureTarget::FocusedWindow)
-                require(frame.image.pixelColor(1, 0).alpha() == 64,
-                        "target-only window capture preserves native alpha");
-            else
-                require(frame.displays[0].stableId == QStringLiteral("stable-B") &&
-                            frame.image.cacheKey() == frame.displays[0].image.cacheKey(),
-                        "target-only monitor result retains its exact identity and pixel lease");
-        }
-        require(leases == 0, "targeted capture leaked frame leases");
-        if (target == DirectCaptureTarget::FocusedWindow) {
-            failSecondDisplay = true;
-            require(captureDirectTarget(request).isValid(),
-                    "an unrelated display failure must not fail targeted window capture");
-            failSecondDisplay = false;
-        }
+
+    {
+        DirectCaptureRequest budgeted;
+        budgeted.target = DirectCaptureTarget::FocusedWindow;
+        budgeted.window = 123;
+        int admissionCalls = 0;
+        budgeted.admitRaster = [&](QSize size) {
+            require(snapshots == 0 && leases == 0,
+                    "raster budget must precede pixel allocation");
+            ++admissionCalls;
+            return size == QSize(2, 2);
+        };
+        require(captureDirectTarget(budgeted).isValid() && admissionCalls == 1,
+                "exact native target dimensions must be admitted before capture");
+        growTarget = fallbackAfterDenial = true;
+        admissionCalls = 0;
+        const auto rejected = captureDirectTarget(budgeted);
+        require(!rejected.isValid() &&
+                    rejected.failure.detail == QStringLiteral("resource_limit") &&
+                    admissionCalls == 2 && leases == 0 && snapshots == 0,
+                "native size drift must reject before allocation and remain sticky for fallback");
+        growTarget = fallbackAfterDenial = false;
+        budgeted.admitRaster = [](QSize) -> bool { throw 1; };
+        const auto exception = captureDirectTarget(budgeted);
+        require(!exception.isValid() &&
+                    exception.failure.detail == QStringLiteral("resource_limit"),
+                "admission exceptions must reject capture without crossing the C ABI");
+        budgeted.admitRaster = [](QSize) { return false; };
+        require(captureDirectTarget(budgeted).failure.detail == QStringLiteral("resource_limit") &&
+                    leases == 0 && snapshots == 0,
+                "initial admission rejection must release all native resources");
     }
-    for (const auto target :
-         {DirectCaptureTarget::FocusedWindow, DirectCaptureTarget::CurrentMonitor}) {
+
+#ifdef Q_OS_MACOS
+    {
         DirectCaptureRequest request;
-        request.window = 123;
-        request.monitorName = QStringLiteral("device-B");
-        request.target = target;
-        request.cursorSnapshot = std::make_shared<SnowCaptureCursorSnapshot>();
-        const bool window = target == DirectCaptureTarget::FocusedWindow;
-        for (bool visible : {false, true}) {
-            request.cursorVisible = visible;
-            request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
-            request.output = DirectCaptureOutput::Image;
-            const int before = cursorCompositions;
-            const auto history = captureDirectTarget(request);
-            require(history.isValid() && history.displays.size() == 2 &&
-                        !(capturedFlags & SNOW_CAPTURE_SCREENSHOT_REQUEST_INCLUDE_CURSOR) &&
-                        cursorCompositions == before + int(window && visible) &&
-                        history.image.pixelColor(0, 0).red() ==
-                            (window && visible ? 212 : (window ? 30 : 70)),
-                    "the direct result follows visibility without baking the desktop cursor");
-            require(history.displays[0].cursor.pixelRect == QRect(1, 0, 1, 1) &&
-                        history.displays[1].cursor.pixelRect == QRect(0, 0, 1, 1) &&
-                        history.displays[1].image.pixelColor(0, 0).red() == 70 &&
-                        history.displays[0].cursor.image.pixelColor(0, 0).red() == 212,
-                    "every clipped desktop patch must survive the native transaction");
-            if (!window)
-                require(history.image.constBits() == history.displays[1].image.constBits() &&
-                            history.cursor.fits(history.image),
-                        "full history must share the clean monitor even with the cursor visible");
-            const QImage shown = visible ? history.cursor.composited(history.image) : history.image;
-            request.historyMode = snow_shot::storage::CaptureHistoryMode::ResultsOnly;
-            const int queries = patchQueries;
-            const auto flat = captureDirectTarget(request);
-            require(flat.isValid() && flat.image.pixelColor(0, 0) == shown.pixelColor(0, 0) &&
-                        patchQueries == queries,
-                    "flat captures must composite on native pixels before resizing");
-            request.historyMode = snow_shot::storage::CaptureHistoryMode::Disabled;
-            request.output = DirectCaptureOutput::EditableDocument;
-            const auto doc = captureDirectTarget(request);
-            require(doc.isValid() && doc.cursor.fits(doc.image) &&
-                        doc.cursor.image.pixelColor(0, 0).red() == 212 &&
-                        doc.image.pixelColor(0, 0).red() == (window ? 30 : 70) &&
-                        patchQueries == queries + 1,
-                    "editable targets must retain separate cursor pixels even when hidden");
-            if (window)
-                require(doc.image.pixelColor(1, 0).alpha() == 64 &&
-                            doc.cursor.image.pixelColor(1, 0) == doc.image.pixelColor(1, 0),
-                        "the cursor must not double-blend translucent window pixels");
-            require(doc.cursor.canvasRect(doc.image, QRectF(0, 0, 5, 3)) ==
-                        (window ? QRectF(0, 0, 5, 3) : QRectF(0, 0, 2.5, 1.5)),
-                    "cursor mapping must use the actual canvas dimensions");
-            verifyExportRows(request, shown);
-        }
-    }
-    for (int failure = 0; failure < 4; ++failure) {
-        DirectCaptureRequest request;
-        request.monitorName = QStringLiteral("device-B");
-        request.cursorVisible = true;
-        request.historyMode = snow_shot::storage::CaptureHistoryMode::Full;
-        if (failure != 0)
-            request.cursorSnapshot = std::make_shared<SnowCaptureCursorSnapshot>();
-        if (failure == 1)
-            request.cursorSnapshot->red = 0;
-        failPatch = failure == 2;
-        invalidPatch = failure == 3;
+        request.target = DirectCaptureTarget::CurrentMonitor;
+        request.monitorName = QStringLiteral("display:2");
         const auto frame = captureDirectTarget(request);
-        require(frame.isValid() && frame.image.pixelColor(0, 0).red() == 70 &&
-                    frame.displays[1].cursor.image.isNull(),
-                "absent, hidden, failed and invalid cursors must preserve a clean capture");
+        require(frame.isValid() && frame.logicalBounds == QRect(0, 0, 2, 2),
+                "macOS display identity and logical geometry must come from capture metadata");
     }
-    failPatch = invalidPatch = false;
-    require(leases == 0 && snapshots == 0, "cursor capture must release all leases");
-    DirectCaptureRequest budgeted;
-    budgeted.target = DirectCaptureTarget::FocusedWindow;
-    budgeted.window = 123;
-    int admissionCalls = 0;
-    budgeted.admitRaster = [&](QSize size) {
-        require(snapshots == 0 && leases == 0, "raster budget must precede pixel allocation");
-        ++admissionCalls;
-        return size == QSize(2, 2);
-    };
-    require(captureDirectTarget(budgeted).isValid() && admissionCalls == 1,
-            "exact native target dimensions must be admitted before capture");
-    growTarget = fallbackAfterDenial = true;
-    admissionCalls = 0;
-    const auto rejected = captureDirectTarget(budgeted);
-    require(!rejected.isValid() && rejected.failure.detail == QStringLiteral("resource_limit") &&
-                admissionCalls == 2 && leases == 0 && snapshots == 0,
-            "native size drift must reject before allocation and remain sticky for fallback");
-    growTarget = fallbackAfterDenial = false;
-    budgeted.admitRaster = [](QSize) -> bool { throw 1; };
-    const auto exception = captureDirectTarget(budgeted);
-    require(!exception.isValid() && exception.failure.detail == QStringLiteral("resource_limit"),
-            "admission exceptions must reject capture without crossing the C ABI");
-    budgeted.admitRaster = [](QSize) { return false; };
-    require(captureDirectTarget(budgeted).failure.detail == QStringLiteral("resource_limit") &&
-                leases == 0 && sessions == 0 && snapshots == 0,
-            "initial admission rejection must release all native resources");
-    DirectCaptureRequest missingMonitor;
-    missingMonitor.monitorName = QStringLiteral("disconnected-device");
-    require(!captureDirectTarget(missingMonitor).isValid(),
-            "missing target monitor silently captured another display");
-    require(leases == 0 && sessions == 0 && snapshots == 0,
-            "missing target monitor leaked native resources");
+#endif
+    require(leases == 0 && snapshots == 0,
+            "direct capture tests leaked native resources at exit");
     return 0;
 }

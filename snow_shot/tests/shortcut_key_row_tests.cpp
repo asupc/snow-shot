@@ -1559,108 +1559,6 @@ void recordingShortcutRecorderAcceptsControlKeysAndEscape() {
     }
 }
 
-void contextMenuRecorderAcceptsOnlyOneLogicalCharacter() {
-    const auto scheme = styles::ThemeManager::instance().themeColorScheme();
-    ShortcutKeyRowConfig config;
-    config.title = QStringLiteral("Edit with Snow Shot");
-    config.maxShortcutCount = 1;
-    config.showRegistrationStatus = false;
-    config.validationScope = ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu;
-    config.shortcutValidator = [](const shortcut_domain::ShortcutBinding& attempted) {
-        const shortcut_domain::ShortcutBinding canonical{
-            shortcut_domain::canonicalMenuAccessKey(attempted.portableText)};
-        const bool supported = !canonical.portableText.isEmpty();
-        return shortcuts::GlobalShortcutValidationResult{
-            attempted.portableText, supported,
-            supported ? shortcuts::GlobalShortcutFailureReason::None
-                      : shortcuts::GlobalShortcutFailureReason::InvalidShortcut,
-            canonical};
-    };
-    ShortcutKeyRow row(config, scheme.metricAlias,
-                       styles::buildMainWindowComponentMetricToken(scheme));
-    shortcut_domain::ShortcutBindingList saved;
-    int commits = 0;
-    QObject::connect(&row, &ShortcutKeyRow::shortcutsChanged, &row, [&](const auto& selected) {
-        saved = selected;
-        ++commits;
-        shortcuts::GlobalShortcutRegistrationState state;
-        state.shortcuts = saved;
-        row.setRegistrationState(state);
-    });
-    row.show();
-    const auto open = [&] {
-        row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutKeyButton"))->click();
-        PrintScreenRecordingSession::flush();
-        require(!row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutConfigAddButton"))
-                     ->isVisible(),
-                "single-key menu recorders hide the add-binding control");
-    };
-    const auto key = [&](Qt::Key code, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
-        auto* content = row.findChild<QWidget*>(QStringLiteral("shortcutConfigContent"));
-        PhysicalKeyEvent press(QEvent::KeyPress, code, modifiers);
-        QCoreApplication::sendEvent(content, &press);
-        PhysicalKeyEvent release(QEvent::KeyRelease, code, Qt::NoModifier);
-        QCoreApplication::sendEvent(content, &release);
-        PrintScreenRecordingSession::flush();
-    };
-    open();
-    auto* modal = row.findChild<adqt::widgets::AdModal*>();
-    auto* prompt =
-        row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutConfigKeyButton"));
-    require(modal &&
-                modal->windowTitle() ==
-                    QStringLiteral("Set access key for \"Edit with Snow Shot\"") &&
-                prompt && prompt->text() == QStringLiteral("Press a letter or digit"),
-            "menu access keys have a distinct title and input prompt");
-    const std::array invalidKeys{
-        QKeyCombination(Qt::ControlModifier, Qt::Key_E),
-        QKeyCombination(Qt::ShiftModifier, Qt::Key_E),
-        QKeyCombination(Qt::AltModifier, Qt::Key_E),
-        QKeyCombination(Qt::MetaModifier, Qt::Key_E),
-        QKeyCombination(Qt::NoModifier, Qt::Key_Semicolon),
-        QKeyCombination(Qt::NoModifier, Qt::Key_F1),
-        QKeyCombination(Qt::NoModifier, Qt::Key_Escape),
-    };
-    for (const auto combination : invalidKeys) {
-        key(combination.key(), combination.keyboardModifiers());
-        auto* feedback = row.findChild<InfoTooltipIcon*>(
-            QStringLiteral("shortcutConfigValidationTooltipTrigger"));
-        require(!modal->acceptButton()->isEnabled() && feedback &&
-                    feedback->accessibleName() ==
-                        QStringLiteral("Invalid context menu access key") &&
-                    feedback->tooltipText().contains(QStringLiteral("without modifier keys")),
-                "invalid menu keys keep the dialog open with specific accessible feedback");
-    }
-    key(Qt::Key_E);
-    require(modal->acceptButton()->isEnabled(), "a bare letter is accepted after invalid input");
-    modal->rejectButton()->click();
-    PrintScreenRecordingSession::flush();
-    require(commits == 0 && saved.isEmpty() && QWidget::keyboardGrabber() == nullptr,
-            "cancelling the recorder discards the letter and releases the keyboard");
-    for (const auto code : {Qt::Key_E, Qt::Key_7}) {
-        open();
-        modal = row.findChild<adqt::widgets::AdModal*>();
-        if (!saved.isEmpty())
-            row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutConfigKeyButton"))
-                ->click();
-        key(code);
-        require(modal->acceptButton()->isEnabled(), "a bare letter or digit can be confirmed");
-        modal->acceptButton()->click();
-        PrintScreenRecordingSession::flush();
-        require(saved.size() == 1 && saved.first().physicalKeys.isEmpty() &&
-                    saved.first().portableText ==
-                        QKeySequence(code).toString(QKeySequence::PortableText),
-                "the recorder saves exactly one logical character without physical metadata");
-    }
-    open();
-    modal = row.findChild<adqt::widgets::AdModal*>();
-    row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutConfigActionButton"))->click();
-    PrintScreenRecordingSession::flush();
-    require(modal->acceptButton()->isEnabled(), "a cleared access key can be confirmed");
-    modal->acceptButton()->click();
-    PrintScreenRecordingSession::flush();
-    require(saved.isEmpty(), "clearing the recorder commits an empty assignment");
-}
 
 void shortcutRecordersOwnFocusNavigationKeysWhileRecording() {
     using Scope = ShortcutKeyRowConfig::ValidationScope;
@@ -2329,127 +2227,6 @@ void compactTitleAndKeyButtonStylesMatchReference() {
             "empty shortcut labels must return to the source language");
 }
 
-void adjustableDelayUsesWheelAndClampsRange() {
-    const styles::ThemeColorScheme scheme = styles::ThemeManager::instance().themeColorScheme();
-    const auto mainWindowMetric = styles::buildMainWindowComponentMetricToken(scheme);
-
-    int persistedDelay = 3;
-    int setterCalls = 0;
-    int changeSignals = 0;
-    bool acceptWrites = true;
-    ShortcutKeyRowConfig config;
-    config.title = QStringLiteral("Run after %1 seconds");
-    config.adjustableDelay = true;
-    config.delaySeconds = 3;
-    config.delaySetter = [&persistedDelay, &setterCalls, &acceptWrites](int seconds) {
-        ++setterCalls;
-        if (!acceptWrites) {
-            return false;
-        }
-        persistedDelay = seconds;
-        return true;
-    };
-
-    ShortcutKeyRow row(config, scheme.metricAlias, mainWindowMetric);
-    row.resize(720, row.height());
-    row.show();
-    QObject::connect(&row, &ShortcutKeyRow::delaySecondsChanged, &row,
-                     [&changeSignals](int) { ++changeSignals; });
-    QApplication::processEvents();
-
-    auto* shortcutButton =
-        row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutKeyButton"));
-    auto* delayTitleLabel = row.findChild<QLabel*>(QStringLiteral("delayTitleLabel"));
-    auto* delayUnderline = row.findChild<QWidget*>(QStringLiteral("delaySecondsHoverUnderline"));
-    auto* delayTitleWrap = delayTitleLabel != nullptr ? delayTitleLabel->parentWidget() : nullptr;
-    bool titleShowsDefaultDelay = false;
-    for (const QLabel* label : row.findChildren<QLabel*>()) {
-        if (label->text() == QStringLiteral("Run after 3 seconds")) {
-            titleShowsDefaultDelay = true;
-            break;
-        }
-    }
-    require(shortcutButton != nullptr && delayTitleLabel != nullptr && delayTitleWrap != nullptr &&
-                delayUnderline != nullptr && row.delaySeconds() == 3 && titleShowsDefaultDelay &&
-                row.toolTip() == QStringLiteral("Delay: 3 seconds") &&
-                row.cursor().shape() == Qt::PointingHandCursor &&
-                delayTitleLabel->cursor() ==
-                    snow_shot::presentation::wheelAdjustmentCursor(row.devicePixelRatioF()) &&
-                shortcutButton->cursor() != delayTitleLabel->cursor() &&
-                !delayUnderline->isVisible(),
-            "only the delay title must advertise vertical scrolling before hover");
-
-    const auto sendWheel = [](QWidget* target, int angleDelta) {
-        const QPoint localPoint = target->rect().center();
-        QWheelEvent event(QPointF(localPoint), QPointF(target->mapToGlobal(localPoint)), QPoint(),
-                          QPoint(0, angleDelta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase,
-                          false);
-        QCoreApplication::sendEvent(target, &event);
-        return event.isAccepted();
-    };
-
-    sendWheel(&row, 120);
-    require(row.delaySeconds() == 3 && persistedDelay == 3 && setterCalls == 0 &&
-                changeSignals == 0,
-            "scrolling outside the delay title must not change the configured delay");
-
-    sendWheel(delayTitleWrap, 120);
-    require(
-        row.delaySeconds() == 3 && persistedDelay == 3 && setterCalls == 0 && changeSignals == 0,
-        "scrolling over the title container outside its text must not change the configured delay");
-
-    sendWheel(shortcutButton, 120);
-    require(row.delaySeconds() == 3 && persistedDelay == 3 && setterCalls == 0 &&
-                changeSignals == 0,
-            "scrolling over the shortcut button must not change the configured delay");
-
-    const auto wheelCursor = delayTitleLabel->cursor();
-    row.setEnabled(false);
-    sendWheel(delayTitleLabel, 120);
-    require(delayTitleLabel->cursor() != wheelCursor && row.delaySeconds() == 3 &&
-                persistedDelay == 3 && setterCalls == 0 && changeSignals == 0,
-            "a disabled delay title must neither advertise nor process wheel adjustments");
-    row.setEnabled(true);
-    require(delayTitleLabel->cursor() == wheelCursor,
-            "enabling the row must restore the delay title's wheel cursor");
-    require(sendWheel(delayTitleLabel, 120), "the delay title must consume handled wheel events");
-    require(row.delaySeconds() == 4 && persistedDelay == 4 && setterCalls == 1 &&
-                changeSignals == 1,
-            "scrolling over the delay title must persist and publish a one-second increment");
-
-    const QPoint titlePoint = delayTitleLabel->rect().center();
-    QEnterEvent enterEvent(QPointF(titlePoint), QPointF(delayTitleLabel->mapTo(&row, titlePoint)),
-                           QPointF(delayTitleLabel->mapToGlobal(titlePoint)));
-    QCoreApplication::sendEvent(delayTitleLabel, &enterEvent);
-    require(delayUnderline->isVisible() && delayUnderline->height() == 2 &&
-                delayUnderline->property("highlightColor").value<QColor>() ==
-                    scheme.map.presetColorHover.value(QStringLiteral("blue"),
-                                                      scheme.map.colorPrimaryHover),
-            "hovering the delay title must show a blue underline below the seconds value");
-    QEvent leaveEvent(QEvent::Leave);
-    QCoreApplication::sendEvent(delayTitleLabel, &leaveEvent);
-    require(!delayUnderline->isVisible(),
-            "leaving the delay title must hide the seconds underline");
-
-    acceptWrites = false;
-    sendWheel(delayTitleLabel, -120);
-    require(row.delaySeconds() == 4 && persistedDelay == 4 && setterCalls == 2 &&
-                changeSignals == 1,
-            "a rejected delay write must leave the displayed and persisted values unchanged");
-    acceptWrites = true;
-
-    row.setDelaySeconds(100);
-    const int callsAtUpperBound = setterCalls;
-    sendWheel(delayTitleLabel, 120);
-    require(row.delaySeconds() == 10 && setterCalls == callsAtUpperBound,
-            "delay values and upward wheel input must clamp at ten seconds");
-
-    row.setDelaySeconds(-100);
-    const int callsAtLowerBound = setterCalls;
-    sendWheel(delayTitleLabel, -120);
-    require(row.delaySeconds() == 1 && setterCalls == callsAtLowerBound,
-            "delay values and downward wheel input must clamp at one second");
-}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -2509,7 +2286,6 @@ int main(int argc, char** argv) {
     localShortcutRecordersUseOnlyNormalKeyEvents();
     applicationEnterRecorderUnifiesBothKeys();
     recordingShortcutRecorderAcceptsControlKeysAndEscape();
-    contextMenuRecorderAcceptsOnlyOneLogicalCharacter();
     shortcutRecordersOwnFocusNavigationKeysWhileRecording();
     nativePrintScreenRecordingPreservesModifiers();
     drawingRecorderUsesLocalValidationLanguage();
@@ -2518,6 +2294,5 @@ int main(int argc, char** argv) {
     cancellingDuplicateScreenshotShortcutReleasesKeyboard();
     closedShortcutEditorCannotReacquireKeyboard();
     compactTitleAndKeyButtonStylesMatchReference();
-    adjustableDelayUsesWheelAndClampsRange();
     return 0;
 }

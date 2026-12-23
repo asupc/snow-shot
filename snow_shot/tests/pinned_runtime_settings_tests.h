@@ -60,7 +60,7 @@ void exerciseRestorationPaths(const QString& mode, bool verifyZoom) {
     const auto otherGroup = groups.createGroup(QStringLiteral("Runtime settings"));
     require(otherGroup.has_value(), "create an alternate pinned group");
     IdleOcrRecognition recognition;
-    ScreenshotSelectionExportUiServices services(&recognition, nullptr, nullptr, {}, {}, &groups);
+    ScreenshotSelectionExportUiServices services(&recognition, nullptr, {}, {}, &groups);
     QObject connections;
     QObject::connect(&store, &storage::ApplicationStorage::pinnedWindowsChanged, &connections,
                      [&] { groups.onPinnedRecordsChanged(); });

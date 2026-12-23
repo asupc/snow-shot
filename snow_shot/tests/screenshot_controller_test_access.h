@@ -67,17 +67,11 @@ class ScreenshotControllerTestAccess {
     static ScreenshotIntelligentSelectionModel&
     intelligentSelection(ScreenshotController& controller);
     static ScreenshotOverlayWindow* presentSelection(ScreenshotController& controller);
-    static void prepareGlobalMouseSelection(ScreenshotController& controller,
-                                            ScreenshotController::CaptureAction action, quint64 id,
-                                            const QPointF& start);
     static void confirmCaptureSelection(
         ScreenshotController& controller, ScreenshotController::CaptureAction action,
         ScreenshotController::CaptureOrigin origin = ScreenshotController::CaptureOrigin::Other);
     [[nodiscard]] static ScreenshotController::CaptureAction
     pendingCaptureAction(const ScreenshotController& controller);
-    [[nodiscard]] static bool startsInMinimalMode(ScreenshotController& controller,
-                                                  ScreenshotController::CaptureAction action,
-                                                  ScreenshotController::CaptureOrigin origin);
     static void changeDisplayDuringStartup(ScreenshotController& controller,
                                            ScreenshotController::CaptureAction action,
                                            ScreenshotController::CaptureOrigin origin);

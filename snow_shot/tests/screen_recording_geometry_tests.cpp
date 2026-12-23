@@ -449,27 +449,6 @@ void recordingBorderSidesMeetAtEveryPaddedCorner() {
             "bottom and right recording border sides should meet across the padded corner");
 }
 
-void claritySettingsMapToMaximumOutputSizes() {
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("4k")) ==
-                QSize(3840, 2160),
-            "4K clarity should cap output at 3840x2160");
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("2k")) ==
-                QSize(2560, 1440),
-            "2K clarity should cap output at 2560x1440");
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("1080p")) ==
-                QSize(1920, 1080),
-            "1080p clarity should cap output at 1920x1080");
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("720p")) ==
-                QSize(1280, 720),
-            "720p clarity should cap output at 1280x720");
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("480p")) ==
-                QSize(854, 480),
-            "480p clarity should use an encoder-compatible 16:9 size");
-    require(recording::screenRecordingMaximumSizeForClarity(QStringLiteral("invalid")) ==
-                QSize(1920, 1080),
-            "invalid clarity should use the persisted setting's 1080p default");
-}
-
 void clarityBoundsFollowCaptureOrientation() {
     require(recording::screenRecordingOrientedMaximumSize(QSize(1920, 1080), QSize(1080, 1920)) ==
                 QSize(1080, 1920),
@@ -570,7 +549,6 @@ int main(int argc, char** argv) {
     encoderCompatibilityNeverShrinksTheSelection();
     recordingBorderStaysOutsideTheEncoderPadding();
     recordingBorderSidesMeetAtEveryPaddedCorner();
-    claritySettingsMapToMaximumOutputSizes();
     clarityBoundsFollowCaptureOrientation();
     return 0;
 }

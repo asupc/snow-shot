@@ -172,10 +172,6 @@ void windowMemorySettingsPersistAcrossReload(const QString& dataDirectory) {
     const storage::WindowMemorySettings settings;
     require(settings.setMainWindowGeometry(QRect(12, 34, 567, 489), true),
             "write remembered main window geometry");
-    require(settings.setTranslationWindowSize(QSize(680, 460)),
-            "write legacy translation window size");
-    require(settings.setTranslationWindowGeometry(QRect(45, 67, 690, 470)),
-            "write remembered translation window geometry");
     auto& applicationStorage = storage::ApplicationStorage::instance();
     require(applicationStorage.configuration().flushNow().success, "flush window memory");
 
@@ -186,16 +182,6 @@ void windowMemorySettingsPersistAcrossReload(const QString& dataDirectory) {
     require(geometry.has_value() && geometry->normalGeometry == QRect(12, 34, 567, 489) &&
                 geometry->maximized,
             "remembered geometry survives a store reload");
-    const std::optional<QSize> size = storage::parseWindowSize(
-        reloaded.value(QStringLiteral("interface/translation_window_size")).toObject());
-    require(size.has_value() && *size == QSize(680, 460),
-            "legacy translation size survives a store reload");
-    const auto translationGeometry = storage::parseWindowGeometry(
-        reloaded.value(QStringLiteral("interface/translation_window_geometry")).toObject());
-    require(translationGeometry.has_value() &&
-                translationGeometry->normalGeometry == QRect(45, 67, 690, 470) &&
-                !translationGeometry->maximized,
-            "translation position and size survive a store reload");
 }
 
 void persistableCaptureUsesNormalGeometryWhenMaximized() {

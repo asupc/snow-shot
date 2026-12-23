@@ -2,7 +2,6 @@
 #include "snow_shot/presentation/screenshotocrpresentation.h"
 #include "snow_shot/presentation/screenshotocrtexteditingsession.h"
 #include "snow_shot/presentation/screenshotocrtexttransform.h"
-#include "snow_shot/presentation/screenshottabledocument.h"
 #include "snow_shot/presentation/screenshotsourceimagecomposer.h"
 
 #include <QApplication>
@@ -787,58 +786,6 @@ void textEditingTransformsAccumulateAndManualEditsClearTheirState() {
             "reset should restore the original text and clear transform selections");
 }
 
-void translationHistoryEstablishesSuccessfulAndPartialBaselines() {
-    ScreenshotOcrTextEditingSession session(QString{});
-    session.replaceTextWithoutHistory(QStringLiteral("streamed translation"));
-    require(session.text() == QStringLiteral("streamed translation") && !session.canUndo() &&
-                !session.canRedo(),
-            "streaming updates should not create one undo entry per chunk");
-
-    session.establishBaseline(QStringLiteral("streamed translation"));
-    require(session.originalText() == QStringLiteral("streamed translation") &&
-                !session.canUndo() && !session.canRedo(),
-            "a completed translation should become the independent reset baseline");
-    require(session.replaceText(QStringLiteral("edited translation")) && session.canUndo(),
-            "a completed translation should become editable with its own history");
-    require(session.reset() && session.text() == QStringLiteral("streamed translation"),
-            "translation Reset should restore the exact successful result");
-
-    session.replaceTextWithoutHistory(QStringLiteral("partial retry"));
-    session.establishHistory(QStringLiteral("partial retry"));
-    require(session.text() == QStringLiteral("partial retry") && !session.canUndo() &&
-                session.originalText() == QStringLiteral("streamed translation"),
-            "a failed partial stream should be editable without replacing the last successful "
-            "baseline");
-    require(session.replaceText(QStringLiteral("partial retry fixed")) && session.canUndo(),
-            "a partial translation should gain independent edit history after streaming stops");
-}
-
-void streamingTextUpdatesPreserveUnchangedBlocksAndCursorAnchors() {
-    const QString prefix =
-        QStringLiteral("Stable first paragraph\n") + QString(8192, QLatin1Char('x'));
-    ScreenshotOcrTextEditingSession session(prefix);
-    QTextCursor anchor(session.document());
-    anchor.setPosition(7);
-    const QTextBlock first = session.document()->begin();
-    const int firstRevision = first.revision();
-    for (int chunk = 1; chunk <= 20; ++chunk)
-        session.replaceTextWithoutHistory(prefix + QString(chunk, QLatin1Char('y')));
-    require(session.text() == prefix + QString(20, QLatin1Char('y')) && !session.canUndo(),
-            "streaming appends preserve the complete content without creating history");
-    require(anchor.position() == 7 && first.revision() == firstRevision,
-            "streaming appends preserve cursor anchors and untouched paragraph layout revisions");
-    session.replaceTextWithoutHistory(prefix + QStringLiteral(" corrected"));
-    require(anchor.position() == 7 && session.text() == prefix + QStringLiteral(" corrected"),
-            "streaming corrections replace only the changed suffix");
-    session.establishBaseline(session.text());
-    QTextCursor cursor(session.document());
-    cursor.movePosition(QTextCursor::End);
-    cursor.insertText(QStringLiteral(" edited"));
-    session.undo();
-    require(session.text() == prefix + QStringLiteral(" corrected"),
-            "native edits remain independently undoable after incremental streaming");
-}
-
 void replacementTextMatchesQtNewlineAndUnicodeSemantics() {
     for (const bool preserve : {false, true}) {
         ScreenshotOcrTextEditingSession session(QStringLiteral("before"), preserve);
@@ -849,123 +796,11 @@ void replacementTextMatchesQtNewlineAndUnicodeSemantics() {
         for (const auto& text : values) {
             QTextDocument reference;
             reference.setPlainText(text);
-            session.replaceTextWithoutHistory(text);
+            static_cast<void>(session.replaceText(text));
             require(session.document()->toRawText() == reference.toRawText() &&
                         session.text() == (preserve ? text : reference.toPlainText()),
                     "incremental replacements preserve Qt paragraphs and exact-source mode");
         }
-    }
-}
-
-void tableDocumentPreservesSpansAndExportsCoveredCoordinates() {
-    const ScreenshotTableDocument document = ScreenshotTableDocument::fromHtml(QStringLiteral(
-        "<table><tr><th rowspan=\"2\">Group</th><th colspan=\"2\">Values</th></tr>"
-        "<tr><th>A</th><th>B</th></tr><tr><td>Item</td><td>1</td><td>2</td></tr></table>"));
-    require(document.rowCount() == 3 && document.columnCount() == 3,
-            "table parser should preserve the recognized row and column dimensions");
-    require(document.firstRowIsHeader() && document.cellText(1, 0) == QStringLiteral("Group"),
-            "covered coordinates should resolve to their anchor cell");
-    require(document.spanRangeAt(1, 0) == ScreenshotTableRange{0, 0, 1, 0} &&
-                document.spanRangeAt(0, 2) == ScreenshotTableRange{0, 1, 0, 2},
-            "rowspan and colspan geometry should be represented explicitly");
-    require(document.toPlainText() == QStringLiteral("Group\tValues\t\n\tA\tB\nItem\t1\t2"),
-            "TSV export should leave covered coordinates empty");
-
-    const QString html = document.toHtml();
-    require(html.contains(QStringLiteral("rowspan=\"2\"")) &&
-                html.contains(QStringLiteral("colspan=\"2\"")),
-            "HTML export should preserve multi-row and multi-column spans");
-    const ScreenshotTableDocument roundTrip = ScreenshotTableDocument::fromHtml(html);
-    require(roundTrip == document, "span-aware table HTML should round-trip without loss");
-}
-
-void tableDocumentExportsExcelTextCells() {
-    const QString value = QStringLiteral("251231312312321321321312312321");
-    const ScreenshotTableDocument document = ScreenshotTableDocument::fromHtml(
-        QStringLiteral("<table><tr><th colspan=\"2\">") + value +
-        QStringLiteral("</th></tr><tr><td>00123456789012345678</td>"
-                       "<td>-12345678901234567890</td></tr>"
-                       "<tr><td>1234567890123456.7890</td><td>42</td></tr>"
-                       "<tr><td>&lt;value&gt; &amp; text<br/>next</td><td></td></tr></table>"));
-    const QString original = document.toPlainText();
-    const auto mime = document.toClipboardMimeData();
-    require(mime != nullptr &&
-                mime->text() ==
-                    QLatin1Char('\'') + value +
-                        QStringLiteral("\t\n'00123456789012345678\t'-12345678901234567890\n"
-                                       "'1234567890123456.7890\t42\n<value> & text\nnext\t"),
-            "large numeric clipboard values should carry literal text prefixes, including TSV");
-    require(ScreenshotTableDocument::fromHtml(mime->html()).toPlainText() == mime->text(),
-            "HTML and plain-text consumers should receive the same protected values");
-    require(ScreenshotTableDocument::fromClipboardMimeData(*mime) == document &&
-                document.toPlainText() == original,
-            "internal copy/paste and the recognized document should preserve original values");
-
-    const ScreenshotTableRange selection{1, 0, 2, 1};
-    const auto selected = document.toClipboardMimeData(selection);
-    require(selected != nullptr && selected->text().startsWith(QStringLiteral("'001234")) &&
-                ScreenshotTableDocument::fromClipboardMimeData(*selected).toPlainText() ==
-                    document.toPlainText(selection),
-            "selected ranges should protect exported numbers and preserve internal values");
-
-    const ScreenshotTableDocument boundaries = ScreenshotTableDocument::fromPlainText(
-        QStringLiteral("99999999999\t100000000000\t+123456789012\t0.1234567890123456\n"
-                       "'123456789012\titem123456789012\t=123456789012\t30"));
-    const auto boundaryMime = boundaries.toClipboardMimeData();
-    require(boundaryMime->text() ==
-                QStringLiteral("99999999999\t'100000000000\t'+123456789012\t'0.1234567890123456\n"
-                               "'123456789012\titem123456789012\t=123456789012\t30"),
-            "only numeric cells with at least twelve digits should gain a prefix");
-    require(ScreenshotTableDocument::fromClipboardMimeData(*boundaryMime) == boundaries,
-            "existing literal apostrophes must not be stripped or duplicated internally");
-    QMimeData external;
-    external.setText(QStringLiteral("A\t30"));
-    require(ScreenshotTableDocument::fromClipboardMimeData(external).toPlainText() ==
-                external.text(),
-            "ordinary external TSV paste should still work");
-    external.setHtml(QStringLiteral("<table><tr><td>HTML</td></tr></table>"));
-    require(ScreenshotTableDocument::fromClipboardMimeData(external).cellText(0, 0) ==
-                QStringLiteral("HTML"),
-            "external HTML should retain priority over plain text");
-    require(!ScreenshotTableDocument().toClipboardMimeData() &&
-                !document.toClipboardMimeData(ScreenshotTableRange{}),
-            "empty documents and invalid selections should have no clipboard payload");
-}
-
-void tableClipboardHtmlHasDocumentContext() {
-    const ScreenshotTableDocument document = ScreenshotTableDocument::fromHtml(QStringLiteral(
-        "<table><tr><th colspan=\"2\">\u5e74\u4efd</th></tr>"
-        "<tr><td>2024</td><td>00123456789012345678</td></tr>"
-        "<tr><td>&lt;value&gt; &amp; text<br/>next</td><td>\U0001f642</td></tr></table>"));
-    for (const ScreenshotTableRange range :
-         {ScreenshotTableRange{0, 0, 2, 1}, ScreenshotTableRange{1, 0, 2, 1},
-          ScreenshotTableRange{0, 1, 0, 1}}) {
-        const auto mime = document.toClipboardMimeData(range);
-        require(mime != nullptr, "a valid table range should produce clipboard data");
-        const QString html = mime->html();
-        const qsizetype htmlStart = html.indexOf(QStringLiteral("<html>"));
-        const qsizetype bodyStart = html.indexOf(QStringLiteral("<body>"));
-        const qsizetype fragmentStart = html.indexOf(QStringLiteral("<!--StartFragment-->"));
-        const qsizetype tableStart = html.indexOf(QStringLiteral("<table"));
-        const qsizetype tableEnd = html.indexOf(QStringLiteral("</table>"));
-        const qsizetype fragmentEnd = html.indexOf(QStringLiteral("<!--EndFragment-->"));
-        const qsizetype bodyEnd = html.indexOf(QStringLiteral("</body>"));
-        const qsizetype htmlEnd = html.indexOf(QStringLiteral("</html>"));
-        require(htmlStart >= 0 && bodyStart > htmlStart && fragmentStart > bodyStart &&
-                    tableStart > fragmentStart && tableEnd > tableStart && fragmentEnd > tableEnd &&
-                    bodyEnd > fragmentEnd && htmlEnd > bodyEnd,
-                "spreadsheet clipboard HTML needs a complete document with the table fragment "
-                "inside its body so clipboard headers cannot become worksheet rows");
-        require(html.contains(QStringLiteral("charset=\"utf-8\"")),
-                "the clipboard HTML document should declare its Unicode encoding");
-        require(!html.contains(QStringLiteral("StartHTML:")) &&
-                    !mime->text().contains(QStringLiteral("StartHTML:")),
-                "native clipboard transport headers must not be part of HTML or TSV content");
-        require(ScreenshotTableDocument::fromHtml(html).toPlainText() == mime->text(),
-                "document context must preserve the table's Unicode text and protected numbers");
-        require(ScreenshotTableDocument::fromClipboardMimeData(*mime).toHtml() ==
-                    document.toHtml(range),
-                "document context must preserve selected spans and original internal values");
     }
 }
 
@@ -1045,89 +880,17 @@ QByteArray nativeTableClipboardHtml(std::unique_ptr<QMimeData> mime) {
     return bytes;
 }
 
-void tableClipboardNativeHtmlOffsetsEncloseOnlyTheTable() {
-    const ScreenshotTableDocument document = ScreenshotTableDocument::fromHtml(
-        QStringLiteral("<table><tr><th colspan=\"2\">\u5e74\u4efd</th></tr>"
-                       "<tr><td>2024</td><td>00123456789012345678</td></tr>"
-                       "<tr><td>\U0001f642 &amp; text<br/>next</td><td>42</td></tr></table>"));
-    for (const ScreenshotTableRange range :
-         {ScreenshotTableRange{0, 0, 2, 1}, ScreenshotTableRange{1, 0, 2, 1},
-          ScreenshotTableRange{0, 1, 0, 1}}) {
-        const auto mime = document.toClipboardMimeData(range);
-        const QByteArray expected = mime->html().toUtf8();
-        const QString expectedText = mime->text();
-        const QByteArray bytes = nativeTableClipboardHtml(document.toClipboardMimeData(range));
-        const auto offset = [&bytes](const QByteArray& field) {
-            const qsizetype start = bytes.indexOf(field);
-            require(start >= 0, "native clipboard HTML must have all byte-offset fields");
-            bool valid = false;
-            const qlonglong value = bytes.mid(start + field.size(), 10).toLongLong(&valid);
-            require(valid && value >= 0 && value <= bytes.size(),
-                    "native clipboard HTML offsets must be valid byte positions");
-            return static_cast<qsizetype>(value);
-        };
-        const qsizetype htmlStart = offset(QByteArrayLiteral("StartHTML:"));
-        const qsizetype htmlEnd = offset(QByteArrayLiteral("EndHTML:"));
-        const qsizetype fragmentStart = offset(QByteArrayLiteral("StartFragment:"));
-        const qsizetype fragmentEnd = offset(QByteArrayLiteral("EndFragment:"));
-        require(htmlStart < fragmentStart && fragmentStart < fragmentEnd && fragmentEnd < htmlEnd,
-                "native HTML must enclose the table fragment in document context");
-        const QByteArray html = bytes.mid(htmlStart, htmlEnd - htmlStart);
-        require(html == expected && html.startsWith("<html>") && html.endsWith("</html>"),
-                "native StartHTML and EndHTML must delimit a complete HTML document");
-        const QByteArray fragment = bytes.mid(fragmentStart, fragmentEnd - fragmentStart);
-        require(fragment.startsWith("<table") && fragment.endsWith("</table>") &&
-                    !fragment.contains("Version:1.0") &&
-                    ScreenshotTableDocument::fromHtml(QString::fromUtf8(fragment)).toPlainText() ==
-                        expectedText,
-                "native fragment offsets must delimit only table cells and preserve UTF-8 bytes");
-        require(bytes.indexOf("Version:1.0") == bytes.lastIndexOf("Version:1.0"),
-                "Qt must add the native transport header exactly once");
-    }
-}
 #endif
-void tableDocumentMergeSplitClearAndValidationPolicies() {
-    ScreenshotTableDocument document =
-        ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD"));
-    require(document.canMerge(ScreenshotTableRange{0, 0, 1, 1}) &&
-                document.merge(ScreenshotTableRange{0, 0, 1, 1}),
-            "a rectangular multi-cell range should merge");
-    const ScreenshotTableCell* merged = document.anchorCellAt(0, 0);
-    require(merged != nullptr && merged->rowSpan == 2 && merged->columnSpan == 2 &&
-                merged->text == QStringLiteral("A\nB\nC\nD"),
-            "merge should join non-empty values in row-major order");
-    require(!document.isAnchor(1, 1) && document.toPlainText().endsWith(QStringLiteral("\t")),
-            "covered merged coordinates should remain empty in TSV output");
-    require(document.canSplit(ScreenshotTableRange{1, 1, 1, 1}) &&
-                document.split(ScreenshotTableRange{1, 1, 1, 1}),
-            "selecting any covered coordinate should split its merged anchor");
-    require(document.cellText(0, 0) == QStringLiteral("A\nB\nC\nD") &&
-                document.cellText(0, 1).isEmpty() && document.cellText(1, 0).isEmpty() &&
-                document.cellText(1, 1).isEmpty(),
-            "split should retain merged text only in the top-left cell");
-    require(document.setCellText(1, 1, QStringLiteral("<edited> & value")) &&
-                document.toHtml().contains(QStringLiteral("&lt;edited&gt; &amp; value")),
-            "cell edits should be safely escaped in HTML");
-    require(document.clear(ScreenshotTableRange{0, 0, 1, 1}) &&
-                document.toPlainText() == QStringLiteral("\t\n\t"),
-            "clear should preserve fixed dimensions while emptying cell contents");
-    require(!document.setCellText(-1, 0, QStringLiteral("invalid")) &&
-                !document.merge(ScreenshotTableRange{0, 0, 0, 0}) &&
-                !document.split(ScreenshotTableRange{0, 0, 0, 0}) &&
-                !document.clear(ScreenshotTableRange{}),
-            "invalid and inapplicable edits should be rejected without mutation");
-}
-void cachedTextAndTableCheckpointsFollowContentMutations() {
+void cachedTextCheckpointsFollowContentMutations() {
     const auto hash = [](const QString& text) {
         return QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256);
     };
     ScreenshotOcrTextEditingSession text(QStringLiteral("first\r\nsecond"), true);
     require(text.contentCheckpoint() == hash(text.text()),
             "initial source checkpoint matches text");
-    text.replaceTextWithoutHistory(QStringLiteral("first\nsecond"));
+    text.refreshOriginalText(QStringLiteral("first\nsecond"));
     require(text.contentCheckpoint() == hash(text.text()),
             "source newline changes invalidate a checkpoint even with identical document pixels");
-    text.establishHistory(text.text());
     for (int i = 0; i < 30; ++i) {
         QTextCursor cursor(text.document());
         cursor.movePosition(QTextCursor::End);
@@ -1143,34 +906,11 @@ void cachedTextAndTableCheckpointsFollowContentMutations() {
         text.redo();
     require(text.contentCheckpoint() == hash(text.text()),
             "redo invalidates the content checkpoint");
-
-    auto table = ScreenshotTableDocument::fromPlainText(QStringLiteral("A\tB\nC\tD"));
-    const auto original = table;
-    const auto saved = table.contentCheckpoint();
-    require(saved == hash(table.toHtml()), "table checkpoint preserves canonical HTML identity");
-    require(table.setCellText(0, 0, QStringLiteral("Changed")), "change checkpoint fixture cell");
-    require(table.contentCheckpoint() != saved && original.contentCheckpoint() == saved,
-            "copying and editing a table does not invalidate another document's identity");
-    require(table.merge({0, 0, 1, 1}) && table.contentCheckpoint() == hash(table.toHtml()),
-            "merge invalidates cached table identity");
-    require(table.split({0, 0, 1, 1}) && table.contentCheckpoint() == hash(table.toHtml()),
-            "split invalidates cached table identity");
-    require(table.clear({0, 0, 1, 1}) && table.contentCheckpoint() == hash(table.toHtml()),
-            "clear invalidates cached table identity");
-    table = original;
-    require(table.contentCheckpoint() == saved,
-            "table history replacement restores its checkpoint");
 }
 } // namespace
 
 int main(int argc, char** argv) {
     QApplication application(argc, argv);
-#if defined(Q_OS_WIN)
-    if (application.arguments().contains(QStringLiteral("--native-table-clipboard"))) {
-        tableClipboardNativeHtmlOffsetsEncloseOnlyTheTable();
-        return 0;
-    }
-#endif
     textSelectionFollowsMouseCharacterRange();
     lineSelectionPreservesSupplementaryCharacters();
     verticalLineHitTestingFollowsTopToBottomGraphemes();
@@ -1193,13 +933,7 @@ int main(int argc, char** argv) {
     textEditingTransformsAccumulateAndManualEditsClearTheirState();
     textEditingHistoryInvalidatesRedoBranchesAndSurvivesReentry();
     textEditingHistoryIgnoresEditorLayoutFormatting();
-    translationHistoryEstablishesSuccessfulAndPartialBaselines();
-    streamingTextUpdatesPreserveUnchangedBlocksAndCursorAnchors();
     replacementTextMatchesQtNewlineAndUnicodeSemantics();
-    tableDocumentPreservesSpansAndExportsCoveredCoordinates();
-    tableDocumentExportsExcelTextCells();
-    tableClipboardHtmlHasDocumentContext();
-    tableDocumentMergeSplitClearAndValidationPolicies();
-    cachedTextAndTableCheckpointsFollowContentMutations();
+    cachedTextCheckpointsFollowContentMutations();
     return 0;
 }

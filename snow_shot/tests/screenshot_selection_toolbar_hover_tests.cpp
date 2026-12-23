@@ -153,9 +153,6 @@ class AspectRatioTranslator final : public QTranslator {
         if (QByteArray(source) == "Aspect ratio presets") {
             return QStringLiteral("Translated ratio presets");
         }
-        if (QByteArray(source) == "Previous selection") {
-            return QStringLiteral("Translated previous selection");
-        }
         return {};
     }
 };
@@ -1449,13 +1446,13 @@ void selectionQuickSetsApplyFullParamsAndRefreshOnOpen() {
     QCoreApplication::processEvents();
     auto* select = ratioSelect(toolbar);
 
-    ScreenshotSelectionParams previous;
-    previous.selection = QRect(8, 12, 140, 90);
-    previous.region = QRegion(previous.selection).subtracted(QRect(20, 30, 15, 15));
-    previous.radius = 5;
-    previous.shadowWidth = 7;
-    previous.lockAspectRatio = true;
-    previous.lockDragAspectRatio = true;
+    ScreenshotSelectionParams compound;
+    compound.selection = QRect(8, 12, 140, 90);
+    compound.region = QRegion(compound.selection).subtracted(QRect(20, 30, 15, 15));
+    compound.radius = 5;
+    compound.shadowWidth = 7;
+    compound.lockAspectRatio = true;
+    compound.lockDragAspectRatio = true;
     ScreenshotSelectionParams saved;
     saved.selection = QRect(20, 30, 640, 360);
     saved.radius = 10;
@@ -1463,19 +1460,19 @@ void selectionQuickSetsApplyFullParamsAndRefreshOnOpen() {
     saved.shadowColor = QColor(12, 34, 56);
     saved.lockAspectRatio = true;
     saved.lockDragAspectRatio = true;
-    commands.quickSets.previous = previous;
-    commands.quickSets.presets = {{QStringLiteral("Saved 640 x 360"), saved}};
+    commands.quickSets.presets = {{QStringLiteral("Saved 640 x 360"), saved},
+                                  {QStringLiteral("Compound"), compound}};
 
     select->showPopup();
     QCoreApplication::processEvents();
     const auto options = select->options();
-    require(options.size() == 12 && options[0].value == QStringLiteral("selection:previous") &&
+    require(options.size() == 12 && options[0].value == QStringLiteral("selection:preset:0") &&
                 !options[0].disabled && options[0].group == QStringLiteral("Selection presets") &&
-                options[1].label == QStringLiteral("Saved 640 x 360") &&
+                options[1].label == QStringLiteral("Compound") &&
                 options[1].group == options[0].group &&
                 options[2].value == QStringLiteral("free") &&
                 options[2].group == QStringLiteral("Aspect ratio presets"),
-            "the refreshed dropdown must put available selection presets above ratio presets");
+            "the refreshed dropdown must put selection presets above ratio presets");
 
     auto* view = select->view();
     view->setCurrentIndex(optionIndex(select, QStringLiteral("selection:preset:0")));
@@ -1490,10 +1487,10 @@ void selectionQuickSetsApplyFullParamsAndRefreshOnOpen() {
 
     select->showPopup();
     QCoreApplication::processEvents();
-    const QModelIndex previousIndex = optionIndex(select, QStringLiteral("selection:previous"));
-    require(previousIndex.isValid(), "Previous selection must remain selectable");
-    view->setCurrentIndex(previousIndex);
-    const QPointF position(view->visualRect(previousIndex).center());
+    const QModelIndex compoundIndex = optionIndex(select, QStringLiteral("selection:preset:1"));
+    require(compoundIndex.isValid(), "custom selection preset must remain selectable");
+    view->setCurrentIndex(compoundIndex);
+    const QPointF position(view->visualRect(compoundIndex).center());
     QMouseEvent press(QEvent::MouseButtonPress, position, position,
                       view->viewport()->mapToGlobal(position.toPoint()), Qt::LeftButton,
                       Qt::LeftButton, Qt::NoModifier);
@@ -1504,97 +1501,89 @@ void selectionQuickSetsApplyFullParamsAndRefreshOnOpen() {
     QApplication::sendEvent(view->viewport(), &release);
     QCoreApplication::processEvents();
     require(!select->popupVisible() && commands.appliedParams.size() == 2 &&
-                commands.appliedParams[1] == previous &&
-                commands.appliedParams[1].region == previous.region &&
+                commands.appliedParams[1] == compound &&
+                commands.appliedParams[1].region == compound.region &&
                 select->currentValue() == QStringLiteral("16:9"),
-            "clicking Previous selection must preserve compound geometry and all effects");
+            "clicking a saved preset must preserve compound geometry and all effects");
 
-    commands.quickSets.previous.reset();
     commands.quickSets.presets = {{QStringLiteral("Replacement"), saved}};
     select->showPopup();
     QCoreApplication::processEvents();
     const auto refreshed = select->options();
-    require(refreshed[0].disabled && refreshed[1].label == QStringLiteral("Replacement") &&
-                refreshed[1].value == QStringLiteral("selection:preset:0") &&
-                !optionIndex(select, QStringLiteral("selection:previous"))
-                     .flags()
-                     .testFlag(Qt::ItemIsEnabled),
-            "each open must reflect the latest stored presets and disable missing Previous");
+    require(refreshed[0].label == QStringLiteral("Replacement") &&
+                refreshed[0].value == QStringLiteral("selection:preset:0") &&
+                !optionIndex(select, QStringLiteral("selection:preset:1")).isValid(),
+            "each open must reflect the latest stored presets");
     select->hidePopup();
 }
 
 void selectionQuickSetsKeepToolbarFittedToCurrentContent() {
     for (const bool keyboard : {false, true}) {
-        for (const bool previous : {false, true}) {
-            for (const bool locked : {false, true}) {
-                NoOpSelectionToolbarCommands commands;
-                QWidget host;
-                host.resize(1000, 400);
-                ScreenshotSelectionToolbarWidget toolbar(commands, &host);
-                toolbar.setSelectionState(
-                    QRect(50, 50, 320, 180), locked, 0, 0,
-                    ScreenshotSelectionToolbarWidget::DisplayMode::Full, false, std::nullopt,
-                    locked ? ScreenshotSelectionAspectRatioPreset::Landscape16x9
-                           : ScreenshotSelectionAspectRatioPreset::Free);
-                host.show();
-                toolbar.show();
-                QCoreApplication::processEvents();
+        for (const bool locked : {false, true}) {
+            NoOpSelectionToolbarCommands commands;
+            QWidget host;
+            host.resize(1000, 400);
+            ScreenshotSelectionToolbarWidget toolbar(commands, &host);
+            toolbar.setSelectionState(
+                QRect(50, 50, 320, 180), locked, 0, 0,
+                ScreenshotSelectionToolbarWidget::DisplayMode::Full, false, std::nullopt,
+                locked ? ScreenshotSelectionAspectRatioPreset::Landscape16x9
+                       : ScreenshotSelectionAspectRatioPreset::Free);
+            host.show();
+            toolbar.show();
+            QCoreApplication::processEvents();
 
-                ScreenshotSelectionParams params;
-                params.selection = QRect(8, 12, 140, 90);
-                params.radius = 12;
-                params.shadowWidth = 8;
-                commands.quickSets.previous = params;
-                commands.quickSets.presets = {
-                    {QStringLiteral("Saved selection with a long descriptive name"), params}};
-                commands.selectionParamsObserver = [&toolbar](const auto& applied) {
-                    // Showing the toolbar presents the new selection synchronously.
-                    toolbar.setSelectionState(applied.selection, applied.lockAspectRatio,
-                                              applied.radius, applied.shadowWidth);
-                };
+            ScreenshotSelectionParams params;
+            params.selection = QRect(8, 12, 140, 90);
+            params.radius = 12;
+            params.shadowWidth = 8;
+            commands.quickSets.presets = {
+                {QStringLiteral("Saved selection with a long descriptive name"), params}};
+            commands.selectionParamsObserver = [&toolbar](const auto& applied) {
+                // Showing the toolbar presents the new selection synchronously.
+                toolbar.setSelectionState(applied.selection, applied.lockAspectRatio,
+                                          applied.radius, applied.shadowWidth);
+            };
 
-                auto* select = ratioSelect(toolbar);
-                select->showPopup();
-                QCoreApplication::processEvents();
-                auto* view = select->view();
-                const QModelIndex index =
-                    optionIndex(select, previous ? QStringLiteral("selection:previous")
-                                                 : QStringLiteral("selection:preset:0"));
-                require(index.isValid(), "selection size preset must be available");
-                view->setCurrentIndex(index);
-                if (keyboard) {
-                    QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
-                    QApplication::sendEvent(view, &enter);
-                } else {
-                    view->scrollTo(index);
-                    const QPointF position(view->visualRect(index).center());
-                    const QPointF globalPosition(view->viewport()->mapToGlobal(position.toPoint()));
-                    QMouseEvent press(QEvent::MouseButtonPress, position, position, globalPosition,
-                                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
-                    QApplication::sendEvent(view->viewport(), &press);
-                    QMouseEvent release(QEvent::MouseButtonRelease, position, position,
-                                        globalPosition, Qt::LeftButton, Qt::NoButton,
-                                        Qt::NoModifier);
-                    QApplication::sendEvent(view->viewport(), &release);
-                }
-                QCoreApplication::processEvents();
-                require(commands.appliedParams.size() == 1 &&
-                            commands.appliedParams.front() == params &&
-                            select->currentValue() == QStringLiteral("free") &&
-                            !select->popupVisible(),
-                        "size preset must apply once and show the resulting active ratio");
-
-                NoOpSelectionToolbarCommands referenceCommands;
-                ScreenshotSelectionToolbarWidget reference(referenceCommands, &host);
-                reference.setSelectionState(params.selection, params.lockAspectRatio, params.radius,
-                                            params.shadowWidth);
-                reference.show();
-                QCoreApplication::processEvents();
-                require(toolbar.contentSizeHint() == reference.contentSizeHint() &&
-                            toolbar.size() == reference.size() &&
-                            select->geometry() == ratioSelect(reference)->geometry(),
-                        "applying a size preset must fit the final controls without blank space");
+            auto* select = ratioSelect(toolbar);
+            select->showPopup();
+            QCoreApplication::processEvents();
+            auto* view = select->view();
+            const QModelIndex index = optionIndex(select, QStringLiteral("selection:preset:0"));
+            require(index.isValid(), "selection size preset must be available");
+            view->setCurrentIndex(index);
+            if (keyboard) {
+                QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+                QApplication::sendEvent(view, &enter);
+            } else {
+                view->scrollTo(index);
+                const QPointF position(view->visualRect(index).center());
+                const QPointF globalPosition(view->viewport()->mapToGlobal(position.toPoint()));
+                QMouseEvent press(QEvent::MouseButtonPress, position, position, globalPosition,
+                                  Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+                QApplication::sendEvent(view->viewport(), &press);
+                QMouseEvent release(QEvent::MouseButtonRelease, position, position,
+                                    globalPosition, Qt::LeftButton, Qt::NoButton,
+                                    Qt::NoModifier);
+                QApplication::sendEvent(view->viewport(), &release);
             }
+            QCoreApplication::processEvents();
+            require(commands.appliedParams.size() == 1 &&
+                        commands.appliedParams.front() == params &&
+                        select->currentValue() == QStringLiteral("free") &&
+                        !select->popupVisible(),
+                    "size preset must apply once and show the resulting active ratio");
+
+            NoOpSelectionToolbarCommands referenceCommands;
+            ScreenshotSelectionToolbarWidget reference(referenceCommands, &host);
+            reference.setSelectionState(params.selection, params.lockAspectRatio, params.radius,
+                                        params.shadowWidth);
+            reference.show();
+            QCoreApplication::processEvents();
+            require(toolbar.contentSizeHint() == reference.contentSizeHint() &&
+                        toolbar.size() == reference.size() &&
+                        select->geometry() == ratioSelect(reference)->geometry(),
+                    "applying a size preset must fit the final controls without blank space");
         }
     }
 }
@@ -1614,14 +1603,12 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
                                         QStringLiteral("2:3"),  QStringLiteral("3:4"),
                                         QStringLiteral("9:16"), QStringLiteral("10:16")};
     const auto options = select->options();
-    require(options.size() == expectedLabels.size() + 1 &&
-                options[0].label == QStringLiteral("Previous selection") && options[0].disabled &&
-                options[0].group == QStringLiteral("Selection presets"),
-            "unavailable Previous selection must lead the selection preset group");
+    require(options.size() == expectedLabels.size(),
+            "aspect-ratio options must contain only the standard presets");
     for (qsizetype index = 0; index < expectedLabels.size(); ++index) {
-        require(options[index + 1].label == expectedLabels[index] &&
-                    (index == 0 || options[index + 1].value == expectedLabels[index]) &&
-                    options[index + 1].group == QStringLiteral("Aspect ratio presets"),
+        require(options[index].label == expectedLabels[index] &&
+                    (index == 0 || options[index].value == expectedLabels[index]) &&
+                    options[index].group == QStringLiteral("Aspect ratio presets"),
                 "aspect-ratio option order, identifier or group changed");
     }
     require(select->currentValue() == QStringLiteral("free") && select->currentText() == "Free",
@@ -1678,7 +1665,7 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
                 select->height() == screenshot_selection_toolbar::PanelHeight - 4,
             "aspect-ratio Select must follow the dimensions and fit the panel");
     const QImage unlockedIcon = renderWidget(lockLabel);
-    for (qsizetype index = 2; index < options.size(); ++index) {
+    for (qsizetype index = 1; index < options.size(); ++index) {
         const Preset preset =
             screenshotSelectionAspectRatioPresetFromId(options[index].value.toString());
         toolbar.setSelectionState(selection, true, 4, 2,
@@ -1711,11 +1698,11 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
                 select->accessibleName() == "Translated aspect ratio" &&
                 select->width() > initialSelectWidth,
             "language changes must retranslate Free, accessibility, and measured trigger width");
-    require(select->options()[0].label == "Translated previous selection" &&
-                select->options()[0].group == "Translated selection presets" &&
+    require(select->options()[0].label == "Unconstrained selection" &&
+                select->options()[0].group == "Translated ratio presets" &&
                 select->options()[1].group == "Translated ratio presets",
-            "language changes must retranslate both popup groups and Previous selection");
-    require(select->options()[5].label == "16:9" && select->options()[1].value == "free",
+            "language changes must retranslate the ratio popup group");
+    require(select->options()[4].label == "16:9" && select->options()[0].value == "free",
             "language changes must preserve ratio labels and stable option identifiers");
     toolbar.setSelectionState(selection, true, 4, 2,
                               ScreenshotSelectionToolbarWidget::DisplayMode::Full, false,

@@ -83,7 +83,7 @@ void rightClickPreservesNavigation() {
     snow_shot::storage::InterfaceSettings().setSidebarCollapsed(false);
     SidebarWidget sidebar(snow_shot::presentation::settings::builtInSettingsRegistry());
     const QString initialRoute = QStringLiteral("/settings/screenshots");
-    const QString targetRoute = QStringLiteral("/history");
+    const QString targetRoute = QStringLiteral("/settings/general-appearance");
     sidebar.setCurrentRoute(initialRoute);
     sidebar.resize(SIDEBAR_EXPANDED_WIDTH, 640);
     sidebar.show();
@@ -139,7 +139,8 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
             "sidebar should inherit ant_design_qt navigation colors");
     require(menu->submenuTrigger() == adqt::widgets::AdNavigationMenu::TriggerSubMenuAction::Hover,
             "sidebar should retain ant_design_qt hover submenu behavior");
-    const QModelIndex history = findByStableId(menu->model(), QStringLiteral("/history"));
+    const QModelIndex history =
+        findByStableId(menu->model(), QStringLiteral("/pin-to-screen-management"));
     const QModelIndex settings = findByStableId(menu->model(), QStringLiteral("nav.settings"));
     const QModelIndex storageAndPrivacy =
         findByStableId(menu->model(), QStringLiteral("/settings/files-history"));
@@ -156,7 +157,7 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
             "sidebar labels match page titles and retain accessible descriptions");
     require(history.isValid() && history.data(Qt::DecorationRole).isValid() &&
                 history.data(adqt::widgets::AdNavigationMenu::StableIdRole).toString() ==
-                    QStringLiteral("/history") &&
+                    QStringLiteral("/pin-to-screen-management") &&
                 settings.isValid() && settings.data(Qt::DecorationRole).isValid() &&
                 menu->model()->rowCount(settings) == settingsNavigationPageCount() &&
                 menu->isExpanded(settings) &&
@@ -169,19 +170,7 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
             "storage and privacy route should be selectable");
 
     require(!findByStableId(menu->model(), QStringLiteral("/tools/translation")).isValid(),
-            "optional translation navigation defaults hidden");
-    sidebar.setCurrentRoute(QStringLiteral("/settings/files-history"));
-    menu->setExpanded(findByStableId(menu->model(), QStringLiteral("nav.settings")), false);
-    require(snow_shot::storage::ExtendedFeaturesSettings().setTranslationPageEnabled(true),
-            "enable optional page");
-    require(findByStableId(menu->model(), QStringLiteral("/tools/translation")).isValid() &&
-                sidebar.currentRoute() == QStringLiteral("/settings/files-history") &&
-                !menu->isExpanded(findByStableId(menu->model(), QStringLiteral("nav.settings"))),
-            "live enable preserves unrelated selection and collapsed settings group");
-    require(snow_shot::storage::ExtendedFeaturesSettings().setTranslationPageEnabled(false),
-            "disable optional page");
-    require(!findByStableId(menu->model(), QStringLiteral("/tools/translation")).isValid(),
-            "live disable hides navigation again");
+            "the removed translation page must not remain in navigation");
     const auto menuTokens = menu->componentTokens();
     require(!menuTokens.metrics.itemHeight.has_value() &&
                 !menuTokens.metrics.itemPaddingInline.has_value() &&

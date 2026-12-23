@@ -199,9 +199,6 @@ void toolMatrixMatchesRequestedVisibility() {
         "immutable erasers show only their creation modifiers");
     require(hintLines(ScreenshotActiveTool::Eraser).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Ocr).isEmpty() &&
-                hintLines(ScreenshotActiveTool::TextTranslation).isEmpty() &&
-                hintLines(ScreenshotActiveTool::Document).isEmpty() &&
-                hintLines(ScreenshotActiveTool::Table).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Qr).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Spotlight).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Watermark).isEmpty(),
@@ -237,7 +234,7 @@ void configuredShortcutRowsUseActualValues() {
     };
 
     const QVector<ScreenshotShortcutHintRow> rows = screenshotShortcutHintRows(context);
-    require(rows.size() == 12, "manual-selection configured hint row count changed");
+    require(rows.size() == 11, "manual-selection configured hint row count changed");
     require(rows.at(0).label == QStringLiteral("Move cursor up") &&
                 rows.at(0).shortcut ==
                     shortcutDisplay({QStringLiteral("Ctrl+Alt+I"), QStringLiteral("Up")}) &&
@@ -264,14 +261,6 @@ void configuredShortcutRowsUseActualValues() {
     require(rows.at(10).label == QStringLiteral("Switch color format") &&
                 rows.at(10).shortcut == shortcutDisplay({QStringLiteral("Shift")}),
             "the fixed color-format shortcut must remain visible");
-    require(rows.at(11).label == QStringLiteral("Switch screenshot history") &&
-                rows.at(11).shortcut ==
-                    shortcutDisplay({QStringLiteral("PgUp"), QStringLiteral("["),
-                                     QStringLiteral("PgDown"), QStringLiteral("]")}) &&
-                rows.at(11).shortcutChips ==
-                    QStringList{shortcutDisplay({QStringLiteral("PgUp"), QStringLiteral("[")}),
-                                shortcutDisplay({QStringLiteral("PgDown"), QStringLiteral("]")})},
-            "history hint must split the previous and next shortcuts into separate chips");
 }
 
 void coordinateHintFollowsCopyColor() {
@@ -342,37 +331,6 @@ void previousSelectionShortcutsAreNotHinted() {
     }
 }
 
-void defaultHistoryShortcutUsesSeparateChips() {
-    const QVector<ScreenshotShortcutHintRow> rows =
-        screenshotShortcutHintRows(ScreenshotShortcutHintMode::Selection);
-    const ScreenshotShortcutHintRow& historyRow = rows.constLast();
-    require(historyRow.label == QStringLiteral("Switch screenshot history") &&
-                historyRow.shortcut ==
-                    shortcutDisplay({QStringLiteral(","), QStringLiteral(".")}) &&
-                historyRow.shortcutChips == QStringList{shortcutDisplay({QStringLiteral(",")}),
-                                                        shortcutDisplay({QStringLiteral(".")})},
-            "default history keys must render as separate comma and period chips");
-}
-
-void unavailableHistoryShortcutsAreNotHinted() {
-    const auto unavailable = snow_shot::shortcuts::unavailableForeignShortcut();
-    const auto mode = ScreenshotShortcutHintMode::Selection;
-    snow_shot::shortcuts::ShortcutBindingMap configured{
-        {QStringLiteral("previous_screenshot_history"), {unavailable}},
-        {QStringLiteral("next_screenshot_history"), {QStringLiteral("F3")}}};
-    const auto rows = screenshotShortcutHintRows(mode, configured);
-    const auto& history = rows.constLast();
-    require(history.label == QStringLiteral("Switch screenshot history") &&
-                history.shortcut == shortcutDisplay({QStringLiteral("F3")}) &&
-                history.shortcutChips == QStringList{history.shortcut},
-            "an unavailable history direction must not leave an empty shortcut chip");
-    configured[QStringLiteral("next_screenshot_history")] = {unavailable};
-    const auto hidden = screenshotShortcutHintRows(mode, configured);
-    require(std::none_of(hidden.cbegin(), hidden.cend(),
-                         [&](const auto& row) { return row.label == history.label; }),
-            "history must be hidden when neither direction has an active binding");
-}
-
 void unassignedConfiguredShortcutIsNotHinted() {
     ScreenshotShortcutHintContext context;
     context.activeTool = ScreenshotActiveTool::BrushHighlight;
@@ -401,8 +359,6 @@ void unconfiguredRowsFallBackToSchemaDefaults() {
         QStringLiteral("move_entire_selection"),
         QStringLiteral("keep_selection_width_and_height_consistent"),
         QStringLiteral("switch_selection_between_window_and_window_sub_element"),
-        QStringLiteral("previous_screenshot_history"),
-        QStringLiteral("next_screenshot_history"),
         QStringLiteral("copy_color"),
         QStringLiteral("toggle_coordinate_mode"),
     };
@@ -539,8 +495,6 @@ void multiRegionHintsExposeMovementWithoutResizeControls() {
                              {QStringLiteral("Shift+P")}),
                 shortcutLine(QStringLiteral("Toggle cursor visibility"), {QStringLiteral("`")}),
                 modifierLine(QStringLiteral("Switch color format"), Qt::ShiftModifier),
-                shortcutLine(QStringLiteral("Switch screenshot history"),
-                             {QStringLiteral(","), QStringLiteral(".")}),
                 shortcutLine(QStringLiteral("Duplicate latest region"), {QStringLiteral("R")}),
             }),
         "settled multi-region hints must show whole-selection movement without resize controls");
@@ -682,8 +636,6 @@ int main(int argc, char** argv) {
     coordinateHintFollowsCopyColor();
     printShortcutIsNotHinted();
     previousSelectionShortcutsAreNotHinted();
-    defaultHistoryShortcutUsesSeparateChips();
-    unavailableHistoryShortcutsAreNotHinted();
     unassignedConfiguredShortcutIsNotHinted();
     unconfiguredRowsFallBackToSchemaDefaults();
     scrollingHintsUseMouseWheelLabels();

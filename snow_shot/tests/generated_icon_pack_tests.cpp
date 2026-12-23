@@ -102,7 +102,7 @@ void everySnowShotEntryRenders() {
     const auto registered = icons::registerWith(renderer);
     require(registered.ok(), "Snow Shot pack registration should succeed");
     const adqt::icons::IconPack* staticPack = icons::pack().staticPack();
-    require(staticPack != nullptr && staticPack->entryCount == 239,
+    require(staticPack != nullptr && staticPack->entryCount == 234,
             "Snow Shot pack should contain all project-owned icon entries");
     require(adqt::icons::describeIcon(icons::outlined::FitToWindow()).key.name ==
                 QStringLiteral("fit-to-window"),
@@ -715,56 +715,6 @@ void flipIconsShowMirroredShapesWithoutDividers() {
     }
 }
 
-void conversionIconsUseTheSuppliedProjectAssets() {
-    namespace icons = snow_shot::presentation::icons::custom::outlined;
-    for (const QColor tint : {QColor(24, 24, 24), QColor(240, 240, 240)}) {
-        const auto colors = adqt::icons::IconColors::primary(tint);
-        for (const auto& ref : {icons::Markdown(colors), icons::Html(colors)}) {
-            const auto metadata = adqt::icons::describeIcon(ref);
-            require(metadata.key.pack == QStringLiteral("snow-shot") &&
-                        (metadata.key.name == QStringLiteral("markdown") ||
-                         metadata.key.name == QStringLiteral("html")),
-                    "conversion icons resolve to the supplied project vector assets");
-            for (const qreal dpr : {1.0, 1.5, 2.0}) {
-                const QImage image = render(ref, QSize(20, 20), dpr).toImage();
-                require(!alphaBounds(image).isEmpty() && containsOpaqueColor(image, tint),
-                        "conversion icons remain nonblank and theme-aware at toolbar sizes and "
-                        "fractional DPR");
-            }
-        }
-    }
-}
-
-void fileLabelsShareTheOriginalFoldedPage() {
-    namespace icons = snow_shot::presentation::icons::custom::outlined;
-    const std::array formats{icons::Markdown(), icons::Html(), icons::DocumentRecognition()};
-    for (const int side : {16, 32}) {
-        const QRect fold(0, 0, side, side * 3 / 8);
-        const QRect foot(0, side * 13 / 16, side, side * 3 / 16);
-        const QRect ribbon(0, side * 7 / 16, side, side / 4);
-        const QImage page = render(formats.front(), QSize(side, side)).toImage();
-        QList<QImage> labels;
-        for (const auto& format : formats) {
-            const QImage image = render(format, QSize(side, side)).toImage();
-            require(image.copy(fold) == page.copy(fold) && image.copy(foot) == page.copy(foot),
-                    "the three format labels should share the original fold and page foot");
-            require(qAlpha(image.pixel(side / 10, side * 9 / 16)) > 180 &&
-                        qAlpha(image.pixel(side - 1 - side / 10, side * 9 / 16)) > 180,
-                    "the format ribbon should extend past both edges of the sheet");
-            const QImage label = image.copy(ribbon);
-            for (const auto& other : labels) {
-                int differences = 0;
-                for (int y = 0; y < label.height(); ++y)
-                    for (int x = 0; x < label.width(); ++x)
-                        if (qAbs(qAlpha(label.pixel(x, y)) - qAlpha(other.pixel(x, y))) >= 64)
-                            ++differences;
-                require(differences >= 4, "file format lettering should differ at menu size");
-            }
-            labels.append(label);
-        }
-    }
-}
-
 void scrollingIconsUseTheRequestedOrientations() {
     namespace icons = snow_shot::presentation::icons::custom;
     const QColor tint(0, 166, 90);
@@ -936,66 +886,6 @@ void indentedTriangleCornersAreSymmetric() {
         // A closed stroke joins both base corners identically. Allow only minor raster rounding.
         require(difference <= image.width() * 2,
                 "indented triangle base corners should be complete and vertically symmetric");
-    }
-}
-
-void imageStitchingIconFollowsAntDesign() {
-    namespace icons = snow_shot::presentation::icons::custom;
-    const auto icon = icons::outlined::ImageStitching();
-    const auto* descriptor = icon.descriptor();
-    require(descriptor && descriptor->colorModel == adqt::icons::IconColorModel::Monochrome,
-            "stitching icon belongs to the themed monochrome icon pack");
-    const QByteArray svg(descriptor->svg.data(), static_cast<qsizetype>(descriptor->svg.size()));
-    require(svg.contains("viewBox=\"0 0 1024 1024\"") && svg.contains("stroke-width=\"72\"") &&
-                svg.contains("rx=\"72\"") && !svg.contains("<text") && !svg.contains("<image"),
-            "stitching icon uses the Ant Design grid, weight and rounded vector geometry");
-    QImage preview(384, 128, QImage::Format_ARGB32_Premultiplied);
-    preview.fill(Qt::transparent);
-    QPainter painter(&preview);
-    for (int row = 0; row < 2; ++row) {
-        const QColor color = row ? QColor("#f0f0f0") : QColor("#262626");
-        painter.fillRect(QRect(0, row * 64, 384, 64), row ? QColor("#141414") : Qt::white);
-        int column = 0;
-        for (int size : {16, 20, 32}) {
-            for (qreal dpr : {1.0, 1.25, 2.0}) {
-                const QImage pixels =
-                    render(icons::outlined::ImageStitching(adqt::icons::IconColors::primary(color)),
-                           QSize(size, size), dpr)
-                        .toImage();
-                const QRect bounds = alphaBounds(pixels);
-                require(!bounds.isEmpty() && bounds.left() > 0 &&
-                            bounds.right() < pixels.width() - 1 &&
-                            containsOpaqueColor(pixels, color),
-                        "stitching icon stays legible, padded and themed at menu sizes and "
-                        "fractional DPI");
-            }
-            painter.drawPixmap(
-                column++ * 128 + 24, row * 64 + (64 - size) / 2,
-                render(icons::outlined::ImageStitching(adqt::icons::IconColors::primary(color)),
-                       QSize(size, size)));
-        }
-    }
-    painter.end();
-    if (const auto path = qEnvironmentVariable("SNOW_STITCHING_ICON_PREVIEW"); !path.isEmpty())
-        require(preview.save(path), "save stitching icon light/dark inspection sheet");
-}
-
-void imageCompressionArrowsStaySeparatedAtMenuSize() {
-    namespace icons = snow_shot::presentation::icons::custom;
-    for (const QColor& color : {QColor("#262626"), QColor("#f0f0f0")}) {
-        const auto icon =
-            icons::outlined::ImageCompression(adqt::icons::IconColors::primary(color));
-        for (qreal dpr : {1.0, 1.25, 2.0}) {
-            const QImage image = render(icon, QSize(16, 16), dpr).toImage();
-            require(containsOpaqueColor(image, color), "compression icon uses the menu text color");
-            const int side = image.width();
-            const QRect upperArrow(side * 3 / 4, side / 4, side / 4, side / 4);
-            const QRect gap(upperArrow.left(), side / 2, upperArrow.width(), 1);
-            require(opaquePixelCount(image, upperArrow) > 0 &&
-                        opaquePixelCount(image, upperArrow.translated(0, side / 4)) > 0 &&
-                        opaquePixelCount(image, gap) == 0,
-                    "opposing compression arrows remain visible with a clear gap");
-        }
     }
 }
 
@@ -1244,67 +1134,6 @@ void cropIconsFollowAntDesign() {
             "apply and cancel have distinct marks at menu size");
     if (const auto path = qEnvironmentVariable("SNOW_CROP_ICON_PREVIEW"); !path.isEmpty())
         require(preview.save(path), "save crop icon visual inspection sheet");
-}
-
-void imageSplittingIconFollowsAntDesign() {
-    namespace icons = snow_shot::presentation::icons::custom;
-    const auto ref = icons::outlined::ImageSplitting();
-    const auto* descriptor = ref.descriptor();
-    require(descriptor && descriptor->colorModel == adqt::icons::IconColorModel::Monochrome,
-            "splitting icon uses the shared monochrome theme pipeline");
-    const QByteArray svg(descriptor->svg.data(), static_cast<qsizetype>(descriptor->svg.size()));
-    require(svg.contains("viewBox=\"0 0 1024 1024\"") && svg.contains("stroke-width=\"72\"") &&
-                svg.contains("__ADQT_SLOT_PRIMARY__") && !svg.contains("<text") &&
-                !svg.contains("<image"),
-            "splitting uses the Ant Design canvas, outline weight and themed vector geometry");
-    const QImage geometry = render(ref, QSize(1024, 1024)).toImage();
-    require(alphaBounds(geometry) == QRect(64, 176, 896, 672),
-            "splitting respects the 64-unit bleed and horizontal image proportions");
-    require(opaquePixelCount(geometry, QRect(448, 0, 128, 1024)) == 0,
-            "a clear central cut separates the two image panels");
-    QImage preview(384, 192, QImage::Format_ARGB32_Premultiplied);
-    preview.fill(Qt::transparent);
-    QPainter painter(&preview);
-    for (int row = 0; row < 3; ++row) {
-        const QColor color = row == 0   ? QColor("#262626")
-                             : row == 1 ? QColor("#f0f0f0")
-                                        : QColor("#bfbfbf");
-        painter.fillRect(QRect(0, row * 64, 384, 64), row == 1 ? QColor("#141414") : Qt::white);
-        int column = 0;
-        for (int size : {16, 20, 32}) {
-            for (qreal dpr : {1.0, 1.25, 2.0}) {
-                const auto colors = adqt::icons::IconColors::primary(color);
-                const QImage pixels =
-                    render(icons::outlined::ImageSplitting(colors), QSize(size, size), dpr)
-                        .toImage();
-                const QRect bounds = alphaBounds(pixels);
-                require(!pixels.isNull() && !bounds.isEmpty() && bounds.left() > 0 &&
-                            bounds.right() < pixels.width() - 1 &&
-                            containsOpaqueColor(pixels, color),
-                        "splitting stays padded and themed at menu sizes and fractional DPI");
-                require(
-                    opaquePixelCount(pixels, QRect(pixels.width() / 2, 0, 1, pixels.height())) == 0,
-                    "the split remains visible at menu sizes and fractional DPI");
-            }
-            painter.drawPixmap(
-                column++ * 128 + 24, row * 64 + (64 - size) / 2,
-                render(icons::outlined::ImageSplitting(adqt::icons::IconColors::primary(color)),
-                       QSize(size, size)));
-        }
-    }
-    painter.end();
-    adqt::icons::IconRenderRequest disabled;
-    disabled.logicalSize = QSize(20, 20);
-    disabled.mode = QIcon::Disabled;
-    const QColor disabledColor(QStringLiteral("#bfbfbf"));
-    adqt::icons::IconStatePalette palette;
-    palette.set(QIcon::Disabled, QIcon::Off, adqt::icons::IconColors::primary(disabledColor));
-    const QImage disabledPixels = adqt::icons::renderIconPixmap(ref, disabled, palette).toImage();
-    require(!disabledPixels.isNull() && containsOpaqueColor(disabledPixels, disabledColor),
-            "splitting icon supports the supplied disabled-state palette");
-    if (const auto path = qEnvironmentVariable("SNOW_SPLITTING_ICON_PREVIEW"); !path.isEmpty())
-        require(preview.save(path),
-                "save splitting icon light, dark and disabled inspection sheet");
 }
 
 void brushModeIconsRenderWithDistinctPressureAndThemeColors() {
@@ -1639,19 +1468,8 @@ int main(int argc, char** argv) {
         if (application.arguments().contains(QStringLiteral("--border-fill-only"))) {
             return 0;
         }
-        imageSplittingIconFollowsAntDesign();
-        if (application.arguments().contains(QStringLiteral("--image-splitting-only"))) {
-            everySnowShotEntryRenders();
-            return 0;
-        }
         brushModeIconsRenderWithDistinctPressureAndThemeColors();
         if (application.arguments().contains(QStringLiteral("--brush-icons-only"))) {
-            everySnowShotEntryRenders();
-            return 0;
-        }
-        imageCompressionArrowsStaySeparatedAtMenuSize();
-        imageStitchingIconFollowsAntDesign();
-        if (application.arguments().contains(QStringLiteral("--image-stitching-only"))) {
             everySnowShotEntryRenders();
             return 0;
         }
@@ -1677,8 +1495,6 @@ int main(int argc, char** argv) {
         arrowheadIconsFaceTheirRespectiveEndpoints();
         filledDiamondsWidenFromTheirShafts();
         indentedTriangleCornersAreSymmetric();
-        conversionIconsUseTheSuppliedProjectAssets();
-        fileLabelsShareTheOriginalFoldedPage();
         projectIconColorsAndModelsArePreserved();
         miniLogoPreservesTheWordmarkAndAddsRoundedVectorLettering();
         recognitionIconsComeFromAntDesign();

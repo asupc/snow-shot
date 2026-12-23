@@ -1,4 +1,4 @@
-#include "snow_shot/app/mcp/mcpstylepatch.h"
+#include "snow_shot/presentation/screenshotautomationstylepatch.h"
 #include "snow_shot/presentation/screenshotcanvastoolstyles.h"
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
@@ -123,37 +123,37 @@ void distanceToolsParticipateInConfiguration() {
 }
 
 void sourcePixelCalibrationBelongsToAnnotations() {
-    using namespace snow_shot::app::mcp;
+    using namespace snow_shot::presentation;
     QImage raster(240, 120, QImage::Format_ARGB32_Premultiplied);
     raster.fill(Qt::white);
     const QRectF rect(10, 20, 120, 60);
-    require(mcpDistancePixelScale({{raster, rect}}, rect) == QSizeF(2, 2),
+    require(automationDistancePixelScale({{raster, rect}}, rect) == QSizeF(2, 2),
             "pixel measurement uses the source raster mapping including any baked margins");
     QImage second(30, 20, QImage::Format_ARGB32_Premultiplied);
-    require(mcpDistancePixelScale({{raster, rect}, {second, QRectF(200, 20, 10, 10)}},
+    require(automationDistancePixelScale({{raster, rect}, {second, QRectF(200, 20, 10, 10)}},
                                   QRectF(10, 20, 200, 60)) == QSizeF(3, 2),
             "mixed-source calibration retains independent horizontal and vertical density");
     const QJsonObject distance{
         {QStringLiteral("type"), QStringLiteral("distance")},
         {QStringLiteral("points"), QJsonArray{QJsonArray{0, 0}, QJsonArray{3, 4}}}};
     const QJsonObject rectangle{{QStringLiteral("type"), QStringLiteral("rectangle")}};
-    const auto batch = mcpDistanceAnnotationsWithPixelScale(
+    const auto batch = automationDistanceAnnotationsWithPixelScale(
         {{QStringLiteral("operations"), QJsonArray{distance, rectangle}}}, QSizeF(2, 3));
     const auto operations = batch.value(QStringLiteral("operations")).toArray();
     require(operations[0].toObject().value(QStringLiteral("pixel_scale")) == QJsonArray{2, 3} &&
                 !operations[1].toObject().contains(QStringLiteral("pixel_scale")),
             "only distance annotations receive the host's stable image calibration");
-    require(mcpDistancePixelScale({}, rect) == QSizeF(1, 1),
+    require(automationDistancePixelScale({}, rect) == QSizeF(1, 1),
             "an empty global canvas measures virtual canvas pixels");
 }
 
 void distanceMcpStyleValidationMatchesControls() {
-    using namespace snow_shot::app::mcp;
+    using namespace snow_shot::presentation;
     SnowCanvasRuntime runtime;
     SnowCanvasRuntimeEditor editor(runtime, SnowCanvasTool::Distance);
     require(editor.isValid(), "create a headless distance editor");
     const auto apply = [&](const QJsonObject& style) {
-        return mcpStylePatch(editor, editor,
+        return automationStylePatch(editor, editor,
                              {{QStringLiteral("target"), QStringLiteral("distance")},
                               {QStringLiteral("style"), style}});
     };

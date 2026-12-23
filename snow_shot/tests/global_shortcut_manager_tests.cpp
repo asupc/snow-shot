@@ -1,7 +1,6 @@
 #include "snow_shot/platform/focusedfullscreenwindow.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/storage/applicationstorage.h"
-#include "snow_shot/storage/cloudsyncconfiguration.h"
 #include "snow_shot/storage/settingsadapters.h"
 
 #include <QCoreApplication>
@@ -37,11 +36,9 @@ namespace shortcuts = snow_shot::shortcuts;
 
 constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::Screenshot,
-    GlobalShortcutAction::ScreenshotDelay,
     GlobalShortcutAction::ScreenshotPinToScreen,
     GlobalShortcutAction::ScreenshotOcr,
     GlobalShortcutAction::ScreenshotOcrCopy,
-    GlobalShortcutAction::ScreenshotTranslation,
     GlobalShortcutAction::ScreenshotScrolling,
     GlobalShortcutAction::ScreenshotCopy,
     GlobalShortcutAction::ScreenshotSave,
@@ -52,18 +49,11 @@ constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::ScreenRecord,
     GlobalShortcutAction::ScreenRecordCopy,
     GlobalShortcutAction::OpenScreenRecordingFolder,
-    GlobalShortcutAction::OpenCaptureHistory,
     GlobalShortcutAction::OpenPinToScreenManagement,
-    GlobalShortcutAction::RadialMenu,
     GlobalShortcutAction::GlobalCanvas,
-    GlobalShortcutAction::StitchSelectedImages,
-    GlobalShortcutAction::SplitSelectedImages,
-    GlobalShortcutAction::EditSelectedImages,
-    GlobalShortcutAction::CompressSelectedImages,
     GlobalShortcutAction::SwitchWindowGroup,
     GlobalShortcutAction::OpenSettings,
     GlobalShortcutAction::PinClipboardContent,
-    GlobalShortcutAction::TranslateSelectedText,
 #ifdef Q_OS_WIN
     GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
 #endif
@@ -71,7 +61,6 @@ constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::RestoreLastClosedWindows,
     GlobalShortcutAction::HideShowAllWindows,
     GlobalShortcutAction::ToggleGlobalShortcuts,
-    GlobalShortcutAction::ToggleGlobalMouse,
     GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
 };
 
@@ -313,15 +302,14 @@ bool nativeInputSuppressionFollowsFocus(HWND fullscreenWindow, HWND maximizedWin
     const snow_shot::storage::GlobalShortcutSettings settings;
     if (!settings.setDisableOnFocusedFullscreenWindow(true) ||
         !settings.setFullscreenWindowFilter(QStringLiteral("all_windows")) ||
-        !settings.setFullscreenDisableScope(
-            {QStringLiteral("global_shortcuts"), QStringLiteral("global_mouse")})) {
+        !settings.setFullscreenDisableScope({QStringLiteral("global_shortcuts")})) {
         return false;
     }
 
-    bool mouseSuppressed = false;
+    bool suppressionNotified = false;
     GlobalShortcutManager manager(std::make_unique<FakeBackend>());
-    QObject::connect(&manager, &GlobalShortcutManager::focusedFullscreenMouseSuppressionChanged,
-                     &manager, [&](bool active) { mouseSuppressed = active; });
+    QObject::connect(&manager, &GlobalShortcutManager::focusedFullscreenSuppressionChanged,
+                     &manager, [&](bool active) { suppressionNotified = active; });
     manager.initialize();
     if (!manager.setShortcuts(GlobalShortcutAction::Screenshot, {QStringLiteral("Ctrl+F10")}))
         return false;
@@ -332,7 +320,7 @@ bool nativeInputSuppressionFollowsFocus(HWND fullscreenWindow, HWND maximizedWin
         manager.refreshFocusedFullscreenState();
         const auto bindings = manager.state(GlobalShortcutAction::Screenshot).bindings;
         return manager.focusedFullscreenSuppressionActive() == expected &&
-               mouseSuppressed == expected && !bindings.isEmpty() &&
+               suppressionNotified == expected && !bindings.isEmpty() &&
                bindings.first().registered == !expected;
     };
     return IsZoomed(maximizedWindow) != 0 && suppressionMatches(fullscreenWindow, true) &&
@@ -462,15 +450,11 @@ void remoteBindingsReconcileAsOneConfiguration() {
     const auto firstValue = shortcuts::shortcutBindingsToJson(firstBindings);
     const auto secondValue = shortcuts::shortcutBindingsToJson(secondBindings);
     const QMap<QString, QJsonValue> swap{{firstKey, secondValue}, {secondKey, firstValue}};
-    require(!snow_shot::storage::cloudSettingShortcutChangesValid(store.snapshot(),
-                                                                  {{firstKey, secondValue}}) &&
-                snow_shot::storage::cloudSettingShortcutChangesValid(store.snapshot(), swap),
-            "shortcut conflict validation uses the final assignment of the whole swap");
 
     manager.setGlobalShortcutsEnabled(false);
     const int disabledRegistrationCalls = native->registerCalls;
-    require(store.setCloudSyncState({}, swap) && native->registerCalls == disabledRegistrationCalls,
-            "remote bindings stay unregistered while global shortcuts are disabled");
+    require(store.setValues(swap) && native->registerCalls == disabledRegistrationCalls,
+            "configuration writes stay unregistered while global shortcuts are disabled");
     requireDisabled(manager, first, secondBindings);
     requireDisabled(manager, second, firstBindings);
 
@@ -481,7 +465,7 @@ void remoteBindingsReconcileAsOneConfiguration() {
                 !manager.state(first).bindings.front().registered &&
                 store.value(firstKey) == secondValue &&
                 manager.state(second).status == GlobalShortcutStatus::Registered,
-            "external ownership leaves the cloud binding configured and independent bindings live");
+            "external ownership leaves the binding configured and independent bindings live");
     clearAll(manager);
 }
 
@@ -703,7 +687,7 @@ void hideShowAllWindowsShortcutCanBeAssignedAndRestored() {
 void hiddenFloatingToolsPreserveGlobalShortcuts() {
     namespace storage = snow_shot::storage;
     const storage::ScreenshotToolbarSettings settings;
-    constexpr auto kind = storage::ScreenshotToolbarLayoutKind::FloatingTools;
+    constexpr auto kind = storage::ScreenshotToolbarLayoutKind::ActionTools;
     const auto original = settings.layout(kind);
     auto hidden = original;
     for (const auto& position : original.positions)
@@ -711,13 +695,9 @@ void hiddenFloatingToolsPreserveGlobalShortcuts() {
     hidden.positions.clear();
     constexpr std::array actions{
         GlobalShortcutAction::Screenshot,
-        GlobalShortcutAction::ScreenshotDelay,
         GlobalShortcutAction::ScreenshotPinToScreen,
         GlobalShortcutAction::ScreenshotOcr,
         GlobalShortcutAction::ScreenshotOcrCopy,
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        GlobalShortcutAction::ScreenshotTranslation,
-#endif
         GlobalShortcutAction::ScreenshotScrolling,
         GlobalShortcutAction::ScreenRecord,
     };
@@ -805,60 +785,6 @@ void globalCanvasShortcutCanBeAssignedAndRestored() {
                 restored.state(action).shortcuts == shortcuts::ShortcutBindingList{binding},
             "global canvas hotkey must survive manager recreation");
     require(restored.setShortcuts(action, {}), "clear global canvas hotkey fixture");
-}
-
-void selectedImagesShortcutsRegisterAndPersist(GlobalShortcutAction action) {
-    const shortcuts::ShortcutBindingList bindings{QStringLiteral("Ctrl+Alt+F8"),
-                                                  QStringLiteral("Ctrl+Alt+F9")};
-    {
-        auto backend = std::make_unique<FakeBackend>();
-        auto* input = backend.get();
-        GlobalShortcutManager manager(std::move(backend), nullptr, [] { return false; });
-        manager.initialize();
-        require(manager.state(action).status == GlobalShortcutStatus::Unset &&
-                    manager.state(action).shortcuts.isEmpty(),
-                "selected-image actions start without an assigned shortcut");
-        clearAll(manager);
-        require(manager.setShortcuts(action, bindings) &&
-                    manager.state(action).status == GlobalShortcutStatus::Registered &&
-                    input->registrations.size() == 2 &&
-                    (action == GlobalShortcutAction::CompressSelectedImages
-                         ? snow_shot::storage::ShortcutSettings().compressSelectedImages()
-                     : action == GlobalShortcutAction::EditSelectedImages
-                         ? snow_shot::storage::ShortcutSettings().editSelectedImages()
-                     : action == GlobalShortcutAction::SplitSelectedImages
-                         ? snow_shot::storage::ShortcutSettings().splitSelectedImages()
-                         : snow_shot::storage::ShortcutSettings().stitchSelectedImages()) ==
-                        bindings,
-                "both selected-image shortcuts register and persist under their own key");
-        int activations = 0;
-        QObject::connect(&manager, &GlobalShortcutManager::activated, &manager,
-                         [&](GlobalShortcutAction received) {
-                             require(received == action, "image bindings dispatch their action");
-                             ++activations;
-                         });
-        for (const auto& binding : bindings)
-            input->handler(registrationId(*input, binding.portableText));
-        require(activations == 2 &&
-                    !manager.validateShortcut(GlobalShortcutAction::Screenshot, bindings.first())
-                         .supported,
-                "both image bindings activate and participate in conflict detection");
-        manager.setGlobalShortcutsEnabled(false);
-        requireDisabled(manager, action, bindings);
-        require(input->registrations.isEmpty(), "disabling hotkeys releases image bindings");
-        manager.setGlobalShortcutsEnabled(true);
-        require(manager.state(action).status == GlobalShortcutStatus::Registered,
-                "reenabling hotkeys restores image bindings");
-    }
-    auto backend = std::make_unique<FakeBackend>();
-    GlobalShortcutManager restored(std::move(backend), nullptr, [] { return false; });
-    restored.initialize();
-    require(restored.state(action).status == GlobalShortcutStatus::Registered &&
-                restored.state(action).shortcuts == bindings,
-            "image shortcuts survive manager recreation");
-    require(restored.setShortcuts(action, {}) &&
-                restored.state(action).status == GlobalShortcutStatus::Unset,
-            "image shortcuts can be cleared");
 }
 
 void globalCanvasFullscreenGateTracksSession() {
@@ -2265,10 +2191,6 @@ int main(int argc, char** argv) {
     pinnedManagementShortcutCanBeAssignedAndRestored();
     hideShowAllWindowsShortcutCanBeAssignedAndRestored();
     globalCanvasShortcutCanBeAssignedAndRestored();
-    selectedImagesShortcutsRegisterAndPersist(GlobalShortcutAction::StitchSelectedImages);
-    selectedImagesShortcutsRegisterAndPersist(GlobalShortcutAction::SplitSelectedImages);
-    selectedImagesShortcutsRegisterAndPersist(GlobalShortcutAction::EditSelectedImages);
-    selectedImagesShortcutsRegisterAndPersist(GlobalShortcutAction::CompressSelectedImages);
     globalCanvasFullscreenGateTracksSession();
     backendAvailabilityInvalidatesOwnershipAndRecovers();
 #ifdef Q_OS_MACOS

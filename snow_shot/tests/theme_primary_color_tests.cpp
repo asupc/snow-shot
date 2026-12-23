@@ -10,7 +10,6 @@
 
 #include <QApplication>
 #include <QDir>
-#include <QFontDatabase>
 #include <QJsonDocument>
 #include <QScopeGuard>
 #include <QTemporaryDir>
@@ -195,24 +194,6 @@ int main(int argc, char** argv) try {
                 "appearance changes preserve primary color");
         requireUpdateAppearance();
     }
-    const QString originalFamily = QApplication::font().family();
-    const int fontId = QFontDatabase::addApplicationFont(
-        QStringLiteral(":/recording-test-fonts/SnowRecordingTestMono-Regular.ttf"));
-    const QString customFont = QStringLiteral("Snow Recording Test Mono");
-    require(fontId >= 0 && QFontDatabase::applicationFontFamilies(fontId).contains(customFont) &&
-                QFontDatabase::hasFamily(customFont) && originalFamily != customFont,
-            "load a distinct installed font for the updater preference");
-    require(theme.setAppFontFamily(customFont), "configure updater font through app preference");
-    requireUpdateAppearance();
-    require(theme.updateProgressAppearance().value(QStringLiteral("fontFamily")).toString() ==
-                customFont,
-            "updater receives the configured application font");
-    const QString unavailable = QStringLiteral("Snow Shot Missing Updater Font");
-    require(!QFontDatabase::hasFamily(unavailable) && theme.setAppFontFamily(unavailable) &&
-                theme.appFontFamily() == unavailable &&
-                QApplication::font().family() == originalFamily,
-            "an unavailable preference preserves its name but uses the original application font");
-    requireUpdateAppearance();
     require(backend.resetSection(settings::SettingsSectionReset::GeneralSettings) &&
                 preferences.themePrimaryColor() == QColor("#1677ff") &&
                 adqt::theme::ThemeManager::instance().config().primary == QColor("#1677ff"),

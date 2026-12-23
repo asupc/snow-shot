@@ -941,8 +941,8 @@ class CapturePreparationPopup final : public QWidget {
 };
 
 void refusedPreparationPublishesCurrentAvailabilityAfterUnwinding() {
-    enum class Entry { Action, GlobalMouse, Mcp };
-    for (const auto entry : {Entry::Action, Entry::GlobalMouse, Entry::Mcp}) {
+    enum class Entry { Action, Mcp };
+    for (const auto entry : {Entry::Action, Entry::Mcp}) {
         bool lastAvailability = true;
         bool returned = false;
         int restoredNotifications = 0;
@@ -968,10 +968,6 @@ void refusedPreparationPublishesCurrentAvailabilityAfterUnwinding() {
         bool accepted = true;
         if (entry == Entry::Action) {
             accepted = controller->captureForAction(ScreenshotController::CaptureAction::Copy);
-        } else if (entry == Entry::GlobalMouse) {
-            accepted = controller->beginGlobalMouseCapture(
-                snow_shot::presentation::settings::SettingsGlobalMouseAction::ScreenshotCopy, 1,
-                QPointF(2, 3));
         } else {
             QString error;
             accepted = controller->mcpBegin({}, &error);
@@ -1028,7 +1024,6 @@ void preparationAvailabilityRefreshIsCurrentAndLifetimeBound() {
 
 void capturePreparationReservesAdmissionAndRechecksAfterBlockers() {
     int selectionStarts = 0;
-    int delayedStarts = 0;
     ScreenshotController controller;
     QObject::connect(&controller, &ScreenshotController::captureActivityChanged, &controller,
                      [&](const QString& source, bool active) {
@@ -1040,8 +1035,6 @@ void capturePreparationReservesAdmissionAndRechecksAfterBlockers() {
                              // a declined workflow must never invoke native desktop capture.
                              controller.setCaptureSuspended(true);
                          }
-                         if (source == QStringLiteral("delay"))
-                             ++delayedStarts;
                      });
     CapturePreparationPopup popup;
     bool nestedAccepted = true;
@@ -1049,24 +1042,22 @@ void capturePreparationReservesAdmissionAndRechecksAfterBlockers() {
     popup.closing = [&] {
         preparationBlocked =
             !controller.captureAvailable() && controller.blocksApplicationUpdate(false) &&
-            controller.blocksMemoryTrimming() && controller.blocksMemoryTrimming(false);
+            controller.blocksApplicationUpdate() && controller.blocksApplicationUpdate(false);
         nestedAccepted = controller.captureForAction(ScreenshotController::CaptureAction::Copy);
-        controller.startDelayedCapture(1);
         controller.setCaptureSuspended(true);
     };
     popup.show();
     require(QApplication::activePopupWidget() == &popup,
             "capture preparation fixture owns popup input");
     const bool accepted = controller.captureForAction(ScreenshotController::CaptureAction::None);
-    require(
-        !accepted && !nestedAccepted && preparationBlocked && selectionStarts == 0 &&
-            delayedStarts == 0 && !controller.captureAcquisitionActive(),
-        "blocker close reserves admission, rejects nested/new delay work and honors suspension");
+    require(!accepted && !nestedAccepted && preparationBlocked && selectionStarts == 0 &&
+                !controller.captureAcquisitionActive(),
+            "blocker close reserves admission, rejects nested work and honors suspension");
     controller.setCaptureSuspended(false);
     require(controller.captureAvailable(),
             "failed preparation releases its reservation for the next independent request");
     controller.setCaptureSuspended(true);
-    require(controller.blocksMemoryTrimming() && !controller.blocksMemoryTrimming(false),
+    require(controller.blocksApplicationUpdate() && !controller.blocksApplicationUpdate(false),
             "final Store validation excludes only its own pause on an otherwise idle controller");
     controller.setCaptureSuspended(false);
 }
@@ -1085,7 +1076,7 @@ void capturePreparationCannotReplaceWorkCreatedWhileClosingABlocker() {
     require(!controller.captureForAction(ScreenshotController::CaptureAction::Copy) &&
                 controller.mcpState().value(QStringLiteral("capture_phase")).toString() ==
                     QStringLiteral("editing") &&
-                controller.blocksMemoryTrimming(false),
+                controller.blocksApplicationUpdate(false),
             "final admission preserves an editor established by blocker close callbacks");
 }
 
@@ -1132,28 +1123,9 @@ void capturePreparationRechecksAfterActivityObservers() {
     }
 }
 
-void plainGlobalMouseScreenshotHasNoPendingAction() {
-    using Action = snow_shot::presentation::settings::SettingsGlobalMouseAction;
-    int starts = 0;
-    ScreenshotController controller;
-    QObject::connect(&controller, &ScreenshotController::captureActivityChanged, &controller,
-                     [&](const QString& source, bool active) {
-                         if (source != QStringLiteral("selection") || !active)
-                             return;
-                         ++starts;
-                         require(ScreenshotControllerTestAccess::pendingCaptureAction(controller) ==
-                                     ScreenshotController::CaptureAction::None,
-                                 "a plain global mouse screenshot must enter normal editing");
-                         controller.setCaptureSuspended(true);
-                     });
-    require(!controller.beginGlobalMouseCapture(Action::Screenshot, 1, QPointF(2, 3)) &&
-                starts == 1 && !controller.captureAcquisitionActive(),
-            "plain screenshot must prepare capture before the fixture blocks native acquisition");
-}
-
 void capturePreparationSurvivesControllerRetirement() {
-    enum class Entry { Action, HistoryEdit, GlobalMouse, Mcp };
-    for (const auto entry : {Entry::Action, Entry::HistoryEdit, Entry::GlobalMouse, Entry::Mcp}) {
+    enum class Entry { Action, HistoryEdit, Mcp };
+    for (const auto entry : {Entry::Action, Entry::HistoryEdit, Entry::Mcp}) {
         auto controller = std::make_unique<ScreenshotController>();
         auto* retiring = controller.get();
         CapturePreparationPopup popup;
@@ -1168,10 +1140,6 @@ void capturePreparationSurvivesControllerRetirement() {
             retiring->editHistoryRecord(QStringLiteral("retired-history-edit"));
             require(!controller, "a history edit must survive retirement by a blocker");
             continue;
-        } else if (entry == Entry::GlobalMouse) {
-            accepted = retiring->beginGlobalMouseCapture(
-                snow_shot::presentation::settings::SettingsGlobalMouseAction::ScreenshotCopy, 1,
-                QPointF(2, 3));
         } else {
             QString error;
             accepted = retiring->mcpBegin({}, &error);
@@ -1263,12 +1231,12 @@ void acceptedRestorationBlocksApplicationTransitionsUntilPresentationSettles() {
             "persist isolated content for accepted restoration");
     {
         ScreenshotController controller;
-        require(!controller.blocksApplicationUpdate() && !controller.blocksMemoryTrimming(),
+        require(!controller.blocksApplicationUpdate() && !controller.blocksApplicationUpdate(),
                 "an idle controller initially permits transitions");
         controller.showPinnedRecord(record.id);
         // No event delivery follows admission: even an already-finished load still owns a
         // queued GUI/native presentation, which a pool drain cannot retire on its behalf.
-        require(controller.blocksApplicationUpdate() && controller.blocksMemoryTrimming(),
+        require(controller.blocksApplicationUpdate() && controller.blocksApplicationUpdate(),
                 "accepted restore blocks transitions before its queued presentation completes");
         controller.setCaptureSuspended(true);
         require(controller.blocksApplicationUpdate(false),
@@ -1287,7 +1255,7 @@ void acceptedRestorationBlocksApplicationTransitionsUntilPresentationSettles() {
         if (!ready || controller.blocksApplicationUpdate())
             reportRestoreFailure(record.id, controller);
         require(ready && !controller.blocksApplicationUpdate() &&
-                    !controller.blocksMemoryTrimming(),
+                    !controller.blocksApplicationUpdate(),
                 "restoration releases its blocker only after actual native presentation settles");
         requireFixturePixels(*restored, record.image);
         closeFixturePin(record.id);
@@ -1345,8 +1313,6 @@ int runScreenshotControllerLifetimeTests(int argc, char** argv) {
     drainRetiredCaptureSurfaces();
     capturePreparationRechecksAfterActivityObservers();
     drainRetiredCaptureSurfaces();
-    plainGlobalMouseScreenshotHasNoPendingAction();
-    drainRetiredCaptureSurfaces();
     capturePreparationSurvivesControllerRetirement();
     drainRetiredCaptureSurfaces();
     cancellingWhileRecapturePreparesReleasesInput();
@@ -1369,7 +1335,7 @@ int runScreenshotControllerLifetimeTests(int argc, char** argv) {
                     "final capture activity observers can inspect the inactive controller");
             require(!retiring->captureAvailable(),
                     "shutdown closes capture admission before notifying activity observers");
-            static_cast<void>(retiring->blocksMemoryTrimming());
+            static_cast<void>(retiring->blocksApplicationUpdate());
             ++inactiveNotifications;
         });
     controller.reset();

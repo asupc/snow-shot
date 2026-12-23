@@ -765,7 +765,6 @@ void reentrantCancellationCannotRetireOrReplaceTheSameSessionTwice() {
     ScreenshotIntelligentSelectionModel intelligent;
     CaptureRuntime runtime;
     int endings = 0;
-    int historyReleases = 0;
     ScreenshotCaptureWorkflowContext context{state,       runtime,   geometry,    displays,
                                              interaction, selection, intelligent, {}};
     ScreenshotCaptureWorkflow* current = nullptr;
@@ -781,12 +780,11 @@ void reentrantCancellationCannotRetireOrReplaceTheSameSessionTwice() {
         require(reason == ScreenshotCaptureEndReason::Cancel, "cancellation owns the session");
         current->finishCaptureForExport(ScreenshotCaptureFocusDisposition::KeepCurrent, 82);
     };
-    context.releaseCaptureHistory = [&] { ++historyReleases; };
     ScreenshotCaptureWorkflow workflow(std::move(context));
     current = &workflow;
     workflow.cancelCapture();
     workflow.completeDeferredExportCleanup(82);
-    require(endings == 1 && historyReleases == 1 && runtime.captureAllAsyncCalls == 0 &&
+    require(endings == 1 && runtime.captureAllAsyncCalls == 0 &&
                 runtime.hideOverlayImmediatelyCalls == 1 && runtime.releaseResourcesCalls == 1 &&
                 runtime.cancelActiveCaptureCalls == 1 && runtime.prewarmDisplayPoolCalls == 1,
             "nested terminal requests must not repeat cleanup or start a capture");
@@ -812,9 +810,6 @@ void exportCompletionDuringRetirementWaitsForConsumers() {
         current->completeDeferredExportCleanup(41);
         require(runtime.clearDocumentCalls == 0 && runtime.releaseResourcesCalls == 0,
                 "nested completion must not clear a document still in use by consumers");
-    };
-    context.releaseCaptureHistory = [&] {
-        require(runtime.releaseResourcesCalls == 0, "detach history before releasing overlays");
     };
     ScreenshotCaptureWorkflow workflow(std::move(context));
     current = &workflow;
@@ -1041,66 +1036,6 @@ void documentResetFailureBlocksReuseUntilRecovery() {
         require(runtime.clearDocumentCalls == previousAttempts + 1 && state.captureInProgress &&
                     runtime.captureAllAsyncCalls == 1,
                 "a later capture can start after a successful document reset");
-    }
-}
-
-void captureCompletionReleasesHistoryBeforeExportsFinish() {
-    const auto trackedImage = [](int& releases) {
-        struct Pixels {
-            std::array<uchar, 8 * 8 * 4> data{};
-            int* releases;
-        };
-        auto* pixels = new Pixels{{}, &releases};
-        return QImage(
-            pixels->data.data(), 8, 8, QImage::Format_RGBA8888,
-            [](void* info) {
-                auto* released = static_cast<Pixels*>(info);
-                ++*released->releases;
-                delete released;
-            },
-            pixels);
-    };
-    for (const bool deferred : {false, true}) {
-        ScreenshotCaptureState state;
-        state.sessionState = ScreenshotSessionState::Editing;
-        state.captureInProgress = true;
-        ScreenshotDisplaySession displays;
-        ScreenshotGeometryMapper geometry;
-        ScreenshotInteractionState interaction;
-        interaction.beginCapture();
-        ScreenshotSelectionModel selection;
-        ScreenshotIntelligentSelectionModel intelligentSelection;
-        CaptureRuntime runtime;
-        int liveHistoryReleases = 0;
-        int exportReleases = 0;
-        int nextHistoryReleases = 0;
-        QImage liveHistory = trackedImage(liveHistoryReleases);
-        QImage pendingExport = trackedImage(exportReleases);
-        int historyCleanupCalls = 0;
-        ScreenshotCaptureWorkflowContext context{
-            state, runtime, geometry, displays, interaction, selection, intelligentSelection, {}};
-        context.releaseCaptureHistory = [&]() {
-            ++historyCleanupCalls;
-            liveHistory = {};
-        };
-        ScreenshotCaptureWorkflow workflow(std::move(context));
-        if (deferred) {
-            workflow.finishCaptureForExport(ScreenshotCaptureFocusDisposition::KeepCurrent, 1);
-        } else {
-            workflow.cancelCapture();
-        }
-        require(state.idle(), "capture must become idle without waiting for a save or pin result");
-        require(liveHistoryReleases == 1 && historyCleanupCalls == 1,
-                "the live history backup must be released before export success or failure");
-        require(exportReleases == 0 && !pendingExport.isNull(),
-                "capture history cleanup must preserve independently owned export pixels");
-
-        // A delayed export/maintenance pass must not clear a later capture's navigation.
-        liveHistory = trackedImage(nextHistoryReleases);
-        workflow.completeDeferredExportCleanup(1);
-        workflow.completeDeferredExportCleanup(1);
-        require(historyCleanupCalls == 1 && nextHistoryReleases == 0,
-                "deferred export cleanup must not reset a newer live history endpoint");
     }
 }
 
@@ -2296,10 +2231,10 @@ void normalCaptureRestoresToolbarAfterSuppressedCapture() {
             } else {
                 workflow.cancelCapture();
             }
-            // History editing starts the workflow directly with its default mode.
+            // Existing-image editing starts the workflow directly with its default mode.
             workflow.startCapture();
             require(!workflow.suppressCaptureToolbar(),
-                    "a history edit must restore the toolbar after any suppressed capture");
+                    "an existing-image edit must restore the toolbar after any suppressed capture");
             require(runtime.prewarmToolbarSurfaceCalls == 1,
                     "normal capture must restore toolbar prewarming after on-demand capture");
         }
@@ -3114,7 +3049,6 @@ int main() {
     captureStartSoundDefaultsToDisabled();
     captureStartSoundFollowsSessionLifetime();
     suspendedCaptureDoesNotStartAndRestoresAfterFailedHandoff();
-    captureCompletionReleasesHistoryBeforeExportsFinish();
     silentCaptureSuppressesAllPresentationAndRestoresVisibleMode();
     toolbarPresentationTracksSelectionDragLifetime();
     manualCustomSelectionHidesEditingToolbar();

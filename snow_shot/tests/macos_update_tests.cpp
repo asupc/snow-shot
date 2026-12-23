@@ -15,20 +15,15 @@ void require(bool value, const char* message) {
 }
 class Driver final : public detail::MacOSUpdateDriver {
   public:
-    QString mode;
     int starts = 0;
     int checks = 0;
     int downloads = 0;
     int cancellations = 0;
     int installs = 0;
     int translations = 0;
-    void start(const QString& value) override {
+    void start() override {
         ++starts;
-        mode = value;
         publish(UpdateState::Idle);
-    }
-    void setMode(const QString& value) override {
-        mode = value;
     }
     void check(bool) override {
         ++checks;
@@ -74,18 +69,14 @@ void policiesAndLifecycle() {
     service.start();
     require(!service.setRelaunchArguments({QStringLiteral("--open-file")}),
             "native relaunch cannot silently accept unsupported command-line intent");
-    require(driver->starts == 1 && driver->mode == u"next_launch",
-            "native default is next launch; start is idempotent");
+    require(driver->starts == 1, "start is idempotent");
     require(service.capabilities().check && service.capabilities().download &&
                 service.capabilities().install,
             "native updater supports the complete update flow");
-    service.setMode(QStringLiteral("manual"));
-    service.check(false);
-    require(driver->checks == 0, "manual disables automatic checks");
     service.check();
     service.check();
     require(driver->checks == 1 && service.busy(),
-            "user checks work in manual mode and do not overlap");
+            "checks do not overlap");
     driver->publish(UpdateState::Available);
     service.download();
     require(service.canCancel() && service.status().received == 12 && service.status().total == 100,
@@ -102,16 +93,6 @@ void policiesAndLifecycle() {
             "prepared updates are ready, not applying");
     require(!restarts && !commits && !driver->installs,
             "background preparation cannot terminate the session");
-    for (const QString& mode :
-         {QStringLiteral("manual"), QStringLiteral("check"), QStringLiteral("next_launch")}) {
-        service.setMode(mode);
-        require(driver->mode == mode && service.installsOnQuit(),
-                "mode changes retain prepared installation");
-    }
-    service.setMode(QStringLiteral("download"));
-    require(driver->mode == u"check", "legacy download retains check-only behavior");
-    service.setMode(QStringLiteral("invalid"));
-    require(driver->mode == u"check", "invalid modes cannot alter native preferences");
     service.applyAtStartup();
     require(finished == 1 && !driver->installs && !restarts,
             "macOS never applies through the startup gate");

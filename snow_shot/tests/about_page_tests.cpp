@@ -67,7 +67,6 @@ class AboutUpdateDriver final : public snow_shot::update::detail::MacOSUpdateDri
     void start(const QString&) override {
         changed({snow_shot::update::UpdateState::Idle, {}, {}, 0, 0}, true, true, true);
     }
-    void setMode(const QString&) override {}
     void check(bool) override {
         finished(QStringLiteral("check"), QStringLiteral("failed"));
     }
@@ -283,7 +282,6 @@ void stableVersionsDoNotClaimToBePreviews() {
 void wrappedVersionAndPreviewBadgeFit() {
     QCoreApplication::setApplicationVersion(QStringLiteral("12.34.56-beta.7+build.89"));
     auto& manager = styles::ThemeManager::instance();
-    const int initialFontSize = manager.appFontSize();
     AboutPageWidget page;
     page.resize(360, 540);
     page.show();
@@ -300,26 +298,22 @@ void wrappedVersionAndPreviewBadgeFit() {
                 badge->geometry().bottom() < notes->geometry().top(),
             "the entire translated preview badge fits between the version and changelog");
     page.resize(260, 540);
-    for (const int size : {24, 32}) {
-        require(manager.setAppFontSize(size), "enable large version text");
-        flushEvents();
-        for (auto* label : {value, badge}) {
-            require(label->width() >= label->minimumSizeHint().width() &&
-                        label->height() >= label->heightForWidth(label->width()),
-                    "each wrapped label fits its longest word and all its lines");
-        }
-        require(value->wordWrap() && value->geometry().bottom() < badge->geometry().top() &&
-                    badge->geometry().bottom() < notes->geometry().top(),
-                "the prerelease suffix and translated badge stay visible when both wrap");
+    flushEvents();
+    for (auto* label : {value, badge}) {
+        require(label->width() >= label->minimumSizeHint().width() &&
+                    label->height() >= label->heightForWidth(label->width()),
+                "each wrapped label fits its longest word and all its lines");
     }
+    require(badge->geometry().top() > value->geometry().bottom() &&
+                badge->geometry().bottom() < notes->geometry().top(),
+            "the prerelease suffix and translated badge stay visible at narrow widths");
     page.resize(900, 540);
     flushEvents();
     const auto& metric = manager.themeColorScheme().metricAlias;
     require(value->font().pixelSize() == metric.fontSize &&
                 badge->font().pixelSize() == metric.fontSizeSM,
-            "widening the page restores the requested font sizes");
+            "widening the page keeps the requested font sizes");
     QCoreApplication::removeTranslator(&translator);
-    require(manager.setAppFontSize(initialFontSize), "restore the About font size");
     page.resize(700, 540);
     flushEvents();
     require(!value->wordWrap() && value->height() < 2 * value->fontMetrics().height() &&
@@ -592,84 +586,21 @@ void largerTypeKeepsEveryActionReachable() {
     flushEvents();
 }
 
-void updatePolicyAndUnavailableCopy() {
-    snow_shot::presentation::GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    const auto binding = settings::SettingsSelectBinding::UpdateMode;
-#ifdef Q_OS_MACOS
-    require(backend.selectValue(binding).toString() == QStringLiteral("next_launch"),
-            "macOS defaults to next-launch updates");
-    for (const QString& value :
-         {QStringLiteral("manual"), QStringLiteral("check"), QStringLiteral("next_launch")}) {
-        require(backend.applySelectValue(binding, value) &&
-                    backend.selectValue(binding).toString() == value,
-                "macOS check policies round-trip");
-    }
-    require(backend.applySelectValue(binding, QStringLiteral("download")) &&
-                backend.selectValue(binding).toString() == QStringLiteral("check"),
-            "legacy policy maps to check");
+void updatePolicyIsFixedAndUnavailableCopy() {
+    require(!snow_shot::storage::ConfigurationSchema::contains(
+                QStringLiteral("updates/mode")),
+            "the updater exposes no configurable update mode");
     snow_shot::update::UpdateService updates(aboutUpdateOptions());
     startAboutUpdates(updates);
-    QList<QUrl> opened;
-    AboutPageWidget page(
-        nullptr,
-        [&](const QUrl& url) {
-            opened.append(url);
-            return true;
-        },
-        &updates);
-    page.resize(660, 540);
-    page.show();
-    flushEvents();
-    require(child<adqt::widgets::AdButton>(page, "aboutUpdateAction")->isEnabled(),
-            "macOS can check without installation metadata");
-    auto& status = const_cast<snow_shot::update::UpdateStatus&>(updates.status());
-    status = {
-        snow_shot::update::UpdateState::Available,
-        QStringLiteral("2.0.0"),
-        {},
-        0,
-        0,
-        QUrl(QStringLiteral("https://github.com/mg-chao/snow-shot/releases/tag/v2.0.0_snow-shot"))};
-    updates.statusChanged();
-    auto* action = child<adqt::widgets::AdButton>(page, "aboutUpdateAction");
-    require(action->text() == QStringLiteral("View update details"),
-            "About explains external download");
-    action->click();
-    require(opened == QList<QUrl>{status.downloadUrl}, "About opens the exact GitHub release");
-    status.downloadUrl =
-        QUrl(QStringLiteral("https://gitee.com/mg-chao/snow-apps/releases/tag/v2.0.0_snow-shot"));
-    emit updates.statusChanged();
-    flushEvents();
-    require(action->text() == QStringLiteral("View update details"),
-            "About identifies Gitee release");
-    action->click();
-    require(opened.last() == status.downloadUrl, "About opens the exact Gitee release");
-#else
-    require(backend.selectValue(binding).toString() == QStringLiteral("next_launch"),
-            "next-launch updates are the default update policy");
-    for (const QString& value :
-         {QStringLiteral("manual"), QStringLiteral("check"), QStringLiteral("download")}) {
-        require(backend.applySelectValue(binding, value) &&
-                    backend.selectValue(binding).toString() == value,
-                "update policy round-trips through the settings backend");
-    }
-    require(!backend.applySelectValue(binding, QStringLiteral("invalid")) &&
-                backend.selectValue(binding).toString() == QStringLiteral("download"),
-            "invalid update policy preserves the previous value");
-    snow_shot::update::UpdateService updates(aboutUpdateOptions());
-    startAboutUpdates(updates);
+    require(updates.canCheck() && !updates.managedByStore(),
+            "manual update checks remain available under the fixed policy");
     AboutPageWidget page(nullptr, {}, &updates);
     require(!child<adqt::widgets::AdButton>(page, "aboutUpdateAction")->isEnabled(),
             "development copies cannot overwrite themselves");
     require(child<QLabel>(page, "aboutUpdateStatus")->text() ==
                 QStringLiteral("Automatic updates are unavailable for this copy"),
             "unavailable update status explains the disabled action");
-#endif
-    require(backend.applySelectValue(binding, QStringLiteral("next_launch")),
-            "restore the update default for subsequent settings tests");
 }
-
 void updateStatesFitTheVersionPanel() {
     using namespace snow_shot::update;
     using adqt::widgets::AdButton;
@@ -944,7 +875,6 @@ void checkLinkStartsManualUpdateCheck() {
     options.storeManaged = false;
     UpdateService updates(std::move(options));
     startAboutUpdates(updates);
-    updates.setMode(QStringLiteral("manual"));
     const_cast<UpdateStatus&>(updates.status()).state = UpdateState::Available;
     AboutPageWidget page(nullptr, {}, &updates);
     page.resize(660, 540);
@@ -1211,30 +1141,19 @@ void traySettingsAndFunctionNavigation() {
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
     settings::SettingsRuntimeSession session(registry, backend);
-    const auto left = settings::SettingsSelectBinding::TrayLeftClickAction;
-    const auto middle = settings::SettingsSelectBinding::TrayMiddleClickAction;
-    require(backend.resetSection(settings::SettingsSectionReset::Tray), "reset tray settings");
-    require(backend.selectValue(left).toString() == QStringLiteral("screenshot") &&
-                backend.selectValue(middle).toString() == QStringLiteral("screenshot_fixed"),
-            "tray reset must restore distinct defaults");
-    for (const auto& action :
-         {QStringLiteral("none"), QStringLiteral("screenshot"), QStringLiteral("show_main_window"),
-          QStringLiteral("screenshot_copy"), QStringLiteral("screenshot_fixed"),
-          QStringLiteral("pin_clipboard_content"), QStringLiteral("restore_last_closed_windows"),
-          QStringLiteral("hide_show_all_windows"), QStringLiteral("open_capture_history"),
-          QStringLiteral("open_pin_to_screen_management"),
-          QStringLiteral("open_function_settings")}) {
-        const auto previousMiddle = backend.selectValue(middle);
-        require(backend.applySelectValue(left, action) && backend.selectValue(left) == action &&
-                    backend.selectValue(middle) == previousMiddle,
-                "left-click updates must preserve the middle-click choice");
-        require(backend.applySelectValue(middle, action) && backend.selectValue(middle) == action &&
-                    backend.selectValue(left) == action,
-                "middle-click updates must preserve the left-click choice");
-    }
-    require(!backend.applySelectValue(middle, QStringLiteral("invalid")) &&
-                backend.selectValue(middle).toString() == QStringLiteral("open_function_settings"),
-            "invalid writes must preserve the last valid setting");
+    require(!snow_shot::storage::ConfigurationSchema::contains(
+                QStringLiteral("tray/left_click_action")) &&
+                !snow_shot::storage::ConfigurationSchema::contains(
+                    QStringLiteral("tray/middle_click_action")) &&
+                !snow_shot::storage::ConfigurationSchema::contains(
+                    QStringLiteral("tray/menu_options")),
+            "removed tray action and menu configuration keys stay deleted");
+    require(session.reset(settings::SettingsSectionReset::Tray),
+            "reset tray settings");
+    require(backend.switchValue(settings::SettingsSwitchBinding::TrayEnabled) &&
+                backend.radioValue(settings::SettingsRadioBinding::TrayIcon) ==
+                    QStringLiteral("default"),
+            "tray reset restores base tray defaults");
     auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
     constexpr auto darkIcon = settings::SettingsRadioBinding::TrayDarkIcon;
     constexpr auto darkCustomIcon = settings::SettingsFilePathBinding::TrayDarkCustomIcon;
@@ -1255,24 +1174,20 @@ void traySettingsAndFunctionNavigation() {
     require(
         configuration.setValues({{QStringLiteral("tray/enabled"), false},
                                  {QStringLiteral("tray/icon"), QStringLiteral("dark")},
-                                 {QStringLiteral("tray/custom_icon"), QStringLiteral("test.ico")},
-                                 {QStringLiteral("tray/menu_options"), QJsonArray{}}}),
-        "modify the icon and menu settings in the merged tray section");
-    // macOS omits middle-click from the tray section, so a reset leaves that value alone.
-    const auto expectedMiddle = registry.fieldForSelect(middle)
-                                    ? QStringLiteral("screenshot_fixed")
-                                    : QStringLiteral("open_function_settings");
+                                 {QStringLiteral("tray/custom_icon"), QStringLiteral("test.ico")}}),
+        "modify the tray settings section");
     require(session.reset(settings::SettingsSectionReset::Tray) &&
-                backend.selectValue(left).toString() == QStringLiteral("screenshot") &&
-                backend.selectValue(middle).toString() == expectedMiddle,
-            "reset must restore the click actions exposed by the tray section");
+                backend.switchValue(settings::SettingsSwitchBinding::TrayEnabled) &&
+                backend.radioValue(settings::SettingsRadioBinding::TrayIcon) ==
+                    QStringLiteral("default"),
+            "reset must restore the tray settings exposed by the section");
     for (const QString& key :
          {QStringLiteral("tray/enabled"), QStringLiteral("tray/icon"),
           QStringLiteral("tray/custom_icon"), QStringLiteral("tray/dark_icon"),
-          QStringLiteral("tray/dark_custom_icon"), QStringLiteral("tray/menu_options")}) {
+          QStringLiteral("tray/dark_custom_icon"), QStringLiteral("tray/use_system_icon_color")}) {
         require(configuration.value(key) ==
                     snow_shot::storage::ConfigurationSchema::defaultValue(key),
-                "the merged tray reset also restores its icon and menu settings");
+                "the merged tray reset also restores its icon settings");
     }
     MainWindow window(registry, session);
     window.showGeneralSettings();
@@ -1585,7 +1500,7 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--updates-only"))) {
-        updatePolicyAndUnavailableCopy();
+        updatePolicyIsFixedAndUnavailableCopy();
         updateStatesFitTheVersionPanel();
         checkLinkStartsManualUpdateCheck();
         changingUpdateActionsKeepFocusInThePanel();
@@ -1613,7 +1528,7 @@ int main(int argc, char** argv) {
     projectLinksFitWithoutCards();
     projectLinksAreExplicitAccessibleAndRecoverable();
     storeUpdatesOpenMicrosoftStore();
-    updatePolicyAndUnavailableCopy();
+    updatePolicyIsFixedAndUnavailableCopy();
     updateStatesFitTheVersionPanel();
     checkLinkStartsManualUpdateCheck();
     changingUpdateActionsKeepFocusInThePanel();

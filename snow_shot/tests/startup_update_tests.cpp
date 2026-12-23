@@ -95,8 +95,7 @@ int fakeSidecar(int argc, char** argv) {
         const QString name = command.value(QStringLiteral("command")).toString();
         if (name == u"execute") {
             require(command.value(QStringLiteral("operation")).toString() == u"apply" &&
-                        command.value(QStringLiteral("trigger")).toString() == u"startup" &&
-                        command.value(QStringLiteral("mode")).toString() == u"next_launch",
+                        command.value(QStringLiteral("trigger")).toString() == u"startup",
                     "startup uses only the cached apply operation");
             if (scenario == u"absent" || scenario == u"invalid" || scenario == u"partial") {
                 complete("success", "Available");
@@ -466,7 +465,6 @@ int main(int argc, char** argv) {
         auto value = options(QStringLiteral("ready"));
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         const QStringList acceptedPaths{
             directory.filePath(QString(snow_shot::update::kMaximumRelaunchArgumentsBytes, u'x'))};
         int commits = 0;
@@ -514,7 +512,6 @@ int main(int argc, char** argv) {
         auto value = options(scenario);
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         QStringList images = initialImages;
         const QStringList forwardedImages{directory.filePath(QStringLiteral("late \u96ea.jpeg")),
                                           directory.filePath(QStringLiteral("last image.webp"))};
@@ -585,7 +582,6 @@ int main(int argc, char** argv) {
           QStringLiteral("declined"), QStringLiteral("failed"), QStringLiteral("malformed"),
           QStringLiteral("timeout"), QStringLiteral("commit-failed")}) {
         UpdateService service(options(scenario));
-        service.setMode(QStringLiteral("next_launch"));
         int flushes = 0;
         const auto result = snow_shot::update::runStartupUpdate(
             service,
@@ -604,7 +600,6 @@ int main(int argc, char** argv) {
         auto value = options(QStringLiteral("late-ready"));
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         int flushes = 0;
         int suspensions = 0;
         int commits = 0;
@@ -637,7 +632,6 @@ int main(int argc, char** argv) {
         auto value = options(QStringLiteral("ready"));
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         const auto result = snow_shot::update::runStartupUpdate(
             service, [] { return true; }, [&] { return foregroundRequested; });
         require(result == StartupUpdateResult::ExitForUpdate,
@@ -653,7 +647,6 @@ int main(int argc, char** argv) {
         auto value = options(QStringLiteral("ready"));
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         int flushes = 0;
         const auto result = snow_shot::update::runStartupUpdate(service, [&] {
             ++flushes;
@@ -681,7 +674,6 @@ int main(int argc, char** argv) {
         auto value = options(QStringLiteral("delayed"));
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         QProcess secondary;
         bool secondaryStarted = false;
         bool foreground = false;
@@ -731,7 +723,6 @@ int main(int argc, char** argv) {
         auto value = options(scenario);
         const QString cache = value.cacheDirectory;
         UpdateService service(std::move(value));
-        service.setMode(QStringLiteral("next_launch"));
         QProcess secondary;
         bool foreground = false;
         bool suspended = false;

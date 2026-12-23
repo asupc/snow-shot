@@ -570,21 +570,14 @@ void pdfDialogAndSettings(QWidget& owner, const QTemporaryDir& temp) {
             backend.sliderValue(settings::SettingsSliderBinding::ScreenshotImageQuality) == 0,
         "global image encoding settings must round-trip through the settings backend");
     require(storage::ConfigurationSchema::defaultValue(
-                QStringLiteral("capture_history/compression_level")) == QStringLiteral("medium") &&
-                backend.selectValue(settings::SettingsSelectBinding::HistoryCompressionLevel) ==
-                    QStringLiteral("medium") &&
-                backend.applySelectValue(settings::SettingsSelectBinding::HistoryCompressionLevel,
-                                         QStringLiteral("high")) &&
-                backend.selectValue(settings::SettingsSelectBinding::HistoryCompressionLevel) ==
+                QStringLiteral("screenshot/compression_level")) == QStringLiteral("medium") &&
+                backend.selectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel) ==
                     QStringLiteral("high") &&
                 settings.compressionLevel() == QStringLiteral("high") &&
-                !backend.applySelectValue(settings::SettingsSelectBinding::HistoryCompressionLevel,
+                !backend.applySelectValue(settings::SettingsSelectBinding::ScreenshotCompressionLevel,
                                           QStringLiteral("invalid")) &&
-                backend.resetSection(settings::SettingsSectionReset::HistoryPolicy) &&
-                backend.selectValue(settings::SettingsSelectBinding::HistoryCompressionLevel) ==
-                    QStringLiteral("medium") &&
                 settings.compressionLevel() == QStringLiteral("high"),
-            "history display compression must validate, reset, and remain independent of output");
+            "image compression must validate and preserve the accepted value");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotOutput) &&
                 settings.pdfPageSize() == QStringLiteral("a4_portrait") &&
                 settings.compressionLevel() == QStringLiteral("medium") &&
@@ -3890,8 +3883,6 @@ void rejectedCalculationRetries(QWidget& owner, const QTemporaryDir& temp) {
 
 void runScreenshotSaveResultTests();
 
-void runImageCompressionTests();
-
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QApplication::setQuitOnLastWindowClosed(false);
@@ -3973,12 +3964,6 @@ int main(int argc, char* argv[]) {
             ScreenshotExportCoordinator::shared().shutdown();
             storage::ApplicationStorage::instance().shutdown();
             std::cout << "PDF dialog tests passed\n";
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--image-compression"))) {
-            runImageCompressionTests();
-            ScreenshotExportCoordinator::shared().shutdown();
-            storage::ApplicationStorage::instance().shutdown();
             return 0;
         }
         if (app.arguments().contains(QStringLiteral("--remember-format"))) {

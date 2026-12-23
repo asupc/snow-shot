@@ -4,7 +4,6 @@
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 #include "snow_shot/storage/applicationstorage.h"
-#include "snow_shot/storage/cloudsyncconfiguration.h"
 #include "snow_shot/storage/configurationschema.h"
 
 #include <QApplication>
@@ -92,18 +91,18 @@ void regionOperationShortcutsPersistValidateAndReset(settings::SettingsRuntimeSe
 void screenshotQuickActionShortcutsReset(settings::SettingsRuntimeSession& session) {
     using Action = snow_shot::presentation::GlobalShortcutAction;
     const shortcuts::ShortcutBinding removed{QStringLiteral("Ctrl+Alt+F8")};
-    const shortcuts::ShortcutBindingList historyBinding{QStringLiteral("Ctrl+Alt+F12")};
-    const auto* historyField = session.shortcutConflictField(Action::OpenCaptureHistory);
+    const shortcuts::ShortcutBindingList ocrCopyBinding{QStringLiteral("Ctrl+Alt+F12")};
+    const auto* ocrCopyField = session.shortcutConflictField(Action::ScreenshotOcrCopy);
     require(
-        historyField &&
-            session.applyShortcuts(Action::OpenCaptureHistory, {removed, historyBinding.first()}) &&
-            session.clearBinding(historyField->id, removed) &&
-            !session.clearBinding(historyField->id, removed) &&
-            session.shortcutState(Action::OpenCaptureHistory).shortcuts == historyBinding,
+        ocrCopyField &&
+            session.applyShortcuts(Action::ScreenshotOcrCopy, {removed, ocrCopyBinding.first()}) &&
+            session.clearBinding(ocrCopyField->id, removed) &&
+            !session.clearBinding(ocrCopyField->id, removed) &&
+            session.shortcutState(Action::ScreenshotOcrCopy).shortcuts == ocrCopyBinding,
         "clearing a global conflict preserves the owner's other shortcut and rejects stale clears");
     require(session.reset(settings::SettingsSectionReset::OtherShortcuts) &&
-                session.shortcutState(Action::OpenCaptureHistory).shortcuts == historyBinding,
-            "Other reset must preserve the Screenshot history hotkey");
+                session.shortcutState(Action::ScreenshotOcrCopy).shortcuts == ocrCopyBinding,
+            "Other reset must preserve the Screenshot OCR copy hotkey");
     require(
         session.applyShortcuts(Action::ScreenshotScrolling, {QStringLiteral("Ctrl+Alt+F9")}) &&
             session.applyShortcuts(Action::ScreenshotSave, {QStringLiteral("Ctrl+Alt+F10")}) &&
@@ -113,7 +112,7 @@ void screenshotQuickActionShortcutsReset(settings::SettingsRuntimeSession& sessi
                 session.shortcutState(Action::ScreenshotScrolling).shortcuts.isEmpty() &&
                 session.shortcutState(Action::ScreenshotSave).shortcuts.isEmpty() &&
                 session.shortcutState(Action::ScreenshotQuickSave).shortcuts.isEmpty() &&
-                session.shortcutState(Action::OpenCaptureHistory).shortcuts.isEmpty(),
+                session.shortcutState(Action::ScreenshotOcrCopy).shortcuts.isEmpty(),
             "Screenshot reset clears optional hotkeys to their unset defaults");
     const auto& configuration = storage::ApplicationStorage::instance().configuration();
     require(configuration.value(QStringLiteral("global_shortcuts/screenshot_scrolling"))
@@ -125,7 +124,7 @@ void screenshotQuickActionShortcutsReset(settings::SettingsRuntimeSession& sessi
                 configuration.value(QStringLiteral("global_shortcuts/screenshot_quick_save"))
                     .toArray()
                     .isEmpty() &&
-                configuration.value(QStringLiteral("global_shortcuts/open_capture_history"))
+                configuration.value(QStringLiteral("global_shortcuts/screenshot_ocr_copy"))
                     .toArray()
                     .isEmpty(),
             "Screenshot reset persists cleared optional hotkeys");
@@ -222,9 +221,8 @@ void unmappedShortcutIsInvalid(settings::BuiltInSettingsBackend& backend) {
     const auto values = shortcuts::shortcutBindingsToJson({unmapped});
     require(!backend.applyLocalShortcuts(scope, action, {unmapped}) &&
                 !storage::setLocalShortcutValuesAtomic({{key, values}}) &&
-                !storage::cloudSettingShortcutChangesValid(before, {{key, values}}) &&
                 storage::ApplicationStorage::instance().configuration().snapshot() == before,
-            "settings and cloud writes must reject unmappable portable-only shortcuts");
+            "settings and local writes must reject unmappable portable-only shortcuts");
 }
 
 void ocrCopyRejectsSelectAll(settings::BuiltInSettingsBackend& backend) {
@@ -244,10 +242,8 @@ void ocrCopyRejectsSelectAll(settings::BuiltInSettingsBackend& backend) {
                         snow_shot::presentation::GlobalShortcutFailureReason::InvalidShortcut,
                 "settings reject the fixed select-current-screen key for OCR copy");
         require(!storage::ScreenshotShortcutSettings().setShortcuts(action, {binding}) &&
-                    !storage::cloudSettingShortcutChangesValid(
-                        before, {{key, shortcuts::shortcutBindingsToJson({binding})}}) &&
                     backend.localShortcuts(scope, action) == original,
-                "local writes and cloud sync reject reserved OCR copy shortcuts");
+                "local writes reject reserved OCR copy shortcuts");
     }
 }
 

@@ -287,15 +287,8 @@ void runScreenshotOverlayInputTests() {
         }
     }
 
-    namespace mouseOperations = snow_shot::mouse;
-    auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-    const auto key = mouseOperations::definition(mouseOperations::Action::ShotCopy).key();
-    const auto previous = store.value(key);
-    const auto restore = qScopeGuard([&] { store.setValue(key, previous); });
-    const auto keys = Qt::ControlModifier;
-    require(store.setValue(
-                key, mouseOperations::encode({mouseOperations::Kind::Click, Qt::LeftButton, keys})),
-            "bind screenshot Copy to a modified left click");
+    // Screenshot mouse bindings are fixed: double-click copies, while a modified
+    // click or drag remains a selection gesture.
     overlay.restoreNativeSurface();
     overlay.show();
     QApplication::processEvents();
@@ -306,26 +299,35 @@ void runScreenshotOverlayInputTests() {
     sink.doubleClicks.clear();
     const QPointF origin(80, 100);
     const QPointF end = origin + QPointF(QApplication::startDragDistance() + 2, 5);
-
-    mouse(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton, true, keys);
-    require(sink.presses.isEmpty() && sink.doubleClicks.isEmpty(),
-            "the binding defers selection and completion while the click is held");
+    mouse(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton, true, Qt::NoModifier);
+    mouse(QEvent::MouseButtonRelease, origin, Qt::LeftButton, {}, true, Qt::NoModifier);
+    mouse(QEvent::MouseButtonDblClick, origin, Qt::LeftButton, Qt::LeftButton, true,
+          Qt::NoModifier);
     mouse(QEvent::MouseButtonRelease, origin, Qt::LeftButton, {}, true, Qt::NoModifier);
     require(sink.doubleClicks == QVector<QPointF>{origin} && sink.presses.isEmpty() &&
                 sink.releases.isEmpty(),
-            "only Copy runs when release remains below the threshold");
-
+            "the fixed double-click binding copies without starting a selection");
+    sink.doubleClicks.clear();
+    sink.presses.clear();
+    sink.releases.clear();
+    mouse(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton, true,
+          Qt::ControlModifier);
+    mouse(QEvent::MouseButtonRelease, origin, Qt::LeftButton, {}, true, Qt::NoModifier);
+    require(sink.doubleClicks.isEmpty() && !sink.presses.isEmpty(),
+            "a modified click never completes the fixed double-click Copy binding");
     for (const bool deliverMove : {true, false}) {
         sink.presses.clear();
         sink.moves.clear();
         sink.releases.clear();
-        mouse(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton, true, keys);
+        sink.doubleClicks.clear();
+        mouse(QEvent::MouseButtonPress, origin, Qt::LeftButton, Qt::LeftButton, true,
+              Qt::NoModifier);
         if (deliverMove)
             mouse(QEvent::MouseMove, end, Qt::NoButton, Qt::LeftButton, true, Qt::NoModifier);
         mouse(QEvent::MouseButtonRelease, end, Qt::LeftButton, {}, true, Qt::NoModifier);
-        require(sink.presses == QVector<QPointF>{origin} && sink.pressModifiers == keys &&
-                    sink.moves == QVector<QPointF>{end} && sink.releases == QVector<QPointF>{end} &&
-                    sink.modifiers == Qt::NoModifier && sink.doubleClicks.size() == 1,
-                "a drag gets its original selection press and never invokes Copy");
+        require(sink.presses == QVector<QPointF>{origin} &&
+                    sink.moves == QVector<QPointF>{end} &&
+                    sink.releases == QVector<QPointF>{end} && sink.doubleClicks.isEmpty(),
+                "a single drag remains a selection gesture and never invokes Copy");
     }
 }

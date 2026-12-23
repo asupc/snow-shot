@@ -1,7 +1,6 @@
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/app/distribution.h"
 #include "snow_shot/app/edition.h"
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "snow_shot/storage/pinnedwindowrepository.h"
 #include "snow_shot/storage/storagedirectorychange.h"
 #include <QCoreApplication>
@@ -53,8 +52,6 @@ storage::StorageDirectoryChangeOptions options(const QTemporaryDir& dir) {
         QDir(result.source).filePath(QStringLiteral(".snow-shot-device-state"));
     write(QDir(result.source).filePath(QStringLiteral("config.json")),
           QByteArrayLiteral("settings"));
-    write(QDir(result.source).filePath(QStringLiteral("capture_history/records/one")),
-          QByteArrayLiteral("payload"));
     write(QDir(result.source).filePath(QStringLiteral("assets/ocr/model")),
           QByteArrayLiteral("model"));
     write(QDir(result.source).filePath(QStringLiteral("logs/one.log")), QByteArrayLiteral("log"));
@@ -142,9 +139,9 @@ void transactions() {
     const auto result = storage::changeStorageDirectory(o);
     require(result.success && result.warning.isEmpty(), "successful copy and cleanup");
     require(progress > 5, "real progress emitted");
-    require(read(QDir(o.destination).filePath(QStringLiteral("capture_history/records/one"))) ==
-                "payload",
-            "verified history preserved");
+    require(read(QDir(o.destination).filePath(QStringLiteral("assets/ocr/model"))) ==
+                "model",
+            "verified OCR assets preserved");
     require(!QFileInfo::exists(QDir(o.source).filePath(QStringLiteral("config.json"))),
             "old payload removed");
     require(QFileInfo::exists(storage::storageBootstrapPath(o.source, o.paths.executableDirectory)),
@@ -239,7 +236,7 @@ void returnToDefaultProtectsRetainedFiles() {
     for (const auto& name :
          {QStringLiteral(".hidden"), QStringLiteral("config.json"),
           QStringLiteral(".snow-shot-storage-unrelated.json"),
-          QStringLiteral("capture_history/item"), QStringLiteral("pinned_windows_v2/index.json")}) {
+          QStringLiteral("pinned_windows_v2/index.json")}) {
         const auto conflict = target.filePath(name);
         write(conflict, "existing");
         const auto result = storage::changeStorageDirectory(o);
@@ -414,20 +411,6 @@ storage::PinnedWindowRecord pin() {
     record.initialWindowSize = record.nativeGeometry.size();
     return record;
 }
-storage::CaptureHistoryDraft screenshot() {
-    storage::CaptureHistoryDraft draft;
-    draft.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    draft.createdUtc = QDateTime::currentDateTimeUtc();
-    draft.canvasBounds = QRect(0, 0, 4, 4);
-    draft.selection.rectangle = draft.canvasBounds;
-    draft.selection.shadowColor = QColor(0, 0, 0, 96);
-    draft.canvasHistory = QByteArrayLiteral("{\"schemaVersion\":1,\"document\":{},\"history\":{}}");
-    QImage image(4, 4, QImage::Format_RGBA8888);
-    image.fill(Qt::red);
-    draft.displays.push_back({QStringLiteral("display"), QStringLiteral("Display"), image});
-    return draft;
-}
-
 void crossVolumeCopy() {
     QTemporaryDir source;
     QTemporaryDir destination(QDir::current().filePath(QStringLiteral("storage-migration-XXXXXX")));
@@ -802,12 +785,7 @@ void preparationClosesStorageAdmission() {
     require(app.initialize(options).success && app.flushNow().success,
             "preparation admission fixture initialized and settled");
     QCoreApplication::processEvents();
-    const auto oldHistoryPolicy = app.captureHistoryPolicy();
     const auto oldPinnedPolicy = app.pinnedWindowPolicy();
-    auto historyPolicy = oldHistoryPolicy;
-    historyPolicy.mode = oldHistoryPolicy.mode == storage::CaptureHistoryMode::Full
-                             ? storage::CaptureHistoryMode::Disabled
-                             : storage::CaptureHistoryMode::Full;
     auto pinnedPolicy = oldPinnedPolicy;
     pinnedPolicy.enabled = !pinnedPolicy.enabled;
     int pinRequests = 0;
@@ -821,11 +799,8 @@ void preparationClosesStorageAdmission() {
         QObject::connect(&app, &storage::ApplicationStorage::pinnedWindowDeleteRequested, &app,
                          [&](const auto&) { ++pinRequests; });
     const auto checkBlocked = [&] {
-        require(!app.requestCaptureHistoryPolicyAsync(historyPolicy).get().success &&
-                    !app.requestCaptureHistoryClearAsync().get().success &&
-                    !app.requestPinnedWindowPolicy(pinnedPolicy) &&
+        require(!app.requestPinnedWindowPolicy(pinnedPolicy) &&
                     !app.requestPinnedWindowClear() &&
-                    !app.requestThumbnailCacheClearAsync().get().success &&
                     !app.requestRecordingTempClearAsync().get().success &&
                     !app.requestSmartSelectionModeAsync(snow_shot::SmartSelectionMode::Disabled)
                          .get()
@@ -839,10 +814,8 @@ void preparationClosesStorageAdmission() {
         app.requestStorageUsageRefresh();
         app.requestStorageUsageRefreshIfStale();
         const auto status = app.status();
-        require(pinRequests == 0 && app.captureHistoryPolicy() == oldHistoryPolicy &&
-                    app.pinnedWindowPolicy() == oldPinnedPolicy && !status.historyClearing &&
-                    !status.pinnedClearing && !status.cacheClearing &&
-                    !status.historyPolicyUpdating && !status.pinnedPolicyUpdating,
+        require(pinRequests == 0 && app.pinnedWindowPolicy() == oldPinnedPolicy &&
+                    !status.pinnedClearing && !status.cacheClearing && !status.pinnedPolicyUpdating,
                 "blocked requests leave policies, command publication and busy flags unchanged");
     };
     int phases = 0;
@@ -861,8 +834,7 @@ void preparationClosesStorageAdmission() {
     require(app.requestDirectoryChange(target, true).success, "prepared migration starts");
     app.waitForDirectoryChange();
     require(phases == 2 && app.configurationDirectory() == target && !app.directoryChanging() &&
-                app.checkpoint().result().success && app.requestPinnedWindowPolicy(pinnedPolicy) &&
-                app.requestCaptureHistoryPolicyAsync(historyPolicy).get().success,
+                app.checkpoint().result().success && app.requestPinnedWindowPolicy(pinnedPolicy),
             "final completion releases admission with original policies intact");
     app.requestPinnedWindowShow(QStringLiteral("pin"));
     require(pinRequests == 1, "pin commands reopen only after restoration finishes");
@@ -992,7 +964,6 @@ void liveSwitch(bool migrate) {
     require(app.initialize({dir.filePath(QStringLiteral("bin")), source, 60000}).success,
             "initialize app storage");
     auto* configuration = &app.configuration();
-    auto* history = &app.captureHistory();
     auto* pins = &app.pinnedWindows();
     require(configuration->setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                     QStringLiteral("disabled")),
@@ -1012,10 +983,6 @@ void liveSwitch(bool migrate) {
     require(pins->updateStackingOrder(QStringLiteral("default"), stacking).success,
             "non-timestamp stacking metadata before relocation");
     write(QDir(source).filePath(QStringLiteral("assets/ocr/test")), QByteArrayLiteral("ocr"));
-    const auto publication = history->publish(screenshot()).get();
-    if (!publication.storage.success)
-        std::cerr << publication.storage.error.toStdString() << '\n';
-    require(publication.storage.success, "screenshot fixture");
     auto& diagnostics = snow_shot::diagnostics::DiagnosticsService::instance();
     snow_shot::diagnostics::DiagnosticsOptions logOptions;
     logOptions.directories = {QDir(source).filePath(QStringLiteral("logs"))};
@@ -1067,8 +1034,7 @@ void liveSwitch(bool migrate) {
         std::cerr << outcome.error.toStdString() << '\n';
     require(finished && outcome.success, "asynchronous migration completes");
     require(!invalidSession.load(), "concurrent diagnostics calls retain complete sessions");
-    require(configuration == &app.configuration() && history == &app.captureHistory() &&
-                pins == &app.pinnedWindows(),
+    require(configuration == &app.configuration() && pins == &app.pinnedWindows(),
             "consumer references remain valid");
     require(app.configurationDirectory() == target && !app.directoryChanging(),
             "new directory immediately active");
@@ -1079,12 +1045,6 @@ void liveSwitch(bool migrate) {
                 !QFileInfo::exists(QDir(target).filePath(QStringLiteral("logs"))) &&
                 diagnostics.flush(),
             "diagnostics stay in place without restarting during data migration");
-    require(history->records().size() == (migrate ? 1 : 0), "history migration follows switch");
-    if (migrate)
-        require(history->load(history->records().front()).has_value(),
-                "existing history payload readable through stable reference");
-    require(history->publish(screenshot()).get().storage.success,
-            "history publication works after relocation");
     require(pins->loadRecord(open.id).has_value(), "open pin preserved");
     const auto relocatedPin = pins->loadRecord(filePin.id);
     require(relocatedPin && relocatedPin->originalFilePath.startsWith(target + u'/') &&
@@ -1120,9 +1080,8 @@ void liveSwitch(bool migrate) {
         app.waitForDirectoryChange();
         require(app.configurationDirectory() == source &&
                     app.status().effectiveMode == storage::StorageMode::ApplicationData &&
-                    app.captureHistory().records().size() == 2 &&
                     app.pinnedWindows().loadRecord(open.id).has_value(),
-                "return restores application data mode and preserves history and pins");
+                "return restores application data mode and preserves pins");
         app.shutdown();
         require(app.initialize({dir.filePath(QStringLiteral("bin")), source, 60000}).success &&
                     app.status().effectiveMode == storage::StorageMode::ApplicationData &&

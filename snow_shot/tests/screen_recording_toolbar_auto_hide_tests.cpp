@@ -377,19 +377,12 @@ void appearanceMatchesToolbar() {
     namespace styles = snow_shot::presentation::styles;
     auto& themes = styles::ThemeManager::instance();
     const auto savedTheme = themes.themeMode();
-    const storage::ScreenshotUiSettings ui;
-    const QString savedSize = ui.toolbarSize();
-    const auto restore = qScopeGuard([&] {
-        themes.setThemeMode(savedTheme);
-        require(ui.setToolbarSize(savedSize), "restore toolbar appearance fixture size");
-    });
+    const auto restore = qScopeGuard([&] { themes.setThemeMode(savedTheme); });
     require(storage::RecordingSettings().setAutoHideToolbar(true), "enable appearance fixtures");
     ToolbarFixture fixture;
     for (const auto appearance : {styles::ThemeAppearance::Light, styles::ThemeAppearance::Dark}) {
         themes.setThemeAppearance(appearance);
-        for (const QString& size : {QStringLiteral("normal"), QStringLiteral("small")}) {
-            require(ui.setToolbarSize(size), "apply toolbar size to an existing edge control");
-            for (const Side side : {Side::Left, Side::Right}) {
+        for (const Side side : {Side::Left, Side::Right}) {
                 fixture.toolbar.showWithoutActivating();
                 fixture.place(side);
                 fixture.collapse();
@@ -435,7 +428,6 @@ void appearanceMatchesToolbar() {
                 control->setDown(false);
                 control->setAttribute(Qt::WA_UnderMouse, false);
             }
-        }
     }
 }
 
@@ -895,13 +887,11 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
     namespace styles = snow_shot::presentation::styles;
     const storage::RecordingSettings recording;
     const storage::ScreenshotToolbarSettings toolbar;
-    const storage::ScreenshotUiSettings ui;
     auto& applicationThemes = styles::ThemeManager::instance();
     auto& componentThemes = adqt::theme::ThemeManager::instance();
     const auto savedThemeMode = applicationThemes.themeMode();
     const auto savedThemeConfig = componentThemes.config();
     const bool savedAutoHide = recording.autoHideToolbar();
-    const auto savedSize = ui.toolbarSize();
     constexpr auto drawingKind = storage::ScreenshotToolbarLayoutKind::DrawingTools;
     constexpr auto actionKind = storage::ScreenshotToolbarLayoutKind::RecordingActionTools;
     const auto savedDrawing = toolbar.layout(drawingKind);
@@ -909,7 +899,7 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
     const auto restore = qScopeGuard([&] {
         applicationThemes.setThemeMode(savedThemeMode);
         componentThemes.setConfig(savedThemeConfig);
-        require(recording.setAutoHideToolbar(savedAutoHide) && ui.setToolbarSize(savedSize) &&
+        require(recording.setAutoHideToolbar(savedAutoHide) &&
                     toolbar.setLayout(drawingKind, savedDrawing) &&
                     toolbar.setLayout(actionKind, savedActions),
                 "restore recording toolbar visual-review preferences");
@@ -972,9 +962,7 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
         applicationThemes.setThemeAppearance(appearance);
         const bool dark = appearance == styles::ThemeAppearance::Dark;
         const QString themeName = dark ? QStringLiteral("dark") : QStringLiteral("light");
-        for (const QString& size : {QStringLiteral("normal"), QStringLiteral("small")}) {
-            require(ui.setToolbarSize(size), "configure visual-review toolbar size");
-            for (const int dpr : {1, 2}) {
+        for (const int dpr : {1, 2}) {
                 const int rowTop = headerHeight + rowIndex * rowHeight;
                 sheet.fillRect(
                     QRect(0, rowTop, contactSheet.width(), rowHeight),
@@ -982,7 +970,7 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
                 sheet.setPen(QColor(dark ? QStringLiteral("#e4eaf5") : QStringLiteral("#172236")));
                 sheet.drawText(
                     QRect(18, rowTop + 25, groupWidth - 28, 90), Qt::AlignLeft | Qt::AlignTop,
-                    QStringLiteral("%1\n%2 toolbar\n%3× raster DPR").arg(themeName, size).arg(dpr));
+                    QStringLiteral("%1\nfixed toolbar\n%2× raster DPR").arg(themeName).arg(dpr));
                 ToolbarFixture fixture;
                 for (const Side side : {Side::Left, Side::Right}) {
                     fixture.toolbar.showWithoutActivating();
@@ -1004,7 +992,8 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
                         paint.end();
                         const QString filename =
                             QStringLiteral("%1-%2-%3-%4-%5x.png")
-                                .arg(themeName, size, sideName, stateLabels.at(state).toLower())
+                                .arg(themeName, QStringLiteral("fixed"), sideName,
+                                     stateLabels.at(state).toLower())
                                 .arg(dpr);
                         require(capture.save(directory.filePath(filename)),
                                 "save actual edge-control raster preview");
@@ -1026,7 +1015,6 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
                     button->setAttribute(Qt::WA_UnderMouse, false);
                 }
                 ++rowIndex;
-            }
         }
     }
     sheet.end();

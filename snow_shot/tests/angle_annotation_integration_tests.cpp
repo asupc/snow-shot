@@ -1,4 +1,4 @@
-#include "snow_shot/app/mcp/mcpstylepatch.h"
+#include "snow_shot/presentation/screenshotautomationstylepatch.h"
 #include "snow_shot/presentation/screenshotcanvastoolstyles.h"
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
@@ -122,12 +122,12 @@ void toolConfigurationUpgradesDefaultsAndPreservesCustomLayouts() {
 }
 
 void angleMcpStyleValidationMatchesTheControls() {
-    using namespace snow_shot::app::mcp;
+    using namespace snow_shot::presentation;
     SnowCanvasRuntime runtime;
     SnowCanvasRuntimeEditor editor(runtime, SnowCanvasTool::Angle);
     require(editor.isValid(), "create a headless angle editor");
     const auto apply = [&](const QJsonObject& style) {
-        return mcpStylePatch(editor, editor,
+        return automationStylePatch(editor, editor,
                              {{QStringLiteral("target"), QStringLiteral("angle")},
                               {QStringLiteral("style"), style}});
     };

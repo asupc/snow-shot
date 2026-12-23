@@ -2212,24 +2212,20 @@ void recognitionVisibilityRoundTripsAndDefaultsToHidden() {
     {
         storage::PinnedWindowRepository repository(directory.path());
         record.recognitionVisible = true;
-        record.translationVisible = true;
         require(repository.upsert(record).success && repository.flush().success,
                 "visible recognition state should be saved");
-        require(repository.loadRecord(id)->recognitionVisible &&
-                    repository.loadRecord(id)->translationVisible,
+        require(repository.loadRecord(id)->recognitionVisible,
                 "visible recognition state should survive payload demotion");
         record.recognitionVisible = false;
-        record.translationVisible = false;
         require(repository.updateState(record).success && repository.flush().success,
                 "hidden recognition state should be saved");
     }
     {
         storage::PinnedWindowRepository repository(directory.path());
         const auto loaded = repository.loadRecord(id);
-        require(loaded.has_value() && !loaded->recognitionVisible && !loaded->translationVisible,
+        require(loaded.has_value() && !loaded->recognitionVisible,
                 "hidden recognition state should survive reopening");
         record.recognitionVisible = true;
-        record.translationVisible = true;
         require(repository.updateState(record).success && repository.flush().success,
                 "recognition can be made visible again");
     }
@@ -2237,11 +2233,14 @@ void recognitionVisibilityRoundTripsAndDefaultsToHidden() {
     auto records = root.value(QStringLiteral("records")).toArray();
     require(records.size() == 1 &&
                 records[0].toObject().value(QStringLiteral("recognition_visible")).toBool() &&
-                records[0].toObject().value(QStringLiteral("translation_visible")).toBool(),
-            "the manifest must explicitly store visible recognition");
+                !records[0].toObject().contains(QStringLiteral("translation_visible")) &&
+                !records[0].toObject().contains(QStringLiteral("text_type")),
+            "the manifest must explicitly store visible recognition without removed translation "
+            "fields");
     auto legacyRecord = records[0].toObject();
     legacyRecord.remove(QStringLiteral("recognition_visible"));
-    legacyRecord.remove(QStringLiteral("translation_visible"));
+    legacyRecord.insert(QStringLiteral("translation_visible"), true);
+    legacyRecord.insert(QStringLiteral("text_type"), QStringLiteral("translation"));
     records[0] = legacyRecord;
     root.insert(QStringLiteral("records"), records);
     QFile file(manifest);
@@ -2251,60 +2250,9 @@ void recognitionVisibilityRoundTripsAndDefaultsToHidden() {
     file.close();
     storage::PinnedWindowRepository legacy(directory.path());
     const auto loaded = legacy.loadRecord(id);
-    require(loaded.has_value() && !loaded->recognitionVisible && !loaded->translationVisible,
-            "records without recognition visibility must default to hidden");
-}
-void textTypeRoundTripsAndMigratesLegacyVisibility() {
-    QTemporaryDir directory;
-    require(directory.isValid(), "create text type storage fixture");
-    const QString id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    auto record = recordWithId(id, patternedImage({24, 12}, 9));
-    record.textType = storage::PinnedTextType::TranslationResults;
-    {
-        storage::PinnedWindowRepository repository(directory.path());
-        require(repository.upsert(record).success && repository.flush().success,
-                "persist hidden translation selection");
-    }
-    {
-        storage::PinnedWindowRepository repository(directory.path());
-        const auto loaded = repository.loadRecord(id);
-        require(loaded && loaded->textType == storage::PinnedTextType::TranslationResults &&
-                    !loaded->recognitionVisible && !loaded->translationVisible,
-                "text type survives reopening independently of visibility");
-        record.textType = storage::PinnedTextType::RecognitionResults;
-        record.recognitionVisible = true;
-        record.translationVisible = true;
-        require(repository.updateState(record).success && repository.flush().success &&
-                    repository.loadRecord(id)->textType ==
-                        storage::PinnedTextType::RecognitionResults,
-                "explicit recognition selection overrides legacy translation visibility");
-    }
-    const QString manifest =
-        QDir(directory.path()).filePath(QStringLiteral("pinned_windows_v2/index.json"));
-    auto root = QJsonDocument::fromJson(readBytes(manifest)).object();
-    auto records = root.value(QStringLiteral("records")).toArray();
-    require(records.size() == 1, "one text type record is saved");
-    for (int scenario : {0, 1, 2}) {
-        auto legacy = records[0].toObject();
-        legacy.remove(QStringLiteral("text_type"));
-        legacy.insert(QStringLiteral("translation_visible"), scenario == 0);
-        if (scenario == 2)
-            legacy.insert(QStringLiteral("text_type"), QStringLiteral("unknown"));
-        records[0] = legacy;
-        root.insert(QStringLiteral("records"), records);
-        QFile file(manifest);
-        require(file.open(QIODevice::WriteOnly | QIODevice::Truncate),
-                "write legacy text type fixture");
-        const auto bytes = QJsonDocument(root).toJson();
-        require(file.write(bytes) == bytes.size(), "save legacy text type fixture");
-        file.close();
-        storage::PinnedWindowRepository repository(directory.path());
-        const auto loaded = repository.loadRecord(id);
-        require(loaded && loaded->textType == (scenario == 0
-                                                   ? storage::PinnedTextType::TranslationResults
-                                                   : storage::PinnedTextType::RecognitionResults),
-                "legacy records infer translation and invalid text types default to recognition");
-    }
+    require(loaded.has_value() && !loaded->recognitionVisible,
+            "records without recognition visibility must default to hidden and ignore removed "
+            "translation fields");
 }
 
 void clickThroughStateRoundTripsAndRecoversLegacyOrConflictingMetadata() {
@@ -4034,7 +3982,6 @@ int main(int argc, char* argv[]) {
     }
     if (application.arguments().contains(QStringLiteral("--text-type-only"))) {
         recognitionVisibilityRoundTripsAndDefaultsToHidden();
-        textTypeRoundTripsAndMigratesLegacyVisibility();
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--batch-group-only"))) {
@@ -4108,7 +4055,6 @@ int main(int argc, char* argv[]) {
     removedRecordsPruneTheirPayloads();
     specifiedGroupRemovalIsAtomicAndPersistent();
     recognitionVisibilityRoundTripsAndDefaultsToHidden();
-    textTypeRoundTripsAndMigratesLegacyVisibility();
     clickThroughStateRoundTripsAndRecoversLegacyOrConflictingMetadata();
     alwaysOnTopStateRoundTripsAndDefaultsToEnabledForLegacyRecords();
     pinSourceIdentitySurvivesRestart();

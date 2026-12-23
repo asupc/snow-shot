@@ -92,12 +92,6 @@ class RecordingToolbarCommands : public ScreenshotToolbarCommandSink {
     void startScrollingScreenshot() override {
         ++scrollingRequests;
     }
-    void splitScrollingScreenshot() override {
-        ++scrollingImageSplits;
-    }
-    void editScrollingScreenshot() override {
-        ++scrollingImageEdits;
-    }
     void pinSelectionToScreen() override {}
     void cancelCapture() override {}
     void copySelectionToClipboard() override {}
@@ -125,8 +119,6 @@ class RecordingToolbarCommands : public ScreenshotToolbarCommandSink {
     QList<bool> directionChanges;
     int interval = 0;
     int scrollingRequests = 0;
-    int scrollingImageSplits = 0;
-    int scrollingImageEdits = 0;
     int intervalChanges = 0;
     int moveToolCount = 0;
     int selectToolCount = 0;
@@ -489,18 +481,6 @@ void scrollingIntervalRestoresAndReachesCommands() {
         require(commands.directionChanges == QList<bool>{true, false} &&
                     commands.intervalChanges == 1,
                 "reverse direction changes must reach capture once without editing the interval");
-        auto* splitButton = palette->findChild<QAbstractButton*>(
-            QStringLiteral("screenshotScrollingImageSplittingButton"));
-        require(splitButton != nullptr, "scrolling toolbar must expose Image Splitting");
-        splitButton->click();
-        require(commands.scrollingImageSplits == 1,
-                "Image Splitting must reach the capture command exactly once");
-        auto* editingButton = palette->findChild<QAbstractButton*>(
-            QStringLiteral("screenshotScrollingImageEditingButton"));
-        require(editingButton != nullptr, "scrolling toolbar must expose Image Editing");
-        editingButton->click();
-        require(commands.scrollingImageEdits == 1,
-                "Image Editing must reach the capture command exactly once");
         auto* checkbox = palette->findChild<adqt::widgets::AdCheckbox*>(
             QStringLiteral("screenshotScrollingCaptureInterface"));
         require(checkbox && !checkbox->isChecked(), "the checkbox must restore the saved value");
@@ -625,8 +605,8 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
 
     for (const QString& id :
          {QStringLiteral("shape"), QStringLiteral("text_recognition"),
-          QStringLiteral("table_recognition"), QStringLiteral("qr_code_recognition"),
-          QStringLiteral("copy_to_clipboard"), QStringLiteral("video_recording")}) {
+          QStringLiteral("qr_code_recognition"), QStringLiteral("copy_to_clipboard"),
+          QStringLiteral("video_recording")}) {
         ScreenshotCaptureState capture;
         capture.sessionState = ScreenshotSessionState::OverlayVisible;
         ScreenshotDisplaySession displays;
@@ -649,6 +629,18 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
                      ScreenshotCaptureState& c)
                 : interaction(i), selection(s), capture(c) {}
             void checkCommitted() {
+                if (!(!interaction.selecting() && !interaction.dragging() &&
+                      selection.pixelSelection() == QRect(10, 20, 80, 60) &&
+                      capture.sessionState == ScreenshotSessionState::Editing)) {
+                    std::cerr << "DBG checkCommitted selecting=" << interaction.selecting()
+                              << " dragging=" << interaction.dragging() << " selection="
+                              << selection.pixelSelection().x() << ","
+                              << selection.pixelSelection().y() << " "
+                              << selection.pixelSelection().width() << "x"
+                              << selection.pixelSelection().height() << " session="
+                              << static_cast<int>(capture.sessionState) << " calls=" << calls
+                              << '\n';
+                }
                 require(!interaction.selecting() && !interaction.dragging() &&
                             selection.pixelSelection() == QRect(10, 20, 80, 60) &&
                             capture.sessionState == ScreenshotSessionState::Editing,
@@ -666,11 +658,6 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
                 checkCommitted();
                 interaction.setOcrTool();
                 toolbar->setActiveTool(Tool::Ocr);
-            }
-            void setTableTool() override {
-                checkCommitted();
-                interaction.setTableTool();
-                toolbar->setActiveTool(Tool::Table);
             }
             void setQrTool() override {
                 checkCommitted();
@@ -793,9 +780,8 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
             require(window.palette()->activeTool() == Tool::Shape,
                     "remembered shape must not toggle off an explicitly requested shape");
         if (recognition) {
-            const Tool expected = id == QStringLiteral("text_recognition")    ? Tool::Ocr
-                                  : id == QStringLiteral("table_recognition") ? Tool::Table
-                                                                              : Tool::Qr;
+            const Tool expected =
+                id == QStringLiteral("text_recognition") ? Tool::Ocr : Tool::Qr;
             require(window.palette()->activeTool() == expected,
                     "the toolbar must retain the exact requested recognition tool");
         }

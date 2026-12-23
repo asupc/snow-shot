@@ -144,26 +144,6 @@ void sidebarPlacesSearchAboveNavigation() {
     require(select->options().size() == pageCount,
             "clearing the search should restore the page-only defaults");
 
-    require(snow_shot::storage::ScreenshotSettings().setDelaySeconds(7),
-            "the delayed screenshot setting should be writable");
-    select->setSearchText(QStringLiteral("run after 7 seconds"));
-    flushEvents();
-    const auto delayOptions = select->options();
-    require(
-        !delayOptions.isEmpty() &&
-            delayOptions.constFirst().value.toString() ==
-                QStringLiteral("item:quick.screenshot-delay") &&
-            delayOptions.constFirst().label == QStringLiteral("Run after 7 seconds") &&
-            !delayOptions.constFirst().label.contains(QStringLiteral("%1")),
-        "global search should render the current delayed screenshot value without placeholders");
-    require(snow_shot::storage::ScreenshotSettings().setDelaySeconds(4),
-            "the delayed screenshot setting should support live updates");
-    select->setSearchText(QStringLiteral("run after 4 seconds"));
-    flushEvents();
-    const auto updatedDelayOptions = select->options();
-    require(!updatedDelayOptions.isEmpty() &&
-                updatedDelayOptions.constFirst().label == QStringLiteral("Run after 4 seconds"),
-            "global search should refresh delayed screenshot text when the setting changes");
     select->setSearchText(QString());
     flushEvents();
     select->showPopup();
@@ -234,9 +214,9 @@ void sidebarPlacesSearchAboveNavigation() {
             "the search should remain inside the sidebar at minimum window size");
     require(header.geometry().right() < host.width(),
             "tabs should fit the remaining content width at minimum window size");
-    const auto verifyFixedSearchGap = [&](QWidget* searchControl) {
+    const auto verifyFixedSearchGap = [&](QWidget* searchControl, bool expectOverflow) {
         const QPoint searchPosition = searchControl->mapTo(&sidebar, QPoint());
-        require(scroll->verticalScrollBar()->maximum() > 0,
+        require(!expectOverflow || scroll->verticalScrollBar()->maximum() > 0,
                 "the spacing regression should exercise overflowing navigation");
         for (const int position : {0, scroll->verticalScrollBar()->maximum()}) {
             scroll->verticalScrollBar()->setValue(position);
@@ -249,7 +229,7 @@ void sidebarPlacesSearchAboveNavigation() {
         }
         scroll->verticalScrollBar()->setValue(0);
     };
-    verifyFixedSearchGap(search);
+    verifyFixedSearchGap(search, true);
     sidebar.setCollapsed(true);
     flushEvents();
     auto* searchButton =
@@ -257,7 +237,7 @@ void sidebarPlacesSearchAboveNavigation() {
     require(searchButton != nullptr && searchButton->isVisible() && search->isHidden() &&
                 sidebar.width() == 80,
             "collapsed navigation should offer an accessible search icon without clipping text");
-    verifyFixedSearchGap(searchButton);
+    verifyFixedSearchGap(searchButton, false);
     searchButton->click();
     flushEvents();
     require(!sidebar.isCollapsed() && search->isVisible() && searchButton->isHidden() &&
@@ -443,10 +423,6 @@ int main(int argc, char** argv) {
     require(storageDirectory.isValid(), "temporary storage directory should be available");
     static_cast<void>(snow_shot::storage::ApplicationStorage::instance().initialize(
         {storageDirectory.path(), storageDirectory.path(), 8000}));
-    // The translation page is hidden by default; the search expectations below
-    // count every registered settings page, so surface it explicitly.
-    require(snow_shot::storage::ExtendedFeaturesSettings().setTranslationPageEnabled(true),
-            "translation page should be enabled for the search expectations");
     snow_shot::presentation::styles::ThemeManager::instance().initialize(application);
 
     sidebarPlacesSearchAboveNavigation();

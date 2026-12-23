@@ -30,7 +30,7 @@ struct ScreenshotSessionInputCleanupTestAccess {
                input.m_freehandRawStart == 0 && !input.m_regionPreviewTimer.isActive() &&
                input.m_pendingRegionPointer.isNull() && !input.m_pendingRegionEdge &&
                !input.m_freehandPressed && !input.m_consumeRegionRelease &&
-               !input.m_consumeEffectRelease && !input.m_externalDragActive;
+               !input.m_consumeEffectRelease;
     }
 
     static bool filterHasNoOutput(ScreenshotOverlayInputHandler& input) {
@@ -139,9 +139,8 @@ void captureTerminationReleasesCompletedFreehandInput() {
     fixture.requireReleased();
 }
 
-void captureTerminationClearsExternalInputState() {
+void captureTerminationDisarmsCanvasColorSampling() {
     InputFixture fixture;
-    fixture.input.setExternalDragActive(true);
     fixture.input.armCanvasColorSampling();
     fixture.input.endCaptureSession();
     require(!fixture.input.canvasColorSamplingActive(),
@@ -213,7 +212,7 @@ void runScreenshotSessionInputCleanupTests() {
 
     captureTerminationReleasesActiveCustomRegionDrafts();
     captureTerminationReleasesCompletedFreehandInput();
-    captureTerminationClearsExternalInputState();
+    captureTerminationDisarmsCanvasColorSampling();
     scrollingCaptureHasNoResizeGestureToRestore();
     sessionModelResetReleasesRegionBuffers();
 }
