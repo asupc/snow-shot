@@ -433,7 +433,11 @@ int main(int argc, char** argv) {
                             QStringLiteral("--skip-startup-update")},
             "a new foreground request opens the replacement and skips the startup gate once");
     const auto defaults = snow_shot::update::defaultUpdateServiceOptions();
+    const QString expectedCacheParent =
+        QDir(defaults.applicationDirectory).filePath(QStringLiteral("cache/updates"));
     require(defaults.root == QFileInfo(defaults.applicationDirectory).dir().absolutePath() &&
+                QFileInfo(defaults.cacheDirectory).absolutePath() ==
+                    QDir::cleanPath(expectedCacheParent) &&
                 QFileInfo(defaults.cacheDirectory).fileName().size() == 24,
             "startup and running services share the installation-specific cache factory");
 

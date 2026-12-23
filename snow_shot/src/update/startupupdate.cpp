@@ -33,8 +33,11 @@ UpdateService::Options defaultUpdateServiceOptions() {
         QCryptographicHash::hash(options.root.toUtf8(), QCryptographicHash::Sha256)
             .toHex()
             .left(24));
-    options.cacheDirectory = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
-                                 .filePath(QStringLiteral("updates/") + identity);
+    const QString cacheRoot =
+        !options.applicationDirectory.isEmpty()
+            ? QDir(options.applicationDirectory).filePath(QStringLiteral("cache"))
+            : QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    options.cacheDirectory = QDir(cacheRoot).filePath(QStringLiteral("updates/") + identity);
     return options;
 }
 
