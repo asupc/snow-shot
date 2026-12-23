@@ -349,10 +349,9 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
     }
     if (kind == storage::ScreenshotToolbarLayoutKind::ActionTools) {
         auto result = actionDescriptors();
-        result.removeIf(
-            [](const EditorDescriptor& descriptor) {
-                return QLatin1String(descriptor.id) == QLatin1String("confirm");
-            });
+        result.removeIf([](const EditorDescriptor& descriptor) {
+            return QLatin1String(descriptor.id) == QLatin1String("confirm");
+        });
         result.push_back(
             {"separator", "DrawingToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Separator component"),

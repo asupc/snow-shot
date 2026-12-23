@@ -1256,8 +1256,8 @@ class ScreenshotToolPalette final : public QWidget,
     struct RecognitionState {
         ScreenshotRecognitionProgress progress;
         ScreenshotRecognitionTextState text;
-                bool showOriginalImage = false;
-    
+        bool showOriginalImage = false;
+
         [[nodiscard]] bool operator==(const RecognitionState&) const = default;
     };
     RecognitionState m_recognition;

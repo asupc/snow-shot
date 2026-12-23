@@ -193,7 +193,6 @@ class ScreenshotRecognitionWindow final : public QWidget {
         bool takeFocus = true, std::optional<QTransform> documentToCanvas = std::nullopt);
     void clearFormattedText();
 
-
     void showTextEditor(QTextDocument* document, bool readOnly = false);
     void showTextEditor(std::shared_ptr<QTextDocument> document, bool readOnly = false);
     void showTextEditorWithOwner(QTextDocument* document,

@@ -28,4 +28,3 @@ struct ScreenshotRecognitionTextState {
     }
     [[nodiscard]] bool operator==(const ScreenshotRecognitionTextState&) const = default;
 };
-

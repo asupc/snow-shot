@@ -17,13 +17,7 @@ enum class ExportTrigger {
     PinnedPrint,
     PinnedAirDrop
 };
-enum class ExportTask {
-    CopyImage = 1,
-    CopyFile = 2,
-    AutoSave = 4,
-    Pin = 8,
-    Close = 16
-};
+enum class ExportTask { CopyImage = 1, CopyFile = 2, AutoSave = 4, Pin = 8, Close = 16 };
 Q_DECLARE_FLAGS(ExportTasks, ExportTask)
 Q_DECLARE_OPERATORS_FOR_FLAGS(ExportTasks)
 

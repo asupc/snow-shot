@@ -38,7 +38,8 @@ inline QSizeF automationDistancePixelScale(const QList<Source>& sources, const Q
     return result;
 }
 
-inline QJsonObject automationDistanceAnnotationsWithPixelScale(QJsonObject payload, const QSizeF& scale) {
+inline QJsonObject automationDistanceAnnotationsWithPixelScale(QJsonObject payload,
+                                                               const QSizeF& scale) {
     QJsonArray operations = payload.value(QStringLiteral("operations")).toArray();
     for (qsizetype index = 0; index < operations.size(); ++index) {
         QJsonObject operation = operations.at(index).toObject();

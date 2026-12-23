@@ -10,11 +10,7 @@
 class ScreenshotOverlayWindow;
 class QWheelEvent;
 
-enum class ScreenshotOverlayRightClickResult {
-    Ignored,
-    Handled,
-    CancelCapture
-};
+enum class ScreenshotOverlayRightClickResult { Ignored, Handled, CancelCapture };
 
 class ScreenshotOverlayEventSink {
   public:

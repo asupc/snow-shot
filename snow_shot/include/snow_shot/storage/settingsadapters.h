@@ -81,7 +81,6 @@ class ScreenshotColorPresetSettings final {
     bool setHighlightColors(const QVector<QColor>& colors) const;
 };
 
-
 enum class PinnedWindowViewMode { List, Grid };
 
 class InterfaceSettings final {

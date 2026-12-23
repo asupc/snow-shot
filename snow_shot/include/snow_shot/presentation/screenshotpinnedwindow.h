@@ -213,7 +213,7 @@ class ScreenshotPinnedWindow final : public QWidget {
         ScreenshotClipboardOriginalContent originalClipboardContent;
         ScreenshotOcrRecognitionPort* recognition = nullptr;
         ScreenshotQrRecognitionPort* qrRecognition = nullptr;
-            std::function<ScreenshotPinnedRecognitionProviders()> recognitionProvider;
+        std::function<ScreenshotPinnedRecognitionProviders()> recognitionProvider;
         ScreenshotRecognitionResults recognitionResults;
         bool recognitionVisible = false;
         QString persistenceId;

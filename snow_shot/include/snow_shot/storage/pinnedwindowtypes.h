@@ -46,12 +46,7 @@ enum class PinnedWindowSourceKind {
     ClipboardImageFile,
 };
 
-enum class PinnedWindowCreationSource {
-    Other,
-    Screenshot,
-    Clipboard,
-    SelectedFiles
-};
+enum class PinnedWindowCreationSource { Other, Screenshot, Clipboard, SelectedFiles };
 enum class PinnedWindowCloseIntent { Preserve, Hide, Close, Destroy };
 
 // Persisted and reserved group members without a presented window when Close was invoked.

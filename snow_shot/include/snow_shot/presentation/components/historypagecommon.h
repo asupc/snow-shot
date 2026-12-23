@@ -50,16 +50,7 @@ class PreviewModel final : public QAbstractListModel {
 
 inline constexpr int kWideEntryBreakpoint = 560;
 
-enum class EntryActionId {
-    Edit,
-    Copy,
-    Preview,
-    Show,
-    Delete,
-    Pin,
-    CopyImagePath,
-    Reveal
-};
+enum class EntryActionId { Edit, Copy, Preview, Show, Delete, Pin, CopyImagePath, Reveal };
 
 struct EntryAction {
     QString objectName;

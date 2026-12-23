@@ -94,7 +94,8 @@ class PinnedWindowManagementPageWidget final : public QWidget {
 
   signals:
     void imageDragRequested(QObject* gesture, const QStringList& recordIds);
-    void batchExportRequested(const snow_shot::presentation::PinnedWindowBatchExportRequest& request);
+    void
+    batchExportRequested(const snow_shot::presentation::PinnedWindowBatchExportRequest& request);
 
   protected:
     void changeEvent(QEvent* event) override;

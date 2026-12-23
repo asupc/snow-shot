@@ -45,7 +45,6 @@ class ScreenshotToolCommandWorkflow final {
     [[nodiscard]] bool stepStrokeWidth(int delta);
 
   private:
-
     ScreenshotToolCommandWorkflowContext m_context;
 };
 

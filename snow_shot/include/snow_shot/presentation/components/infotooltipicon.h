@@ -8,7 +8,7 @@
 namespace adqt::widgets {
 class AdTooltip;
 class AdPopover;
-}
+} // namespace adqt::widgets
 
 class InfoTooltipIcon final : public QLabel {
     Q_OBJECT

@@ -55,7 +55,6 @@ class ScreenshotToolbarWindow final : public ScreenshotFloatingToolPaletteWindow
     void connectSequenceNumberCommands(ScreenshotToolPalette& toolPalette);
     void connectScrollingScreenshotCommands(ScreenshotToolPalette& toolPalette);
 
-
     ScreenshotToolbarCommandSink& m_commands;
     QRect m_movementLogicalBounds;
     QRect m_movementPhysicalBounds;

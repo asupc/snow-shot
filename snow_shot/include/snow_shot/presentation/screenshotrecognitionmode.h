@@ -2,7 +2,4 @@
 #pragma once
 
 // Numeric values also used by edition checks and recognition session callbacks.
-enum class ScreenshotRecognitionMode {
-    Text = 0,
-    Qr = 2
-};
+enum class ScreenshotRecognitionMode { Text = 0, Qr = 2 };
