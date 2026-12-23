@@ -13,25 +13,11 @@
 #include <optional>
 #include <memory>
 
-namespace snow_shot::presentation {
-struct TranslationSpace;
-} // namespace snow_shot::presentation
-
 class QImage;
 
 enum class ScreenshotOcrTextDirection {
     Horizontal,
     Vertical,
-};
-
-// Measurements of the rendered source row, in units of its fitted font size.
-struct ScreenshotOcrSourceTextMetrics {
-    qreal spacingEm = 0; // Extra letter spacing for a row, cell advance for a vertical column.
-    qreal inkAscentEm = 0;
-    qreal inkDescentEm = 0;
-    qreal inkThicknessEm = 0;            // Painted row height or column width.
-    std::optional<QFont> measuredFont{}; // Set when caching the source metrics for a translation.
-    bool operator==(const ScreenshotOcrSourceTextMetrics&) const = default;
 };
 
 // Measured on the rendered blur and tint. An empty range means no opaque samples.
@@ -46,9 +32,6 @@ struct ScreenshotOcrLuminanceRange {
     [[nodiscard]] QColor contrastingTextColor(const QColor& ink) const;
 };
 
-// An overlay starts with source text. Translated output can be identical to its source.
-enum class ScreenshotOcrTextState { Source, StreamingTranslation, Translated };
-
 struct ScreenshotOcrLine {
     QString text;
     qreal confidence = 0.0;
@@ -57,32 +40,15 @@ struct ScreenshotOcrLine {
     QVector<QPolygonF> sourceLineQuads{};
     bool paragraph = false;
     QColor backgroundFillColor{};
-    // Derived translation-only limit: effective font size / quad cross-axis size.
-    // Kept independent of translated text and reconstructed from source OCR on restore.
-    std::optional<qreal> fontSizeCapRatio{};
-    ScreenshotOcrTextState textState = ScreenshotOcrTextState::Source;
-    std::optional<ScreenshotOcrSourceTextMetrics> sourceTextMetrics{};
     // Derived from original pixels. Invalid means insufficient evidence; never a render default.
     QColor sourceTextColor{};
     // Aligned with sourceLineQuads, including separate word boxes on the same visual row.
     QVector<QColor> sourceLineTextColors{};
-    // Derived translation provenance; never produced by OCR recognition.
+    // Reading-order indices of the source rows that formed a paragraph.
     QVector<int> sourceLineIndices{};
-    bool smartMergeTranslation = false;
     ScreenshotOcrLuminanceRange blurredBackground{};
 
-    // Unit coordinates of the original quad. Erasure, OCR and persistence always use quad.
-    // An empty rectangle means that the source fit is unchanged.
-    QRectF translationRect{};
-    [[nodiscard]] QPolygonF displayQuad() const;
     [[nodiscard]] QColor readableInk(const QColor& ink, const QColor& fallback) const;
-
-    [[nodiscard]] bool hasTranslationOutput() const {
-        return textState != ScreenshotOcrTextState::Source;
-    }
-    [[nodiscard]] bool translationStreaming() const {
-        return textState == ScreenshotOcrTextState::StreamingTranslation;
-    }
 };
 
 struct ScreenshotOcrTextPosition {
@@ -118,7 +84,7 @@ class ScreenshotOcrColorCache final {
                                                const QRectF&, const std::atomic_bool*);
     friend void prepareScreenshotOcrFillColors(ScreenshotOcrPresentation&, const QImage&,
                                                const QRectF&, bool, const std::atomic_bool*);
-    // Immutable after sampling. Grouped translations share these rows in original order.
+    // Immutable after sampling. Grouped paragraphs share these rows in source order.
     struct SourceRow {
         QPolygonF quad;
         QColor ink;
@@ -147,7 +113,6 @@ class ScreenshotOcrPresentation final {
     QRect selection;
     QVector<ScreenshotOcrLine> lines;
     ScreenshotOcrColorCache colorCache;
-    std::shared_ptr<const snow_shot::presentation::TranslationSpace> translationSpace;
     // Explicit policy: missing color evidence must never select Blur in Background Fill mode.
     bool solidBackgroundFill = false;
 
@@ -155,11 +120,7 @@ class ScreenshotOcrPresentation final {
     // Publish worker-prepared colors without replacing live text or selection state.
     bool applyPreparedColors(const ScreenshotOcrPresentation& source,
                              QVector<int>* changedLines = nullptr);
-    void setLineText(int lineIndex, const QString& text,
-                     ScreenshotOcrTextState state = ScreenshotOcrTextState::Source);
-    void copyTranslationRects(const ScreenshotOcrPresentation& source, const QVector<int>& indices);
-    [[nodiscard]] QVector<int> clearTranslationRects(const QVector<int>& indices);
-    [[nodiscard]] QVector<int> applyTranslationRects(const QVector<QRectF>& rects);
+    void setLineText(int lineIndex, const QString& text);
     [[nodiscard]] bool empty() const;
     [[nodiscard]] int lineAt(const QPointF& canvasPosition) const;
     [[nodiscard]] ScreenshotOcrTextPosition textPositionAt(const QPointF& canvasPosition,
@@ -176,7 +137,7 @@ class ScreenshotOcrPresentation final {
     [[nodiscard]] bool lineSelected(int lineIndex) const;
     [[nodiscard]] ScreenshotOcrTextRange textSelectionForLine(int lineIndex) const;
     [[nodiscard]] bool lineBoxSelectionActive() const;
-    [[nodiscard]] bool hasBoxSelectableText(const QRectF& visibleRect, bool translatedOnly);
+    [[nodiscard]] bool hasBoxSelectableText(const QRectF& visibleRect);
     [[nodiscard]] QRectF lineBoxSelectionRect() const;
     [[nodiscard]] ScreenshotOcrLineSelectionPreview lineSelectionPreview(int lineIndex) const;
 
@@ -204,8 +165,6 @@ class ScreenshotOcrPresentation final {
     };
 
     void indexLine(int lineIndex, bool replacing);
-    template <typename Indices, typename RectAt>
-    QVector<int> updateTranslationRects(const Indices& indices, RectAt rectAt);
     struct LineSelection {
         ScreenshotOcrTextRange range;
         bool fullLine = false;

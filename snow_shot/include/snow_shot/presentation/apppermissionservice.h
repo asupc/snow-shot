@@ -2,7 +2,6 @@
 #define SNOW_SHOT_PRESENTATION_APPPERMISSIONSERVICE_H
 
 #include "snow_shot/presentation/globalshortcuttypes.h"
-#include "snow_shot/presentation/globalmousetypes.h"
 #include <QObject>
 #include <QSet>
 #include <QHash>
@@ -50,8 +49,6 @@ std::unique_ptr<AppPermissionBackend> createAppPermissionBackend();
 QString appPermissionId(AppPermission permission);
 QString appPermissionName(AppPermission permission);
 AppPermissions requiredPermissions(GlobalShortcutAction action, bool microphoneEnabled);
-AppPermissions requiredPermissions(settings::SettingsGlobalMouseAction action,
-                                   bool microphoneEnabled);
 AppPermissions pagePermissions(bool mousePage, bool microphoneEnabled, bool selectedTextEnabled);
 
 class AppPermissionService final : public QObject {

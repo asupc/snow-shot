@@ -35,7 +35,7 @@ enum class SmartSelectionMode {
     return {};
 }
 
-// The MCP boolean predates the manual-only mode: false means window-only lookup.
+// The legacy boolean predates the manual-only mode: false means window-only lookup.
 [[nodiscard]] constexpr SmartSelectionMode
 smartSelectionModeWithOverride(SmartSelectionMode configured, std::optional<bool> override) {
     if (!override)

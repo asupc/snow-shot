@@ -40,7 +40,6 @@ struct ShortcutKeyRowConfig {
         DrawingShortcut,
         PinnedWindowShortcut,
         RecordingShortcut,
-        WindowsContextMenu,
     };
 
     QString title;
@@ -57,9 +56,6 @@ struct ShortcutKeyRowConfig {
     ConflictClearer clearConflict;
     std::function<quint64()> suspendGlobalShortcuts;
     std::function<void(quint64)> resumeGlobalShortcuts;
-    bool adjustableDelay = false;
-    int delaySeconds = 3;
-    std::function<bool(int)> delaySetter;
     bool showRegistrationStatus = true;
     ValidationScope validationScope = ValidationScope::GlobalShortcut;
     bool allowModifierOnlyAlt = false;
@@ -80,38 +76,25 @@ class ShortcutKeyRow : public ActionRow {
     void retranslateUi();
     void
     setRegistrationState(const snow_shot::presentation::GlobalShortcutRegistrationState& state);
-    void setDelaySeconds(int seconds);
-    [[nodiscard]] int delaySeconds() const;
-
   signals:
     void shortcutsChanged(const snow_shot::shortcuts::ShortcutBindingList& shortcuts);
-    void delaySecondsChanged(int seconds);
 
   protected:
     bool event(QEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
 
   private:
     void openShortcutConfigDialog();
-    [[nodiscard]] QString delayDisplayTitle() const;
-    bool adjustDelayFromWheel(QEvent* event);
-    void syncDelayUnderline();
     void syncRegistrationStatus();
     [[nodiscard]] QString registrationTooltipText(bool withLinks = false) const;
     void syncRegistrationConflictActions(InfoTooltipIcon& trigger);
 
-    QWidget* m_delayUnderline = nullptr;
     adqt::widgets::AdButton* m_shortcutButton = nullptr;
-    QString m_baseTitle;
     snow_shot::presentation::GlobalShortcutRegistrationState m_registrationState;
     bool m_showRegistrationStatus = true;
     ShortcutKeyRowConfig::ValidationScope m_validationScope =
         ShortcutKeyRowConfig::ValidationScope::GlobalShortcut;
     bool m_allowModifierOnlyAlt = false;
     int m_maxShortcutCount = 2;
-    bool m_adjustableDelay = false;
-    int m_delaySeconds = 3;
-    std::function<bool(int)> m_delaySetter;
     std::function<snow_shot::presentation::GlobalShortcutValidationResult(
         const snow_shot::shortcuts::ShortcutBinding&)>
         m_shortcutValidator;

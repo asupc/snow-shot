@@ -1,21 +1,13 @@
 #ifndef SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSBACKEND_H
 #define SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSBACKEND_H
 
-#include "snow_shot/clouduploadconfiguration.h"
 #include "snow_shot/presentation/globalshortcuttypes.h"
 #include "snow_shot/presentation/apppermissionservice.h"
 #include "snow_shot/presentation/settings/settingscatalog.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-#include "snow_shot/customaimodelconfiguration.h"
-#include "snow_shot/texttranslationconfiguration.h"
-#endif
 
 #include "snow_shot/platform/macos/loginitemservice.h"
-#include "snow_shot/platform/windows/administratorlaunch.h"
-#include "snow_shot/platform/windows/shellcontextmenuregistration.h"
-#include "snow_shot/storage/radialmenusettings.h"
 
 #include <QObject>
 #include <QHash>
@@ -28,13 +20,8 @@
 #include <functional>
 #include <memory>
 
-namespace snow_shot::translation {
-class TranslationService;
-}
-
 namespace snow_shot::presentation {
 class GlobalShortcutManager;
-class GlobalMouseManager;
 class MainWindowSkinController;
 namespace settings {
 
@@ -174,33 +161,6 @@ class SettingsBackend : public QObject {
     applyToolbarLayout(storage::ScreenshotToolbarLayoutKind kind,
                        const storage::ScreenshotToolbarLayout& layout) = 0;
 
-    [[nodiscard]] virtual storage::RadialMenuLayout radialMenuLayout() const {
-        return storage::defaultRadialMenuLayout();
-    }
-    [[nodiscard]] virtual bool applyRadialMenuLayout(const storage::RadialMenuLayout&) {
-        return false;
-    }
-
-    [[nodiscard]] virtual CloudUploadSettings cloudUploadSettings() const {
-        return {};
-    }
-    virtual bool applyCloudUploadSettings(const CloudUploadSettings&) {
-        return false;
-    }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    [[nodiscard]] virtual CustomAiModels customAiModels() const {
-        return {};
-    }
-    virtual bool applyCustomAiModels(const CustomAiModels&) {
-        return false;
-    }
-    [[nodiscard]] virtual TextTranslationConfigurations textTranslationConfigurations() const {
-        return {};
-    }
-    virtual bool applyTextTranslationConfigurations(const TextTranslationConfigurations&) {
-        return false;
-    }
-#endif
     virtual bool
     importConfigurationSnapshot(const QMap<QString, QJsonValue>&, int,
                                 std::shared_future<storage::StorageResult>* completion = nullptr,
@@ -225,45 +185,14 @@ class SettingsBackend : public QObject {
     [[nodiscard]] virtual bool
     applyLocalShortcuts(SettingsLocalShortcutScope scope, const QString& shortcutId,
                         const shortcuts::ShortcutBindingList& shortcuts) = 0;
-    [[nodiscard]] virtual bool
-    applyContextMenuShortcutBatch(const QMap<QString, QJsonValue>&) {
-        return false;
-    }
     [[nodiscard]] virtual quint64 suspendGlobalShortcuts() {
         return 0;
     }
     virtual void resumeGlobalShortcuts(quint64) {}
 
-    [[nodiscard]] virtual SettingsGlobalMouseCombination
-    globalMouseCombination(SettingsGlobalMouseAction action) const {
-        Q_UNUSED(action);
-        return {};
-    }
-    [[nodiscard]] virtual bool
-    applyGlobalMouseCombination(SettingsGlobalMouseAction action,
-                                const SettingsGlobalMouseCombination& combination) {
-        Q_UNUSED(action);
-        Q_UNUSED(combination);
-        return false;
-    }
-
-    virtual mouse::Bindings mouseBindings() const {
-        return mouse::Bindings{};
-    }
-    virtual bool applyMouseOperation(mouse::Action, mouse::Binding) {
-        return false;
-    }
-
     virtual AppPermissionService* appPermissions() const {
         return nullptr;
     }
-
-    virtual GlobalMousePermissionState globalMousePermissionState() const {
-        return {GlobalMousePermissionState::Status::Ready, true, true, true};
-    }
-    virtual void requestGlobalMousePermission() {}
-    virtual void openGlobalMousePermissionSettings() {}
-    virtual void refreshGlobalMousePermission() {}
 
     [[nodiscard]] virtual SettingsActionState actionState(SettingsActionBinding binding) const = 0;
     [[nodiscard]] virtual bool triggerAction(SettingsActionBinding binding,
@@ -305,7 +234,6 @@ class SettingsBackend : public QObject {
     void directoryChangeFinished(const snow_shot::storage::StorageDirectoryChangeResult& result);
     void operationMessage(const QString& message, bool warning);
     void synchronized();
-    void globalMousePermissionChanged();
     void actionFinished(snow_shot::presentation::settings::SettingsActionBinding action,
                         bool success, const QString& error);
     void
@@ -315,31 +243,17 @@ class SettingsBackend : public QObject {
 
 class BuiltInSettingsBackend final : public SettingsBackend {
   public:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    void setTranslationService(translation::TranslationService* service);
-#endif
     void requestSelectOptions(SettingsSelectBinding binding) override;
     bool selectOptionsLoading(SettingsSelectBinding binding) const override;
     QString selectOptionsError(SettingsSelectBinding binding) const override;
     bool selectEnabled(SettingsSelectBinding binding) const override;
     explicit BuiltInSettingsBackend(
         ::snow_shot::presentation::GlobalShortcutManager& shortcutManager,
-        QObject* parent = nullptr, GlobalMouseManager* mouseManager = nullptr,
-        AppPermissionService* permissions = nullptr,
-        platform::macos::LoginItemService* loginItems = nullptr,
-        platform::windows::ShellContextMenuRegistration* shellContextMenu = nullptr,
-        std::function<platform::windows::AdministratorResult(bool, bool)> startupSettingsApply =
-            {});
+        QObject* parent = nullptr, AppPermissionService* permissions = nullptr,
+        platform::macos::LoginItemService* loginItems = nullptr);
     AppPermissionService* appPermissions() const override {
         return m_permissions;
     }
-
-    mouse::Bindings mouseBindings() const override;
-    bool applyMouseOperation(mouse::Action action, mouse::Binding binding) override;
-    GlobalMousePermissionState globalMousePermissionState() const override;
-    void requestGlobalMousePermission() override;
-    void openGlobalMousePermissionSettings() override;
-    void refreshGlobalMousePermission() override;
 
     [[nodiscard]] QVariant selectValue(SettingsSelectBinding binding) const override;
     [[nodiscard]] QVector<SettingsRuntimeOption>
@@ -382,8 +296,6 @@ class BuiltInSettingsBackend final : public SettingsBackend {
     toolbarLayout(storage::ScreenshotToolbarLayoutKind kind) const override;
     [[nodiscard]] bool applyToolbarLayout(storage::ScreenshotToolbarLayoutKind kind,
                                           const storage::ScreenshotToolbarLayout& layout) override;
-    [[nodiscard]] storage::RadialMenuLayout radialMenuLayout() const override;
-    [[nodiscard]] bool applyRadialMenuLayout(const storage::RadialMenuLayout& layout) override;
     [[nodiscard]] GlobalShortcutRegistrationState
     shortcutState(GlobalShortcutAction action) const override;
     [[nodiscard]] GlobalShortcutValidationResult
@@ -399,26 +311,11 @@ class BuiltInSettingsBackend final : public SettingsBackend {
     [[nodiscard]] bool
     applyLocalShortcuts(SettingsLocalShortcutScope scope, const QString& shortcutId,
                         const shortcuts::ShortcutBindingList& shortcuts) override;
-    [[nodiscard]] bool
-    applyContextMenuShortcutBatch(const QMap<QString, QJsonValue>& changes) override;
     [[nodiscard]] quint64 suspendGlobalShortcuts() override;
     void resumeGlobalShortcuts(quint64 handle) override;
-    [[nodiscard]] SettingsGlobalMouseCombination
-    globalMouseCombination(SettingsGlobalMouseAction action) const override;
-    [[nodiscard]] bool
-    applyGlobalMouseCombination(SettingsGlobalMouseAction action,
-                                const SettingsGlobalMouseCombination& combination) override;
     [[nodiscard]] SettingsActionState actionState(SettingsActionBinding binding) const override;
     [[nodiscard]] bool triggerAction(SettingsActionBinding binding, const QString& filePath = {},
                                      bool includeToolbarStyles = false) override;
-    [[nodiscard]] CloudUploadSettings cloudUploadSettings() const override;
-    bool applyCloudUploadSettings(const CloudUploadSettings& values) override;
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    [[nodiscard]] CustomAiModels customAiModels() const override;
-    bool applyCustomAiModels(const CustomAiModels& models) override;
-    [[nodiscard]] TextTranslationConfigurations textTranslationConfigurations() const override;
-    bool applyTextTranslationConfigurations(const TextTranslationConfigurations& values) override;
-#endif
 
     bool
     importConfigurationSnapshot(const QMap<QString, QJsonValue>& values, int schemaVersion,
@@ -439,31 +336,18 @@ class BuiltInSettingsBackend final : public SettingsBackend {
   private:
     void observeAppearanceChanges();
     void connectSkinControllerIfNeeded();
-    [[nodiscard]] bool applyContextMenuSettings(
-        const QMap<QString, QJsonValue>& changes,
-        storage::ConfigurationWriteOrigin origin = storage::ConfigurationWriteOrigin::Explicit,
-        const QSet<QString>* imported = nullptr);
-    [[nodiscard]] platform::windows::AdministratorResult
-    applyStartupSettings(bool enabled, bool elevated, bool reportError = true,
-                         bool restartOnElevation = false);
+    [[nodiscard]] bool applyStartupSettings(bool enabled, bool reportError = true);
 
     ::snow_shot::presentation::GlobalShortcutManager& m_shortcutManager;
     AppPermissionService* m_permissions = nullptr;
-    GlobalMouseManager* m_mouseManager = nullptr;
     platform::macos::LoginItemService* m_loginItems = nullptr;
-    std::unique_ptr<platform::windows::ShellContextMenuRegistration> m_defaultShellContextMenu;
-    [[maybe_unused]] platform::windows::ShellContextMenuRegistration* m_shellContextMenu = nullptr;
-    std::function<platform::windows::AdministratorResult(bool, bool)> m_startupSettingsApply;
     QPointer<MainWindowSkinController> m_skinController;
     QMetaObject::Connection m_skinStatusConnection;
     bool m_exportLogsBusy = false;
     bool m_configurationBusy = false;
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    QPointer<translation::TranslationService> m_translationService;
-#endif
 };
 
 } // namespace settings
 } // namespace snow_shot::presentation
 
-#endif // SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSBACKEND_H
+#endif

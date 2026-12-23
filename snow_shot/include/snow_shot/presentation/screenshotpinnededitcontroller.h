@@ -68,9 +68,7 @@ class ScreenshotPinnedEditController final : public QObject {
     void toolbarCreated(ScreenshotFloatingToolPaletteWindow* toolbarWindow);
     void editModeChanged(bool enabled);
     void textRecognitionRequested();
-    void tableRecognitionRequested();
     void qrRecognitionRequested();
-    void textTranslationRequested();
 
   private:
     friend class ScreenshotPinnedWindow;

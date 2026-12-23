@@ -2,7 +2,7 @@
 #pragma once
 
 #include "snow_shot/presentation/screenshotselectionparams.h"
-#include "snow_shot/storage/capturehistorytypes.h"
+#include "snow_shot/storage/persistedselection.h"
 
 // Presets and history use the same representation. Callers decide whether to
 // retain the absolute region or store only its bounding rectangle.

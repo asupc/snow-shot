@@ -53,7 +53,6 @@ struct ScreenshotPresentationServicesContext {
     std::function<qint64()> monotonicNanoseconds = {};
     ScreenshotPresentationFrameScheduler::Backend frameSchedulerBackend =
         ScreenshotPresentationFrameScheduler::Backend::Automatic;
-    std::function<void()> sampleExternalDrag = {};
     std::function<std::optional<QRect>()> activeScrollingViewport = {};
 };
 
@@ -85,7 +84,6 @@ class ScreenshotPresentationServices final {
     void updateOverlayState();
     // Continuous drags mutate the model immediately and prepare presentation at the frame boundary.
     void requestSelectionDragPresentation();
-    void requestExternalDragFrame(QScreen* screen);
     // Wheel edits retain every model delta; only their presentation is coalesced.
     void requestSelectionEffectPresentation();
     // The canvas also forwards grabbed mouse and pen strokes that bypass hover handling.

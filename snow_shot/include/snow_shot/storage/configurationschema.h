@@ -54,8 +54,7 @@ class ConfigurationSchema final {
     normalize(const QString& key, const QJsonValue& value,
               UnmappedShortcuts unmapped = UnmappedShortcuts::Reject);
     [[nodiscard]] static QMap<QString, QJsonValue>
-    migrateLegacyValues(QMap<QString, QJsonValue> values, int version = 0,
-                        const QString& defaultScope = QStringLiteral("image_files"));
+    migrateLegacyValues(QMap<QString, QJsonValue> values, int version = 0);
     // Accepts a JSON number that is a finite integer in [1, INT_MAX].
     [[nodiscard]] static bool parseIntegerVersion(const QJsonValue& value, int* version);
     [[nodiscard]] static int currentVersion();

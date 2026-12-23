@@ -18,8 +18,6 @@ namespace customIcons = snow_shot::presentation::icons::custom::outlined;
 namespace {
 [[maybe_unused]] constexpr const char* translationSources[] = {
     QT_TRANSLATE_NOOP("snow_shot::presentation::PinnedWindowSelectionController",
-                      "Image stitching"),
-    QT_TRANSLATE_NOOP("snow_shot::presentation::PinnedWindowSelectionController",
                       "Copy files to clipboard"),
     QT_TRANSLATE_NOOP("snow_shot::presentation::PinnedWindowSelectionController",
                       "Copy text to clipboard"),
@@ -224,51 +222,6 @@ void PinnedWindowSelectionController::selectAll(
     notifySelectionChanged();
 }
 
-void PinnedWindowSelectionController::stitchWindows(
-    const QList<QPointer<ScreenshotPinnedWindow>>& targets) {
-    if (targets.isEmpty())
-        return;
-    struct Capture {
-        QVector<ScreenshotPinnedImageSnapshot> snapshots;
-        qsizetype remaining;
-    };
-    auto capture = std::make_shared<Capture>(
-        Capture{QVector<ScreenshotPinnedImageSnapshot>(targets.size()), targets.size()});
-    const auto options = snow_shot::storage::pinnedImageExportOptions();
-    QVector<quint64> generations(targets.size());
-    for (qsizetype index = 0; index < targets.size(); ++index) {
-        if (targets[index]) {
-            capture->snapshots[index].label = targets[index]->persistenceId();
-            generations[index] = targets[index]->m_presentationGeneration;
-        }
-    }
-    const QPointer<PinnedWindowSelectionController> guard(this);
-    for (qsizetype index = 0; index < targets.size(); ++index) {
-        if (!guard)
-            return;
-        const auto complete = [guard, capture, index](ScreenshotPinnedImageSnapshot snapshot) {
-            if (!guard)
-                return;
-            if (snapshot.label.isEmpty())
-                snapshot.label = capture->snapshots[index].label;
-            capture->snapshots[index] = std::move(snapshot);
-            if (--capture->remaining == 0)
-                emit guard->imageStitchingRequested(capture->snapshots);
-        };
-        if (!targets[index] || targets[index]->m_closing ||
-            targets[index]->persistenceId() != capture->snapshots[index].label ||
-            targets[index]->m_presentationGeneration != generations[index]) {
-            auto failed = capture->snapshots[index];
-            failed.error = QCoreApplication::translate("ScreenshotPinnedWindow",
-                                                       "The pinned image could not be prepared");
-            complete(std::move(failed));
-        } else {
-            targets[index]->requestRenderedImageSnapshot(
-                complete, ScreenshotPinnedRenderMode::WindowAppearance, options);
-        }
-    }
-}
-
 void PinnedWindowSelectionController::destroyDisplayedWindows(
     ScreenshotPinnedWindow* owner, const QList<QPointer<ScreenshotPinnedWindow>>& targets) {
     if (owner && !targets.isEmpty())
@@ -322,13 +275,6 @@ void PinnedWindowSelectionController::buildContextMenu(ScreenshotPinnedWindow* o
         translateAction(action, source);
         return action;
     };
-    auto* stitching =
-        add("Image stitching", QStringLiteral("screenshotPinnedSelectionImageStitching"),
-            customIcons::ImageStitching());
-    connect(stitching, &QAction::triggered, this, [this, targets, valid] {
-        if (valid())
-            stitchWindows(targets);
-    });
     auto* copy =
         add("Copy files to clipboard",
             QStringLiteral("screenshotPinnedSelectionCopyFilesToClipboard"), outlined::Copy());

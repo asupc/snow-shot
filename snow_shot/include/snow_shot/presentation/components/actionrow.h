@@ -18,7 +18,6 @@ struct ActionRowConfig {
     QString rowState;
     bool useStableBorder = false;
     bool compactPresentation = false;
-    bool interactiveTitle = false;
 };
 
 // Shared action surface; subclasses own only their configuration and action behavior.

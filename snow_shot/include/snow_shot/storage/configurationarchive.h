@@ -15,12 +15,10 @@ struct ConfigurationArchiveReadResult {
     QMap<QString, QJsonValue> values;
     int schemaVersion = 0;
     QString error;
-    QStringList redactedCredentialIds;
     QSet<QString> explicitlyImported;
     // Restores local save directories absent from the archive. Explicit values in
     // older archives take precedence over the receiving configuration.
     void preserveOmittedDirectories(const QMap<QString, QJsonValue>& current);
-    void preserveOmittedCredentials(const QMap<QString, QJsonValue>& current);
 
     [[nodiscard]] bool isValid() const {
         return error.isEmpty();
@@ -38,14 +36,11 @@ class ConfigurationArchive final {
     // schema version) together with a manifest stamped with `schemaVersion`.
     // Returns an empty string on success and a translated error otherwise.
     [[nodiscard]] static QString write(const QString& archivePath,
-                                       const QMap<QString, QJsonValue>& values, int schemaVersion,
-                                       bool redactCredentials = false);
+                                       const QMap<QString, QJsonValue>& values, int schemaVersion);
 
     // Reads and validates an archive.  Unknown or invalid keys are dropped;
     // on success `values` holds only keys the current schema accepts.
-    [[nodiscard]] static ConfigurationArchiveReadResult
-    read(const QString& archivePath,
-         const QString& defaultContextMenuScope = QStringLiteral("image_files"));
+    [[nodiscard]] static ConfigurationArchiveReadResult read(const QString& archivePath);
 };
 
 } // namespace snow_shot::storage

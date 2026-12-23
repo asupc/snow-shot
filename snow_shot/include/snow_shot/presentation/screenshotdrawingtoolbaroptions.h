@@ -29,10 +29,7 @@ screenshotDrawingToolbarOptions(storage::ScreenshotToolbarLayoutKind actionLayou
     options.showTextTool = true;
     options.showSequenceNumberTool = true;
     options.showOcrTool = true;
-    options.showTextTranslationTool = true;
-    options.showTableTool = true;
     options.showQrTool = true;
-    options.showImageConversionTools = true;
     options.toolbarLayout = snow_shot::storage::ScreenshotToolbarSettings().layout(
         snow_shot::storage::ScreenshotToolbarLayoutKind::DrawingTools);
     options.actionToolsLayoutKind = actionLayoutKind;

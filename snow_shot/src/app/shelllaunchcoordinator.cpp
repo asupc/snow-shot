@@ -25,25 +25,15 @@ ShellLaunchCoordinator::Request ShellLaunchCoordinator::parse(const QStringList&
                          (!files.requested && !request.autostart);
     if (!request.valid)
         return request;
-    const auto pinFormats = supportedPinFileExtensions();
-    const auto imageFormats = image::supportedImageFileExtensions();
+    const auto supported = supportedPinFileExtensions();
     for (qsizetype i = 0; i < files.replayArguments.size(); i += 2) {
-        const auto flag = files.replayArguments.at(i);
-        const auto path = files.replayArguments.at(i + 1);
-        if (flag == u"--explorer-selection") {
-            request.fileArguments << flag << path;
-            continue;
-        }
-        const auto action = shellFileAction(flag);
-        if (!action)
-            continue;
-        const auto& supported =
-            platform::windows::acceptsDocuments(*action) ? pinFormats : imageFormats;
+        const auto& path = files.replayArguments.at(i + 1);
         if (supported.contains(QFileInfo(path).suffix().toLower())) {
             request.paths.append(path);
-            request.fileArguments << flag << path;
-        } else
+            request.fileArguments << QStringLiteral("--edit-with-snow-shot") << path;
+        } else {
             request.unsupportedPaths.append(path);
+        }
     }
     return request;
 }

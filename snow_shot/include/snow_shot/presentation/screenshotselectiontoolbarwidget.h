@@ -152,7 +152,6 @@ class ScreenshotSelectionToolbarWidget final : public QWidget {
     bool m_aspectRatioPopupHovered = false;
     bool m_popupVisible = false;
     QString m_aspectRatioValueBeforePopupActivation;
-    std::optional<ScreenshotSelectionParams> m_previousQuickSet;
     QVector<ScreenshotSelectionPreset> m_savedQuickSets;
     QList<QWidget*> m_positionWidgets;
     QList<QWidget*> m_sizeWidgets;

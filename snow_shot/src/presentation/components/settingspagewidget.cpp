@@ -4,8 +4,6 @@
 #include "snow_shot/presentation/components/pagecontainerwidget.h"
 #include "snow_shot/presentation/apppermissionservice.h"
 #include "widgets/alert.h"
-#include "snow_shot/presentation/components/globalmouserow.h"
-#include "snow_shot/presentation/components/mouseoperationrow.h"
 #include "snow_shot/presentation/components/sectionheaderwidget.h"
 #include "snow_shot/presentation/components/settingscustomwidget.h"
 #include "snow_shot/presentation/components/formfields.h"
@@ -26,7 +24,6 @@
 
 #include <QAbstractButton>
 #include <QApplication>
-#include "snow_shot/presentation/globalmousemanager.h"
 #include <QEvent>
 #include <QFileDialog>
 #include <QFocusEvent>
@@ -93,27 +90,11 @@ permissionForRenderer(settings::SettingsCustomRenderer renderer) {
         return Permission::ScreenRecording;
     case Renderer::PermissionAccessibility:
         return Permission::Accessibility;
-    case Renderer::PermissionInputMonitoring:
-        return Permission::InputMonitoring;
     case Renderer::PermissionMicrophone:
         return Permission::Microphone;
-    case Renderer::CloudUploadConfigurations:
-    case Renderer::TextTranslationConfigurations:
-    case Renderer::CustomAiModels:
-    case Renderer::McpStatus:
-    case Renderer::CloudSettingsSync:
-    case Renderer::StorageStatus:
-    case Renderer::DrawingToolbarEditor:
-    case Renderer::ScreenshotToolbarEditor:
-    case Renderer::RecordingToolbarEditor:
-    case Renderer::ImageEditingToolbarEditor:
-    case Renderer::PinnedToolbarEditor:
-    case Renderer::FloatingToolbarEditor:
-    case Renderer::RadialMenuEditor:
-    case Renderer::TrayMenuOptions:
+    default:
         return std::nullopt;
     }
-    return std::nullopt;
 }
 
 } // namespace
@@ -129,8 +110,6 @@ class SettingsPageWidget::Impl {
         QLabel* description = nullptr;
         settings::SettingsFormField* formField = nullptr;
         ShortcutKeyRow* shortcutControl = nullptr;
-        MouseOperationRow* mouseOperationControl = nullptr;
-        GlobalMouseRow* globalMouseControl = nullptr;
         adqt::widgets::AdButton* actionControl = nullptr;
         adqt::widgets::AdButton* permissionControl = nullptr;
         std::optional<snow_shot::presentation::AppPermission> permission;
@@ -247,8 +226,7 @@ class SettingsPageWidget::Impl {
         }
 
 #ifdef Q_OS_MACOS
-        if (page->id == QStringLiteral("global-mouse") ||
-            page->id == QStringLiteral("global-hotkeys")) {
+        if (page->id == QStringLiteral("global-hotkeys")) {
             const QMargins margins = contentLayout->contentsMargins();
             contentTopMarginWithoutPermissionBanner = margins.top();
             permissionBanner = new adqt::widgets::AdAlert(contentWidget);
@@ -274,9 +252,6 @@ class SettingsPageWidget::Impl {
             if (auto* service = runtimeSession.appPermissions())
                 connect(service, &snow_shot::presentation::AppPermissionService::changed, &q,
                         [this] { syncMousePermission(); });
-            connect(&runtimeSession,
-                    &settings::SettingsRuntimeSession::globalMousePermissionChanged, &q,
-                    [this] { syncValues(); });
             connect(&runtimeSession, &settings::SettingsRuntimeSession::fieldChanged, &q,
                     [this] { syncMousePermission(); });
             contentLayout->addWidget(permissionBanner);
@@ -417,8 +392,7 @@ class SettingsPageWidget::Impl {
         listLayout->setSpacing(twoColumnItemGrid
                                    ? 0
                                    : (dividedItemList ? 0
-                                      : (page->id == QStringLiteral("global-hotkeys") ||
-                                         page->id == QStringLiteral("global-mouse"))
+                                      : page->id == QStringLiteral("global-hotkeys")
                                           ? metric.padding
                                           : metric.paddingLG));
 
@@ -536,18 +510,6 @@ class SettingsPageWidget::Impl {
                         config.resumeGlobalShortcuts = [this](quint64 handle) {
                             runtimeSession.resumeGlobalShortcuts(handle);
                         };
-                        config.adjustableDelay =
-                            payload.adjustment ==
-                            settings::SettingsShortcutAdjustment::ScreenshotDelaySeconds;
-                        config.delaySeconds =
-                            config.adjustableDelay
-                                ? runtimeSession.integerValue(
-                                      settings::SettingsIntegerBinding::ScreenshotDelaySeconds)
-                                : 3;
-                        config.delaySetter = [this](int value) {
-                            return runtimeSession.applyIntegerValue(
-                                settings::SettingsIntegerBinding::ScreenshotDelaySeconds, value);
-                        };
                         auto* control = new ShortcutKeyRow(config, metric, mainWindowMetric, list);
                         control->setObjectName(settings::generatedObjectName(
                             QStringLiteral("settings-item"), definition.id));
@@ -603,9 +565,6 @@ class SettingsPageWidget::Impl {
                                 ? ShortcutKeyRowConfig::ValidationScope::DrawingShortcut
                             : payload.scope == settings::SettingsLocalShortcutScope::ScreenRecording
                                 ? ShortcutKeyRowConfig::ValidationScope::RecordingShortcut
-                            : payload.scope ==
-                                    settings::SettingsLocalShortcutScope::WindowsContextMenu
-                                ? ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu
                                 : ShortcutKeyRowConfig::ValidationScope::PinnedWindowShortcut;
                         config.allowModifierOnlyAlt =
                             payload.scope == settings::SettingsLocalShortcutScope::Screenshot &&
@@ -626,36 +585,6 @@ class SettingsPageWidget::Impl {
                                     syncValues();
                                 }
                             });
-                    } else if constexpr (std::is_same_v<
-                                             Payload, settings::SettingsMouseOperationDefinition>) {
-                        auto* control = new MouseOperationRow(payload.action, runtimeSession,
-                                                              colorScheme, list);
-                        control->setObjectName(settings::generatedObjectName(
-                            QStringLiteral("settings-item"), definition.id));
-                        runtime.mouseOperationControl = control;
-                        runtime.focusTarget = control;
-                        runtime.anchor = control;
-                        addItemWidget(control);
-                    } else if constexpr (std::is_same_v<
-                                             Payload,
-                                             settings::SettingsGlobalMouseActionDefinition>) {
-                        auto* control =
-                            new GlobalMouseRow(definition.title.translated(), payload.action,
-                                               runtimeSession, colorScheme, list);
-                        control->setObjectName(settings::generatedObjectName(
-                            QStringLiteral("settings-item"), definition.id));
-                        runtime.globalMouseControl = control;
-                        runtime.focusTarget = control->configurationButton();
-                        runtime.anchor = control;
-                        addItemWidget(control);
-                        connect(control, &GlobalMouseRow::dragRequested, &q,
-                                [this](settings::SettingsGlobalMouseAction action) {
-                                    settings::SettingsCommand command;
-                                    command.kind =
-                                        settings::SettingsCommandKind::BeginGlobalMouseDrag;
-                                    command.globalMouseAction = action;
-                                    emit q.commandRequested(command);
-                                });
                     } else if constexpr (std::is_same_v<Payload,
                                                         settings::SettingsActionDefinition>) {
                         auto* control = new adqt::widgets::AdButton(list);
@@ -732,8 +661,6 @@ class SettingsPageWidget::Impl {
                             payload.renderer ==
                                 settings::SettingsCustomRenderer::RecordingToolbarEditor ||
                             payload.renderer ==
-                                settings::SettingsCustomRenderer::ImageEditingToolbarEditor ||
-                            payload.renderer ==
                                 settings::SettingsCustomRenderer::PinnedToolbarEditor) {
                             runtime.anchor = new QWidget(list);
                             runtime.anchor->setObjectName(settings::generatedObjectName(
@@ -750,12 +677,7 @@ class SettingsPageWidget::Impl {
                             return;
                         }
                         auto* control = createSettingsCustomWidget(
-                            payload.renderer, registry, definition, runtimeSession, list, [this] {
-                                settings::SettingsCommand command;
-                                command.kind = settings::SettingsCommandKind::Navigate;
-                                command.location = {QStringLiteral("account"), {}, {}};
-                                emit q.commandRequested(command);
-                            });
+                            payload.renderer, registry, definition, runtimeSession, list);
                         Q_ASSERT(control != nullptr);
                         if (control == nullptr) {
                             return;
@@ -843,19 +765,6 @@ class SettingsPageWidget::Impl {
                     item->shortcutControl->setRegistrationState(state);
                 }
             });
-        QObject::connect(
-            &runtimeSession, &settings::SettingsRuntimeSession::auxiliaryIntegerChanged, &q,
-            [this](settings::SettingsIntegerBinding binding, int value) {
-                if (binding != settings::SettingsIntegerBinding::ScreenshotDelaySeconds) {
-                    return;
-                }
-                const auto* descriptor = registry.fieldForShortcut(
-                    snow_shot::presentation::GlobalShortcutAction::ScreenshotDelay);
-                RuntimeItem* item = descriptor == nullptr ? nullptr : runtimeItem(descriptor->id);
-                if (item != nullptr && item->shortcutControl != nullptr) {
-                    item->shortcutControl->setDelaySeconds(value);
-                }
-            });
         QObject::connect(&runtimeSession, &settings::SettingsRuntimeSession::fieldChanged, &q,
                          [this](const QString& fieldId, const settings::SettingsFieldState& state) {
                              RuntimeItem* item = runtimeItem(fieldId);
@@ -877,12 +786,7 @@ class SettingsPageWidget::Impl {
                              for (RuntimeSection& section : sections) {
                                  if (section.definition != nullptr &&
                                      section.reset != settings::SettingsSectionReset::None) {
-                                     const bool historyPolicyUpdate =
-                                         section.reset ==
-                                             settings::SettingsSectionReset::HistoryPolicy &&
-                                         status.historyPolicyUpdating;
-                                     section.header->setResetEnabled(status.writeAvailable &&
-                                                                     !historyPolicyUpdate);
+                                     section.header->setResetEnabled(status.writeAvailable);
                                  }
                              }
                          });
@@ -1076,11 +980,6 @@ class SettingsPageWidget::Impl {
                 if (definition != nullptr) {
                     runtime.shortcutControl->setRegistrationState(
                         runtimeSession.shortcutState(definition->shortcutAction));
-                    if (definition->adjustment ==
-                        settings::SettingsShortcutAdjustment::ScreenshotDelaySeconds) {
-                        runtime.shortcutControl->setDelaySeconds(runtimeSession.integerValue(
-                            settings::SettingsIntegerBinding::ScreenshotDelaySeconds));
-                    }
                     runtime.shortcutControl->setEnabled(fieldEnabled);
                 }
                 const auto* local = std::get_if<settings::SettingsLocalShortcutDefinition>(
@@ -1094,17 +993,6 @@ class SettingsPageWidget::Impl {
                                        : snow_shot::presentation::GlobalShortcutStatus::Registered;
                     runtime.shortcutControl->setRegistrationState(state);
                     runtime.shortcutControl->setEnabled(fieldEnabled);
-                }
-            }
-            if (runtime.mouseOperationControl)
-                runtime.mouseOperationControl->refresh();
-            if (runtime.globalMouseControl != nullptr) {
-                const auto* definition = std::get_if<settings::SettingsGlobalMouseActionDefinition>(
-                    &runtime.definition->payload);
-                if (definition != nullptr) {
-                    runtime.globalMouseControl->setCombination(
-                        runtimeSession.globalMouseCombination(definition->action));
-                    runtime.globalMouseControl->setEnabled(fieldEnabled);
                 }
             }
             if (runtime.actionControl != nullptr) {
@@ -1186,9 +1074,7 @@ class SettingsPageWidget::Impl {
         auto* service = runtimeSession.appPermissions();
         return service
                    ? service->missing(snow_shot::presentation::pagePermissions(
-                         page->id == QStringLiteral("global-mouse"), service->microphoneEnabled(),
-                         runtimeSession.switchValue(
-                             settings::SettingsSwitchBinding::TranslationPageEnabled)))
+                         false, service->microphoneEnabled(), false))
                    : snow_shot::presentation::AppPermissions{};
     }
     void syncMousePermission() {
@@ -1205,22 +1091,15 @@ class SettingsPageWidget::Impl {
         for (auto permission : missing)
             names.append(snow_shot::presentation::appPermissionName(permission));
         permissionBanner->setText(q.tr("Permissions needed"));
-        if (page->id == QStringLiteral("global-mouse")) {
-            permissionBanner->setInformativeText(
-                q.tr("Global mouse actions need access to: %1").arg(names.join(q.tr(", "))));
-        } else {
-            QStringList actions;
-            using Permission = snow_shot::presentation::AppPermission;
-            if (missing.contains(Permission::ScreenRecording))
-                actions.append(q.tr("Screenshots and screen recording"));
-            if (missing.contains(Permission::Accessibility))
-                actions.append(q.tr("Selected-text translation"));
-            if (missing.contains(Permission::Microphone))
-                actions.append(q.tr("Microphone recording"));
-            permissionBanner->setInformativeText(
-                q.tr("To use %1, review access to: %2")
-                    .arg(actions.join(q.tr(", ")), names.join(q.tr(", "))));
-        }
+        QStringList actions;
+        using Permission = snow_shot::presentation::AppPermission;
+        if (missing.contains(Permission::ScreenRecording))
+            actions.append(q.tr("Screenshots and screen recording"));
+        if (missing.contains(Permission::Microphone))
+            actions.append(q.tr("Microphone recording"));
+        permissionBanner->setInformativeText(
+            q.tr("To use %1, review access to: %2")
+                .arg(actions.join(q.tr(", ")), names.join(q.tr(", "))));
         permissionBanner->setVisible(bannerVisible);
     }
 
@@ -1233,11 +1112,7 @@ class SettingsPageWidget::Impl {
         }
         for (RuntimeSection& runtime : sections) {
             if (runtime.reset != settings::SettingsSectionReset::None) {
-                const bool historyPolicyUpdate =
-                    runtime.reset == settings::SettingsSectionReset::HistoryPolicy &&
-                    storageStatus.historyPolicyUpdating;
-                runtime.header->setResetEnabled(storageStatus.writeAvailable &&
-                                                !historyPolicyUpdate);
+                runtime.header->setResetEnabled(storageStatus.writeAvailable);
             }
         }
     }
@@ -1286,9 +1161,6 @@ class SettingsPageWidget::Impl {
                 if (!initializing) {
                     runtime.shortcutControl->retranslateUi();
                 }
-            }
-            if (runtime.globalMouseControl != nullptr) {
-                runtime.globalMouseControl->setTitle(title);
             }
             if (runtime.actionControl != nullptr) {
                 const auto* action =
@@ -1356,11 +1228,6 @@ class SettingsPageWidget::Impl {
             }
             if (runtime.shortcutControl != nullptr && !initializing) {
                 runtime.shortcutControl->applyTheme(scheme);
-            }
-            if (runtime.mouseOperationControl && !initializing)
-                runtime.mouseOperationControl->applyTheme(scheme);
-            if (runtime.globalMouseControl != nullptr && !initializing) {
-                runtime.globalMouseControl->applyTheme(scheme);
             }
             if (runtime.customControl != nullptr) {
                 runtime.customControl->applyTheme(scheme);
@@ -1764,9 +1631,6 @@ void SettingsPageWidget::changeEvent(QEvent* event) {
 
 void SettingsPageWidget::showEvent(QShowEvent* event) {
     QWidget::showEvent(event);
-#if !SNOW_SHOT_EDITION_MINI
-    emit m_impl->runtimeSession.cloudSettingsSyncCheckRequested();
-#endif
     m_impl->runtimeSession.refreshPlatformSettings();
     m_impl->observePermissionPage(true);
     m_impl->requestVisibleSectionSync();

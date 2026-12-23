@@ -140,8 +140,7 @@ preparePinnedImageRecord(storage::PinnedWindowRecord record,
         record.recognitionVisible && !record.thumbnailMode && !record.hideToTopMode &&
         record.sourceKind != storage::PinnedWindowSourceKind::ClipboardText &&
         !record.animationSource;
-    auto recognition =
-        decodeScreenshotPinnedRecognition(record.recognitionResults, preparation.font);
+    auto recognition = decodeScreenshotPinnedRecognition(record.recognitionResults);
     ScreenshotTextAnnotationDocument textAnnotations;
     if (!record.textAnnotations.isEmpty() && textAnnotations.restore(record.textAnnotations)) {
         QVector<int> sourceLengths;
@@ -220,25 +219,14 @@ preparePinnedImageRecord(storage::PinnedWindowRecord record,
         if (!recognition.text || !recognition.text->error.isEmpty() ||
             !recognition.text->presentation)
             return prepared;
-        const bool translated = snow_shot::app::edition::textTranslation &&
-                                record.textType == storage::PinnedTextType::TranslationResults;
-        auto presentation =
-            translated ? recognition.translatedText : recognition.text->presentation;
-        if (!presentation || (translated && !ocrTranslationSourceIndices(
-                                                *presentation, *recognition.text->presentation)))
-            return prepared;
+        auto presentation = recognition.text->presentation;
         prepareScreenshotOcrTextColors(*presentation, record.image, record.canvasSourceRect);
         prepareScreenshotOcrFillColors(*presentation, record.image, record.canvasSourceRect,
                                        preparation.backgroundFill);
-        // Saved pins store the source quads. Reconstruct placement after the displayed
-        // background has established the ink, keeping orientation out of the space analysis.
-        std::optional<TranslationLayoutInput> placement;
-        if (translated)
-            placement.emplace(record.image, record.canvasSourceRect, presentation->lines);
         recognition = transformScreenshotPinnedRecognition(
             std::move(recognition), record.canvasSourceRect, record.image.size(), orientation,
             result.backgroundImage.size(), result.backgroundCanvasRect);
-        presentation = translated ? recognition.translatedText : recognition.text->presentation;
+        presentation = recognition.text->presentation;
         ScreenshotRecognitionImageSnapshot overlay;
         overlay.canvasRect = result.backgroundCanvasRect;
         overlay.font = preparation.font;
@@ -251,8 +239,6 @@ preparePinnedImageRecord(storage::PinnedWindowRecord record,
         overlay.filteredImage = std::move(rendered.image);
         overlay.filteredCanvasRect = rendered.canvasRect;
         overlay.lines = std::move(presentation->lines);
-        if (placement && !overlay.fitTranslation(*placement, cancelled))
-            return prepared;
         result.recognitionOverlay = std::move(overlay);
     }
     if (!stopped())

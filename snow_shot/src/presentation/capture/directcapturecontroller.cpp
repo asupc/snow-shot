@@ -1,6 +1,5 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/directcapturecontroller.h"
 #include "snow_shot/presentation/directcapturebudget.h"
 #include "snow_shot/presentation/capture/screenshotcapturepolicy.h"
@@ -12,12 +11,10 @@
 #include "capturecursor.h"
 #include "snow_shot/platform/screenshotnative.h"
 #include "camerashuttersound.h"
-#include "snow_shot/presentation/directcapturehistory.h"
 #include "snow_shot/presentation/directcaptureworkflow.h"
 #include "snow_shot/presentation/screenshotclipboardservice.h"
 #include "snow_shot/presentation/screenshotimagefileservice.h"
 #include "snow_shot/storage/applicationstorage.h"
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include "snow_shot/presentation/screenshotexporttasks.h"
 
@@ -48,7 +45,7 @@ void prepareCapture(DirectCaptureRequest& request, const storage::ScreenshotSett
             capture::screenshotApiModeFromValue(settings.apiMode().toLatin1().constData());
     request.restoreOriginalScreenColors = settings.restoreOriginalScreenColors();
     request.cursorVisible = settings.showCursor(request.screenshotType());
-    if (request.fullHistory() || request.targetCursor() != CursorHandling::Skip)
+    if (request.targetCursor() != CursorHandling::Skip)
         request.cursorSnapshot = capture::sampleCursor();
 
     if (request.target == DirectCaptureTarget::FocusedWindow) {
@@ -130,42 +127,6 @@ class DirectCaptureController::Impl {
               [this](const auto& request, const auto& frame, auto done) {
                   return copy(request, frame, std::move(done));
               },
-              [this](const auto& request, const auto& frame, auto done) {
-                  return artifact &&
-                         artifact->requestCanonicalPng(
-                             &owner, [this, request, frame, done = std::move(done)](
-                                         ScreenshotExportEncodingResult encoded) mutable {
-                                 if (!encoded.succeeded()) {
-                                     done(encoded.error);
-                                     return;
-                                 }
-                                 auto draft = directCaptureHistoryDraft(request, frame,
-                                                                        std::move(encoded.image));
-                                 auto* repository =
-                                     &storage::ApplicationStorage::instance().captureHistory();
-                                 auto completion = std::make_shared<DirectCapturePorts::Completion>(
-                                     std::move(done));
-                                 if (!submit<OutputResult>(
-                                         [repository, draft = std::move(draft)]() mutable {
-                                             const auto future =
-                                                 repository->publish(std::move(draft));
-                                             if (!future.valid())
-                                                 return OutputResult{DirectCaptureController::tr(
-                                                     "The history write operation could not be "
-                                                     "queued")};
-                                             const auto result = future.get();
-                                             return OutputResult{result.storage.success
-                                                                     ? QString()
-                                                                     : result.storage.error};
-                                         },
-                                         [completion](OutputResult result) {
-                                             (*completion)(result.failure);
-                                         })) {
-                                     (*completion)(DirectCaptureController::tr(
-                                         "The history write operation could not be queued"));
-                                 }
-                             });
-              },
               [this](const QString& error, bool warning) {
                   qWarning("Direct capture failed: %s", qPrintable(error));
                   emit owner.operationFailed(
@@ -181,7 +142,6 @@ class DirectCaptureController::Impl {
         worker->moveToThread(&thread);
         QObject::connect(&thread, &QThread::finished, worker, &QObject::deleteLater);
         thread.setObjectName(QStringLiteral("direct-capture"));
-        snow_shot::platform::configureApplicationQoSThread(&thread);
         thread.start();
     }
 
@@ -284,8 +244,6 @@ class DirectCaptureController::Impl {
         auto frame = acquireNativeFrame(request);
         if (cancelled && cancelled->load(std::memory_order_acquire))
             return {};
-        if (!request.fullHistory())
-            frame.displays.clear();
         if (frame.image.isNull())
             return frame;
 
@@ -302,7 +260,6 @@ class DirectCaptureController::Impl {
 
     void enqueue(DirectCaptureRequest result) {
         const storage::ScreenshotSettings settings;
-        result.historyMode = storage::ApplicationStorage::instance().captureHistoryPolicy().mode;
         result.shutterSoundNotification =
             settings.shutterSoundTargets().contains(QStringLiteral("direct_capture"));
         result.requestedAt = QDateTime::currentDateTime();
@@ -328,20 +285,12 @@ class DirectCaptureController::Impl {
         result.copyFile = tasks.clipboardFile;
         result.imageFormat = settings.imageFormat();
         result.encoding = screenshotEncodingOptions(settings);
-        result.historyDisplayCompressionLevel = ScreenshotImageFileService::compressionLevelForKey(
-            storage::ApplicationStorage::instance()
-                .configuration()
-                .value(QStringLiteral("capture_history/compression_level"))
-                .toString());
         result.pdf.pageSize = screenshot_pdf::pageSizeForKey(settings.pdfPageSize());
         result.hiDpiImageScaling = settings.hiDpiImageScaling();
         workflow.enqueue(std::move(result));
     }
 
     void shutdown() {
-        if (mcpCancellation)
-            mcpCancellation->store(true, std::memory_order_release);
-        mcpActive = false;
         workflow.shutdown();
         artifact.reset();
         clipboard.cancel();
@@ -350,15 +299,12 @@ class DirectCaptureController::Impl {
         thread.quit();
         thread.wait();
         emit owner.captureActivityChanged(QStringLiteral("direct"), false);
-        emit owner.captureActivityChanged(QStringLiteral("direct-mcp"), false);
     }
 
     DirectCaptureController& owner;
     QThread thread;
     QObject* worker;
     std::atomic_bool stopped = false;
-    bool mcpActive = false;
-    std::shared_ptr<std::atomic_bool> mcpCancellation;
     ScreenshotClipboardCommitHandle clipboard;
     DirectCaptureWorkflow workflow;
     std::shared_ptr<ScreenshotExportArtifact> artifact;
@@ -387,7 +333,7 @@ void DirectCaptureController::shutdown() {
 }
 
 bool DirectCaptureController::blocksApplicationUpdate() const {
-    return m_impl->workflow.pendingCount() > 0 || m_impl->mcpActive;
+    return m_impl->workflow.pendingCount() > 0;
 }
 
 void DirectCaptureController::captureFocusedWindow() {
@@ -398,93 +344,5 @@ void DirectCaptureController::captureFocusedWindow() {
 
 void DirectCaptureController::captureCurrentMonitor() {
     m_impl->enqueue({});
-}
-
-bool DirectCaptureController::mcpCapture(
-    const QJsonObject& options, DirectCaptureOutput output,
-    std::function<void(ScreenshotCaptureImage, QJsonObject, QString)> completion,
-    std::function<bool(qint64)> admitRasterBytes) {
-    if (output == DirectCaptureOutput::Export || blocksApplicationUpdate())
-        return false;
-    const auto target =
-        options.value(QStringLiteral("target")).toString(QStringLiteral("current_monitor"));
-    if (target != QStringLiteral("current_monitor") && target != QStringLiteral("focused_window") &&
-        target != QStringLiteral("monitor"))
-        return false;
-    DirectCaptureRequest request;
-    request.target = target == QStringLiteral("focused_window")
-                         ? DirectCaptureTarget::FocusedWindow
-                         : DirectCaptureTarget::CurrentMonitor;
-    request.output = output;
-    if (target == QStringLiteral("monitor")) {
-        request.monitorName = options.value(QStringLiteral("monitor_id")).toString();
-        if (request.monitorName.isEmpty())
-            return false;
-    }
-    const double scale = options.value(QStringLiteral("scale")).toDouble(1);
-    if (!validDirectCaptureScale(scale))
-        return false;
-    prepareCapture(request, storage::ScreenshotSettings{});
-    auto cancellation = std::make_shared<std::atomic_bool>(false);
-    if (admitRasterBytes) {
-        request.admitRaster = [admitRasterBytes = std::move(admitRasterBytes), output, scale,
-                               cancellation](QSize size) {
-            if (cancellation->load(std::memory_order_acquire))
-                return false;
-            const qint64 bytes = directCapturePeakRasterBytes(size, scale, output);
-            const bool admitted = admitRasterBytes(bytes);
-            return bytes >= 0 && admitted;
-        };
-    }
-    m_impl->mcpCancellation = cancellation;
-    m_impl->mcpActive = true;
-    emit captureActivityChanged(QStringLiteral("direct-mcp"), true);
-    const bool started = m_impl->submit<DirectCaptureFrame>(
-        [impl = m_impl.get(), request, cancellation, scale] {
-            auto frame = impl->acquireFrame(request, cancellation.get());
-            if (frame.image.isNull() || scale == 1)
-                return frame;
-            const auto size = directCaptureScaledSize(frame.image.size(), scale);
-            if (static_cast<qint64>(size.width()) * size.height() > 100000000)
-                return DirectCaptureFrame{};
-            // Editable documents map the clean native image and cursor onto the
-            // requested canvas. Only flat results need a resized raster here.
-            if (request.output == DirectCaptureOutput::Image)
-                frame.image = snowCanvasScaleImage(frame.image, size, Qt::IgnoreAspectRatio,
-                                                   Qt::SmoothTransformation);
-            return frame;
-        },
-        [this, cancellation, visible = request.cursorVisible,
-         completion = std::move(completion)](DirectCaptureFrame frame) {
-            m_impl->mcpActive = false;
-            emit captureActivityChanged(QStringLiteral("direct-mcp"), false);
-            if (cancellation->load(std::memory_order_acquire))
-                return;
-            QJsonObject metadata{
-                {QStringLiteral("identity"), frame.identity},
-                {QStringLiteral("native_backend"), frame.backend},
-                {QStringLiteral("physical_bounds"),
-                 QJsonArray{frame.physicalBounds.x(), frame.physicalBounds.y(),
-                            frame.physicalBounds.width(), frame.physicalBounds.height()}},
-                {QStringLiteral("logical_bounds"),
-                 QJsonArray{frame.logicalBounds.x(), frame.logicalBounds.y(),
-                            frame.logicalBounds.width(), frame.logicalBounds.height()}}};
-            completion({std::move(frame.image), std::move(frame.cursor), visible}, metadata,
-                       frame.failure.detail);
-        });
-    if (!started) {
-        emit captureActivityChanged(QStringLiteral("direct-mcp"), false);
-        m_impl->mcpActive = false;
-        m_impl->mcpCancellation.reset();
-    }
-    return started;
-}
-void DirectCaptureController::cancelMcpCapture() {
-    if (m_impl == nullptr)
-        return;
-    if (m_impl->mcpCancellation)
-        m_impl->mcpCancellation->store(true, std::memory_order_release);
-    // Keep the acquisition lease until the worker acknowledges cancellation;
-    // repeated canceled requests must not create an unbounded native capture queue.
 }
 } // namespace snow_shot::presentation

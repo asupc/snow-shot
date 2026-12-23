@@ -115,6 +115,7 @@ class SaveContent final : public ImageExportEditor {
         m_shortcutsHost = new QWidget(directory);
         m_shortcutsHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
         m_shortcutsLayout = new adqt::widgets::detail::FlowLayout(m_shortcutsHost, 0, 6, 6);
+        m_shortcutsHost->installEventFilter(this);
         directoryLayout->addWidget(m_shortcutsHost);
 
         m_filename = new AdLineEdit(m_form);
@@ -255,6 +256,8 @@ class SaveContent final : public ImageExportEditor {
         QWidget::changeEvent(event);
     }
     bool eventFilter(QObject* object, QEvent* event) override {
+        if (object == m_shortcutsHost && event->type() == QEvent::Resize)
+            updateShortcutsMinimumHeight();
         if (event->type() == QEvent::LanguageChange && m_editor &&
             object == m_editor->contentWidget())
             retranslateSecondary();
@@ -262,6 +265,14 @@ class SaveContent final : public ImageExportEditor {
     }
 
   private:
+    void updateShortcutsMinimumHeight() {
+        if (m_shortcutsHost->width() <= 0)
+            return;
+        const int height = m_shortcutsLayout->heightForWidth(m_shortcutsHost->width());
+        if (m_shortcutsHost->minimumHeight() != height)
+            m_shortcutsHost->setMinimumHeight(height);
+    }
+
     void sourceSizeReady() override {
         if (m_fileOnly && !m_state.imageValidationError().isEmpty())
             setOutputFormat(Format::Png);
@@ -424,6 +435,7 @@ class SaveContent final : public ImageExportEditor {
         connect(button, &QAbstractButton::clicked, this, [this] { shortcutDialog(-1); });
         addShortcutWidget(button);
         m_shortcutsLayout->invalidate();
+        updateShortcutsMinimumHeight();
     }
     AdContextMenu* createShortcutMenu(AdButton* trigger, int index) {
         if (index < 0 || index >= m_shortcuts.size())

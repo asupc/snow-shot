@@ -48,8 +48,6 @@ namespace snow_shot::presentation {
 namespace {
 constexpr auto DEFAULT_TRAY_ICON = "default";
 constexpr auto DEFAULT_DARK_TRAY_ICON = "inherit";
-constexpr auto DEFAULT_LEFT_CLICK_ACTION = "screenshot";
-constexpr auto DEFAULT_MIDDLE_CLICK_ACTION = "screenshot_fixed";
 
 namespace custom_outlined_icons = snow_shot::presentation::icons::custom::outlined;
 namespace outlined_icons = adqt::icons::antd::outlined;
@@ -114,20 +112,6 @@ QIcon withShortcutsDisabledBadge(const QIcon& base, bool templateIcon) {
     return result;
 }
 
-QString normalizedClickAction(const QString& action, const char* defaultAction) {
-    return action == QStringLiteral("none") || action == QStringLiteral("screenshot") ||
-                   action == QStringLiteral("show_main_window") ||
-                   action == QStringLiteral("screenshot_copy") ||
-                   action == QStringLiteral("screenshot_fixed") ||
-                   action == QStringLiteral("pin_clipboard_content") ||
-                   action == QStringLiteral("restore_last_closed_windows") ||
-                   action == QStringLiteral("hide_show_all_windows") ||
-                   action == QStringLiteral("open_capture_history") ||
-                   action == QStringLiteral("open_pin_to_screen_management") ||
-                   action == QStringLiteral("open_function_settings")
-               ? action
-               : QString::fromLatin1(defaultAction);
-}
 
 // QSystemTrayIcon only reports that some balloon was clicked. macOS uses a native
 // notification payload instead, because multiple delivered notifications coexist.
@@ -421,22 +405,6 @@ class SystemTrayController::Impl {
         trayIcon->setObjectName(QStringLiteral("snowShotSystemTrayIcon"));
         trayIcon->setToolTip(app::edition::isMini ? app::edition::productName()
                                                   : QStringLiteral("SnowShot"));
-#ifdef Q_OS_MACOS
-        notifications = std::make_unique<platform::macos::SystemNotificationService>(&q);
-        using NotificationService = platform::macos::SystemNotificationService;
-        QObject::connect(notifications.get(), &NotificationService::activated, &q,
-                         [this](NotificationService::Action action, const QString& path) {
-                             if (action == NotificationService::Action::OpenAbout)
-                                 activateMessage(BalloonKind::Update, {});
-                             else if (action == NotificationService::Action::OpenRecording)
-                                 activateMessage(BalloonKind::RecordingExport, path);
-                         });
-        platform::SystemNotificationDelivery delivery =
-            [native = notifications.get()](const platform::SystemNotificationRequest& request,
-                                           platform::SystemNotificationCompletion completed) {
-                native->show(request, std::move(completed));
-            };
-#else
         const QPointer<QSystemTrayIcon> trayGuard(trayIcon);
         platform::SystemNotificationDelivery delivery =
             [trayGuard](const platform::SystemNotificationRequest& request,
@@ -457,7 +425,6 @@ class SystemTrayController::Impl {
                 trayGuard->showMessage(request.title, request.body, icon);
                 completed({});
             };
-#endif
         notificationDelivery =
             std::make_unique<SystemNotificationController>(std::move(delivery), &q);
         QObject::connect(notificationDelivery.get(),
@@ -465,7 +432,6 @@ class SystemTrayController::Impl {
                          &SystemTrayController::notificationDeliveryFinished);
         updateIcon();
 
-        setMenuOptions({});
 
         // Cocoa opens an attached menu on left-click too. Handle Context explicitly there.
         QObject::connect(trayIcon, &QSystemTrayIcon::activated, &q,
@@ -478,19 +444,16 @@ class SystemTrayController::Impl {
                              }
 #endif
                              if (reason == QSystemTrayIcon::Trigger) {
-                                 dispatchClickAction(leftClickAction);
+                                 emit q.screenshotRequested();
                              } else if (reason == QSystemTrayIcon::MiddleClick) {
-                                 dispatchClickAction(middleClickAction);
+                                 emit q.quickActionRequested(
+                                     GlobalShortcutAction::ScreenshotPinToScreen);
                              } else if (reason == QSystemTrayIcon::Context) {
                                  if (menu && menu->isPopupVisible())
                                      return;
                                  auto* popup = createMenu();
-#ifdef Q_OS_MACOS
-                                 platform::macos::showSystemTrayMenu(trayIcon, popup);
-#else
                                  popup->popupAt(
                                      systemTrayMenuPosition(trayIcon->geometry(), QCursor::pos()));
-#endif
                              }
                          });
 #ifndef Q_OS_MACOS
@@ -537,36 +500,9 @@ class SystemTrayController::Impl {
         separatorsBeforeGroup.clear();
         buildMenu();
         retranslateUi();
-        setMenuOptions(menuOptions, true);
         return menu;
     }
 
-    void dispatchClickAction(const QString& action) {
-        if (action == QStringLiteral("none")) {
-            return;
-        }
-        if (action == QStringLiteral("show_main_window")) {
-            emit q.showMainWindowRequested();
-        } else if (action == QStringLiteral("screenshot_copy")) {
-            emit q.quickActionRequested(GlobalShortcutAction::ScreenshotCopy);
-        } else if (action == QStringLiteral("screenshot_fixed")) {
-            emit q.quickActionRequested(GlobalShortcutAction::ScreenshotPinToScreen);
-        } else if (action == QStringLiteral("pin_clipboard_content")) {
-            emit q.quickActionRequested(GlobalShortcutAction::PinClipboardContent);
-        } else if (action == QStringLiteral("restore_last_closed_windows")) {
-            emit q.quickActionRequested(GlobalShortcutAction::RestoreLastClosedWindows);
-        } else if (action == QStringLiteral("hide_show_all_windows")) {
-            emit q.quickActionRequested(GlobalShortcutAction::HideShowAllWindows);
-        } else if (action == QStringLiteral("open_capture_history")) {
-            emit q.quickActionRequested(GlobalShortcutAction::OpenCaptureHistory);
-        } else if (action == QStringLiteral("open_pin_to_screen_management")) {
-            emit q.quickActionRequested(GlobalShortcutAction::OpenPinToScreenManagement);
-        } else if (action == QStringLiteral("open_function_settings")) {
-            emit q.openFunctionSettingsRequested();
-        } else {
-            emit q.screenshotRequested();
-        }
-    }
 
     void activateMessage(BalloonKind kind, const QString& filePath) {
 #ifndef Q_OS_MACOS
@@ -778,8 +714,7 @@ class SystemTrayController::Impl {
                 if (QAction* action = actions.value(option.id)) {
                     const QString label =
                         option.kind == settings::SettingsTrayMenuOptionKind::QuickAction
-                            ? manifest.shortcutActionTitle(option.shortcutAction,
-                                                           screenshotDelaySeconds)
+                            ? manifest.shortcutActionTitle(option.shortcutAction)
                             : option.label.translated();
                     Q_ASSERT(!label.isEmpty());
                     const QString shortcut =
@@ -795,61 +730,6 @@ class SystemTrayController::Impl {
         requestGroupMenuRefresh();
     }
 
-    void setMenuOptions(const QStringList& options, bool preserveInputPause = false) {
-        const QSet<QString> requested(options.cbegin(), options.cend());
-        const QString mouseToggleId = QStringLiteral("quick.toggle-global-mouse");
-        const bool mouseToggleWasVisible = menuOptions.contains(mouseToggleId);
-        QStringList normalized;
-        QVector<bool> visibleGroups(groups.size(), false);
-        bool toggleVisible = false;
-        for (int groupIndex = 0; groupIndex < groups.size(); ++groupIndex) {
-            for (const settings::SettingsTrayMenuOptionDefinition& option :
-                 groups.at(groupIndex).options) {
-                QAction* action = actions.value(option.id).data();
-                const bool visible =
-                    requested.contains(option.id)
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-                    && (option.shortcutAction != GlobalShortcutAction::TranslateSelectedText ||
-                        snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled())
-#endif
-                    ;
-                if (option.shortcutAction == GlobalShortcutAction::ToggleGlobalShortcuts)
-                    toggleVisible = visible;
-                if (action != nullptr) {
-                    action->setVisible(visible);
-                }
-                if (visible) {
-                    normalized.push_back(option.id);
-                    visibleGroups[groupIndex] = true;
-                }
-            }
-        }
-        menuOptions = normalized;
-
-        bool priorGroupVisible = visibleGroups.value(0, false);
-        for (int groupIndex = 1; groupIndex < groups.size(); ++groupIndex) {
-            if (QAction* separator = separatorsBeforeGroup.value(groupIndex)) {
-                separator->setVisible(priorGroupVisible && visibleGroups.at(groupIndex));
-            }
-            priorGroupVisible = priorGroupVisible || visibleGroups.at(groupIndex);
-        }
-
-        if (preserveInputPause)
-            return;
-
-        const auto clearManualPause = [this](GlobalShortcutAction toggle) {
-            if (!checkedQuickActions.value(toggle))
-                return;
-            checkedQuickActions.insert(toggle, false);
-            if (auto* action = checkableQuickActions.value(toggle).data())
-                action->setChecked(false);
-            emit q.quickActionRequested(toggle);
-        };
-        if (mouseToggleWasVisible && !normalized.contains(mouseToggleId))
-            clearManualPause(GlobalShortcutAction::ToggleGlobalMouse);
-        if (!toggleVisible)
-            clearManualPause(GlobalShortcutAction::ToggleGlobalShortcuts);
-    }
 
     void updateIcon() {
         const bool dedicatedDarkIcon =
@@ -874,11 +754,7 @@ class SystemTrayController::Impl {
             resolvedSource = QCoreApplication::applicationFilePath();
             icon = QIcon(QCoreApplication::applicationFilePath());
         }
-#ifdef Q_OS_MACOS
-        const bool templateIcon = useSystemIconColor;
-#else
         constexpr bool templateIcon = false;
-#endif
         if (globalShortcutsDisabled || focusedFullscreenSuppressionActive) {
             icon = withShortcutsDisabledBadge(icon, templateIcon);
         }
@@ -915,14 +791,10 @@ class SystemTrayController::Impl {
     QHash<GlobalShortcutAction, bool> checkedQuickActions;
     QVector<QPointer<QAction>> separatorsBeforeGroup;
     TrayImageCache iconCache;
-    QStringList menuOptions;
     QString iconSelection = QString::fromLatin1(DEFAULT_TRAY_ICON);
     QString customIconPath;
     QString darkIconSelection = QString::fromLatin1(DEFAULT_DARK_TRAY_ICON);
     QString darkCustomIconPath;
-    QString leftClickAction = QString::fromLatin1(DEFAULT_LEFT_CLICK_ACTION);
-    QString middleClickAction = QString::fromLatin1(DEFAULT_MIDDLE_CLICK_ACTION);
-    int screenshotDelaySeconds = 3;
     BalloonKind lastBalloonKind = BalloonKind::None;
     QString lastBalloonFilePath;
     bool enabled = true;
@@ -1089,35 +961,6 @@ QString SystemTrayController::darkCustomIconPath() const {
     return m_impl->darkCustomIconPath;
 }
 
-void SystemTrayController::setLeftClickAction(const QString& action) {
-    m_impl->leftClickAction = normalizedClickAction(action, DEFAULT_LEFT_CLICK_ACTION);
-}
-
-QString SystemTrayController::leftClickAction() const {
-    return m_impl->leftClickAction;
-}
-
-void SystemTrayController::setMiddleClickAction(const QString& action) {
-    m_impl->middleClickAction = normalizedClickAction(action, DEFAULT_MIDDLE_CLICK_ACTION);
-}
-
-QString SystemTrayController::middleClickAction() const {
-    return m_impl->middleClickAction;
-}
-
-void SystemTrayController::setScreenshotDelaySeconds(int seconds) {
-    const int normalized = std::clamp(seconds, 1, 10);
-    if (m_impl->screenshotDelaySeconds == normalized) {
-        return;
-    }
-    m_impl->screenshotDelaySeconds = normalized;
-    m_impl->retranslateUi();
-}
-
-int SystemTrayController::screenshotDelaySeconds() const {
-    return m_impl->screenshotDelaySeconds;
-}
-
 void SystemTrayController::setGlobalShortcuts(GlobalShortcutAction action,
                                               const shortcuts::ShortcutBindingList& shortcuts) {
     if (m_impl->shortcutBindings.value(action) == shortcuts) {
@@ -1129,14 +972,6 @@ void SystemTrayController::setGlobalShortcuts(GlobalShortcutAction action,
         m_impl->shortcutBindings.insert(action, shortcuts);
     }
     m_impl->retranslateUi();
-}
-
-void SystemTrayController::setMenuOptions(const QStringList& options, bool preserveInputPause) {
-    m_impl->setMenuOptions(options, preserveInputPause);
-}
-
-QStringList SystemTrayController::menuOptions() const {
-    return m_impl->menuOptions;
 }
 
 void SystemTrayController::setQuickActionChecked(GlobalShortcutAction action, bool checked) {

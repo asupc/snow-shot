@@ -69,39 +69,16 @@ class ScreenRecordingSettingsBody final : public QWidget {
                 m_fields.append(field);
             }
         };
-        const QString videoQualityId = QStringLiteral("screen-recording.video-quality");
-        const auto* encoder = m_registry.field(QStringLiteral("screen-recording.encoder"));
-        const auto* preset = m_registry.field(QStringLiteral("screen-recording.encoding-preset"));
-        const auto* exportPreset =
-            m_registry.field(QStringLiteral("screen-recording.export-encoding-preset"));
-        for (const auto& descriptor : m_registry.fields()) {
-            if (&descriptor == encoder || &descriptor == preset || &descriptor == exportPreset)
-                continue;
+        for (const auto& descriptor : m_registry.fields())
             addField(descriptor);
-            if (descriptor.id == videoQualityId) {
-                if (encoder)
-                    addField(*encoder);
-                if (preset)
-                    addField(*preset);
-                if (exportPreset)
-                    addField(*exportPreset);
-            }
-        }
         // Adding a field rebuilds AdForm's default layout. Arrange the complete
         // set only after registration so those rebuilds cannot undo the grid.
         int cell = 0;
         for (auto* field : m_fields) {
             auto* item = field->controller()->item();
             m_form->layout()->removeWidget(item);
-            const auto& id = field->descriptor().id;
-            const bool singleFieldRow =
-                id == videoQualityId || (exportPreset && id == exportPreset->id);
-            const bool startsRow =
-                singleFieldRow || id == QStringLiteral("screen-recording.api-mode");
-            if (startsRow && cell % 2)
-                ++cell;
             grid->addWidget(item, cell / 2, cell % 2, Qt::AlignTop);
-            cell += singleFieldRow ? 2 : 1;
+            ++cell;
         }
         static_cast<QVBoxLayout*>(m_form->layout())->addLayout(grid);
         m_form->setAutoFillBackground(false);

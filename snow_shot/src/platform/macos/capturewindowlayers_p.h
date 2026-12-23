@@ -26,7 +26,7 @@ inline constexpr int kToolbarLayer = 2;
 inline constexpr int kPopupLayer = 3;
 inline constexpr int kCaptureBandSize = 128;
 
-enum class CaptureFamily { Screenshot, Recording, GlobalCanvas, Pinned, DesktopToolbar, Count };
+enum class CaptureFamily { Screenshot, Recording, GlobalCanvas, Pinned, Count };
 using ModalFloors = std::array<int, static_cast<std::size_t>(CaptureFamily::Count)>;
 
 struct CaptureLayer {

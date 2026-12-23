@@ -50,7 +50,6 @@ class PinnedWindowSelectionController final : public QObject {
     void deferSelectionClear(ScreenshotPinnedWindow* window);
     void resolvePendingSelectionClick(ScreenshotPinnedWindow* window, bool doubleClick);
     void selectAll(const QList<QPointer<ScreenshotPinnedWindow>>& targets);
-    void stitchWindows(const QList<QPointer<ScreenshotPinnedWindow>>& targets);
     void destroyDisplayedWindows(ScreenshotPinnedWindow* owner,
                                  const QList<QPointer<ScreenshotPinnedWindow>>& targets);
     [[nodiscard]] bool destroyWindowRecords(QWidget* owner, const QVector<QString>& ids);
@@ -78,7 +77,6 @@ class PinnedWindowSelectionController final : public QObject {
 
   signals:
     void selectionChanged();
-    void imageStitchingRequested(const QVector<ScreenshotPinnedImageSnapshot>& snapshots);
 
   protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

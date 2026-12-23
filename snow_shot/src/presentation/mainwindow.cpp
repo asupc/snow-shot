@@ -18,15 +18,6 @@
 #include "snow_shot/storage/applicationstorage.h"
 #include "theme/theme_manager.h"
 #include "widgets/message.h"
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-#include "snow_shot/presentation/components/translationpagewidget.h"
-#include "widgets/detail/native_window_chrome.h"
-#include <QLabel>
-#include <QLineEdit>
-#include <QPlainTextEdit>
-#include <QTextDocumentFragment>
-#include <QTextEdit>
-#endif
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -84,8 +75,8 @@ class TitleBarBottomShadowWidget final : public QWidget {
 
 MainWindow::MainWindow(const snow_shot::presentation::settings::SettingsRegistry& registry,
                        snow_shot::presentation::settings::SettingsRuntimeSession& runtimeSession,
-                       QWidget* parent, SnowShotApiClient* translationClient)
-    : QMainWindow(parent), m_translationClient(translationClient), m_settingsRegistry(registry),
+                       QWidget* parent)
+    : QMainWindow(parent), m_settingsRegistry(registry),
       m_runtimeSession(runtimeSession), m_geometryMemory(this) {
 #ifdef Q_OS_MACOS
     setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
@@ -254,8 +245,7 @@ void MainWindow::buildUi() {
     contentAreaLayout->setContentsMargins(metric.padding, metric.padding, metric.padding,
                                           metric.padding);
     contentAreaLayout->setSpacing(0);
-    auto* contentCard = new ContentCardWidget(m_settingsRegistry, m_runtimeSession, contentArea,
-                                              m_translationClient);
+    auto* contentCard = new ContentCardWidget(m_settingsRegistry, m_runtimeSession, contentArea);
     contentAreaLayout->addWidget(contentCard, 1);
     m_contentCard = contentCard;
     contentShellLayout->addWidget(contentArea, 1);
@@ -288,32 +278,10 @@ void MainWindow::buildUi() {
     connect(m_contentCard, &ContentCardWidget::closeWindowRequested, this, &QWidget::close);
     connect(m_contentCard, &ContentCardWidget::quickActionRequested, this,
             &MainWindow::quickActionRequested);
-    connect(m_contentCard, &ContentCardWidget::globalMouseDragRequested, this,
-            &MainWindow::globalMouseDragRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistoryEditRequested, this,
-            &MainWindow::screenshotHistoryEditRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistoryPinRequested, this,
-            &MainWindow::screenshotHistoryPinRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistoryStitchImagesRequested, this,
-            &MainWindow::screenshotHistoryStitchImagesRequested);
     connect(m_contentCard, &ContentCardWidget::imageDragRequested, this,
             &MainWindow::imageDragRequested);
-    connect(m_contentCard, &ContentCardWidget::historyBatchExportRequested, this,
-            &MainWindow::historyBatchExportRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistorySplitRequested, this,
-            &MainWindow::screenshotHistorySplitRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistoryImageEditingRequested, this,
-            &MainWindow::screenshotHistoryImageEditingRequested);
-    connect(m_contentCard, &ContentCardWidget::screenshotHistoryImageCompressionRequested, this,
-            &MainWindow::screenshotHistoryImageCompressionRequested);
-    connect(m_contentCard, &ContentCardWidget::pinnedWindowStitchImagesRequested, this,
-            &MainWindow::pinnedWindowStitchImagesRequested);
-    connect(m_contentCard, &ContentCardWidget::pinnedWindowSplitRequested, this,
-            &MainWindow::pinnedWindowSplitRequested);
-    connect(m_contentCard, &ContentCardWidget::pinnedWindowImageEditingRequested, this,
-            &MainWindow::pinnedWindowImageEditingRequested);
-    connect(m_contentCard, &ContentCardWidget::pinnedWindowImageCompressionRequested, this,
-            &MainWindow::pinnedWindowImageCompressionRequested);
+    connect(m_contentCard, &ContentCardWidget::pinnedWindowBatchExportRequested, this,
+            &MainWindow::pinnedWindowBatchExportRequested);
     m_contentCard->setCurrentRoute(m_sidebar->currentRoute());
     m_contentHeader->setSections(m_contentCard->currentSections());
     m_contentHeader->setCurrentSection(m_contentCard->currentLocation().sectionId);
@@ -435,88 +403,6 @@ void MainWindow::showAbout() {
     }
 }
 
-void MainWindow::showTranslation(const QString& text) {
-    if (m_contentCard != nullptr) {
-        m_contentCard->showTranslation(text);
-    }
-    showAndActivate();
-    if (text.trimmed().isEmpty()) {
-        showEmptyTranslationWarning();
-    }
-}
-
-void MainWindow::showEmptyTranslationWarning() {
-    adqt::widgets::AdMessage::Request request;
-    request.key = QStringLiteral("main-translation-empty-selection");
-    request.content = tr("Failed to retrieve selected text");
-    adqt::widgets::AdMessageService::warning(std::move(request), this);
-}
-
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-std::optional<QString> MainWindow::selectedTextBeforeTranslation() const {
-    const auto* focused = QApplication::focusWidget();
-    if (!isActiveWindow() || !focused || focused->window() != this || !m_contentCard ||
-        m_contentCard->translationPage()) {
-        return std::nullopt;
-    }
-    if (const auto* editor = qobject_cast<const QLineEdit*>(focused)) {
-        return editor->echoMode() == QLineEdit::Normal ? editor->selectedText() : QString();
-    }
-    if (const auto* editor = qobject_cast<const QTextEdit*>(focused)) {
-        return editor->textCursor().selection().toPlainText();
-    }
-    if (const auto* editor = qobject_cast<const QPlainTextEdit*>(focused)) {
-        return editor->textCursor().selection().toPlainText();
-    }
-    if (const auto* label = qobject_cast<const QLabel*>(focused)) {
-        return label->selectedText();
-    }
-    return std::nullopt;
-}
-
-void MainWindow::beginSelectedTextTranslation() {
-    m_contentCard->setCurrentRoute(QStringLiteral("/tools/translation"));
-    if (auto* page = m_contentCard->translationPage()) {
-        page->beginSelectedTextCapture();
-        emit aboutToShowAndActivate();
-#ifdef Q_OS_WIN
-        // Qt's non-activating show uses SW_SHOWNOACTIVATE even for a maximized window.
-        m_geometryMemory.deferInitialMaximizationUntilActivation();
-#endif
-        adqt::widgets::detail::showWindowWithoutActivating(this);
-    }
-}
-
-void MainWindow::finishSelectedTextTranslation(const QString& text) {
-    if (auto* page = m_contentCard->translationPage();
-        page && page->finishSelectedTextCapture(text)) {
-        showAndActivate();
-        if (text.trimmed().isEmpty()) {
-            showEmptyTranslationWarning();
-        }
-    }
-}
-
-void MainWindow::cancelSelectedTextTranslation() {
-    if (auto* page = m_contentCard->translationPage()) {
-        page->cancelSelectedTextCapture();
-    }
-}
-#endif
-
-void MainWindow::openTranslationPage() {
-    if (m_contentCard != nullptr)
-        m_contentCard->setCurrentRoute(QStringLiteral("/tools/translation"));
-    showAndActivate();
-}
-
-void MainWindow::showScreenshotHistory() {
-    showAndActivate();
-    if (m_contentCard != nullptr) {
-        m_contentCard->navigateTo({QStringLiteral("screenshot-history"), {}, {}});
-    }
-}
-
 void MainWindow::showPinToScreenManagement() {
     showAndActivate();
     if (m_contentCard != nullptr) {
@@ -524,9 +410,9 @@ void MainWindow::showPinToScreenManagement() {
     }
 }
 
-void MainWindow::trackHistoryBatchExport(QObject& session) {
+void MainWindow::trackPinnedBatchExport(QObject& session) {
     if (m_contentCard)
-        m_contentCard->trackHistoryBatchExport(session);
+        m_contentCard->trackPinnedBatchExport(session);
 }
 
 void MainWindow::showAndActivate() {

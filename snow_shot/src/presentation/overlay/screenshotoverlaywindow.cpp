@@ -1360,11 +1360,7 @@ bool ScreenshotOverlayWindow::handleCompletionPointer(QMouseEvent* event, bool d
     m_completionPress.reset();
     if (action == Action::Back) {
         const auto result = m_eventSink.handleOverlayRightClick(this, event->position());
-        if (result == ScreenshotOverlayRightClickResult::ReselectingHistory) {
-            // The next right press acts on the empty selection, even within the double-click
-            // interval.
-            m_clickSequence.reset();
-        } else if (result == ScreenshotOverlayRightClickResult::CancelCapture) {
+        if (result == ScreenshotOverlayRightClickResult::CancelCapture) {
             QMetaObject::invokeMethod(
                 this,
                 [this, generation = presentationGeneration()] {

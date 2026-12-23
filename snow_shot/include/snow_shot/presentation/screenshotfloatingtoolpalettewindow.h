@@ -102,8 +102,6 @@ class ScreenshotFloatingToolPaletteWindow : public QWidget {
 
     void beginKeyboardFocusInteraction(QWidget* editor);
     void endKeyboardFocusInteraction(QWidget* editor = nullptr);
-    void setPaletteScaleMultiplier(qreal multiplier);
-    [[nodiscard]] qreal paletteScaleMultiplier() const;
     // Apply ownership to existing surfaces without materializing either window.
     static void applyTransientOwnerWindow(QWidget* window, QWidget* owner);
 
@@ -160,7 +158,6 @@ class ScreenshotFloatingToolPaletteWindow : public QWidget {
     quint64 m_keyboardFocusInteractionGeneration = 0;
     qreal m_referenceDevicePixelRatio = 0.0;
     qreal m_committedWindowDevicePixelRatio = 0.0;
-    qreal m_paletteScaleMultiplier = 1.0;
     // The fixed native frame is larger than the visible rows.  Keep the rows
     // at the frame's top edge for the normal arrangement and at its bottom
     // edge when the secondary row is above the main toolbar.

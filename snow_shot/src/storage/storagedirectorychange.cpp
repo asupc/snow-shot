@@ -93,8 +93,6 @@ struct Entry {
     QByteArray hash;
 };
 QString category(const QString& path) {
-    if (path.startsWith(u"capture_history/"))
-        return QStringLiteral("history");
     if (path.startsWith(u"pinned_windows_v2/"))
         return QStringLiteral("pinned");
     if (path.startsWith(u"assets/"))
@@ -103,13 +101,11 @@ QString category(const QString& path) {
         return QStringLiteral("logs");
     return QStringLiteral("other");
 }
-// In Store builds these paths belong to the package's LocalState even when the
-// repositories are elsewhere. Neither direction of a move may replace them.
+// In Store builds this runtime cache belongs to the package's LocalState even when the
+// repositories are elsewhere. Neither direction of a move may replace it.
 bool isPackageState(const QFileInfo& entry) {
-    const auto name = entry.fileName().toCaseFolded();
-    const bool runtimeDirectory = (name == u"cache" || name == u"mcp") && entry.isDir();
-    const bool shellPreference = name == u"context-menu-enabled" && entry.isFile();
-    return (runtimeDirectory || shellPreference) && app::distribution::isStoreManaged();
+    return entry.isDir() && entry.fileName().compare(u"cache", Qt::CaseInsensitive) == 0 &&
+           app::distribution::isStoreManaged();
 }
 
 bool isDiagnosticsDirectory(const QFileInfo& entry) {

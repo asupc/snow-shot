@@ -63,20 +63,6 @@ struct Policy {
                                   : QString();
 }
 
-[[nodiscard]] inline QString mcpRuntimeDirectory() {
-    const auto directory = writableDataDirectory();
-    return directory.isEmpty() ? QString() : QDir(directory).filePath(QStringLiteral("mcp"));
-}
-
-[[nodiscard]] inline QString mcpCommand() {
-    if (!isStoreManaged())
-        return {};
-    const auto local = localApplicationDataDirectory();
-    return local.isEmpty() ? QString()
-                           : QDir(local).filePath(
-                                 QStringLiteral("Microsoft/WindowsApps/snow-shot-store-mcp.exe"));
-}
-
 [[nodiscard]] inline QString privacyPolicyUrl() {
     return QString::fromUtf8(SNOW_SHOT_PRIVACY_POLICY_URL);
 }

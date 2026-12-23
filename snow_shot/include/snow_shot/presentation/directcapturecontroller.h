@@ -4,7 +4,6 @@
 #include "snow_shot/presentation/directcaptureworkflow.h"
 #include <QObject>
 #include <QImage>
-#include <QJsonObject>
 #include <functional>
 #include <memory>
 
@@ -19,13 +18,6 @@ class DirectCaptureController final : public QObject {
     void captureFocusedWindow();
     void captureCurrentMonitor();
     void shutdown();
-    void cancelMcpCapture();
-    // Admission can run on native capture threads and must be thread-safe.
-    // A negative byte count reports invalid or over-limit raster geometry.
-    [[nodiscard]] bool
-    mcpCapture(const QJsonObject& options, DirectCaptureOutput output,
-               std::function<void(ScreenshotCaptureImage, QJsonObject, QString)> completion,
-               std::function<bool(qint64)> admitRasterBytes = {});
     [[nodiscard]] bool blocksApplicationUpdate() const;
 
   signals:

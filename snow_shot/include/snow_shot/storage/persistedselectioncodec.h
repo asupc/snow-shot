@@ -1,7 +1,7 @@
 #ifndef SNOW_SHOT_STORAGE_PERSISTEDSELECTIONCODEC_H
 #define SNOW_SHOT_STORAGE_PERSISTEDSELECTIONCODEC_H
 
-#include "snow_shot/storage/capturehistorytypes.h"
+#include "snow_shot/storage/persistedselection.h"
 
 #include <QJsonObject>
 #include <QJsonValue>

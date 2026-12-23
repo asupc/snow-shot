@@ -174,8 +174,6 @@ QColor guideCaptureColor(const CapturedDisplayModel& display, const QPoint& imag
 } // namespace
 
 struct ScreenshotPresentationServices::State {
-    enum class ExternalDragPhase { AwaitingFirstSample, SamplePending, Paced };
-
     QElapsedTimer clock;
     std::unique_ptr<ScreenshotPresentationFrameScheduler> scheduler;
     ScreenshotPresentationFrameClock frameClock;
@@ -206,8 +204,6 @@ struct ScreenshotPresentationServices::State {
     bool selectionEffectsDirty = false;
     bool geometryDirty = false;
     bool pointerDirty = false;
-    QPointer<QScreen> externalDragScreen;
-    ExternalDragPhase externalDrag = ExternalDragPhase::AwaitingFirstSample;
     bool inFrame = false;
 
     bool recordPointer(ScreenshotOverlayWindow* overlay, const QPointF& localPosition) {
@@ -426,8 +422,6 @@ void ScreenshotPresentationServices::resetPresentation() {
     m_state->selectionEffectsDirty = false;
     m_state->geometryDirty = false;
     m_state->pointerDirty = false;
-    m_state->externalDrag = State::ExternalDragPhase::AwaitingFirstSample;
-    m_state->externalDragScreen.clear();
     // Keep inFrame intact when a semantic subscriber ends the capture reentrantly.
 }
 
@@ -562,33 +556,15 @@ void ScreenshotPresentationServices::updateCanvasPointerPresentation(
         updatePointerPresentation(overlay, localPosition);
 }
 
-void ScreenshotPresentationServices::requestExternalDragFrame(QScreen* screen) {
-    using Phase = State::ExternalDragPhase;
-    const auto previous = std::exchange(m_state->externalDrag, Phase::SamplePending);
-    m_state->externalDragScreen = screen;
-    // Let the first sample join an empty reveal. Even an unchanged endpoint
-    // consumes this opportunity so subsequent movement stays display-paced.
-    if (previous == Phase::AwaitingFirstSample && !m_state->inFrame &&
-        !m_context.selection.hasPixelSelection()) {
-        m_state->frameClock.restart(frameRefreshRate(), nowNanoseconds());
-        flushPendingFrame();
-        return;
-    }
-    scheduleFrame();
-}
-
 bool ScreenshotPresentationServices::hasPendingFrame() const {
-    return m_state->externalDrag == State::ExternalDragPhase::SamplePending ||
-           m_state->semanticDirty || m_state->selectionDragDirty ||
+    return m_state->semanticDirty || m_state->selectionDragDirty ||
            m_state->selectionEffectsDirty || m_state->geometryDirty || m_state->pointerDirty ||
            m_state->colorPickerSource != ColorPickerSource::None ||
            m_smartSelectionTransition.isRunning();
 }
 
 qreal ScreenshotPresentationServices::frameRefreshRate() const {
-    QScreen* screen = m_state->externalDragScreen.data();
-    if (!screen && m_state->pointer.owner)
-        screen = m_state->pointer.owner->screen();
+    QScreen* screen = m_state->pointer.owner ? m_state->pointer.owner->screen() : nullptr;
     if (!screen) {
         const auto* display = m_context.geometry.displayForCanvasRect(
             m_context.displaySession, m_state->toolbar.selectionCanvas);
@@ -730,16 +706,6 @@ void ScreenshotPresentationServices::flushPendingFrame() {
         return;
     }
     m_state->inFrame = true;
-    if (m_state->externalDrag == State::ExternalDragPhase::SamplePending) {
-        m_state->externalDrag = State::ExternalDragPhase::Paced;
-        m_state->externalDragScreen.clear();
-        if (m_context.sampleExternalDrag)
-            m_context.sampleExternalDrag();
-        if (!m_state->initialized || m_state->sessionId != m_context.captureState.sessionId) {
-            m_state->inFrame = false;
-            return;
-        }
-    }
     if (m_state->selectionDragDirty || m_state->selectionEffectsDirty ||
         m_state->hints.captureMode != m_context.interaction.mode() ||
         m_state->dragMode != m_context.interaction.dragMode() ||

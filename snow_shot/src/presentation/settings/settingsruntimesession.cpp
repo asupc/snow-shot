@@ -1,12 +1,6 @@
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
-#include "snow_shot/storage/cloudsyncconfiguration.h"
-#include "snow_shot/proxyconfiguration.h"
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-#include "snow_shot/serverconfiguration.h"
-#endif
 
 #include "snow_shot/presentation/settings/settingscatalog.h"
-#include "snow_shot/presentation/globalmousegesture.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
 
@@ -26,12 +20,8 @@ SettingsCustomRenderer toolbarRenderer(storage::ScreenshotToolbarLayoutKind kind
         return SettingsCustomRenderer::DrawingToolbarEditor;
     case storage::ScreenshotToolbarLayoutKind::ActionTools:
         return SettingsCustomRenderer::ScreenshotToolbarEditor;
-    case storage::ScreenshotToolbarLayoutKind::FloatingTools:
-        return SettingsCustomRenderer::FloatingToolbarEditor;
     case storage::ScreenshotToolbarLayoutKind::PinnedActionTools:
         return SettingsCustomRenderer::PinnedToolbarEditor;
-    case storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools:
-        return SettingsCustomRenderer::ImageEditingToolbarEditor;
     case storage::ScreenshotToolbarLayoutKind::RecordingActionTools:
         return SettingsCustomRenderer::RecordingToolbarEditor;
     }
@@ -60,10 +50,6 @@ shortcuts::ShortcutBindingList shortcutListValue(const QVariant& value) {
     return shortcuts::bindingsFromPortableText(stringListValue(value));
 }
 
-QVariant globalMouseCombinationVariant(const SettingsGlobalMouseCombination& combination) {
-    return QVariant::fromValue(combination);
-}
-
 bool sameStoredColor(const QColor& first, const QColor& second) {
     if (!first.isValid() || !second.isValid())
         return first.isValid() == second.isValid();
@@ -81,15 +67,12 @@ bool sameStorageStatus(const storage::StorageStatus& first, const storage::Stora
            first.configurationCompatibility == second.configurationCompatibility &&
            first.readAvailable == second.readAvailable &&
            first.writeAvailable == second.writeAvailable &&
-           first.historyUsage == second.historyUsage && first.appUsage == second.appUsage &&
+           first.appUsage == second.appUsage &&
            first.pinnedPolicyUpdating == second.pinnedPolicyUpdating &&
            first.pinnedClearing == second.pinnedClearing &&
            first.lastPinnedError == second.lastPinnedError &&
-           first.historyPolicyUpdating == second.historyPolicyUpdating &&
-           first.historyClearing == second.historyClearing &&
            first.cacheClearing == second.cacheClearing &&
            first.lastConfigurationError == second.lastConfigurationError &&
-           first.lastHistoryError == second.lastHistoryError &&
            first.diagnostics == second.diagnostics;
 }
 } // namespace
@@ -104,8 +87,6 @@ SettingsRuntimeSession::SettingsRuntimeSession(const SettingsRegistry& registry,
     qRegisterMetaType<SettingsCommand>();
     qRegisterMetaType<SettingsCommandKind>();
     qRegisterMetaType<storage::ScreenshotToolbarLayout>();
-    qRegisterMetaType<storage::RadialMenuLayout>();
-    qRegisterMetaType<SettingsGlobalMouseCombination>();
     qRegisterMetaType<shortcuts::ShortcutBinding>();
     qRegisterMetaType<shortcuts::ShortcutBindingList>();
     connect(&m_backend, &SettingsBackend::directoryChangeProgress, this,
@@ -140,8 +121,6 @@ SettingsRuntimeSession::SettingsRuntimeSession(const SettingsRegistry& registry,
             emit shortcutStateChanged(action, shortcutState(action));
         },
         Qt::QueuedConnection);
-    connect(&m_backend, &SettingsBackend::globalMousePermissionChanged, this,
-            &SettingsRuntimeSession::globalMousePermissionChanged);
     refreshAll();
 }
 
@@ -208,11 +187,7 @@ bool SettingsRuntimeSession::submitDraft(const QString& fieldId, const QVariant&
 }
 
 bool SettingsRuntimeSession::submitExplicitDraft(const QString& fieldId, const QVariant& value) {
-    const auto* descriptor = descriptorFor(fieldId);
-    // An explicit assignment can replace an unset or reset cloud operation even when
-    // the accepted value is already displayed locally.
-    return submitDraftInternal(
-        fieldId, value, descriptor && storage::cloudSettingSupported(descriptor->configurationKey));
+    return submitDraftInternal(fieldId, value, false);
 }
 
 bool SettingsRuntimeSession::submitDraftInternal(const QString& fieldId, const QVariant& value,
@@ -290,7 +265,6 @@ bool SettingsRuntimeSession::submitDraftInternal(const QString& fieldId, const Q
     operation.fieldError = m_backend.fieldError(fieldId);
     const storage::StorageStatus beforeStatus = storageStatus();
     operation.configurationError = beforeStatus.lastConfigurationError;
-    operation.historyError = beforeStatus.lastHistoryError;
     m_pendingWrites.insert(fieldId, operation);
 
     const bool accepted = writeValue(*descriptor, value);
@@ -414,9 +388,7 @@ bool SettingsRuntimeSession::reset(SettingsSectionReset resetGroup) {
             next.draftValue = external;
             next.dirty = false;
             // Only track work admitted by this reset, not an older retired field write.
-            const bool operationPending =
-                fieldResult.pendingValue.isValid() ||
-                (descriptor.reset == SettingsSectionReset::HistoryPolicy && isPending(descriptor));
+            const bool operationPending = fieldResult.pendingValue.isValid();
             if (fieldResult.pendingValue.isValid()) {
                 next.draftValue = fieldResult.pendingValue;
                 next.dirty = !valuesEqual(descriptor, next.draftValue, next.acceptedValue);
@@ -433,8 +405,7 @@ bool SettingsRuntimeSession::reset(SettingsSectionReset resetGroup) {
                 operation.revision = next.revision;
                 operation.fieldError = m_backend.fieldError(descriptor.id);
                 operation.configurationError = beforeStatus.lastConfigurationError;
-                operation.historyError = beforeStatus.lastHistoryError;
-                m_pendingResets.insert(descriptor.id, operation);
+                            m_pendingResets.insert(descriptor.id, operation);
             } else {
                 m_pendingResets.remove(descriptor.id);
             }
@@ -477,17 +448,7 @@ QString SettingsRuntimeSession::backendError(const SettingsFieldDescriptor& desc
         return fieldFailure;
     }
     const storage::StorageStatus status = storageStatus();
-    if ((descriptor.reset == SettingsSectionReset::PinnedHistoryPolicy ||
-         descriptor.configurationKey.startsWith(QStringLiteral("pinned_history/"))) &&
-        !status.lastPinnedError.isEmpty())
-        return status.lastPinnedError;
-    const bool historyField =
-        descriptor.reset == SettingsSectionReset::HistoryPolicy ||
-        descriptor.configurationKey.startsWith(QStringLiteral("capture_history/"));
-    if (historyField && !status.lastHistoryError.isEmpty()) {
-        return status.lastHistoryError;
-    }
-    if (!historyField && !status.lastConfigurationError.isEmpty()) {
+    if (!status.lastConfigurationError.isEmpty()) {
         return status.lastConfigurationError;
     }
     return {};
@@ -502,13 +463,6 @@ bool SettingsRuntimeSession::operationErrorChanged(const SettingsFieldDescriptor
     if (!m_backend.fieldUsesStorageErrors(descriptor.id))
         return false;
     const storage::StorageStatus status = storageStatus();
-    const bool historyField =
-        descriptor.reset == SettingsSectionReset::HistoryPolicy ||
-        descriptor.configurationKey.startsWith(QStringLiteral("capture_history/"));
-    if (historyField) {
-        return !status.lastHistoryError.isEmpty() &&
-               status.lastHistoryError != operation.historyError;
-    }
     return !status.lastConfigurationError.isEmpty() &&
            status.lastConfigurationError != operation.configurationError;
 }
@@ -736,14 +690,8 @@ void SettingsRuntimeSession::refreshField(const QString& fieldId,
                next.phase != SettingsWritePhase::Rejected) {
         next.acceptedValue = external;
         next.draftValue = external;
-        // History-policy resets update configuration immediately and finish
-        // repository work asynchronously. Preserve that in-flight state even
-        // though there is no user-authored draft generation. Other reset
-        // groups are synchronous configuration mutations and must settle here.
-        const bool historyPolicyPending =
-            descriptor->reset == SettingsSectionReset::HistoryPolicy && backendPending;
-        next.busy = historyPolicyPending;
-        next.phase = historyPolicyPending ? SettingsWritePhase::Pending : SettingsWritePhase::Clean;
+        next.busy = false;
+        next.phase = SettingsWritePhase::Clean;
         next.conflicted = false;
         next.error.clear();
     } else if (valuesEqual(*descriptor, external, next.draftValue) && !backendPending &&
@@ -771,8 +719,7 @@ void SettingsRuntimeSession::refreshField(const QString& fieldId,
             next.error = writeError(*descriptor);
         }
     }
-    next.visible = descriptor->id != QStringLiteral("quick.translate-selected-text") ||
-                   m_backend.switchValue(SettingsSwitchBinding::TranslationPageEnabled);
+    next.visible = true;
     const storage::StorageStatus currentStatus = storageStatus();
     if (descriptor->definition == nullptr) {
         next.enabled = false;
@@ -787,36 +734,6 @@ void SettingsRuntimeSession::refreshField(const QString& fieldId,
         if (const auto* select =
                 std::get_if<SettingsSelectDefinition>(&descriptor->definition->payload))
             next.enabled = next.enabled && m_backend.selectEnabled(select->binding);
-        if (descriptor->configurationKey == QStringLiteral("network/http_proxy"))
-            next.enabled =
-                next.enabled && m_backend.selectValue(SettingsSelectBinding::Proxy).toString() ==
-                                    QStringLiteral("manual");
-        const bool pinnedField =
-            descriptor->reset == SettingsSectionReset::PinnedHistoryPolicy ||
-            descriptor->configurationKey.startsWith(QStringLiteral("pinned_history/"));
-        if (pinnedField) {
-            next.enabled = next.enabled && !currentStatus.pinnedPolicyUpdating &&
-                           !currentStatus.pinnedClearing;
-            if (std::holds_alternative<SettingsIntegerDefinition>(descriptor->definition->payload))
-                next.enabled =
-                    next.enabled &&
-                    !m_backend.switchValue(SettingsSwitchBinding::PinnedHistoryKeepPermanently);
-        }
-        const bool historyField =
-            descriptor->reset == SettingsSectionReset::HistoryPolicy ||
-            descriptor->configurationKey.startsWith(QStringLiteral("capture_history/"));
-        if (historyField) {
-            next.enabled = next.enabled && !currentStatus.historyPolicyUpdating;
-        }
-        if (const auto* integer =
-                std::get_if<SettingsIntegerDefinition>(&descriptor->definition->payload);
-            integer != nullptr &&
-            (integer->binding == SettingsIntegerBinding::HistoryRetentionDays ||
-             integer->binding == SettingsIntegerBinding::HistoryMaxEntries ||
-             integer->binding == SettingsIntegerBinding::HistoryMaxDiskMiB)) {
-            next.enabled = next.enabled &&
-                           !m_backend.switchValue(SettingsSwitchBinding::HistoryKeepPermanently);
-        }
         if (const auto* switchDefinition =
                 std::get_if<SettingsSwitchDefinition>(&descriptor->definition->payload)) {
             next.enabled = next.enabled && m_backend.switchEnabled(switchDefinition->binding);
@@ -839,7 +756,6 @@ void SettingsRuntimeSession::refreshAll() {
                 refreshFilePathStatus(file->binding);
         }
     }
-    refreshAuxiliaryInteger(SettingsIntegerBinding::ScreenshotDelaySeconds);
     refreshCommandStates();
     const storage::StorageStatus currentStatus = storageStatus();
     const bool statusChanged =
@@ -862,24 +778,6 @@ void SettingsRuntimeSession::refreshFilePathStatus(SettingsFilePathBinding bindi
         return;
     m_filePathStatuses.insert(key, next);
     emit filePathStatusChanged(binding);
-}
-
-void SettingsRuntimeSession::refreshAuxiliaryInteger(SettingsIntegerBinding binding) {
-    // Some runtime values decorate another field instead of owning a catalog
-    // row. Screenshot delay, for example, is edited inside the delayed-capture
-    // shortcut. Keep those values reactive without inventing a duplicate
-    // settings item or exposing the backend to widgets.
-    if (descriptorForInteger(binding) != nullptr) {
-        return;
-    }
-    const int key = static_cast<int>(binding);
-    const int value = m_backend.integerValue(binding);
-    const auto found = m_auxiliaryIntegerValues.constFind(key);
-    if (found != m_auxiliaryIntegerValues.cend() && found.value() == value) {
-        return;
-    }
-    m_auxiliaryIntegerValues.insert(key, value);
-    emit auxiliaryIntegerChanged(binding, value);
 }
 
 const SettingsFieldDescriptor* SettingsRuntimeSession::descriptorFor(const QString& fieldId) const {
@@ -962,11 +860,6 @@ SettingsRuntimeSession::descriptorForCustom(SettingsCustomRenderer renderer) con
     return m_registry.fieldForCustom(renderer);
 }
 
-const SettingsFieldDescriptor*
-SettingsRuntimeSession::descriptorForGlobalMouseAction(SettingsGlobalMouseAction action) const {
-    return m_registry.fieldForGlobalMouseAction(action);
-}
-
 QVariant SettingsRuntimeSession::readValue(const SettingsFieldDescriptor& descriptor) const {
     if (descriptor.definition == nullptr) {
         return {};
@@ -1002,59 +895,27 @@ QVariant SettingsRuntimeSession::readValue(const SettingsFieldDescriptor& descri
             } else if constexpr (std::is_same_v<Payload, SettingsLocalShortcutDefinition>) {
                 return shortcutListVariant(
                     m_backend.localShortcuts(payload.scope, payload.shortcutId));
-            } else if constexpr (std::is_same_v<Payload, SettingsMouseOperationDefinition>) {
-                return mouse::encode(m_backend.mouseBindings().get(payload.action));
-            } else if constexpr (std::is_same_v<Payload, SettingsGlobalMouseActionDefinition>) {
-                return globalMouseCombinationVariant(
-                    m_backend.globalMouseCombination(payload.action));
             } else if constexpr (std::is_same_v<Payload, SettingsActionDefinition>) {
                 const SettingsActionState state = m_backend.actionState(payload.binding);
                 return QVariantList{state.enabled, state.busy};
             } else if constexpr (std::is_same_v<Payload, SettingsCustomDefinition>) {
                 switch (payload.renderer) {
-                case SettingsCustomRenderer::CloudUploadConfigurations:
-                    return QVariant::fromValue(m_backend.cloudUploadSettings());
-                case SettingsCustomRenderer::McpStatus:
-                case SettingsCustomRenderer::CloudSettingsSync:
                 case SettingsCustomRenderer::PermissionScreenRecording:
                 case SettingsCustomRenderer::PermissionAccessibility:
-                case SettingsCustomRenderer::PermissionInputMonitoring:
                 case SettingsCustomRenderer::PermissionMicrophone:
                     return {};
                 case SettingsCustomRenderer::DrawingToolbarEditor:
                     return QVariant::fromValue(m_backend.toolbarLayout(
                         storage::ScreenshotToolbarLayoutKind::DrawingTools));
-                case SettingsCustomRenderer::FloatingToolbarEditor:
-                    return QVariant::fromValue(m_backend.toolbarLayout(
-                        storage::ScreenshotToolbarLayoutKind::FloatingTools));
-                case SettingsCustomRenderer::RadialMenuEditor:
-                    return QVariant::fromValue(m_backend.radialMenuLayout());
                 case SettingsCustomRenderer::PinnedToolbarEditor:
                     return QVariant::fromValue(m_backend.toolbarLayout(
                         storage::ScreenshotToolbarLayoutKind::PinnedActionTools));
-                case SettingsCustomRenderer::ImageEditingToolbarEditor:
-                    return QVariant::fromValue(m_backend.toolbarLayout(
-                        storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools));
                 case SettingsCustomRenderer::RecordingToolbarEditor:
                     return QVariant::fromValue(m_backend.toolbarLayout(
                         storage::ScreenshotToolbarLayoutKind::RecordingActionTools));
                 case SettingsCustomRenderer::ScreenshotToolbarEditor:
                     return QVariant::fromValue(
                         m_backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools));
-                case SettingsCustomRenderer::TrayMenuOptions:
-                    return m_backend.multiSelectValue(SettingsMultiSelectBinding::TrayMenuOptions);
-                case SettingsCustomRenderer::CustomAiModels:
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-                    return QVariant::fromValue(m_backend.customAiModels());
-#else
-                    return {};
-#endif
-                case SettingsCustomRenderer::TextTranslationConfigurations:
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-                    return QVariant::fromValue(m_backend.textTranslationConfigurations());
-#else
-                    return {};
-#endif
                 case SettingsCustomRenderer::StorageStatus:
                     return QVariant::fromValue(m_backend.storageStatus());
                 }
@@ -1103,41 +964,16 @@ bool SettingsRuntimeSession::writeValue(const SettingsFieldDescriptor& descripto
             } else if constexpr (std::is_same_v<Payload, SettingsLocalShortcutDefinition>) {
                 return m_backend.applyLocalShortcuts(payload.scope, payload.shortcutId,
                                                      shortcutListValue(value));
-            } else if constexpr (std::is_same_v<Payload, SettingsMouseOperationDefinition>) {
-                const auto binding = mouse::decode(QJsonValue::fromVariant(value));
-                return binding && m_backend.applyMouseOperation(payload.action, *binding);
-            } else if constexpr (std::is_same_v<Payload, SettingsGlobalMouseActionDefinition>) {
-                if (!value.canConvert<SettingsGlobalMouseCombination>()) {
-                    return false;
-                }
-                return m_backend.applyGlobalMouseCombination(
-                    payload.action, value.value<SettingsGlobalMouseCombination>());
             } else if constexpr (std::is_same_v<Payload, SettingsCustomDefinition>) {
                 switch (payload.renderer) {
-                case SettingsCustomRenderer::McpStatus:
-                case SettingsCustomRenderer::CloudSettingsSync:
                 case SettingsCustomRenderer::PermissionScreenRecording:
                 case SettingsCustomRenderer::PermissionAccessibility:
-                case SettingsCustomRenderer::PermissionInputMonitoring:
                 case SettingsCustomRenderer::PermissionMicrophone:
-                    return {};
-                case SettingsCustomRenderer::FloatingToolbarEditor:
-                    return value.canConvert<storage::ScreenshotToolbarLayout>() &&
-                           m_backend.applyToolbarLayout(
-                               storage::ScreenshotToolbarLayoutKind::FloatingTools,
-                               value.value<storage::ScreenshotToolbarLayout>());
-                case SettingsCustomRenderer::RadialMenuEditor:
-                    return value.canConvert<storage::RadialMenuLayout>() &&
-                           m_backend.applyRadialMenuLayout(value.value<storage::RadialMenuLayout>());
+                    return false;
                 case SettingsCustomRenderer::PinnedToolbarEditor:
                     return value.canConvert<storage::ScreenshotToolbarLayout>() &&
                            m_backend.applyToolbarLayout(
                                storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                               value.value<storage::ScreenshotToolbarLayout>());
-                case SettingsCustomRenderer::ImageEditingToolbarEditor:
-                    return value.canConvert<storage::ScreenshotToolbarLayout>() &&
-                           m_backend.applyToolbarLayout(
-                               storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools,
                                value.value<storage::ScreenshotToolbarLayout>());
                 case SettingsCustomRenderer::RecordingToolbarEditor:
                     return value.canConvert<storage::ScreenshotToolbarLayout>() &&
@@ -1154,27 +990,6 @@ bool SettingsRuntimeSession::writeValue(const SettingsFieldDescriptor& descripto
                             ? storage::ScreenshotToolbarLayoutKind::DrawingTools
                             : storage::ScreenshotToolbarLayoutKind::ActionTools,
                         value.value<storage::ScreenshotToolbarLayout>());
-                case SettingsCustomRenderer::TrayMenuOptions:
-                    return m_backend.applyMultiSelectValue(
-                        SettingsMultiSelectBinding::TrayMenuOptions, value.toList());
-                case SettingsCustomRenderer::CustomAiModels:
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-                    return value.canConvert<CustomAiModels>() &&
-                           m_backend.applyCustomAiModels(value.value<CustomAiModels>());
-#else
-                    return false;
-#endif
-                case SettingsCustomRenderer::TextTranslationConfigurations:
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-                    return value.canConvert<TextTranslationConfigurations>() &&
-                           m_backend.applyTextTranslationConfigurations(
-                               value.value<TextTranslationConfigurations>());
-#else
-                    return false;
-#endif
-                case SettingsCustomRenderer::CloudUploadConfigurations:
-                    return value.canConvert<CloudUploadSettings>() &&
-                           m_backend.applyCloudUploadSettings(value.value<CloudUploadSettings>());
                 case SettingsCustomRenderer::StorageStatus:
                     return false;
                 }
@@ -1193,44 +1008,10 @@ bool SettingsRuntimeSession::isPending(const SettingsFieldDescriptor& descriptor
     if (m_backend.fieldPending(descriptor.id)) {
         return true;
     }
-    const storage::StorageStatus status = storageStatus();
-    if (descriptor.reset == SettingsSectionReset::PinnedHistoryPolicy ||
-        descriptor.configurationKey.startsWith(QStringLiteral("pinned_history/")))
-        return status.pinnedPolicyUpdating || status.pinnedClearing;
-    if (std::holds_alternative<SettingsIntegerDefinition>(descriptor.definition->payload)) {
-        const auto& payload = std::get<SettingsIntegerDefinition>(descriptor.definition->payload);
-        return status.historyPolicyUpdating &&
-               (payload.binding == SettingsIntegerBinding::HistoryRetentionDays ||
-                payload.binding == SettingsIntegerBinding::HistoryMaxEntries ||
-                payload.binding == SettingsIntegerBinding::HistoryMaxDiskMiB);
-    }
-    if (const auto* select = std::get_if<SettingsSelectDefinition>(&descriptor.definition->payload))
-        return status.historyPolicyUpdating &&
-               select->binding == SettingsSelectBinding::HistoryRetentionMode;
-    if (std::holds_alternative<SettingsSwitchDefinition>(descriptor.definition->payload)) {
-        const auto binding =
-            std::get<SettingsSwitchDefinition>(descriptor.definition->payload).binding;
-        return status.historyPolicyUpdating &&
-               binding == SettingsSwitchBinding::HistoryKeepPermanently;
-    }
     return false;
 }
 
 QString SettingsRuntimeSession::writeError(const SettingsFieldDescriptor& descriptor) const {
-    if (descriptor.configurationKey == QStringLiteral("network/http_proxy") &&
-        !normalizedHttpProxyUrl(state(descriptor.id).draftValue.toString())) {
-        return QCoreApplication::translate(
-            "SettingsBackend",
-            "Enter a valid HTTP proxy address, for example http://127.0.0.1:7890");
-    }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    if (descriptor.configurationKey == QStringLiteral("api_configuration/server_url") &&
-        !normalizedServerUrl(state(descriptor.id).draftValue.toString())) {
-        return QCoreApplication::translate("SettingsBackend",
-                                           "Enter a valid HTTP or HTTPS server address without "
-                                           "credentials, a query, or a fragment");
-    }
-#endif
     const QString currentError = backendError(descriptor);
     if (!currentError.isEmpty()) {
         return currentError;
@@ -1240,18 +1021,6 @@ QString SettingsRuntimeSession::writeError(const SettingsFieldDescriptor& descri
 
 bool SettingsRuntimeSession::valuesEqual(const SettingsFieldDescriptor& descriptor,
                                          const QVariant& first, const QVariant& second) const {
-    if (descriptor.configurationKey == QStringLiteral("network/http_proxy")) {
-        const auto a = normalizedHttpProxyUrl(first.toString());
-        const auto b = normalizedHttpProxyUrl(second.toString());
-        return a && b && *a == *b;
-    }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    if (descriptor.configurationKey == QStringLiteral("api_configuration/server_url")) {
-        const auto a = normalizedServerUrl(first.toString());
-        const auto b = normalizedServerUrl(second.toString());
-        return a && b && *a == *b;
-    }
-#endif
     if (descriptor.definition == nullptr) {
         return first == second;
     }
@@ -1263,11 +1032,6 @@ bool SettingsRuntimeSession::valuesEqual(const SettingsFieldDescriptor& descript
         const auto secondColors = second.value<QVector<QColor>>();
         return std::equal(firstColors.cbegin(), firstColors.cend(), secondColors.cbegin(),
                           secondColors.cend(), sameStoredColor);
-    }
-    if (std::holds_alternative<SettingsGlobalMouseActionDefinition>(
-            descriptor.definition->payload)) {
-        return first.value<SettingsGlobalMouseCombination>() ==
-               second.value<SettingsGlobalMouseCombination>();
     }
     if (std::holds_alternative<SettingsLocalShortcutDefinition>(descriptor.definition->payload) ||
         std::holds_alternative<SettingsShortcutActionDefinition>(descriptor.definition->payload)) {
@@ -1287,14 +1051,9 @@ bool SettingsRuntimeSession::valuesEqual(const SettingsFieldDescriptor& descript
         if (custom.renderer == SettingsCustomRenderer::DrawingToolbarEditor ||
             custom.renderer == SettingsCustomRenderer::ScreenshotToolbarEditor ||
             custom.renderer == SettingsCustomRenderer::PinnedToolbarEditor ||
-            custom.renderer == SettingsCustomRenderer::ImageEditingToolbarEditor ||
-            custom.renderer == SettingsCustomRenderer::RecordingToolbarEditor ||
-            custom.renderer == SettingsCustomRenderer::FloatingToolbarEditor) {
+            custom.renderer == SettingsCustomRenderer::RecordingToolbarEditor) {
             return first.value<storage::ScreenshotToolbarLayout>() ==
                    second.value<storage::ScreenshotToolbarLayout>();
-        }
-        if (custom.renderer == SettingsCustomRenderer::TrayMenuOptions) {
-            return stringListValue(first) == stringListValue(second);
         }
     }
     return first == second;
@@ -1310,10 +1069,8 @@ bool SettingsRuntimeSession::isReadOnly(const SettingsFieldDescriptor& descripto
     if (const auto* custom = std::get_if<SettingsCustomDefinition>(&descriptor.definition->payload);
         custom != nullptr &&
         (custom->renderer == SettingsCustomRenderer::StorageStatus ||
-         custom->renderer == SettingsCustomRenderer::CloudSettingsSync ||
          custom->renderer == SettingsCustomRenderer::PermissionScreenRecording ||
          custom->renderer == SettingsCustomRenderer::PermissionAccessibility ||
-         custom->renderer == SettingsCustomRenderer::PermissionInputMonitoring ||
          custom->renderer == SettingsCustomRenderer::PermissionMicrophone)) {
         return true;
     }
@@ -1345,18 +1102,6 @@ SettingsRuntimeSession::buildOptions(const SettingsFieldDescriptor& descriptor) 
         for (const SettingsRadioOptionDefinition& option : radio->options) {
             result.values.push_back({option.value, option.label.translated()});
         }
-    } else if (const auto* custom =
-                   std::get_if<SettingsCustomDefinition>(&descriptor.definition->payload);
-               custom != nullptr && custom->renderer == SettingsCustomRenderer::TrayMenuOptions) {
-        for (const SettingsTrayMenuGroupDefinition& group : m_registry.catalog().trayMenuGroups()) {
-            for (const SettingsTrayMenuOptionDefinition& option : group.options) {
-                if (option.shortcutAction == GlobalShortcutAction::TranslateSelectedText &&
-                    !m_backend.switchValue(SettingsSwitchBinding::TranslationPageEnabled)) {
-                    continue;
-                }
-                result.values.push_back({option.id, option.label.translated()});
-            }
-        }
     }
     return result;
 }
@@ -1374,7 +1119,7 @@ void SettingsRuntimeSession::refreshOptions(const SettingsFieldDescriptor& descr
 void SettingsRuntimeSession::refreshCommandStates() {
     const SettingsCommandKind kinds[] = {
         SettingsCommandKind::CaptureScreenshot, SettingsCommandKind::ExecuteQuickAction,
-        SettingsCommandKind::BeginGlobalMouseDrag, SettingsCommandKind::Navigate};
+        SettingsCommandKind::Navigate};
     for (SettingsCommandKind kind : kinds) {
         SettingsCommandState next;
         next.enabled = true;
@@ -1413,18 +1158,14 @@ void SettingsRuntimeSession::requestFontOptions() {
         return;
     }
     m_fontOptionsLoaded = true;
-    m_fontOptions = m_backend.dynamicSelectOptions(SettingsSelectBinding::AppFont);
-    for (const auto binding :
-         {SettingsSelectBinding::AppFont, SettingsSelectBinding::PinTextFont}) {
-        if (const auto* descriptor = descriptorForSelect(binding))
-            refreshOptions(*descriptor);
-    }
+    m_fontOptions = m_backend.dynamicSelectOptions(SettingsSelectBinding::PinTextFont);
+    if (const auto* descriptor = descriptorForSelect(SettingsSelectBinding::PinTextFont))
+        refreshOptions(*descriptor);
 }
 
 QVector<SettingsRuntimeOption>
 SettingsRuntimeSession::dynamicSelectOptions(SettingsSelectBinding binding) const {
-    if (binding == SettingsSelectBinding::AppFont ||
-        binding == SettingsSelectBinding::PinTextFont) {
+    if (binding == SettingsSelectBinding::PinTextFont) {
         auto options = m_fontOptions;
         const QString saved = selectValue(binding).toString();
         if (!saved.isEmpty() &&
@@ -1465,41 +1206,23 @@ QVariantList SettingsRuntimeSession::multiSelectValue(SettingsMultiSelectBinding
     if (descriptor != nullptr) {
         return state(descriptor->id).draftValue.toList();
     }
-    if (binding == SettingsMultiSelectBinding::TrayMenuOptions) {
-        if (const auto* custom = descriptorForCustom(SettingsCustomRenderer::TrayMenuOptions)) {
-            return state(custom->id).draftValue.toList();
-        }
-    }
     return {};
 }
 
 bool SettingsRuntimeSession::applyMultiSelectValue(SettingsMultiSelectBinding binding,
                                                    const QVariantList& value) {
     const auto* descriptor = descriptorForMulti(binding);
-    if (descriptor == nullptr && binding == SettingsMultiSelectBinding::TrayMenuOptions) {
-        descriptor = descriptorForCustom(SettingsCustomRenderer::TrayMenuOptions);
-    }
     return descriptor != nullptr && submitDraft(descriptor->id, value);
 }
 
 int SettingsRuntimeSession::integerValue(SettingsIntegerBinding binding) const {
     const auto* descriptor = descriptorForInteger(binding);
-    if (descriptor != nullptr) {
-        return state(descriptor->id).draftValue.toInt();
-    }
-    const auto cached = m_auxiliaryIntegerValues.constFind(static_cast<int>(binding));
-    return cached != m_auxiliaryIntegerValues.cend() ? cached.value()
-                                                     : m_backend.integerValue(binding);
+    return descriptor != nullptr ? state(descriptor->id).draftValue.toInt() : 0;
 }
 
 bool SettingsRuntimeSession::applyIntegerValue(SettingsIntegerBinding binding, int value) {
     const auto* descriptor = descriptorForInteger(binding);
-    if (descriptor != nullptr) {
-        return submitDraft(descriptor->id, value);
-    }
-    const bool accepted = m_backend.applyIntegerValue(binding, value);
-    refreshAuxiliaryInteger(binding);
-    return accepted;
+    return descriptor != nullptr && submitDraft(descriptor->id, value);
 }
 
 int SettingsRuntimeSession::sliderValue(SettingsSliderBinding binding) const {
@@ -1662,24 +1385,7 @@ bool SettingsRuntimeSession::applyLocalShortcuts(SettingsLocalShortcutScope scop
                                                  const QString& shortcutId,
                                                  const shortcuts::ShortcutBindingList& shortcuts) {
     const auto* descriptor = descriptorForLocal(scope, shortcutId);
-    if (descriptor != nullptr && scope == SettingsLocalShortcutScope::WindowsContextMenu) {
-        if (shortcuts.size() > 1)
-            return false;
-        shortcuts::ShortcutBindingList canonical;
-        for (const auto& shortcut : shortcuts) {
-            const auto validation = m_backend.validateLocalShortcut(scope, shortcutId, shortcut);
-            if (!validation.supported)
-                return false;
-            canonical.push_back(validation.binding);
-        }
-        return submitDraft(descriptor->id, shortcutListVariant(canonical));
-    }
     return descriptor != nullptr && submitDraft(descriptor->id, shortcutListVariant(shortcuts));
-}
-
-bool SettingsRuntimeSession::applyContextMenuShortcutBatch(
-    const QMap<QString, QJsonValue>& changes) {
-    return m_backend.applyContextMenuShortcutBatch(changes);
 }
 
 quint64 SettingsRuntimeSession::suspendGlobalShortcuts() {
@@ -1688,48 +1394,6 @@ quint64 SettingsRuntimeSession::suspendGlobalShortcuts() {
 
 void SettingsRuntimeSession::resumeGlobalShortcuts(quint64 handle) {
     m_backend.resumeGlobalShortcuts(handle);
-}
-
-SettingsGlobalMouseCombination
-SettingsRuntimeSession::globalMouseCombination(SettingsGlobalMouseAction action) const {
-    const auto* descriptor = descriptorForGlobalMouseAction(action);
-    if (descriptor == nullptr) {
-        return {};
-    }
-    return state(descriptor->id).draftValue.value<SettingsGlobalMouseCombination>();
-}
-
-bool SettingsRuntimeSession::applyGlobalMouseCombination(
-    SettingsGlobalMouseAction action, const SettingsGlobalMouseCombination& combination) {
-    const auto* descriptor = descriptorForGlobalMouseAction(action);
-    return descriptor != nullptr && globalMouseCombinationAvailable(action, combination) &&
-           submitDraft(descriptor->id, globalMouseCombinationVariant(combination));
-}
-
-bool SettingsRuntimeSession::globalMouseCombinationAvailable(
-    SettingsGlobalMouseAction action, const SettingsGlobalMouseCombination& combination) const {
-    return combination.isUnset() || (globalMouseBinding(action, combination) &&
-                                     !globalMouseCombinationOwner(action, combination));
-}
-
-const SettingsFieldDescriptor* SettingsRuntimeSession::globalMouseCombinationOwner(
-    SettingsGlobalMouseAction action, const SettingsGlobalMouseCombination& combination) const {
-    if (combination.isUnset() || !globalMouseBinding(action, combination)) {
-        return nullptr;
-    }
-    for (const SettingsFieldDescriptor& descriptor : m_registry.fields()) {
-        const auto* definition =
-            descriptor.definition != nullptr
-                ? std::get_if<SettingsGlobalMouseActionDefinition>(&descriptor.definition->payload)
-                : nullptr;
-        if (definition == nullptr || definition->action == action) {
-            continue;
-        }
-        if (m_backend.globalMouseCombination(definition->action) == combination) {
-            return &descriptor;
-        }
-    }
-    return nullptr;
 }
 
 const SettingsFieldDescriptor*
@@ -1767,10 +1431,6 @@ bool SettingsRuntimeSession::clearBinding(const QString& fieldId,
             return false;
         }
         nextValue = shortcutListVariant(bindings);
-    } else if (std::holds_alternative<SettingsGlobalMouseActionDefinition>(payload)) {
-        nextValue = globalMouseCombinationVariant({});
-    } else if (std::holds_alternative<SettingsMouseOperationDefinition>(payload)) {
-        nextValue = mouse::encode({});
     } else {
         return false;
     }
@@ -1792,39 +1452,6 @@ bool SettingsRuntimeSession::triggerAction(SettingsActionBinding binding, const 
     return m_backend.triggerAction(binding, filePath, includeToolbarStyles);
 }
 
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-CustomAiModels SettingsRuntimeSession::customAiModels() const {
-    return state(QStringLiteral("api.custom-models")).acceptedValue.value<CustomAiModels>();
-}
-bool SettingsRuntimeSession::applyCustomAiModels(const CustomAiModels& models) {
-    bool valid = false;
-    const auto normalized = customAiModelsFromJson(customAiModelsToJson(models), &valid);
-    return submitDraft(QStringLiteral("api.custom-models"),
-                       QVariant::fromValue(valid ? normalized : models));
-}
-
-TextTranslationConfigurations SettingsRuntimeSession::textTranslationConfigurations() const {
-    return state(QStringLiteral("api.text-translation"))
-        .acceptedValue.value<TextTranslationConfigurations>();
-}
-bool SettingsRuntimeSession::applyTextTranslationConfigurations(
-    const TextTranslationConfigurations& models) {
-    bool valid = false;
-    const auto normalized =
-        textTranslationConfigurationsFromJson(textTranslationConfigurationsToJson(models), &valid);
-    return submitDraft(QStringLiteral("api.text-translation"),
-                       QVariant::fromValue(valid ? normalized : models));
-}
-
-#endif
-CloudUploadSettings SettingsRuntimeSession::cloudUploadSettings() const {
-    return state(QStringLiteral("screenshot-output.cloud-upload"))
-        .acceptedValue.value<CloudUploadSettings>();
-}
-bool SettingsRuntimeSession::applyCloudUploadSettings(const CloudUploadSettings& values) {
-    return submitDraft(QStringLiteral("screenshot-output.cloud-upload"),
-                       QVariant::fromValue(values));
-}
 storage::StorageStatus SettingsRuntimeSession::storageStatus() const {
     return m_backend.storageStatus();
 }
@@ -1839,17 +1466,6 @@ void SettingsRuntimeSession::refreshStorageStatus() {
 
 void SettingsRuntimeSession::refreshStorageStatusIfStale() {
     m_backend.refreshStorageStatusIfStale();
-}
-
-const CloudSettingsSyncState& SettingsRuntimeSession::cloudSettingsSyncState() const {
-    return m_cloudSettingsSyncState;
-}
-
-void SettingsRuntimeSession::setCloudSettingsSyncState(CloudSettingsSyncState state) {
-    if (m_cloudSettingsSyncState == state)
-        return;
-    m_cloudSettingsSyncState = std::move(state);
-    emit cloudSettingsSyncStateChanged();
 }
 
 } // namespace snow_shot::presentation::settings

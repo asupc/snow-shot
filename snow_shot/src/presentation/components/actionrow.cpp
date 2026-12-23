@@ -44,13 +44,11 @@ ActionRow::ActionRow(
     }
 
     auto* titleWrap = new QWidget(this);
-    titleWrap->setAttribute(Qt::WA_TransparentForMouseEvents, !config.interactiveTitle);
     auto* titleLayout = new QHBoxLayout(titleWrap);
     titleLayout->setContentsMargins(0, 0, 0, 0);
     titleLayout->setSpacing(metric.marginXS);
     m_titleLabel = new QLabel(titleWrap);
     setRowTitle(config.title);
-    m_titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents, !config.interactiveTitle);
     titleLayout->addWidget(m_titleLabel, 0, Qt::AlignVCenter);
     if (!m_compactPresentation && adqt::icons::isValid(m_titleIconRef)) {
         m_titleIcon = new QLabel(titleWrap);

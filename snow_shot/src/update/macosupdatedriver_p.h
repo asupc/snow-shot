@@ -11,10 +11,8 @@ class MacOSUpdateDriver {
     virtual ~MacOSUpdateDriver() = default;
     std::function<void(const UpdateStatus&, bool, bool, bool)> changed;
     std::function<void(const QString&, const QString&)> finished;
-    std::function<void(const QString&)> available;
     std::function<void()> committed;
-    virtual void start(const QString& mode) = 0;
-    virtual void setMode(const QString& mode) = 0;
+    virtual void start() = 0;
     virtual void check(bool manual) = 0;
     virtual void download() = 0;
     virtual void cancel() = 0;

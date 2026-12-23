@@ -283,7 +283,6 @@ void ScreenshotPinnedWindow::updateCropPresentation() {
     cancelCropPreparation();
     ++m_contentReplacementGeneration;
     invalidatePendingCopy();
-    cancelCloudUpload();
     if (m_quickSaveArtifact) {
         m_quickSaveArtifact->cancel();
         m_quickSaveArtifact.reset();
@@ -475,7 +474,6 @@ bool ScreenshotPinnedWindow::commitPreparedCrop(
     m_displayOcrPresentation.reset();
     m_ocrReady = false;
     m_initialTextDisplay.reset();
-    m_translateAfterRecognition = false;
     m_originalClipboardContent = {};
     m_formattedTextDocument.reset();
     m_formattedPlainText.clear();

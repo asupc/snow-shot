@@ -1,101 +1,43 @@
 #include "recordingexportprofile.h"
 #include "screenrecordinggeometry.h"
 #include "snow_shot/presentation/recordinginputs.h"
-#include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/settingsadapters.h"
 
 namespace snow_shot::presentation::recording {
 namespace {
 
-int validRecordingFrameRate(int frameRate) {
-    if (frameRate > 0)
-        return frameRate;
-    return snow_shot::storage::ConfigurationSchema::defaultValue(
-               QStringLiteral("screen_recording/frame_rate"))
-        .toInt();
-}
-
-int validAnimatedImageFrameRate(int frameRate) {
-    return frameRate > 0 ? frameRate : 10;
-}
-
-SnowCaptureVideoCodec videoCodec(const QString& encoder) {
-    return encoder == QStringLiteral("h265") || encoder == QStringLiteral("h265_hw")
-               ? SNOW_CAPTURE_VIDEO_CODEC_H265
-               : SNOW_CAPTURE_VIDEO_CODEC_H264;
-}
-
-std::optional<SnowCaptureVideoEncodingPreset> videoEncodingPreset(const QString& preset) {
-    if (preset == QStringLiteral("veryfast")) {
-        return SNOW_CAPTURE_VIDEO_ENCODING_PRESET_VERYFAST;
-    }
-    if (preset == QStringLiteral("ultrafast")) {
-        return SNOW_CAPTURE_VIDEO_ENCODING_PRESET_ULTRAFAST;
-    }
-    if (preset == QStringLiteral("medium")) {
-        return SNOW_CAPTURE_VIDEO_ENCODING_PRESET_MEDIUM;
-    }
-    if (preset == QStringLiteral("veryslow")) {
-        return SNOW_CAPTURE_VIDEO_ENCODING_PRESET_VERYSLOW;
-    }
-    if (preset == QStringLiteral("placebo")) {
-        return SNOW_CAPTURE_VIDEO_ENCODING_PRESET_PLACEBO;
-    }
-    return std::nullopt;
-}
+constexpr int kRecordingFrameRate = 24;
+constexpr int kAnimatedImageFrameRate = 10;
+constexpr auto kRecordingMaximumSize = QSize(1920, 1080);
+constexpr auto kAnimatedImageMaximumSize = QSize(1280, 720);
 
 } // namespace
 
 RecordingExportProfile RecordingExportProfile::resolve(const QString& outputFormat,
                                                        const QSize& captureSize,
-                                                       const QJsonObject& overrides) {
+                                                       std::optional<bool> loopAnimatedImages) {
     const storage::RecordingSettings settings;
     RecordingExportProfile result;
     const auto media = recordingMedia(outputFormat);
-    const auto audioQuality =
-        overrides.value(QStringLiteral("audio_quality")).toString(settings.audioQuality());
-    result.audioBitrateKbps = audioQuality == QStringLiteral("highest")  ? 192u
-                              : audioQuality == QStringLiteral("medium") ? 128u
-                                                                         : 160u;
+    result.audioBitrateKbps = 160;
     if (media == RecordingMedia::AudioOnly) {
         result.format = SNOW_RECORDING_OUTPUT_FORMAT_M4A;
         result.extension = QStringLiteral("m4a");
         return result;
     }
-    result.loopAnimatedImages =
-        overrides.value(QStringLiteral("loop")).toBool(settings.loopAnimatedImages());
+    result.loopAnimatedImages = loopAnimatedImages.value_or(settings.loopAnimatedImages());
     auto& video = result.video.emplace();
-    const QString encoder = overrides.value(QStringLiteral("encoder")).toString(settings.encoder());
-    video.codec = videoCodec(encoder);
-    video.preset =
-        videoEncodingPreset(
-            overrides.value(QStringLiteral("encoding_preset")).toString(settings.encodingPreset()))
-            .value_or(SNOW_CAPTURE_VIDEO_ENCODING_PRESET_VERYFAST);
-    video.quality = static_cast<uint32_t>(
-        qBound(0, overrides.value(QStringLiteral("quality")).toInt(settings.videoQuality()), 100));
-    video.useHardwareEncoder =
-        encoder == QStringLiteral("h264_hw") || encoder == QStringLiteral("h265_hw");
-    video.captureFps = static_cast<uint32_t>(validRecordingFrameRate(
-        overrides.value(QStringLiteral("frame_rate")).toInt(settings.frameRate())));
+    video.codec = SNOW_CAPTURE_VIDEO_CODEC_H264;
+    video.preset = SNOW_CAPTURE_VIDEO_ENCODING_PRESET_VERYFAST;
+    video.quality = 80;
+    video.useHardwareEncoder = false;
+    video.captureFps = kRecordingFrameRate;
     const bool mp4 = media == RecordingMedia::VideoWithAudio;
-    const QString clarity =
-        mp4 ? overrides.value(QStringLiteral("clarity")).toString(settings.screenRecordingClarity())
-            : overrides.value(QStringLiteral("animated_clarity"))
-                  .toString(settings.animatedImageClarity());
     video.maximumSize = screenRecordingOrientedMaximumSize(
-        screenRecordingMaximumSizeForClarity(clarity), captureSize);
-    video.targetFps = mp4 ? video.captureFps
-                          : static_cast<uint32_t>(validAnimatedImageFrameRate(
-                                overrides.value(QStringLiteral("animated_frame_rate"))
-                                    .toInt(settings.animatedImageFrameRate())));
-    if (mp4) {
-        const auto preset =
-            videoEncodingPreset(overrides.value(QStringLiteral("export_encoding_preset"))
-                                    .toString(settings.exportEncodingPreset()));
-        if (preset)
-            result.exportPreset = 1u + static_cast<uint32_t>(*preset);
+        mp4 ? kRecordingMaximumSize : kAnimatedImageMaximumSize, captureSize);
+    video.targetFps = mp4 ? kRecordingFrameRate : kAnimatedImageFrameRate;
+    if (mp4)
         return result;
-    }
     if (outputFormat == QStringLiteral("apng")) {
         result.format = SNOW_RECORDING_OUTPUT_FORMAT_APNG;
         result.extension = QStringLiteral("apng");

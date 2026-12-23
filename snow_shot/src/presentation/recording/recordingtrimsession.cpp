@@ -8,7 +8,6 @@
 #include "snow_shot/presentation/screenshotimagefileservice.h"
 #include "snow_shot/presentation/screenrecordingareawindow.h"
 #include "snow_shot/presentation/screenrecordingtoolbarwindow.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include <QApplication>
 #include <QCoreApplication>
@@ -100,7 +99,6 @@ RecordingTrimSession::~RecordingTrimSession() {
         return;
     std::thread(snow_shot::runtime::trackRuntimeWork([open = std::move(m_openFuture), clip = m_clip,
                                                       source = std::move(m_sourceLease)]() mutable {
-        snow_shot::platform::applyApplicationQoSToCurrentThread();
         if (open.valid())
             clip = open.get().clip;
         if (clip)
@@ -143,7 +141,6 @@ void RecordingTrimSession::open(
         std::launch::async,
         snow_shot::runtime::trackRuntimeWork([sourcePath, options = m_options,
                                               published = std::move(published)] {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             OpenResult result;
             result.clip = published
                               ? snow_recording_capture_open_clip(published.get(), &options)

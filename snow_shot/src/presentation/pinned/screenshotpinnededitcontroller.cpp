@@ -338,9 +338,7 @@ void ScreenshotPinnedEditController::reloadDrawingShortcuts() {
 
 void ScreenshotPinnedEditController::registerScreenshotShortcuts() {
     const auto shortcuts = snow_shot::storage::ScreenshotShortcutSettings().allShortcuts();
-    for (const QString& actionId :
-         {QStringLiteral("table_recognition"), QStringLiteral("qr_code_recognition"),
-          QStringLiteral("text_translation")}) {
+    for (const QString& actionId : {QStringLiteral("qr_code_recognition")}) {
         if (!shortcuts.contains(actionId)) {
             continue;
         }
@@ -388,7 +386,6 @@ void ScreenshotPinnedEditController::ensureToolbar() {
 
     auto options = snow_shot::presentation::screenshotDrawingToolbarOptions();
     options.showAirDropButton = true;
-    options.showImageEditingAction = true;
     m_toolbarWindow = new ScreenshotFloatingToolPaletteWindow(options);
     m_toolbarWindow->setAttribute(Qt::WA_DeleteOnClose, false);
     m_toolbarWindow->setTransientOwnerWindow(&m_pinnedWindow);
@@ -437,17 +434,9 @@ void ScreenshotPinnedEditController::ensureToolbar() {
             prepareRecognitionToolActivation();
             emit textRecognitionRequested();
         });
-        connect(toolbar, &ScreenshotToolPalette::tableRequested, this, [this]() {
-            prepareRecognitionToolActivation();
-            emit tableRecognitionRequested();
-        });
         connect(toolbar, &ScreenshotToolPalette::qrRequested, this, [this]() {
             prepareRecognitionToolActivation();
             emit qrRecognitionRequested();
-        });
-        connect(toolbar, &ScreenshotToolPalette::textTranslationRequested, this, [this]() {
-            prepareRecognitionToolActivation();
-            emit textTranslationRequested();
         });
         snow_shot::presentation::bindScreenshotCanvasOperations(toolbar, m_canvas, this);
 
@@ -480,12 +469,7 @@ void ScreenshotPinnedEditController::ensureToolbar() {
 void ScreenshotPinnedEditController::applyHistory(bool redo) {
     auto* session = m_pinnedWindow.m_recognitionSession.get();
     if (session && session->active()) {
-        if (session->tableModeActive()) {
-            if (redo)
-                session->redoTableEdit();
-            else
-                session->undoTableEdit();
-        } else {
+        if (session->mode() == ScreenshotRecognitionMode::Text) {
             if (redo)
                 session->redoTextEdit();
             else

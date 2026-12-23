@@ -28,40 +28,30 @@ constexpr int FIRST_REGISTRATION_ID = 0x2200;
 constexpr int LAST_REGISTRATION_ID = 0xBFFF;
 constexpr std::array ALL_ACTIONS = {
     GlobalShortcutAction::Screenshot,
-    GlobalShortcutAction::ScreenshotDelay,
     GlobalShortcutAction::ScreenshotPinToScreen,
     GlobalShortcutAction::ScreenshotOcr,
-    GlobalShortcutAction::ScreenshotOcrCopy,
-    GlobalShortcutAction::ScreenshotTranslation,
-    GlobalShortcutAction::ScreenshotScrolling,
     GlobalShortcutAction::ScreenshotCopy,
-    GlobalShortcutAction::ScreenshotSave,
-    GlobalShortcutAction::ScreenshotQuickSave,
-    GlobalShortcutAction::ScreenshotPinWindowToScreen,
     GlobalShortcutAction::ScreenshotFullScreen,
     GlobalShortcutAction::ScreenshotFocusedWindow,
     GlobalShortcutAction::ScreenRecord,
     GlobalShortcutAction::ScreenRecordCopy,
     GlobalShortcutAction::OpenScreenRecordingFolder,
-    GlobalShortcutAction::OpenCaptureHistory,
-    GlobalShortcutAction::OpenPinToScreenManagement,
-    GlobalShortcutAction::RadialMenu,
-    GlobalShortcutAction::GlobalCanvas,
-    GlobalShortcutAction::StitchSelectedImages,
-    GlobalShortcutAction::SplitSelectedImages,
-    GlobalShortcutAction::EditSelectedImages,
-    GlobalShortcutAction::CompressSelectedImages,
-    GlobalShortcutAction::SwitchWindowGroup,
     GlobalShortcutAction::OpenSettings,
     GlobalShortcutAction::PinClipboardContent,
-    GlobalShortcutAction::TranslateSelectedText,
-    GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
     GlobalShortcutAction::PinSelectedFiles,
     GlobalShortcutAction::RestoreLastClosedWindows,
-    GlobalShortcutAction::HideShowAllWindows,
     GlobalShortcutAction::ToggleGlobalShortcuts,
-    GlobalShortcutAction::ToggleGlobalMouse,
     GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
+    GlobalShortcutAction::OpenPinToScreenManagement,
+    GlobalShortcutAction::GlobalCanvas,
+    GlobalShortcutAction::SwitchWindowGroup,
+    GlobalShortcutAction::ScreenshotSave,
+    GlobalShortcutAction::ScreenshotQuickSave,
+    GlobalShortcutAction::HideShowAllWindows,
+    GlobalShortcutAction::ScreenshotOcrCopy,
+    GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
+    GlobalShortcutAction::ScreenshotScrolling,
+    GlobalShortcutAction::ScreenshotPinWindowToScreen,
 };
 
 std::size_t actionIndex(GlobalShortcutAction action) {
@@ -146,30 +136,12 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
     switch (action) {
     case GlobalShortcutAction::Screenshot:
         return settings.screenshot();
-    case GlobalShortcutAction::ScreenshotDelay:
-        return settings.screenshotDelay();
     case GlobalShortcutAction::ScreenshotPinToScreen:
         return settings.screenshotPinToScreen();
     case GlobalShortcutAction::ScreenshotOcr:
         return settings.screenshotOcr();
-    case GlobalShortcutAction::ScreenshotOcrCopy:
-        return settings.screenshotOcrCopy();
-    case GlobalShortcutAction::ScreenshotTranslation:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        return settings.screenshotTranslation();
-#else
-        return {};
-#endif
-    case GlobalShortcutAction::ScreenshotScrolling:
-        return settings.screenshotScrolling();
     case GlobalShortcutAction::ScreenshotCopy:
         return settings.screenshotCopy();
-    case GlobalShortcutAction::ScreenshotSave:
-        return settings.screenshotSave();
-    case GlobalShortcutAction::ScreenshotQuickSave:
-        return settings.screenshotQuickSave();
-    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
-        return settings.screenshotPinWindowToScreen();
     case GlobalShortcutAction::ScreenshotFullScreen:
         return settings.screenshotFullScreen();
     case GlobalShortcutAction::ScreenshotFocusedWindow:
@@ -180,24 +152,6 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
         return settings.screenRecordCopy();
     case GlobalShortcutAction::OpenScreenRecordingFolder:
         return settings.openScreenRecordingFolder();
-    case GlobalShortcutAction::OpenCaptureHistory:
-        return settings.openCaptureHistory();
-    case GlobalShortcutAction::SwitchWindowGroup:
-        return settings.switchWindowGroup();
-    case GlobalShortcutAction::GlobalCanvas:
-        return settings.globalCanvas();
-    case GlobalShortcutAction::RadialMenu:
-        return settings.radialMenu();
-    case GlobalShortcutAction::StitchSelectedImages:
-        return settings.stitchSelectedImages();
-    case GlobalShortcutAction::SplitSelectedImages:
-        return settings.splitSelectedImages();
-    case GlobalShortcutAction::EditSelectedImages:
-        return settings.editSelectedImages();
-    case GlobalShortcutAction::CompressSelectedImages:
-        return settings.compressSelectedImages();
-    case GlobalShortcutAction::OpenPinToScreenManagement:
-        return settings.openPinToScreenManagement();
     case GlobalShortcutAction::OpenSettings:
         return settings.openSettings();
     case GlobalShortcutAction::PinClipboardContent:
@@ -206,22 +160,30 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
         return settings.pinSelectedFiles();
     case GlobalShortcutAction::RestoreLastClosedWindows:
         return settings.restoreLastClosedWindows();
-    case GlobalShortcutAction::HideShowAllWindows:
-        return settings.hideShowAllWindows();
-    case GlobalShortcutAction::TranslateSelectedText:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        return settings.translateSelectedText();
-#else
-        return {};
-#endif
-    case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
-        return settings.toggleWindowUnderCursorAlwaysOnTop();
     case GlobalShortcutAction::ToggleGlobalShortcuts:
         return settings.toggleGlobalShortcuts();
-    case GlobalShortcutAction::ToggleGlobalMouse:
-        return settings.toggleGlobalMouse();
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.toggleDisableOnFocusedFullscreenWindow();
+    case GlobalShortcutAction::OpenPinToScreenManagement:
+        return settings.openPinToScreenManagement();
+    case GlobalShortcutAction::GlobalCanvas:
+        return settings.globalCanvas();
+    case GlobalShortcutAction::SwitchWindowGroup:
+        return settings.switchWindowGroup();
+    case GlobalShortcutAction::ScreenshotSave:
+        return settings.screenshotSave();
+    case GlobalShortcutAction::ScreenshotQuickSave:
+        return settings.screenshotQuickSave();
+    case GlobalShortcutAction::HideShowAllWindows:
+        return settings.hideShowAllWindows();
+    case GlobalShortcutAction::ScreenshotOcrCopy:
+        return settings.screenshotOcrCopy();
+    case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
+        return settings.toggleWindowUnderCursorAlwaysOnTop();
+    case GlobalShortcutAction::ScreenshotScrolling:
+        return settings.screenshotScrolling();
+    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
+        return settings.screenshotPinWindowToScreen();
     }
     return {};
 }
@@ -231,30 +193,12 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
     switch (action) {
     case GlobalShortcutAction::Screenshot:
         return settings.setScreenshot(bindings);
-    case GlobalShortcutAction::ScreenshotDelay:
-        return settings.setScreenshotDelay(bindings);
     case GlobalShortcutAction::ScreenshotPinToScreen:
         return settings.setScreenshotPinToScreen(bindings);
     case GlobalShortcutAction::ScreenshotOcr:
         return settings.setScreenshotOcr(bindings);
-    case GlobalShortcutAction::ScreenshotOcrCopy:
-        return settings.setScreenshotOcrCopy(bindings);
-    case GlobalShortcutAction::ScreenshotTranslation:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        return settings.setScreenshotTranslation(bindings);
-#else
-        return false;
-#endif
-    case GlobalShortcutAction::ScreenshotScrolling:
-        return settings.setScreenshotScrolling(bindings);
     case GlobalShortcutAction::ScreenshotCopy:
         return settings.setScreenshotCopy(bindings);
-    case GlobalShortcutAction::ScreenshotSave:
-        return settings.setScreenshotSave(bindings);
-    case GlobalShortcutAction::ScreenshotQuickSave:
-        return settings.setScreenshotQuickSave(bindings);
-    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
-        return settings.setScreenshotPinWindowToScreen(bindings);
     case GlobalShortcutAction::ScreenshotFullScreen:
         return settings.setScreenshotFullScreen(bindings);
     case GlobalShortcutAction::ScreenshotFocusedWindow:
@@ -265,24 +209,6 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
         return settings.setScreenRecordCopy(bindings);
     case GlobalShortcutAction::OpenScreenRecordingFolder:
         return settings.setOpenScreenRecordingFolder(bindings);
-    case GlobalShortcutAction::OpenCaptureHistory:
-        return settings.setOpenCaptureHistory(bindings);
-    case GlobalShortcutAction::SwitchWindowGroup:
-        return settings.setSwitchWindowGroup(bindings);
-    case GlobalShortcutAction::GlobalCanvas:
-        return settings.setGlobalCanvas(bindings);
-    case GlobalShortcutAction::RadialMenu:
-        return settings.setRadialMenu(bindings);
-    case GlobalShortcutAction::StitchSelectedImages:
-        return settings.setStitchSelectedImages(bindings);
-    case GlobalShortcutAction::SplitSelectedImages:
-        return settings.setSplitSelectedImages(bindings);
-    case GlobalShortcutAction::EditSelectedImages:
-        return settings.setEditSelectedImages(bindings);
-    case GlobalShortcutAction::CompressSelectedImages:
-        return settings.setCompressSelectedImages(bindings);
-    case GlobalShortcutAction::OpenPinToScreenManagement:
-        return settings.setOpenPinToScreenManagement(bindings);
     case GlobalShortcutAction::OpenSettings:
         return settings.setOpenSettings(bindings);
     case GlobalShortcutAction::PinClipboardContent:
@@ -291,22 +217,30 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
         return settings.setPinSelectedFiles(bindings);
     case GlobalShortcutAction::RestoreLastClosedWindows:
         return settings.setRestoreLastClosedWindows(bindings);
-    case GlobalShortcutAction::HideShowAllWindows:
-        return settings.setHideShowAllWindows(bindings);
-    case GlobalShortcutAction::TranslateSelectedText:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        return settings.setTranslateSelectedText(bindings);
-#else
-        return false;
-#endif
-    case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
-        return settings.setToggleWindowUnderCursorAlwaysOnTop(bindings);
     case GlobalShortcutAction::ToggleGlobalShortcuts:
         return settings.setToggleGlobalShortcuts(bindings);
-    case GlobalShortcutAction::ToggleGlobalMouse:
-        return settings.setToggleGlobalMouse(bindings);
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.setToggleDisableOnFocusedFullscreenWindow(bindings);
+    case GlobalShortcutAction::OpenPinToScreenManagement:
+        return settings.setOpenPinToScreenManagement(bindings);
+    case GlobalShortcutAction::GlobalCanvas:
+        return settings.setGlobalCanvas(bindings);
+    case GlobalShortcutAction::SwitchWindowGroup:
+        return settings.setSwitchWindowGroup(bindings);
+    case GlobalShortcutAction::ScreenshotSave:
+        return settings.setScreenshotSave(bindings);
+    case GlobalShortcutAction::ScreenshotQuickSave:
+        return settings.setScreenshotQuickSave(bindings);
+    case GlobalShortcutAction::HideShowAllWindows:
+        return settings.setHideShowAllWindows(bindings);
+    case GlobalShortcutAction::ScreenshotOcrCopy:
+        return settings.setScreenshotOcrCopy(bindings);
+    case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
+        return settings.setToggleWindowUnderCursorAlwaysOnTop(bindings);
+    case GlobalShortcutAction::ScreenshotScrolling:
+        return settings.setScreenshotScrolling(bindings);
+    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
+        return settings.setScreenshotPinWindowToScreen(bindings);
     }
     return false;
 }
@@ -400,11 +334,7 @@ class GlobalShortcutManager::Impl {
                 if (!m_initialized)
                     return;
                 const QString prefix = QStringLiteral("global_shortcuts/");
-                const QString translationEnabled =
-                    QStringLiteral("extended_features/translation_page_enabled");
-                bool refresh =
-                    values.contains(translationEnabled) &&
-                    previous.value(translationEnabled) != values.value(translationEnabled);
+                bool refresh = false;
                 bool bindingsTouched = false;
                 for (auto it = values.lowerBound(prefix);
                      it != values.cend() && it.key().startsWith(prefix); ++it) {
@@ -581,20 +511,13 @@ class GlobalShortcutManager::Impl {
                                    ? m_focusedFullscreenDetector
                                    : m_focusedFullscreenGameDetector;
         const bool fullscreen = suppressionEnabled && detector && detector();
-        const bool shortcutsSuppressed =
-            fullscreen && scope.contains(QStringLiteral("global_shortcuts"));
-        const bool mouseSuppressed = fullscreen && scope.contains(QStringLiteral("global_mouse"));
+        const bool shortcutsSuppressed = fullscreen && scope.contains(u"global_shortcuts");
         const bool shortcutsChanged = shortcutsSuppressed != m_fullscreenShortcutsSuppressed;
-        const bool mouseChanged = mouseSuppressed != m_fullscreenMouseSuppressed;
         m_fullscreenShortcutsSuppressed = shortcutsSuppressed;
-        m_fullscreenMouseSuppressed = mouseSuppressed;
         if (suppressionEnabled && !m_fullscreenTimer.isActive()) {
             m_fullscreenTimer.start();
         } else if (!suppressionEnabled) {
             m_fullscreenTimer.stop();
-        }
-        if (mouseChanged) {
-            emit q.focusedFullscreenMouseSuppressionChanged(mouseSuppressed);
         }
         if (shortcutsChanged) {
             emit q.focusedFullscreenSuppressionChanged(shortcutsSuppressed);
@@ -609,16 +532,7 @@ class GlobalShortcutManager::Impl {
     }
 
     bool actionAvailable(GlobalShortcutAction action) const {
-        if (!globalActionSupportedInBuild(action))
-            return false;
-        if (action != GlobalShortcutAction::TranslateSelectedText) {
-            return true;
-        }
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-        return storage::ExtendedFeaturesSettings().translationPageEnabled();
-#else
-        return false;
-#endif
+        return globalActionSupportedInBuild(action);
     }
 
     bool registrationEligible(GlobalShortcutAction action) const {
@@ -763,7 +677,6 @@ class GlobalShortcutManager::Impl {
     bool m_globalShortcutsEnabled = true;
     bool m_globalCanvasActive = false;
     bool m_fullscreenShortcutsSuppressed = false;
-    bool m_fullscreenMouseSuppressed = false;
 };
 
 GlobalShortcutManager::GlobalShortcutManager(QObject* parent)

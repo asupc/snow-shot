@@ -87,10 +87,6 @@ void ScreenshotInteractionState::setOcrTool() {
     setCanvasTool(ScreenshotActiveTool::Ocr);
 }
 
-void ScreenshotInteractionState::setTableTool() {
-    setCanvasTool(ScreenshotActiveTool::Table);
-}
-
 void ScreenshotInteractionState::setQrTool() {
     setCanvasTool(ScreenshotActiveTool::Qr);
 }

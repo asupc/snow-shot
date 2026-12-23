@@ -1,7 +1,6 @@
 #include "recordingclipexportjob.h"
 #include "recordingrenderdialog.h"
 #include "snow_shot/diagnostics/diagnostics.h"
-#include "snow_shot/platform/applicationqos.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -115,7 +114,6 @@ RecordingClipExportJob::~RecordingClipExportJob() {
                                                       source = m_source, input = m_reuseFile,
                                                       output =
                                                           std::move(destinationLease)]() mutable {
-        snow_shot::platform::applyApplicationQoSToCurrentThread();
         if (publish.valid())
             publish.wait();
         if (cancel.valid())
@@ -192,7 +190,6 @@ void RecordingClipExportJob::publishExisting() {
         std::async(std::launch::async,
                    snow_shot::runtime::trackRuntimeWork([from = m_reuseFile, to = destinationLease,
                                                          copy = m_copy, state = m_publication] {
-                       snow_shot::platform::applyApplicationQoSToCurrentThread();
                        return state->write(*from, *to, copy);
                    }));
 }
@@ -284,7 +281,6 @@ void RecordingClipExportJob::poll() {
                 snow_recording_clip_export_result_destroy);
             std::thread(snow_shot::runtime::trackRuntimeWork([task = std::exchange(m_export,
                                                                                    nullptr)] {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 snow_recording_clip_export_destroy(task);
             })).detach();
             if (!result) {

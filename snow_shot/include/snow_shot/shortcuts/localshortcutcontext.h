@@ -2,7 +2,6 @@
 #pragma once
 
 #include "snow_shot/shortcuts/pinnedshortcutcontext.h"
-#include "snow_shot/shortcuts/screenshotshortcutcontext.h"
 
 namespace snow_shot::shortcuts {
 inline bool localShortcutKeysMayConflict(QStringView first, QStringView second) {
@@ -14,7 +13,7 @@ inline bool localShortcutKeysMayConflict(QStringView first, QStringView second) 
     const auto secondId = second.sliced(secondSplit + 1);
     if (firstScope == secondScope) {
         if (firstScope == u"screenshot_shortcuts")
-            return screenshotShortcutActionsMayConflict(firstId, secondId);
+            return true;
         if (firstScope == u"pin_to_screen_shortcuts")
             return pinnedShortcutActionsMayConflict(firstId, secondId);
         return true;

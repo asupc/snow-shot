@@ -125,17 +125,6 @@ ScreenshotFloatingToolPaletteWindow::ScreenshotFloatingToolPaletteWindow(
     connect(m_paletteHost, &ScreenshotToolPaletteHost::visibleContentChanged, this,
             &ScreenshotFloatingToolPaletteWindow::handlePaletteContentChange);
 
-    const auto applyToolbarSize = [this](const QString& size) {
-        setPaletteScaleMultiplier(size == QStringLiteral("small") ? 0.8 : 1.0);
-    };
-    applyToolbarSize(snow_shot::storage::ScreenshotUiSettings().toolbarSize());
-    auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
-    connect(&configuration, &snow_shot::storage::ConfigurationStore::valueChanged, this,
-            [applyToolbarSize](const QString& key, const QJsonValue&) {
-                if (key == QStringLiteral("screenshot_ui/toolbar_size")) {
-                    applyToolbarSize(snow_shot::storage::ScreenshotUiSettings().toolbarSize());
-                }
-            });
 }
 
 ScreenshotFloatingToolPaletteWindow::~ScreenshotFloatingToolPaletteWindow() {
@@ -144,23 +133,6 @@ ScreenshotFloatingToolPaletteWindow::~ScreenshotFloatingToolPaletteWindow() {
     for (QWidget* editorScope : m_textEditorScopes.keys()) {
         disconnect(editorScope, nullptr, this, nullptr);
     }
-}
-
-void ScreenshotFloatingToolPaletteWindow::setPaletteScaleMultiplier(qreal multiplier) {
-    if (!std::isfinite(multiplier) || multiplier <= 0.0) {
-        multiplier = 1.0;
-    }
-    multiplier = std::clamp<qreal>(multiplier, 0.25, 4.0);
-    if (qFuzzyCompare(m_paletteScaleMultiplier + 1.0, multiplier + 1.0)) {
-        return;
-    }
-    m_paletteScaleMultiplier = multiplier;
-    resetPhysicalSizeInvariant();
-    refreshGeometryForVisibleContent(m_lastRequestedContentPositionValid || isVisible(), true);
-}
-
-qreal ScreenshotFloatingToolPaletteWindow::paletteScaleMultiplier() const {
-    return m_paletteScaleMultiplier;
 }
 
 ScreenshotToolPalette* ScreenshotFloatingToolPaletteWindow::palette() const {
@@ -931,13 +903,13 @@ void ScreenshotFloatingToolPaletteWindow::syncPalettePhysicalScale() {
 #endif
     const adqt::widgets::AdControlScaleContext context =
         adqt::widgets::AdControlScaleContext::fromDprsAndContentScale(referenceDpr, currentDpr,
-                                                                      m_paletteScaleMultiplier);
+                                                                      1.0);
 #if !defined(Q_OS_MACOS)
     if (m_dpiController != nullptr && !m_dpiController->hasBaseline()) {
         // Establish the requested pixel extent before moving/resizing can deliver
         // DPI messages. Measuring an intermediate placement would freeze the old size.
         const QSize physicalExtent = adqt::widgets::scaleControlSize(
-            kToolbarWindowPresetSize, referenceDpr * m_paletteScaleMultiplier);
+            kToolbarWindowPresetSize, referenceDpr * 1.0);
         m_dpiController->captureBaseline(referenceDpr, physicalExtent);
     }
 #endif

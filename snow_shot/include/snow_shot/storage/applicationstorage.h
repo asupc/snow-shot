@@ -4,7 +4,6 @@
 #include "snow_shot/storage/appstorageusage.h"
 #include "snow_shot/storage/storagedirectorychange.h"
 #include "snow_shot/storage/pinnedwindowtypes.h"
-#include "snow_shot/storage/capturehistorytypes.h"
 #include "snow_shot/storage/configurationstore.h"
 #include "snow_shot/storage/storageresult.h"
 #include "snow_shot/diagnostics/diagnostics.h"
@@ -22,7 +21,6 @@
 #include <mutex>
 
 namespace snow_shot::storage {
-class CaptureHistoryRepository;
 class PinnedWindowRepository;
 class StorageUsageTracker;
 struct StorageDirectorySelection;
@@ -63,25 +61,18 @@ struct StorageStatus {
     bool directoryChanging = false;
     bool readAvailable = false;
     bool writeAvailable = false;
-    CaptureHistoryUsage historyUsage;
     AppStorageUsage appUsage;
-    bool historyPolicyUpdating = false;
     bool pinnedPolicyUpdating = false;
     bool pinnedClearing = false;
     QString lastPinnedError;
-    bool historyClearing = false;
     bool cacheClearing = false;
     QString lastConfigurationError;
-    QString lastHistoryError;
     diagnostics::DiagnosticsStatus diagnostics;
 };
 
 struct StorageCheckpointResult {
     StorageResult configuration;
     StorageResult pinnedWindows;
-    // Draining history waits for admitted operations. Its last operation error is
-    // informational, not a failure to persist work newly requested by this checkpoint.
-    QString historyError;
 
     [[nodiscard]] StorageResult result() const {
         return pinnedWindows.success ? configuration : pinnedWindows;
@@ -127,7 +118,6 @@ class ApplicationStorage final : public QObject {
     void shutdown();
 
     [[nodiscard]] ConfigurationStore& configuration();
-    [[nodiscard]] CaptureHistoryRepository& captureHistory();
     [[nodiscard]] PinnedWindowRepository& pinnedWindows();
     [[nodiscard]] QThreadPool& pinnedPreviewPool() {
         return m_pinnedPreviewPool;
@@ -136,16 +126,12 @@ class ApplicationStorage final : public QObject {
         return m_pinnedFullImagePool;
     }
     [[nodiscard]] StorageStatus status() const;
-    [[nodiscard]] CaptureHistoryPolicy captureHistoryPolicy() const;
     [[nodiscard]] QString configurationDirectory() const;
     [[nodiscard]] QString deviceStateDirectory() const {
         return m_status.paths.deviceStateDirectory;
     }
     [[nodiscard]] SmartSelectionMode smartSelectionMode() const;
 
-    bool requestCaptureHistoryPolicy(const CaptureHistoryPolicy& policy);
-    [[nodiscard]] std::shared_future<StorageResult>
-    requestCaptureHistoryPolicyAsync(const CaptureHistoryPolicy& policy);
     bool
     requestSmartSelectionMode(SmartSelectionMode mode,
                               ConfigurationWriteOrigin origin = ConfigurationWriteOrigin::Explicit);
@@ -168,16 +154,11 @@ class ApplicationStorage final : public QObject {
         if (!directoryChangeBlocksWork())
             emit pinnedWindowDeleteRequested(ids);
     }
-    bool requestCaptureHistoryClear();
-    [[nodiscard]] std::shared_future<StorageResult> requestCaptureHistoryClearAsync();
-
     void requestStorageUsageRefresh();
     // Rescans only when the cached usage snapshot is older than the freshness
     // window; the settings page uses this on show events, while the explicit
     // refresh button always rescans through requestStorageUsageRefresh().
     void requestStorageUsageRefreshIfStale();
-    bool requestThumbnailCacheClear();
-    [[nodiscard]] std::shared_future<StorageResult> requestThumbnailCacheClearAsync();
     bool requestRecordingTempClear();
     [[nodiscard]] std::shared_future<StorageResult> requestRecordingTempClearAsync();
 
@@ -189,14 +170,12 @@ class ApplicationStorage final : public QObject {
     // The last pending snapshot is delivered before directoryChangeFinished, never after it.
     void directoryChangeProgress(const snow_shot::storage::StorageDirectoryProgress& progress);
     void directoryChangeFinished(const snow_shot::storage::StorageDirectoryChangeResult& result);
-    void captureHistoryChanged();
     void pinnedWindowsChanged();
     void pinnedWindowShowRequested(const QString& id);
     void pinnedWindowsShowRequested(const QStringList& ids);
     void pinnedWindowDeleteRequested(const QVector<QString>& ids);
     void storageStatusChanged(const snow_shot::storage::StorageStatus& status);
     void smartSelectionModeChanged(snow_shot::SmartSelectionMode mode);
-    void captureHistoryClearFinished(bool success, const QString& error);
     void cacheClearFinished(snow_shot::storage::StorageCacheKind kind, bool success);
 
   private:
@@ -204,11 +183,7 @@ class ApplicationStorage final : public QObject {
     static void releaseApplicationResources();
     void drainRuntimeWork();
     void updateConfigurationError(const QString& error);
-    void updateHistoryError(const QString& error);
-    void updateHistoryUsage(const CaptureHistoryUsage& usage);
     void updateAppUsage(const AppStorageUsage& usage);
-    void finishHistoryClear(bool success, const QString& error);
-    void finishHistoryPolicy(bool success, const QString& error);
     void finishCacheClear(StorageCacheKind kind, const StorageResult& result);
     void emitStatusChanged();
     void createUsageTracker();
@@ -231,7 +206,6 @@ class ApplicationStorage final : public QObject {
     StorageStatus m_status;
     std::unique_ptr<ConfigurationStore> m_configuration;
     std::unique_ptr<QTimer> m_retentionCleanupTimer;
-    std::unique_ptr<CaptureHistoryRepository> m_captureHistory;
     std::unique_ptr<PinnedWindowRepository> m_pinnedWindows;
     QThreadPool m_pinnedPreviewPool;
     QThreadPool m_pinnedFullImagePool;
@@ -247,7 +221,6 @@ class ApplicationStorage final : public QObject {
 };
 } // namespace snow_shot::storage
 
-Q_DECLARE_METATYPE(snow_shot::storage::CaptureHistoryUsage)
 Q_DECLARE_METATYPE(snow_shot::storage::StorageStatus)
 
 #endif // SNOW_SHOT_STORAGE_APPLICATIONSTORAGE_H

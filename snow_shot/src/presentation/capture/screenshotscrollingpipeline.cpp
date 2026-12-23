@@ -1,6 +1,5 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "screenshotscrollingpipeline.h"
 #include "screenshotscrollingdiagnostics.h"
 #include "latestframemailbox.h"
@@ -16,7 +15,6 @@
 #include <QColorSpace>
 
 #ifdef Q_OS_MACOS
-#include <pthread/qos.h>
 #endif
 
 #include <algorithm>
@@ -600,7 +598,6 @@ class ScreenshotScrollingCaptureProducer final : public QObject {
         logScrollingEvent("scrolling.source_ready", generation, m_diagnostics.fields());
         m_active.store(true);
         m_consumer = std::thread(snow_shot::runtime::trackRuntimeWork([this, generation]() {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             consume(generation);
         }));
     }
@@ -783,28 +780,7 @@ struct ScreenshotScrollingPipeline::Impl {
         QObject::connect(&stitchThread, &QThread::finished, worker, &QObject::deleteLater);
         captureThread.setObjectName(QStringLiteral("snow-shot-scrolling-capture"));
         stitchThread.setObjectName(QStringLiteral("snow-shot-scrolling-stitch"));
-        snow_shot::platform::configureApplicationQoSThread(&captureThread);
         captureThread.start();
-#ifdef Q_OS_MACOS
-        // CPU-intensive stitching must not inherit the application's interactive QoS.
-        QObject::connect(
-            &stitchThread, &QThread::started, &stitchThread,
-            [] {
-                const int code = pthread_set_qos_class_self_np(QOS_CLASS_DEFAULT, 0);
-                if (code != 0) {
-                    snow_shot::diagnostics::logEvent(
-                        QStringLiteral("snow_shot.platform"),
-                        QStringLiteral("scheduling.qos_failed"),
-                        {{QStringLiteral("code"), code},
-                         {QStringLiteral("thread"), QStringLiteral("snow-shot-scrolling-stitch")},
-                         {QStringLiteral("qos"), QStringLiteral("default")}},
-                        QtWarningMsg);
-                }
-            },
-            Qt::DirectConnection);
-#else
-        snow_shot::platform::configureApplicationQoSThread(&stitchThread);
-#endif
         stitchThread.start();
     }
     ~Impl() {

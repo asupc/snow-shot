@@ -4,7 +4,6 @@
 #include "pinnedwindowplacement.h"
 #include "pinnedsourceidentity.h"
 #include "pinnedtextstyle.h"
-#include "capturehistorytypes.h"
 #include "snow_shot/image/screenshotanimationsource.h"
 #include <QByteArray>
 #include <QDateTime>
@@ -50,7 +49,6 @@ enum class PinnedWindowSourceKind {
 enum class PinnedWindowCreationSource {
     Other,
     Screenshot,
-    ScreenshotHistory,
     Clipboard,
     SelectedFiles
 };
@@ -60,12 +58,29 @@ enum class PinnedWindowCloseIntent { Preserve, Hide, Close, Destroy };
 enum class UnpresentedPinState { Hidden, AwaitingPresentation };
 using UnpresentedPins = QMap<QString, UnpresentedPinState>;
 
-enum class PinnedTextType { RecognitionResults, TranslationResults };
 enum class PinnedTransparentLayerMode { ClickThrough, KeepTransparent, Checkerboard };
 
-// These limits govern ignored records only.
-struct PinnedWindowPolicy : HistoryRetentionLimits {
+// These limits govern ignored pinned records only.
+struct PinnedWindowPolicy {
+    static constexpr int MinimumRetentionDays = 1;
+    static constexpr int MaximumRetentionDays = 365;
+    static constexpr int MinimumEntries = 1;
+    static constexpr int MaximumEntries = 1000;
+    static constexpr int MinimumDiskMiB = 128;
+    static constexpr int MaximumDiskMiB = 10240;
+
+    int retentionDays = 7;
+    int maxEntries = 100;
+    int maxDiskMiB = 1024;
+    bool keepPermanently = false;
     bool enabled = true;
+
+    [[nodiscard]] bool isValid() const {
+        return retentionDays >= MinimumRetentionDays && retentionDays <= MaximumRetentionDays &&
+               maxEntries >= MinimumEntries && maxEntries <= MaximumEntries &&
+               maxDiskMiB >= MinimumDiskMiB && maxDiskMiB <= MaximumDiskMiB;
+    }
+
     friend bool operator==(const PinnedWindowPolicy&, const PinnedWindowPolicy&) = default;
 };
 
@@ -136,9 +151,7 @@ struct PinnedWindowRecord final {
     QByteArray canvasSession;
     QByteArray recognitionResults;
     QByteArray textAnnotations;
-    PinnedTextType textType = PinnedTextType::RecognitionResults;
     bool recognitionVisible = false;
-    bool translationVisible = false;
     QDateTime updatedUtc;
 };
 

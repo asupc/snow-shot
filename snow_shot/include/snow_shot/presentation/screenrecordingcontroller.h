@@ -40,7 +40,6 @@ class ScreenRecordingController final : public QObject {
 #endif
     bool isOpen() const;
     bool isRecording() const;
-    [[nodiscard]] bool blocksMemoryTrimming() const;
     [[nodiscard]] bool hasPendingExports() const;
     void startRecording();
     void stopRecordingAndCopy();

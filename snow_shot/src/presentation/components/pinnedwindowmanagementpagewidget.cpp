@@ -1,6 +1,5 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/components/pinnedwindowmanagementpagewidget.h"
 
 #include "snow_shot/presentation/components/historyselectionbar.h"
@@ -66,13 +65,12 @@ namespace custom_outlined_icons = snow_shot::presentation::icons::custom::outlin
 using history_page::EntryActionId;
 using snow_shot::presentation::components::HistoryEntryCard;
 using snow_shot::presentation::components::HistoryEntryGrid;
-using storage::HistoryViewMode;
+using storage::PinnedWindowViewMode;
 
 constexpr EntryActionId kPinnedPrimaryActions[] = {EntryActionId::Show, EntryActionId::Delete,
                                                    EntryActionId::Preview};
-constexpr EntryActionId kPinnedMoreActions[] = {
-    EntryActionId::Stitch,           EntryActionId::Split,         EntryActionId::ImageEditing,
-    EntryActionId::ImageCompression, EntryActionId::CopyImagePath, EntryActionId::Reveal};
+constexpr EntryActionId kPinnedMoreActions[] = {EntryActionId::CopyImagePath,
+                                                EntryActionId::Reveal};
 
 history_page::EntryAction pinnedEntryAction(EntryActionId id,
                                             const storage::PinnedWindowSummary& record) {
@@ -90,22 +88,6 @@ history_page::EntryAction pinnedEntryAction(EntryActionId id,
     case EntryActionId::Preview:
         return {QStringLiteral("pinnedManagementEntryPreviewAction"),
                 history_page::previewActionText(), outlined_icons::Eye()};
-    case EntryActionId::Stitch:
-        return {QStringLiteral("pinnedManagementEntryStitch"),
-                PinnedWindowManagementPageWidget::tr("Stitch images"),
-                custom_outlined_icons::ImageStitching()};
-    case EntryActionId::Split:
-        return {QStringLiteral("pinnedManagementEntrySplit"),
-                PinnedWindowManagementPageWidget::tr("Image splitting"),
-                custom_outlined_icons::ImageSplitting()};
-    case EntryActionId::ImageEditing:
-        return {QStringLiteral("pinnedManagementEntryImageEditing"),
-                PinnedWindowManagementPageWidget::tr("Image editing"),
-                custom_outlined_icons::ImageEditing()};
-    case EntryActionId::ImageCompression:
-        return {QStringLiteral("pinnedManagementEntryImageCompression"),
-                PinnedWindowManagementPageWidget::tr("Image compression"),
-                custom_outlined_icons::ImageCompression()};
     case EntryActionId::CopyImagePath:
         return {.objectName = QStringLiteral("pinnedManagementEntryCopyImagePath"),
                 .text = history_page::copyImagePathActionText(),
@@ -205,7 +187,6 @@ class ApplicationPinnedDataSource final : public PinnedWindowManagementDataSourc
         const auto generation = m_storageGeneration;
         app.pinnedFullImagePool().start(runtime::trackRuntimeWork(
             [this, alive, generation, repository, id, finished = std::move(finished)] {
-                platform::applyApplicationQoSToCurrentThread();
                 if (!alive->load())
                     return;
                 // Another request may already have migrated the pin. A busy writer
@@ -369,7 +350,6 @@ class ApplicationPinnedDataSource final : public PinnedWindowManagementDataSourc
             snow_shot::runtime::trackRuntimeWork([alive, previewEpoch, requestedEpoch, receiver,
                                                   repository, id, work, boundedSize, cacheKey,
                                                   storageGeneration, retryAllowed, swatchStyle]() {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 const auto cancelled = [alive, previewEpoch, requestedEpoch, work] {
                     return work->cancelled.load() || !alive->load() ||
                            previewEpoch->load() != requestedEpoch;
@@ -442,7 +422,6 @@ class ApplicationPinnedDataSource final : public PinnedWindowManagementDataSourc
                                                   swatchStyle = capturePinnedColorSwatchStyle()] {
                 if (cancelled())
                     return;
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 const auto image =
                     loadPinnedPreview(repository, id, swatchStyle, {}, cancelled).image;
                 if (cancelled())
@@ -794,7 +773,7 @@ PinnedWindowManagementPageWidget::PinnedWindowManagementPageWidget(
     layout->addWidget(m_pagination);
 
     connect(m_viewSwitch, &adqt::widgets::AdSegmented::currentValueChanged, this,
-            [this](const QVariant& value) { setViewMode(value.value<HistoryViewMode>()); });
+            [this](const QVariant& value) { setViewMode(value.value<PinnedWindowViewMode>()); });
     connect(m_refresh, &QAbstractButton::clicked, this, &PinnedWindowManagementPageWidget::refresh);
     connect(m_deleteAllConfirmation, &adqt::widgets::AdPopconfirm::accepted, this,
             &PinnedWindowManagementPageWidget::requestDeleteAll);
@@ -814,9 +793,6 @@ PinnedWindowManagementPageWidget::PinnedWindowManagementPageWidget(
         [this] {
             auto* menu = new adqt::widgets::AdContextMenu(this);
             menu->setObjectName(QStringLiteral("pinnedManagementBatchActionsMenu"));
-            m_batchStitchAction =
-                menu->addItem(QString(), presentation::icons::custom::outlined::ImageStitching());
-            m_batchStitchAction->setObjectName(QStringLiteral("pinnedManagementBatchStitch"));
             m_batchPinAction =
                 menu->addItem(QString(), presentation::icons::custom::outlined::PinToScreen());
             m_batchPinAction->setObjectName(QStringLiteral("pinnedManagementBatchPin"));
@@ -826,23 +802,18 @@ PinnedWindowManagementPageWidget::PinnedWindowManagementPageWidget(
                 menu->addItem(QString(), presentation::icons::custom::outlined::Save());
             m_batchSaveAction->setObjectName(QStringLiteral("pinnedManagementBatchSave"));
             updateBatchActions();
-            connect(m_batchStitchAction, &QAction::triggered, this, [this] {
-                const QStringList selected = selectedRecordIds();
-                if (!selected.isEmpty())
-                    emit stitchImagesRequested(selected);
-            });
             connect(m_batchPinAction, &QAction::triggered, this, [this] {
                 if (m_source && selectedGroupId())
                     m_source->showRecords(selectedRecordIds());
             });
-            using presentation::HistoryBatchExportAction;
+            using presentation::PinnedWindowBatchExportAction;
             connect(m_batchCopyFilesAction, &QAction::triggered, this, [this] {
                 emit batchExportRequested(
-                    {HistoryBatchExportAction::CopyFiles, selectedRecordIds()});
+                    {PinnedWindowBatchExportAction::CopyFiles, selectedRecordIds()});
             });
             connect(m_batchSaveAction, &QAction::triggered, this, [this] {
                 emit batchExportRequested(
-                    {HistoryBatchExportAction::SaveAsFile, selectedRecordIds()});
+                    {PinnedWindowBatchExportAction::SaveAsFile, selectedRecordIds()});
             });
             return menu;
         },
@@ -904,8 +875,6 @@ PinnedWindowManagementPageWidget::sourceLabel(storage::PinnedWindowCreationSourc
     switch (source) {
     case storage::PinnedWindowCreationSource::Screenshot:
         return tr("Screenshot");
-    case storage::PinnedWindowCreationSource::ScreenshotHistory:
-        return tr("Screenshot history");
     case storage::PinnedWindowCreationSource::Clipboard:
         return tr("Clipboard");
     case storage::PinnedWindowCreationSource::SelectedFiles:
@@ -916,7 +885,7 @@ PinnedWindowManagementPageWidget::sourceLabel(storage::PinnedWindowCreationSourc
     return {};
 }
 
-void PinnedWindowManagementPageWidget::setViewMode(HistoryViewMode mode) {
+void PinnedWindowManagementPageWidget::setViewMode(PinnedWindowViewMode mode) {
     if (m_viewMode == mode)
         return;
     m_viewMode = mode;
@@ -944,7 +913,7 @@ PinnedWindowManagementPageWidget::createEntryMenu(QWidget* owner, const QString&
             [this, id, action, grid] {
                 if (grid) {
                     QTimer::singleShot(0, this, [this, id, action] {
-                        if (isVisible() && m_viewMode == HistoryViewMode::Grid)
+                        if (isVisible() && m_viewMode == PinnedWindowViewMode::Grid)
                             runEntryAction(action, id);
                     });
                 } else {
@@ -984,18 +953,6 @@ void PinnedWindowManagementPageWidget::runEntryAction(EntryActionId action, cons
     case EntryActionId::Preview:
         m_previewViewer->openAt(index);
         break;
-    case EntryActionId::Stitch:
-        emit stitchImagesRequested({id});
-        break;
-    case EntryActionId::Split:
-        emit splitRequested(id);
-        break;
-    case EntryActionId::ImageEditing:
-        emit imageEditingRequested(id);
-        break;
-    case EntryActionId::ImageCompression:
-        emit imageCompressionRequested(id);
-        break;
     case EntryActionId::CopyImagePath:
     case EntryActionId::Reveal:
         if (m_source) {
@@ -1027,7 +984,7 @@ void PinnedWindowManagementPageWidget::requestGridEntryDeletion(const QString& i
             [this, id](adqt::widgets::AdModal::DialogCode result) {
                 m_gridDeleteConfirmation.clear();
                 if (result == adqt::widgets::AdModal::DialogCode::Accepted && m_source &&
-                    isVisible() && m_viewMode == HistoryViewMode::Grid &&
+                    isVisible() && m_viewMode == PinnedWindowViewMode::Grid &&
                     m_recordIndices.contains(id)) {
                     m_source->removeRecords({id});
                 }
@@ -1211,7 +1168,7 @@ void PinnedWindowManagementPageWidget::rebuildPage() {
     m_pageIds.clear();
     for (int index = first; index < last; ++index)
         m_pageIds.push_back(m_filteredRecords[index].id);
-    if (m_viewMode == HistoryViewMode::Grid) {
+    if (m_viewMode == PinnedWindowViewMode::Grid) {
         m_entryGrid->setPage(m_pageIds, m_previewGeneration, [&](int index) {
             const auto& record = m_filteredRecords[first + index];
             if (auto* menu = m_entryGrid->menu(record.id)) {
@@ -1245,7 +1202,7 @@ void PinnedWindowManagementPageWidget::rebuildEntries(bool updateRetained) {
                                 : tr("Change the source or date range to see more pinned windows"));
         return;
     }
-    if (m_viewMode == HistoryViewMode::Grid) {
+    if (m_viewMode == PinnedWindowViewMode::Grid) {
         m_entryGrid->updateVisibleEntries(m_selected, updateRetained);
         return;
     }
@@ -1343,11 +1300,6 @@ void PinnedWindowManagementPageWidget::updateBatchActions() {
     m_batchActionsButton->setEnabled(hasSelection);
     history_page::updateBatchExportActions(m_batchCopyFilesAction, m_batchSaveAction,
                                            hasSelection && !m_batchExportBusy);
-    if (m_batchStitchAction) {
-        m_batchStitchAction->setText(tr("Stitch images"));
-        m_batchStitchAction->setToolTip(m_batchStitchAction->text());
-        m_batchStitchAction->setEnabled(hasSelection);
-    }
     if (m_batchPinAction) {
         const bool singleGroup = selectedGroupId().has_value();
         m_batchPinAction->setText(tr("Pin to screen"));
@@ -1393,7 +1345,7 @@ void PinnedWindowManagementPageWidget::handleEntrySelectionChanged(const QString
 }
 
 void PinnedWindowManagementPageWidget::updateEntrySelection() {
-    if (m_viewMode == HistoryViewMode::Grid) {
+    if (m_viewMode == PinnedWindowViewMode::Grid) {
         m_entryGrid->setSelection(m_selected);
         return;
     }
@@ -1497,7 +1449,7 @@ void PinnedWindowManagementPageWidget::applyTheme(const styles::ThemeColorScheme
         if (auto* row = dynamic_cast<HistoryEntryCard*>(widget))
             row->applyTheme(scheme);
     }
-    if (m_viewMode == HistoryViewMode::Grid && isVisible()) {
+    if (m_viewMode == PinnedWindowViewMode::Grid && isVisible()) {
         rebuildPreview();
         rebuildPage();
     }

@@ -13,7 +13,6 @@ class QWheelEvent;
 enum class ScreenshotOverlayRightClickResult {
     Ignored,
     Handled,
-    ReselectingHistory,
     CancelCapture
 };
 

@@ -66,42 +66,16 @@ class ScreenshotToolbarCommandSink {
     virtual void setOcrTool() = 0;
     virtual void recognizeTextAndCopy() {}
     virtual void enableCopyAfterRecognitionFromToolbar() {}
-    virtual void setTextTranslationTool() {
-        setOcrTool();
-    }
-    virtual void setDocumentTool() {}
-    virtual void openDocumentFile() {}
-    virtual void setTableTool() {}
     virtual void setQrTool() {}
-    virtual void setLatexTool() {}
-    virtual void setRecognitionModel(const QString&) {}
-    virtual void setMarkdownTool() {}
-    virtual void setHtmlTool() {}
-    virtual void mergeTableSelection() {}
-    virtual void splitTableSelection() {}
-    virtual void resetTable() {}
-    virtual void openSpreadsheetFile() {}
     virtual void setShowOriginalImage(bool) {}
     virtual void beginTextEditing() {}
     virtual void toggleTextEditing() {
         beginTextEditing();
     }
-    virtual void beginTextTranslation() {}
-    virtual void toggleTextTranslation() {
-        beginTextTranslation();
-    }
-    virtual void jumpToTranslationPage() {}
     virtual void resetTextEditing() {}
-    virtual void openTextTranslationSettings() {}
     virtual void applyTextFormatting(const QString&) {}
     virtual void applyTextPunctuation(const QString&) {}
-    virtual void applyTextRecognitionModel(const QString&, bool) {}
-    virtual void applyTextTargetLanguage(const QString&) {}
-    virtual void requestTextTranslationServices() {}
-    virtual void applyTextTranslationService(const QString&) {}
     virtual void startScrollingScreenshot() = 0;
-    virtual void splitScrollingScreenshot() {}
-    virtual void editScrollingScreenshot() {}
     virtual void setScrollingScreenshotRecognitionMode(ScreenshotScrollingRecognitionMode) {}
     virtual void setScrollingScreenshotAutoScroll(bool) {}
     virtual void setScrollingScreenshotAutoScrollReversed(bool) {}
@@ -114,9 +88,7 @@ class ScreenshotToolbarCommandSink {
     virtual void printSelection() {}
     virtual void airDropSelection() {}
     virtual void saveSelectionToFile() {}
-    virtual void openSelectionInImageEditor() {}
     virtual void quickSaveSelection() {}
-    virtual void uploadSelectionToCloud() {}
     virtual void cancelCapture() = 0;
     virtual void copySelectionToClipboard() = 0;
     virtual void startScreenRecording() = 0;
@@ -148,7 +120,6 @@ class ScreenshotToolbarCommandSink {
 };
 
 struct ScreenshotSelectionToolbarQuickSets {
-    std::optional<ScreenshotSelectionParams> previous;
     QVector<ScreenshotSelectionPreset> presets;
 };
 

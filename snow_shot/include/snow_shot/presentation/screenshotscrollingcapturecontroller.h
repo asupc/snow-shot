@@ -56,8 +56,6 @@ class ScreenshotScrollingCaptureController final : public QObject {
     void stop(bool restoreScreenshotPresentation);
     [[nodiscard]] bool active() const;
     void setExportPaused(bool paused);
-    // Keep the capture source paused while the editor loads, including after snapshot acquisition.
-    void setImageEditingPaused(bool paused);
     void setAutoScroll(bool enabled);
     void setAutoScrollReversed(bool reversed);
     void setAutoScrollIntervalMs(int milliseconds);

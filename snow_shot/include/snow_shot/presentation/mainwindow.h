@@ -8,12 +8,9 @@
 
 #include "snow_shot/app/edition.h"
 #include "snow_shot/presentation/globalshortcuttypes.h"
-#include "snow_shot/presentation/globalmousetypes.h"
-#include "snow_shot/presentation/historybatchexportrequest.h"
+#include "snow_shot/presentation/pinnedwindowbatchexport.h"
 #include "snow_shot/presentation/windowgeometrymemory.h"
-#include "snow_shot/storage/capturehistorytypes.h"
 
-class SnowShotApiClient;
 class QCloseEvent;
 class QEvent;
 class QResizeEvent;
@@ -39,7 +36,7 @@ class MainWindow : public QMainWindow {
   public:
     MainWindow(const snow_shot::presentation::settings::SettingsRegistry& registry,
                snow_shot::presentation::settings::SettingsRuntimeSession& runtimeSession,
-               QWidget* parent = nullptr, SnowShotApiClient* translationClient = nullptr);
+               QWidget* parent = nullptr);
 
     void showAndActivate();
     void showGeneralSettings();
@@ -47,41 +44,16 @@ class MainWindow : public QMainWindow {
     void showSettingsLocation(const QString& pageId, const QString& sectionId = {});
     void showAbout();
     void showAppPermissions(const QString& permissionId = {});
-    void showScreenshotHistory();
     void showPinToScreenManagement();
-    void trackHistoryBatchExport(QObject& session);
-    void openTranslationPage();
-    void showTranslation(const QString& text);
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    [[nodiscard]] std::optional<QString> selectedTextBeforeTranslation() const;
-    void beginSelectedTextTranslation();
-    void finishSelectedTextTranslation(const QString& text);
-    void cancelSelectedTextTranslation();
-#endif
+    void trackPinnedBatchExport(QObject& session);
 
   signals:
     void aboutToShowAndActivate();
     void screenshotRequested();
     void quickActionRequested(snow_shot::presentation::GlobalShortcutAction action);
-    void
-    globalMouseDragRequested(snow_shot::presentation::settings::SettingsGlobalMouseAction action);
-    void screenshotHistoryEditRequested(const QString& recordId);
-    void imageDragRequested(QObject* gesture,
-                            const snow_shot::presentation::HistoryExportEntries& entries);
-    void
-    historyBatchExportRequested(const snow_shot::presentation::HistoryBatchExportRequest& request);
-    void screenshotHistoryPinRequested(const QString& recordId);
-    void screenshotHistoryStitchImagesRequested(
-        const QVector<snow_shot::storage::CaptureHistoryRecord>& records);
-    void screenshotHistorySplitRequested(const snow_shot::storage::CaptureHistoryRecord& record);
-    void
-    screenshotHistoryImageEditingRequested(const snow_shot::storage::CaptureHistoryRecord& record);
-    void screenshotHistoryImageCompressionRequested(
-        const snow_shot::storage::CaptureHistoryRecord& record);
-    void pinnedWindowStitchImagesRequested(const QStringList& recordIds);
-    void pinnedWindowSplitRequested(const QString& recordId);
-    void pinnedWindowImageEditingRequested(const QString& recordId);
-    void pinnedWindowImageCompressionRequested(const QString& recordId);
+    void imageDragRequested(QObject* gesture, const QStringList& recordIds);
+    void pinnedWindowBatchExportRequested(
+        const snow_shot::presentation::PinnedWindowBatchExportRequest& request);
 
   protected:
     bool event(QEvent* event) override;
@@ -94,7 +66,6 @@ class MainWindow : public QMainWindow {
 
   private:
     void buildUi();
-    void showEmptyTranslationWarning();
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
     void syncSkinBackground();
     void applySkinAppearance();
@@ -103,7 +74,6 @@ class MainWindow : public QMainWindow {
 #ifdef Q_OS_MACOS
     void setupNativeTitleBar();
 #endif
-    SnowShotApiClient* m_translationClient = nullptr;
     TitleBarWidget* m_titleBar = nullptr;
     SidebarWidget* m_sidebar = nullptr;
     MainContentHeaderWidget* m_contentHeader = nullptr;

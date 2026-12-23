@@ -10,7 +10,6 @@
 #include "snow_shot/presentation/screenshothidpiimagescaling.h"
 #include "snow_shot/storage/screenshotexportvariables.h"
 #include "snow_shot/storage/exporttasks.h"
-#include "snow_shot/storage/capturehistorymode.h"
 #include <QDateTime>
 #include <QImage>
 #include <QObject>
@@ -32,16 +31,6 @@ enum class DirectCaptureTarget { FocusedWindow, CurrentMonitor };
 
 struct DirectCaptureFrame;
 
-struct DirectCaptureDisplay {
-    QImage image;
-    QRect physicalBounds;
-    QString stableId;
-    QString name;
-    QRect logicalBounds{};
-    quint32 nativeDisplayId = 0;
-    ScreenshotCursorPatch cursor{};
-};
-
 struct DirectCaptureRequest {
     DirectCaptureTarget target = DirectCaptureTarget::CurrentMonitor;
     quintptr window = 0;
@@ -50,10 +39,8 @@ struct DirectCaptureRequest {
     QDateTime requestedAt;
     std::function<void(const DirectCaptureFrame&)> afterCopy;
     bool copyFile = false;
-    storage::CaptureHistoryMode historyMode = storage::CaptureHistoryMode::Disabled;
     QString imageFormat;
     ScreenshotImageEncodingOptions encoding;
-    ScreenshotCompressionLevel historyDisplayCompressionLevel = ScreenshotCompressionLevel::Medium;
     ScreenshotPdfOptions pdf;
     QString exportDirectory;
     QString filenameFormat;
@@ -68,15 +55,10 @@ struct DirectCaptureRequest {
     QString hiDpiImageScaling = QStringLiteral("disabled");
     storage::ScreenshotExportContext exportContext;
 
-    [[nodiscard]] bool fullHistory() const {
-        return historyMode == storage::CaptureHistoryMode::Full;
-    }
-
-    // A full-history monitor shares its pixels with the desktop. A focused window
-    // owns a separate frame, even when the desktop also needs editable overlays.
+    // Editable documents retain clean pixels plus the cursor patch. Flat image output
+    // composites the cursor directly into the returned raster.
     [[nodiscard]] CursorHandling targetCursor() const {
-        if (output == DirectCaptureOutput::EditableDocument ||
-            (fullHistory() && target == DirectCaptureTarget::CurrentMonitor))
+        if (output == DirectCaptureOutput::EditableDocument)
             return CursorHandling::Retain;
         if (!cursorVisible)
             return CursorHandling::Skip;
@@ -99,7 +81,6 @@ struct DirectCaptureFrame {
     QString identity;
     quint8 backend = 0;
     CaptureFailure failure;
-    QVector<DirectCaptureDisplay> displays{};
     QRect logicalBounds{};
     // A nonempty cursor always accompanies clean pixels. A flat target has no overlay.
     ScreenshotCursorPatch cursor{};
@@ -123,7 +104,6 @@ struct DirectCapturePorts {
     using CopyCompletion = std::function<void(bool published, QString error)>;
     std::function<bool(const DirectCaptureRequest&, const DirectCaptureFrame&, CopyCompletion)>
         copy;
-    std::function<bool(const DirectCaptureRequest&, const DirectCaptureFrame&, Completion)> history;
     std::function<void(const QString&, bool)> report;
     std::function<void()> captureRequested;
     std::function<void()> finished{};
@@ -137,10 +117,10 @@ class DirectCaptureWorkflow final : public QObject {
     [[nodiscard]] qsizetype pendingCount() const;
 
   private:
-    enum class Phase { Idle, Acquiring, Copying, History, Stopped };
+    enum class Phase { Idle, Acquiring, Copying, Stopped };
+
     void startNext();
     void copy();
-    void publishHistory();
     void finish();
     void report(const QString& error, bool warning = false);
 

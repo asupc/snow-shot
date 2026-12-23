@@ -364,7 +364,6 @@ struct ScreenshotScrollingCaptureController::Impl {
         clearHoverPresentation();
         clearSelectionMove();
         exportPaused = false;
-        imageEditingPaused = false;
         ++generation;
         resetResult();
         autoScroller.stop();
@@ -700,7 +699,7 @@ struct ScreenshotScrollingCaptureController::Impl {
     }
 
     bool exportCapturePaused() const {
-        return exportPaused || imageEditingPaused;
+        return exportPaused;
     }
 
     bool shouldPauseCapture() const {
@@ -848,7 +847,6 @@ struct ScreenshotScrollingCaptureController::Impl {
     QElapsedTimer previewClock;
     bool previewReceived = false;
     bool exportPaused = false;
-    bool imageEditingPaused = false;
     bool autoScrollEnabled = false;
     bool hoverPaused = false;
     bool capturePaused = false;
@@ -983,15 +981,6 @@ bool ScreenshotScrollingCaptureController::requestTrimmedSnapshot(
 
 void ScreenshotScrollingCaptureController::setExportPaused(bool paused) {
     m_impl->setExportPaused(paused);
-}
-
-void ScreenshotScrollingCaptureController::setImageEditingPaused(bool paused) {
-    auto& state = *m_impl;
-    if (!state.active || state.imageEditingPaused == paused)
-        return;
-    state.imageEditingPaused = paused;
-    state.refreshHoverEligibility();
-    state.updatePausedState();
 }
 
 void ScreenshotScrollingCaptureController::setAutoScrollReversed(bool reversed) {

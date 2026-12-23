@@ -28,17 +28,11 @@ struct SettingsSearchEntry {
     int catalogOrder = 0;
 };
 
-struct SettingsSearchRuntimeValues {
-    int screenshotDelaySeconds = 3;
-};
-
 class SettingsSearchIndex final {
   public:
-    explicit SettingsSearchIndex(const SettingsRegistry& registry,
-                                 SettingsSearchRuntimeValues runtimeValues = {});
+    explicit SettingsSearchIndex(const SettingsRegistry& registry);
 
     void rebuild();
-    void setRuntimeValues(SettingsSearchRuntimeValues runtimeValues);
     [[nodiscard]] const QVector<SettingsSearchEntry>& entries() const;
     [[nodiscard]] QVector<SettingsSearchEntry> search(const QString& query) const;
 
@@ -53,7 +47,6 @@ class SettingsSearchIndex final {
 
   private:
     const SettingsRegistry& m_registry;
-    SettingsSearchRuntimeValues m_runtimeValues;
     QVector<SettingsSearchEntry> m_entries;
     QVector<NormalizedFields> m_normalizedEntries;
     QHash<QString, QVector<int>> m_postings;

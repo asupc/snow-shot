@@ -1,10 +1,8 @@
-#include "snow_shot/presentation/imageeditingdocument.h"
 #include "widgets/detail/window_modality.h"
 #include "snow_shot/presentation/screenshotmanualsave.h"
 #include "snow_shot/presentation/crosshaircursor.h"
 #include "snow_shot/presentation/canvastexteditingpreferences.h"
 #include "snow_shot/presentation/canvasdrawingpreferences.h"
-#include "snow_shot/presentation/collagedocument.h"
 #include "snow_shot/presentation/screenshotmessageservice.h"
 #include "snow_shot/presentation/components/windowconfirmation.h"
 #include "snow_draw_qt/snow_canvas_image.h"
@@ -32,7 +30,7 @@
 #include "snow_shot/presentation/screenshotairdropservice.h"
 #include "../services/screenshotprintinteractionguard.h"
 #include "snow_shot/presentation/automationrevision.h"
-#include "snow_shot/app/mcp/mcpstylepatch.h"
+#include "snow_shot/presentation/screenshotautomationstylepatch.h"
 #include "screenshotpinnedhidetotopcontroller.h"
 #include "screenshotpinnedopacity.h"
 #include "screenshotpinnedshakegesture.h"
@@ -85,9 +83,6 @@
 #include "../ocr/screenshotrecognitiontoolbaractions.h"
 #include "snow_shot/presentation/screenshotrecognitionwindow.h"
 #include "snow_shot/presentation/screenshotoriginalimagepreviewwindow.h"
-#include "snow_shot/presentation/screenshotimageconversionpersistence.h"
-#include "snow_shot/presentation/screenshotrecognitionmodelpersistence.h"
-#include "snow_shot/presentation/screenshottableeditor.h"
 #include "snow_shot/presentation/screenshotpinnededitcontroller.h"
 #include "snow_shot/presentation/screenshotfloatingtoolpalettewindow.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
@@ -207,9 +202,7 @@ QTransform imagePixelsToCanvasTransform(const QTransform& imageTransform,
 }
 
 QByteArray serializeRecognitionResults(const ScreenshotRecognitionResults& source) {
-    auto results = source;
-    sanitizeEditionRecognitionResults(results);
-    snow_shot::presentation::promoteLegacyRecognitionModels(results);
+    const auto& results = source;
     if (results.isEmpty()) {
         return {};
     }
@@ -219,7 +212,7 @@ QByteArray serializeRecognitionResults(const ScreenshotRecognitionResults& sourc
     // Preserve the existing wire format independently of the Qt version compiling this code.
     stream.setVersion(QDataStream::Qt_6_11);
     stream << results.key << quint8(results.text.has_value() ? 1 : 0)
-           << quint8(results.table.has_value() ? 1 : 0) << quint8(results.qr.has_value() ? 1 : 0);
+           << quint8(results.qr.has_value() ? 1 : 0);
     if (results.text.has_value() && results.text->presentation != nullptr) {
         // Keep the count 64-bit to match existing payloads written with Qt 6's qsizetype.
         stream << results.text->error << results.text->presentation->selection
@@ -231,61 +224,9 @@ QByteArray serializeRecognitionResults(const ScreenshotRecognitionResults& sourc
     } else if (results.text.has_value()) {
         stream << QString() << QRect() << qint64(0);
     }
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (results.table.has_value()) {
-        // JSON model entries preserve empty text, but not QString's null representation.
-        // Canonicalize empty legacy fields so binary snapshots remain stable after restoration.
-        stream << results.table->html
-               << (results.table->error.isEmpty() ? QStringLiteral("") : results.table->error)
-               << (results.table->code.isEmpty() ? QStringLiteral("") : results.table->code)
-               << results.table->httpStatus;
-    }
-#endif
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (results.qr.has_value()) {
         stream << results.qr->contents << results.qr->error;
-    }
-#endif
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (results.translatedText != nullptr && results.text.has_value() &&
-        results.text->presentation != nullptr) {
-        // Merged translations own their geometry and paragraph rendering metadata.
-        stream << snow_shot::presentation::kTextTranslationPayloadMarker
-               << snow_shot::presentation::kTextTranslationPayloadVersion
-               << results.translatedTextComplete << results.translatedText->selection
-               << qint64(results.translatedText->lines.size());
-        for (const auto& line : results.translatedText->lines) {
-            stream << line.text << line.confidence << line.quad
-                   << quint8(line.direction == ScreenshotOcrTextDirection::Vertical ? 1 : 0)
-                   << line.paragraph << line.sourceLineQuads << line.sourceLineIndices
-                   << line.hasTranslationOutput();
-        }
-    }
-#endif
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    const QByteArray conversion = snow_shot::presentation::encodeImageConversions(results);
-    if (!conversion.isEmpty()) {
-        stream << snow_shot::presentation::kImageConversionPayloadMarker
-               << snow_shot::presentation::kImageConversionPayloadVersion
-               << quint32(conversion.size());
-        stream.writeRawData(conversion.constData(), static_cast<int>(conversion.size()));
-    }
-#endif
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (results.latex && results.latex->succeeded()) {
-        stream << quint32(0x4C415458) << quint8(2) << results.latex->latex << results.visibleLatex
-               << results.latexDraft.has_value();
-        if (results.latexDraft)
-            stream << (results.latexDraft->isEmpty() ? QStringLiteral("") : *results.latexDraft);
-    }
-#endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    const QByteArray models = snow_shot::presentation::encodeRecognitionModels(results);
-    if (!models.isEmpty()) {
-        stream << snow_shot::presentation::kRecognitionModelPayloadMarker
-               << snow_shot::presentation::kRecognitionModelPayloadVersion
-               << quint32(models.size());
-        stream.writeRawData(models.constData(), static_cast<int>(models.size()));
     }
 #endif
     return bytes;
@@ -315,12 +256,6 @@ const QColor kDefaultPinnedLockedShadowColor(250, 173, 20, 255);
 constexpr auto kPinnedBorderColorProperty = "borderColor";
 constexpr auto kPinnedShadowColorProperty = "shadowColor";
 
-bool primaryDragForcesMove(const snow_shot::storage::ConfigurationStore& store) {
-    using namespace snow_shot::mouse;
-    // Force Move owns the press even when rectangular selection is enabled.
-    return store.mouseAction(Category::Pinned, {Kind::Drag, Qt::LeftButton}) == Action::ForceMove;
-}
-
 bool textSelectionInProgress(const ScreenshotRecognitionWindow& content) {
     return content.textSelectionActive() || content.lineBoxSelectionActive();
 }
@@ -334,21 +269,13 @@ QRect pinnedOuterResizeBounds(const QRect& content, qreal dpr) {
 }
 
 QColor pinnedTransparentInputFill(int opacityPercent) {
-#ifdef Q_OS_WIN
-    // QWidget truncates opacity to 8 bits when creating the native window.
-    // Reach the layered blend's 128/255 round-up threshold even at that value.
-    const int nativeOpacity = 255 * opacityPercent / 100;
-    return QColor(0, 0, 0, qCeil(128.0 / nativeOpacity));
-#else
     Q_UNUSED(opacityPercent);
     return QColor(0, 0, 0, 1);
-#endif
 }
 
 constexpr auto kTranslationSourceProperty = "screenshotPinnedTranslationSource";
 constexpr auto kShortcutDisplayProperty = "screenshotPinnedShortcutDisplay";
 constexpr auto kRecognitionMessageKey = "screenshot-pinned-recognition-status";
-constexpr auto kModelDownloadMessageKey = "screenshot-pinned-model-download-status";
 constexpr auto kFullTextCopyMessageKey = "screenshot-pinned-ocr-copy";
 constexpr auto kOcrTooLargeDescription = "Image size is too large";
 
@@ -371,18 +298,7 @@ enum class PinPaintMode {
 };
 
 PinPaintMode configuredPinPaintMode() {
-#if defined(SNOW_SHOT_PIN_PERF_INSTRUMENTATION)
-    static const PinPaintMode mode = [] {
-        const QString configured = qEnvironmentVariable("SNOW_SHOT_PIN_PERF_PAINT_MODE");
-        if (configured.compare(QStringLiteral("control"), Qt::CaseInsensitive) == 0) {
-            return PinPaintMode::Control;
-        }
-        return PinPaintMode::Single;
-    }();
-    return mode;
-#else
     return PinPaintMode::Single;
-#endif
 }
 
 bool paintFirstFrameSynchronously() {
@@ -524,11 +440,7 @@ QTextBrowser* readOnlyRecognitionBrowserForFocus(QWidget* focusWidget) {
 }
 
 bool trayMenuShowsMainInterface() {
-    if (!snow_shot::storage::ApplicationStorage::instance().isInitialized()) {
-        return true;
-    }
-    return snow_shot::storage::TraySettings().menuOptions().contains(
-        QStringLiteral("tray.show-main-window"));
+    return true;
 }
 
 QTransform normalizedImageTransform(const QTransform& transform, const QSize& sourceSize) {
@@ -917,8 +829,7 @@ using ExportTrigger = snow_shot::storage::ExportTrigger;
 using ExportTask = snow_shot::storage::ExportTask;
 
 ScreenshotExportTasks ScreenshotPinnedWindow::tasksFor(ExportTrigger trigger) {
-    const auto excluded = isLiveWindow() ? ExportTask::Upload : snow_shot::storage::ExportTasks{};
-    auto tasks = ScreenshotExportTasks::capture(trigger, excluded);
+    auto tasks = ScreenshotExportTasks::capture(trigger);
     if (tasks.selected)
         tasks.reportError = [guard = QPointer<ScreenshotPinnedWindow>(this)](QString error) {
             if (guard && !guard->m_closing)
@@ -929,7 +840,7 @@ ScreenshotExportTasks ScreenshotPinnedWindow::tasksFor(ExportTrigger trigger) {
 
 void ScreenshotPinnedWindow::runTasks(const ScreenshotExportTasks& tasks,
                                       std::shared_ptr<ScreenshotExportArtifact> image,
-                                      ScreenshotEncodedExport file, QImage printed,
+                                      ScreenshotEncodedExport file,
                                       ScreenshotClipboardService::PublicationId copyPublication) {
     if (m_closing)
         return;
@@ -943,8 +854,7 @@ void ScreenshotPinnedWindow::runTasks(const ScreenshotExportTasks& tasks,
     if (!closeRequested && !m_exportTaskOwner)
         m_exportTaskOwner = std::make_unique<QObject>(this);
     // A completed export's follow-up jobs must survive closing its source pin.
-    tasks.run(closeRequested ? qApp : m_exportTaskOwner.get(), std::move(image), std::move(file),
-              std::move(printed));
+    tasks.run(closeRequested ? qApp : m_exportTaskOwner.get(), std::move(image), std::move(file));
 }
 
 struct ScreenshotPinnedWindow::PinnedRenderCache final {
@@ -1117,8 +1027,6 @@ ScreenshotPinnedWindow::ScreenshotPinnedWindow(QWidget* parent)
                     if (key ==
                         QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"))
                         synchronizeRectangularTextSelection();
-                    if (m_selectionPrompt && snow_shot::mouse::isKey(key))
-                        refreshRectangularSelectionPrompt();
                     if (key == QStringLiteral("pin_to_screen/quick_annotation_for_selected_text"))
                         synchronizeQuickTextAnnotationToolbar();
                     if (key.startsWith(QStringLiteral("pin_to_screen_shortcuts/")) ||
@@ -1268,21 +1176,6 @@ void ScreenshotPinnedWindow::registerWindowShortcuts() {
     m_pinnedShortcutBindings.insert(QStringLiteral("print"),
                                     m_shortcutManager->addBinding(this, std::move(print)));
 
-    ShortcutManager::Binding upload;
-    upload.id = QStringLiteral("pinned.upload_to_cloud");
-    upload.priority = ShortcutManager::StandardPriority::WindowCommand;
-    upload.canActivate = [this, localCommandsAllowed](const auto& context) {
-        return localCommandsAllowed(context) && !m_closing && !m_cloudUploadPreparing &&
-               !m_cloudUploadJob && !m_printPending && !property("saveDialogOpen").toBool() &&
-               ScreenshotCloudUploadService::configuration().has_value();
-    };
-    upload.activate = [this](const auto&) {
-        uploadToCloud();
-        return true;
-    };
-    m_pinnedShortcutBindings.insert(QStringLiteral("upload_to_cloud"),
-                                    m_shortcutManager->addBinding(this, std::move(upload)));
-
     ShortcutManager::Binding save;
     save.id = QStringLiteral("pinned.save_as_file");
     save.priority = ShortcutManager::StandardPriority::WindowCommand;
@@ -1308,7 +1201,6 @@ void ScreenshotPinnedWindow::registerWindowShortcuts() {
                                         m_shortcutManager->addBinding(this, std::move(binding)));
     };
     bindDisplayedAction(QStringLiteral("batch_select_all"), DisplayedAction::SelectAll);
-    bindDisplayedAction(QStringLiteral("batch_image_stitching"), DisplayedAction::Stitch);
     bindDisplayedAction(QStringLiteral("batch_copy_files_to_clipboard"),
                         DisplayedAction::CopyFiles);
     bindDisplayedAction(QStringLiteral("batch_save_as_file"), DisplayedAction::Save);
@@ -1445,9 +1337,6 @@ void ScreenshotPinnedWindow::registerWindowShortcuts() {
         const char* id;
         MenuCommand command;
     } menuCommands[] = {
-        {"split_image", MenuCommand::SplitImage},
-        {"image_editing", MenuCommand::ImageEditing},
-        {"image_compression", MenuCommand::ImageCompression},
         {"apply_crop", MenuCommand::ApplyCrop},
         {"cancel_crop", MenuCommand::CancelCrop},
         {"show_all_windows", MenuCommand::ShowAllWindows},
@@ -1463,17 +1352,9 @@ void ScreenshotPinnedWindow::registerWindowShortcuts() {
         if (command == MenuCommand::CloseOtherWindows || command == MenuCommand::CloseAllWindows)
             binding.activationTrigger = ShortcutManager::Binding::ActivationTrigger::Release;
         binding.canActivate = [this, command, localCommandsAllowed](const auto& context) {
-            const bool useToolbar = command == MenuCommand::ImageEditing && m_editController &&
-                                    m_editController->editMode();
-            return localCommandsAllowed(context) &&
-                   (useToolbar ? imageEditingOutputAvailable() : menuCommandAvailable(command));
+            return localCommandsAllowed(context) && menuCommandAvailable(command);
         };
-        binding.activate = [this, command](const auto&) {
-            if (command == MenuCommand::ImageEditing && m_editController &&
-                m_editController->editMode())
-                return openImageOutputInEditor();
-            return executeMenuCommand(command);
-        };
+        binding.activate = [this, command](const auto&) { return executeMenuCommand(command); };
         m_pinnedShortcutBindings.insert(actionId,
                                         m_shortcutManager->addBinding(this, std::move(binding)));
     }
@@ -1556,22 +1437,7 @@ void ScreenshotPinnedWindow::registerWindowShortcuts() {
     copy.id = QStringLiteral("pinned.ocr.copy");
     copy.shortcuts = snow_shot::shortcuts::standardShortcuts(QKeySequence::Copy);
     copy.priority = ShortcutManager::StandardPriority::WindowCommand;
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    copy.canActivate = [this, ocrCommandsAllowed](const auto& context) {
-        // LaTeX Copy must use the session's exact source; QTextEdit's native Copy
-        // normalizes whitespace in its display document.
-        if (!m_closing && m_ocrMode && m_recognitionSession && m_recognitionSession->active() &&
-            m_recognitionSession->mode() == ScreenshotRecognitionSessionController::Mode::Latex &&
-            m_recognitionContent && context.focusWidget &&
-            (context.focusWidget == m_recognitionContent ||
-             m_recognitionContent->isAncestorOf(context.focusWidget))) {
-            return true;
-        }
-        return ocrCommandsAllowed(context);
-    };
-#else
     copy.canActivate = ocrCommandsAllowed;
-#endif
     copy.activate = [this](const auto&) {
         copyEditToolbarContent();
         return true;
@@ -1590,9 +1456,6 @@ void ScreenshotPinnedWindow::reloadPinnedWindowShortcuts() {
         {"copy_to_clipboard", "screenshotPinnedCopyAction"},
         {"copy_original_content", "screenshotPinnedCopyOriginalAction"},
         {"save_as_file", "screenshotPinnedSaveAsFileAction"},
-        {"split_image", "screenshotPinnedSplitImageAction"},
-        {"image_editing", "screenshotPinnedImageEditingAction"},
-        {"image_compression", "screenshotPinnedImageCompressionAction"},
         {"apply_crop", "screenshotPinnedApplyCropAction"},
         {"cancel_crop", "screenshotPinnedCancelCropAction"},
         {"show_all_windows", "screenshotPinnedShowAllWindowsAction"},
@@ -1601,10 +1464,8 @@ void ScreenshotPinnedWindow::reloadPinnedWindowShortcuts() {
          "screenshotPinnedSelectionCloseOthers"},
         {"close_all_windows", "screenshotPinnedCloseAllWindowsAction"},
         {"batch_select_all", "screenshotPinnedBatchSelectAllAction"},
-        {"batch_image_stitching", "screenshotPinnedBatchImageStitchingAction"},
         {"batch_copy_files_to_clipboard", "screenshotPinnedBatchCopyFilesToClipboardAction"},
         {"batch_save_as_file", "screenshotPinnedBatchSaveAsFileAction"},
-        {"upload_to_cloud", nullptr},
         {"print", nullptr},
         {"drawing_mode", "screenshotPinnedDrawingAction"},
         {"toggle_playback", "screenshotPinnedTogglePlaybackAction"},
@@ -2058,17 +1919,11 @@ snow_shot::storage::PinnedWindowRecord ScreenshotPinnedWindow::persistenceRecord
         m_recognitionTargetReady && m_recognitionSession != nullptr
             ? serializeRecognitionResults(m_recognitionSession->recognitionResultsSnapshot())
             : serializeRecognitionResults(m_recognitionResults);
-    record.textType = m_textType;
     record.recognitionVisible =
         m_initialTextDisplay ||
         (m_ocrMode && m_recognitionSession != nullptr &&
          m_recognitionSession->mode() == ScreenshotRecognitionSessionController::Mode::Text &&
          m_recognitionSession->originalImageVisible() && m_displayOcrPresentation != nullptr);
-    record.translationVisible =
-        record.recognitionVisible &&
-        ((m_initialTextDisplay &&
-          m_textType == snow_shot::storage::PinnedTextType::TranslationResults) ||
-         (m_recognitionSession != nullptr && m_recognitionSession->translating()));
     record.updatedUtc = QDateTime::currentDateTimeUtc();
     return record;
 }
@@ -2452,16 +2307,6 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
     applyRuntimeBorderColor();
     updateShowMainInterfaceAction();
 
-#if defined(Q_OS_WIN) || defined(_WIN32)
-    const qreal screenScale = std::max<qreal>(1.0, config.screen->devicePixelRatio());
-    const QRect outerGeometry = snow_shot::presentation::pinnedOuterRect(config.nativeGeometry);
-    const QSize logicalSize(std::max(1, qRound(outerGeometry.width() / screenScale)),
-                            std::max(1, qRound(outerGeometry.height() / screenScale)));
-    if (!logicalSize.isValid() || logicalSize.isEmpty()) {
-        qWarning("Pinned window presentation failed: stage=logical_geometry");
-        return false;
-    }
-#else
     const QRect outerGeometry = snow_shot::presentation::pinnedOuterRect(config.nativeGeometry);
     const QRect logicalGeometry =
         snow_shot::presentation::pinnedLogicalRect(outerGeometry, config.screen);
@@ -2469,7 +2314,6 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
         qWarning("Pinned window presentation failed: stage=logical_geometry");
         return false;
     }
-#endif
 
     // Qt may recreate an existing native window when its screen changes. Set
     // the screen before winId() so every native operation uses the final HWND.
@@ -2485,7 +2329,6 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
     m_printService = config.printService;
     m_airDropService = config.airDropService;
     m_exportTaskOwner.reset();
-    cancelCloudUpload();
     ++m_presentationGeneration;
     m_pinnedRenderCache.reset();
     endWindowShake(true);
@@ -2531,7 +2374,12 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
     m_ocrReady = false;
     m_ocrMode = false;
     m_hiddenTextSelection = false;
-    initializeTextType(config);
+    m_initialTextDisplay.reset();
+    if (config.restorePersistentState ? config.persistedRecognitionVisible
+                                      : config.recognitionVisible) {
+        m_initialTextDisplay = config.restorePersistentState ? TextDisplaySource::Restore
+                                                             : TextDisplaySource::Capture;
+    }
     m_formattedTextDocument = config.formattedTextDocument;
     m_formattedPlainText = config.formattedPlainText;
     m_formattedTextDevicePixelRatio =
@@ -2553,20 +2401,15 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     m_qrRecognition = config.qrRecognition;
 #endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                    \
-    SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    m_tableRecognition = config.tableRecognition;
-#endif
     m_recognitionProvider = config.recognitionProvider;
     m_recognitionResults = config.recognitionResults;
     if (!config.persistedRecognitionResults.isEmpty()) {
-        const ScreenshotRecognitionResults restored = decodeScreenshotPinnedRecognition(
-            config.persistedRecognitionResults, QApplication::font());
+        const ScreenshotRecognitionResults restored =
+            decodeScreenshotPinnedRecognition(config.persistedRecognitionResults);
         if (!restored.isEmpty()) {
             m_recognitionResults = restored;
         }
     }
-    sanitizeEditionRecognitionResults(m_recognitionResults);
     m_persistenceWriter = config.persistenceWriter;
     m_replacementPersistenceWriter = config.replacementPersistenceWriter;
     m_savedPersistenceSourceRevision = m_persistenceSourceRevision;
@@ -2629,7 +2472,7 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
         return false;
     }
     if (!config.initialCanvasTool.isEmpty()) {
-        const auto& tools = snow_shot::app::mcp::mcpCanvasTools();
+        const auto& tools = snow_shot::presentation::automationCanvasTools();
         const auto tool = tools.constFind(config.initialCanvasTool);
         if (tool == tools.cend() || !m_canvas->setCanvasTool(*tool)) {
             finishPresentation(false);
@@ -2704,13 +2547,7 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
         finishPresentation(ready, m_originalImage);
         return ready;
     }
-#if defined(Q_OS_WIN) || defined(_WIN32)
-    // Only local dimensions belong to QWidget. The screen position is a
-    // physical-pixel property of the HWND and is applied after creation.
-    resize(logicalSize);
-#else
     setGeometry(logicalGeometry);
-#endif
     ensurePolished();
     if (layout() != nullptr) {
         layout()->activate();
@@ -2772,8 +2609,6 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
                 screenshot_pinned_hide_to_top::screenGeometry(config.screen),
                 config.persistedHideToTopHandleNativeGeometry)) {
             m_initialTextDisplay.reset();
-            m_recognitionResults.visibleConversion.reset();
-            m_recognitionResults.visibleLatex = false;
         }
     }
     const bool restoreClickThrough =
@@ -2818,13 +2653,7 @@ bool ScreenshotPinnedWindow::present(const Config& requestedConfig,
         m_stackingCoordinator->presented(this, config.presentationPolicy ==
                                                    PresentationPolicy::PreserveFocus);
     SNOW_SHOT_PIN_PERF_MILESTONE("window.post_show_stacking");
-#if defined(Q_OS_WIN) || defined(_WIN32)
-    // A materialized live pin attaches its presenter during its first paint.
-    const bool paintBeforeActivation =
-        !deferContent && !isLiveWindow() && paintFirstFrameSynchronously();
-#else
     constexpr bool paintBeforeActivation = false;
-#endif
     if (paintBeforeActivation) {
         // A ready image can reach the backing store before the native activation
         // handshake, which can wait on the foreground process's input queue.
@@ -2963,12 +2792,7 @@ QRect ScreenshotPinnedWindow::toolbarAnchorNativeGeometry() const {
 }
 
 bool ScreenshotPinnedWindow::borderResizeMarginEnabled() const {
-#ifdef Q_OS_WIN
-    return m_showBorder && !m_showShadow && !m_cropRect && !m_lockedMode && !m_thumbnailMode &&
-           !recognitionBlocksResizing();
-#else
     return false;
-#endif
 }
 
 std::optional<int> ScreenshotPinnedWindow::resizeHandleAt(const QPointF& position) const {
@@ -3554,12 +3378,6 @@ bool ScreenshotPinnedWindow::menuCommandAvailable(MenuCommand command) const {
     if (m_closing || (isLiveWindow() && !liveFrameAvailable()))
         return false;
     switch (command) {
-    case MenuCommand::SplitImage:
-        return m_firstContentFramePublished && (isLiveWindow() || !m_transformedImage.isNull());
-    case MenuCommand::ImageEditing:
-    case MenuCommand::ImageCompression:
-        return m_firstContentFramePublished &&
-               (isLiveWindow() || !m_transformedImage.isNull() || m_imageSource.isValid());
     case MenuCommand::ApplyCrop:
     case MenuCommand::CancelCrop:
         return cropActionsAllowed();
@@ -3576,30 +3394,6 @@ bool ScreenshotPinnedWindow::executeMenuCommand(MenuCommand command) {
     if (!menuCommandAvailable(command))
         return false;
     switch (command) {
-    case MenuCommand::SplitImage:
-        if (isLiveWindow()) {
-            splitLiveImage();
-            return true;
-        }
-        [[fallthrough]];
-    case MenuCommand::ImageCompression:
-        requestRenderedImageSnapshot(
-            [receiver = QPointer(this), command](ScreenshotPinnedImageSnapshot snapshot) {
-                if (!receiver || receiver->m_closing)
-                    return;
-                if (command == MenuCommand::SplitImage)
-                    emit receiver->splitRequested(snapshot);
-                else
-                    emit receiver->imageCompressionRequested(snapshot);
-            },
-            ScreenshotPinnedRenderMode::SourceResolution);
-        return true;
-    case MenuCommand::ImageEditing:
-        if (isLiveWindow())
-            editLiveImage();
-        else
-            emit imageEditingRequested(m_persistenceId);
-        return true;
     case MenuCommand::ApplyCrop:
         applyCrop();
         return true;
@@ -3625,7 +3419,7 @@ bool ScreenshotPinnedWindow::executeMenuCommand(MenuCommand command) {
 bool ScreenshotPinnedWindow::imageCommandAvailable(const QString& id) const {
     return !m_closing && liveCommandAllowed(id) &&
            (!id.endsWith(QStringLiteral("_scale")) || !m_ocrMode ||
-            (m_recognitionSession && m_recognitionSession->originalImageTranslationActive()));
+            false);
 }
 
 bool ScreenshotPinnedWindow::executeImageCommand(const QString& id) {
@@ -3827,8 +3621,6 @@ void ScreenshotPinnedWindow::resetContextMenuActions() {
     m_groupMenuAction = nullptr;
     m_batchActionsMenu = nullptr;
     m_ocrAction = nullptr;
-    m_textTypeAction = nullptr;
-    m_textTypeActions = nullptr;
     m_applyCropAction = nullptr;
     m_cancelCropAction = nullptr;
     m_drawingAction = nullptr;
@@ -3847,9 +3639,6 @@ void ScreenshotPinnedWindow::resetContextMenuActions() {
     m_showMainInterfaceAction = nullptr;
     m_closeAction = nullptr;
     m_loadContentAction = nullptr;
-    m_splitImageAction = nullptr;
-    m_imageEditingAction = nullptr;
-    m_imageCompressionAction = nullptr;
     m_opacityActions = nullptr;
     m_scaleActions = nullptr;
     m_scaleMenuAction = nullptr;
@@ -3918,32 +3707,6 @@ void ScreenshotPinnedWindow::createContextMenu() {
                 deactivateRecognition();
             }
         });
-        m_textTypeAction = m_contextMenu->addLazySubMenu(
-            tr("Text type: %1").arg(tr("Recognition results")),
-            [this](auto* menu) {
-                menu->setObjectName(QStringLiteral("screenshotPinnedTextTypeMenu"));
-                m_textTypeActions = new QActionGroup(menu);
-                m_textTypeActions->setExclusive(true);
-                const auto addType = [&](const char* source, const QString& name,
-                                         snow_shot::storage::PinnedTextType type) {
-                    auto* action = menu->addItem(translatePinnedText(source));
-                    setActionTranslationSource(action, source);
-                    action->setObjectName(name);
-                    action->setCheckable(true);
-                    action->setData(static_cast<int>(type));
-                    m_textTypeActions->addAction(action);
-                    connect(action, &QAction::triggered, this, [this, type] { setTextType(type); });
-                };
-                addType(QT_TRANSLATE_NOOP("ScreenshotPinnedWindow", "Recognition results"),
-                        QStringLiteral("screenshotPinnedRecognitionResultsAction"),
-                        snow_shot::storage::PinnedTextType::RecognitionResults);
-                addType(QT_TRANSLATE_NOOP("ScreenshotPinnedWindow", "Translation results"),
-                        QStringLiteral("screenshotPinnedTranslationResultsAction"),
-                        snow_shot::storage::PinnedTextType::TranslationResults);
-                refreshContextMenu();
-            },
-            custom_outlined_icons::TextType());
-        m_textTypeAction->setObjectName(QStringLiteral("screenshotPinnedTextTypeAction"));
     }
 
     m_contextMenu->addSeparator();
@@ -4125,32 +3888,6 @@ void ScreenshotPinnedWindow::createContextMenu() {
             resetTransform->setObjectName(QStringLiteral("screenshotPinnedResetTransformAction"));
             connect(resetTransform, &QAction::triggered, this,
                     [this] { executeImageCommand(QStringLiteral("reset_transform")); });
-            processMenu->addSeparator();
-            m_splitImageAction = processMenu->addItem(
-                QCoreApplication::translate(
-                    "ImageSplitWindow", QT_TRANSLATE_NOOP("ImageSplitWindow", "Image splitting")),
-                custom_outlined_icons::ImageSplitting());
-            m_splitImageAction->setObjectName(QStringLiteral("screenshotPinnedSplitImageAction"));
-            m_splitImageAction->setProperty("liveCommand", QStringLiteral("split_image"));
-            connect(m_splitImageAction, &QAction::triggered, this,
-                    [this] { executeMenuCommand(MenuCommand::SplitImage); });
-            m_imageEditingAction =
-                processMenu->addItem(tr("Image editing"), custom_outlined_icons::ImageEditing());
-            setActionTranslationSource(m_imageEditingAction, "Image editing");
-            m_imageEditingAction->setObjectName(
-                QStringLiteral("screenshotPinnedImageEditingAction"));
-            m_imageEditingAction->setProperty("liveCommand", QStringLiteral("image_editing"));
-            connect(m_imageEditingAction, &QAction::triggered, this,
-                    [this] { executeMenuCommand(MenuCommand::ImageEditing); });
-            m_imageCompressionAction = processMenu->addItem(
-                tr("Image compression"), custom_outlined_icons::ImageCompression());
-            setActionTranslationSource(m_imageCompressionAction, "Image compression");
-            m_imageCompressionAction->setObjectName(
-                QStringLiteral("screenshotPinnedImageCompressionAction"));
-            m_imageCompressionAction->setProperty("liveCommand",
-                                                  QStringLiteral("image_compression"));
-            connect(m_imageCompressionAction, &QAction::triggered, this,
-                    [this] { executeMenuCommand(MenuCommand::ImageCompression); });
             refreshContextMenu();
             refreshMenuShortcutDisplays();
         },
@@ -4443,27 +4180,9 @@ void ScreenshotPinnedWindow::refreshContextMenu() {
                                                 ? m_groupManager->displayName(m_groupId)
                                                 : tr("Default")));
     }
-    if (m_splitImageAction != nullptr) {
-        const QString label = QCoreApplication::translate("ImageSplitWindow", "Image splitting");
-        setActionDisplayText(m_splitImageAction, label);
-        m_splitImageAction->setToolTip(label);
-        m_splitImageAction->setEnabled(menuCommandAvailable(MenuCommand::SplitImage));
-    }
     if (m_loadContentAction != nullptr) {
         m_loadContentAction->setEnabled(m_firstContentFramePublished && !m_originalImage.isNull() &&
                                         !m_closing);
-    }
-    if (m_imageEditingAction != nullptr) {
-        const QString label = tr("Image editing");
-        setActionDisplayText(m_imageEditingAction, label);
-        m_imageEditingAction->setToolTip(label);
-        m_imageEditingAction->setEnabled(menuCommandAvailable(MenuCommand::ImageEditing));
-    }
-    if (m_imageCompressionAction != nullptr) {
-        const QString label = tr("Image compression");
-        setActionDisplayText(m_imageCompressionAction, label);
-        m_imageCompressionAction->setToolTip(label);
-        m_imageCompressionAction->setEnabled(menuCommandAvailable(MenuCommand::ImageCompression));
     }
     if (m_groupMenu && m_groupMenu->isPopupVisible() && !m_groupMenu->isRetiring())
         rebuildGroupMenu();
@@ -4485,26 +4204,6 @@ void ScreenshotPinnedWindow::refreshContextMenu() {
         m_ocrAction->setEnabled(textAvailable);
         const QSignalBlocker blocker(m_ocrAction);
         m_ocrAction->setChecked(activeText);
-        if (m_textTypeAction != nullptr) {
-            m_textTypeAction->setText(
-                tr("Text type: %1")
-                    .arg(m_textType == snow_shot::storage::PinnedTextType::TranslationResults
-                             ? tr("Translation results")
-                             : tr("Recognition results")));
-            m_textTypeAction->setEnabled(textAvailable);
-        }
-        if (m_textTypeActions != nullptr) {
-            for (auto* action : m_textTypeActions->actions()) {
-                const auto type =
-                    static_cast<snow_shot::storage::PinnedTextType>(action->data().toInt());
-                action->setEnabled(
-                    textAvailable &&
-                    (type == snow_shot::storage::PinnedTextType::RecognitionResults ||
-                     snow_shot::app::edition::textTranslation));
-                const QSignalBlocker actionBlocker(action);
-                action->setChecked(type == m_textType);
-            }
-        }
     }
     updateDrawingAction();
     if (m_hideToTopAction != nullptr) {
@@ -5304,9 +5003,7 @@ void ScreenshotPinnedWindow::finishDeferredPresentationSetup(quint64 generation)
     SNOW_SHOT_PIN_PERF_MILESTONE("window.context_menu_ready");
     SNOW_SHOT_PIN_PERF_MILESTONE("window.controls_ready");
     if (const auto source = std::exchange(m_initialTextDisplay, std::nullopt)) {
-        if (m_recognitionSession != nullptr &&
-            (m_recognitionSession->hasTextResult() ||
-             m_textType == snow_shot::storage::PinnedTextType::TranslationResults))
+        if (m_recognitionSession != nullptr && m_recognitionSession->hasTextResult())
             activateSelectedTextResults(*source);
         schedulePersistence();
     }
@@ -5319,8 +5016,7 @@ void ScreenshotPinnedWindow::scheduleAutomaticTextRecognition() {
         return generation == m_presentationGeneration &&
                sourceRevision == m_persistenceSourceRevision && !m_closing &&
                m_automaticTextRecognition && !m_formattedTextAvailable && m_ocrSupported &&
-               m_recognitionSession && m_recognition && !m_recognitionSession->hasTextResult() &&
-               !m_recognitionSession->conversionModeActive();
+               m_recognitionSession && m_recognition && !m_recognitionSession->hasTextResult();
     };
     if (!eligible())
         return;
@@ -5401,25 +5097,14 @@ void ScreenshotPinnedWindow::ensureEditController() {
     if (m_recognitionSession != nullptr) {
         connect(m_editController, &ScreenshotPinnedEditController::textRecognitionRequested, this,
                 [this]() {
-                    updateTextType(snow_shot::storage::PinnedTextType::RecognitionResults);
-                    m_translateAfterRecognition = false;
                     activateRecognitionMode(
                         static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text));
                 });
-        connect(m_editController, &ScreenshotPinnedEditController::tableRecognitionRequested, this,
-                [this]() {
-                    m_translateAfterRecognition = false;
-                    activateRecognitionMode(
-                        static_cast<int>(ScreenshotRecognitionSessionController::Mode::Table));
-                });
         connect(m_editController, &ScreenshotPinnedEditController::qrRecognitionRequested, this,
                 [this]() {
-                    m_translateAfterRecognition = false;
                     activateRecognitionMode(
                         static_cast<int>(ScreenshotRecognitionSessionController::Mode::Qr));
                 });
-        connect(m_editController, &ScreenshotPinnedEditController::textTranslationRequested, this,
-                [this] { activateTextTranslation(); });
     }
 
     updateRecognitionToolbarState();
@@ -5441,13 +5126,8 @@ void ScreenshotPinnedWindow::configureEditToolbar(
             &ScreenshotPinnedWindow::airDropContent);
     connect(toolbar, &ScreenshotToolPalette::printRequested, this,
             &ScreenshotPinnedWindow::printContent);
-    toolbar->setCloudUploadBusy(m_cloudUploadPreparing || m_cloudUploadJob);
-    connect(toolbar, &ScreenshotToolPalette::cloudUploadRequested, this,
-            &ScreenshotPinnedWindow::uploadToCloud);
     connect(toolbar, &ScreenshotToolPalette::saveRequested, this,
             &ScreenshotPinnedWindow::saveAsFile);
-    connect(toolbar, &ScreenshotToolPalette::imageEditingRequested, this,
-            &ScreenshotPinnedWindow::openImageOutputInEditor);
     connect(toolbar, &ScreenshotToolPalette::copyRequested, this,
             [this] { copyEditToolbarContent(); });
 
@@ -5458,36 +5138,13 @@ void ScreenshotPinnedWindow::configureEditToolbar(
         return;
     }
 
-    connect(toolbar, &ScreenshotToolPalette::markdownRequested, this, [this]() {
-        m_translateAfterRecognition = false;
-        activateRecognitionMode(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Markdown));
-    });
-    connect(toolbar, &ScreenshotToolPalette::latexRequested, this, [this]() {
-        m_translateAfterRecognition = false;
-        activateRecognitionMode(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Latex));
-    });
-    connect(toolbar, &ScreenshotToolPalette::htmlRequested, this, [this]() {
-        m_translateAfterRecognition = false;
-        activateRecognitionMode(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Html));
-    });
-    connect(toolbar, &ScreenshotToolPalette::recognitionModelChanged, this,
-            [this](const QString& selection) {
-                if (m_recognitionSession != nullptr)
-                    m_recognitionSession->setRecognitionModel(selection);
-            });
 
     connect(toolbar, &ScreenshotToolPalette::showOriginalImageRequested, this, [this](bool show) {
-        if (m_recognitionSession != nullptr) {
+        if (m_recognitionSession != nullptr)
             m_recognitionSession->setShowOriginalImage(show);
-        }
     });
     connect(toolbar, &ScreenshotToolPalette::textEditRequested, this,
             &ScreenshotPinnedWindow::handleTextEditingRequested);
-    connect(toolbar, &ScreenshotToolPalette::textTranslateRequested, this,
-            &ScreenshotPinnedWindow::handleTextTranslationRequested);
     connect(toolbar, &ScreenshotToolPalette::textResetRequested, this,
             &ScreenshotPinnedWindow::handleTextResetRequested);
     connect(toolbar, &ScreenshotToolPalette::textSettingsRequested, this,
@@ -5496,49 +5153,6 @@ void ScreenshotPinnedWindow::configureEditToolbar(
             &ScreenshotPinnedWindow::handleTextFormattingRequested);
     connect(toolbar, &ScreenshotToolPalette::textPunctuationRequested, this,
             &ScreenshotPinnedWindow::handleTextPunctuationRequested);
-    connect(toolbar, &ScreenshotToolPalette::textRecognitionModelRequested, this,
-            [this](const QString& value, bool translate) {
-                if (m_recognitionSession)
-                    m_recognitionSession->applyTextRecognitionModel(value, translate);
-            });
-    connect(toolbar, &ScreenshotToolPalette::textTargetLanguageRequested, this,
-            [this](const QString& language) {
-                if (m_recognitionSession != nullptr)
-                    m_recognitionSession->applyTextTargetLanguage(language);
-            });
-    connect(toolbar, &ScreenshotToolPalette::textTranslationServicesRequested, this, [this] {
-        if (m_recognitionSession != nullptr)
-            m_recognitionSession->requestTextTranslationServices();
-    });
-    connect(toolbar, &ScreenshotToolPalette::textTranslationServiceRequested, this,
-            [this](const QString& service) {
-                if (m_recognitionSession != nullptr)
-                    m_recognitionSession->applyTextTranslationService(service);
-            });
-    connect(toolbar, &ScreenshotToolPalette::tableMergeRequested, this,
-            &ScreenshotPinnedWindow::handleTableMergeRequested);
-    connect(toolbar, &ScreenshotToolPalette::tableSplitRequested, this,
-            &ScreenshotPinnedWindow::handleTableSplitRequested);
-    connect(toolbar, &ScreenshotToolPalette::tableResetRequested, this,
-            &ScreenshotPinnedWindow::handleTableResetRequested);
-    connect(toolbar, &ScreenshotToolPalette::documentRequested, this, [this] {
-        m_translateAfterRecognition = false;
-        activateRecognitionMode(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Document));
-    });
-    connect(toolbar, &ScreenshotToolPalette::openDocumentFileRequested, this, [this] {
-        const QPointer<ScreenshotPinnedWindow> lifetime(this);
-        if (m_recognitionSession)
-            static_cast<void>(m_recognitionSession->openDocumentFile([this, lifetime] {
-                if (lifetime)
-                    deactivateRecognition();
-            }));
-    });
-    connect(toolbar, &ScreenshotToolPalette::openSpreadsheetFileRequested, this, [this] {
-        const QPointer<ScreenshotPinnedWindow> lifetime(this);
-        if (m_recognitionSession && m_recognitionSession->openSpreadsheetFile() && lifetime)
-            deactivateRecognition();
-    });
 
     updateRecognitionToolbarState();
 }
@@ -5783,41 +5397,6 @@ bool ScreenshotPinnedWindow::activateRecognitionMode(int mode,
     return true;
 }
 
-void ScreenshotPinnedWindow::initializeTextType(const Config& config) {
-    using snow_shot::storage::PinnedTextType;
-    m_initialTextDisplay.reset();
-    if (config.restorePersistentState ? config.persistedRecognitionVisible
-                                      : config.recognitionVisible)
-        m_initialTextDisplay =
-            config.restorePersistentState ? TextDisplaySource::Restore : TextDisplaySource::Capture;
-    const bool translated = config.restorePersistentState ? config.persistedTranslationVisible
-                                                          : config.translationVisible;
-    m_textType = config.restorePersistentState && config.persistedTextType
-                     ? *config.persistedTextType
-                     : (translated ? PinnedTextType::TranslationResults
-                                   : PinnedTextType::RecognitionResults);
-    if (!snow_shot::app::edition::textTranslation)
-        m_textType = PinnedTextType::RecognitionResults;
-    m_translateAfterRecognition = false;
-    m_preferCachedTranslation = false;
-}
-
-void ScreenshotPinnedWindow::updateTextType(snow_shot::storage::PinnedTextType type) {
-    if (m_textType != type) {
-        m_textType = type;
-        notifyBatchClipboardTextChanged();
-    }
-}
-
-void ScreenshotPinnedWindow::setTextType(snow_shot::storage::PinnedTextType type) {
-    if (type == snow_shot::storage::PinnedTextType::TranslationResults &&
-        !snow_shot::app::edition::textTranslation)
-        return;
-    updateTextType(type);
-    m_translateAfterRecognition = false;
-    activateSelectedTextResults();
-}
-
 void ScreenshotPinnedWindow::activateSelectedTextResults(TextDisplaySource source) {
     m_initialTextDisplay.reset();
     const snow_shot::storage::PinToScreenSettings settings;
@@ -5825,28 +5404,11 @@ void ScreenshotPinnedWindow::activateSelectedTextResults(TextDisplaySource sourc
         (source == TextDisplaySource::User || source == TextDisplaySource::Capture) &&
         !editModeActive() && settings.rectangularTextSelectionWhenDisplayed() &&
         !settings.rectangularTextSelectionPromptShown();
-    m_translateAfterRecognition =
-        m_textType == snow_shot::storage::PinnedTextType::TranslationResults;
-    m_preferCachedTranslation =
-        m_translateAfterRecognition &&
-        (source == TextDisplaySource::Capture || source == TextDisplaySource::Restore);
     if (!activateRecognitionMode(
             static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text), std::nullopt))
         m_selectionPromptPending = false;
-    completePendingTextTranslation();
     refreshContextMenu();
     schedulePersistence();
-}
-
-void ScreenshotPinnedWindow::completePendingTextTranslation() {
-    if (!m_translateAfterRecognition || m_recognitionSession == nullptr ||
-        !m_recognitionSession->active() ||
-        m_recognitionSession->mode() != ScreenshotRecognitionSessionController::Mode::Text ||
-        !m_recognitionSession->hasTextResult())
-        return;
-    m_translateAfterRecognition = false;
-    if (!m_preferCachedTranslation || !m_recognitionSession->activateCachedTextTranslation())
-        m_recognitionSession->beginTextTranslation();
 }
 
 void ScreenshotPinnedWindow::scheduleRectangularSelectionPrompt() {
@@ -5874,14 +5436,8 @@ void ScreenshotPinnedWindow::showRectangularSelectionPrompt() {
         m_selectionPromptPending = false;
         return;
     }
-    const bool translated = m_textType == snow_shot::storage::PinnedTextType::TranslationResults;
-    if ((translated && !m_recognitionSession->originalImageTranslationActive()) ||
-        !m_recognitionContent->hasBoxSelectableText(translated))
+    if (!m_recognitionContent->hasBoxSelectableText())
         return;
-    if (primaryDragForcesMove(store)) {
-        m_selectionPromptPending = false;
-        return;
-    }
     // Claim first use before a native modal can dispatch another pin's queued callback.
     if (store.writesSuspended() || !settings.markRectangularTextSelectionPromptShown())
         return;
@@ -5894,10 +5450,6 @@ void ScreenshotPinnedWindow::showRectangularSelectionPrompt() {
     const auto disableSelection = [modal, &store] {
         if (!modal->isOpen())
             return;
-        if (primaryDragForcesMove(store)) {
-            modal->close();
-            return;
-        }
         // The settings change closes the prompt for both local and synced updates.
         if (!store.writesSuspended() &&
             PinToScreenSettings().setRectangularTextSelectionWhenDisplayed(false))
@@ -5922,39 +5474,11 @@ void ScreenshotPinnedWindow::showRectangularSelectionPrompt() {
 void ScreenshotPinnedWindow::refreshRectangularSelectionPrompt() {
     if (!m_selectionPrompt)
         return;
-    using namespace snow_shot::mouse;
-    const auto& store = snow_shot::storage::ApplicationStorage::instance().configuration();
-    if (primaryDragForcesMove(store)) {
-        m_selectionPrompt->close();
-        return;
-    }
-    const auto bindings = store.mouseBindings();
-    const bool movesWindow =
-        bindings.match(Category::Pinned, {Kind::Drag, Qt::LeftButton}) == Action::Move;
-    const auto binding = bindings.get(Action::ForceMove);
-    QString description;
-    if (!movesWindow) {
-        description = tr("“Show text” is active. Turn off rectangular text selection to use your "
-                         "configured mouse actions in blank areas?");
-        if (binding.kind != Kind::None)
-            description +=
-                QStringLiteral("\n\n") +
-                tr("You can use %1 to force the window to move").arg(bindingLabel(binding));
-    } else if (binding.kind == Kind::None) {
-        description = tr("“Show text” is currently active. By default, dragging from a blank area "
-                         "selects text within a rectangle. Would you prefer to move the window by "
-                         "dragging from a blank area instead?");
-    } else {
-        description = tr("“Show text” is currently active. By default, dragging from a blank area "
-                         "selects text within a rectangle. You can use %1 to force the window to "
-                         "move. Would you prefer to move the window by dragging from a blank area "
-                         "instead?")
-                          .arg(bindingLabel(binding));
-    }
-    const QString disable =
-        movesWindow ? tr("Drag to move the window") : tr("Disable rectangular text selection");
-    const QString select = movesWindow ? tr("Drag to select text in a rectangle")
-                                       : tr("Keep rectangular text selection");
+    const QString description = tr(
+        "“Show text” is currently active. Dragging from a blank area selects text within a "
+        "rectangle. Would you prefer to move the window by dragging from a blank area instead?");
+    const QString disable = tr("Disable rectangular text selection");
+    const QString select = tr("Keep rectangular text selection");
     m_selectionPrompt->setWindowTitle(tr("Disable dragging to select text in a rectangle"));
     m_selectionPrompt->setText(description);
     m_selectionPrompt->setAcceptText(disable);
@@ -5962,14 +5486,9 @@ void ScreenshotPinnedWindow::refreshRectangularSelectionPrompt() {
     m_selectionPrompt->setPreferredWidth(
         std::max(520, fontMetrics().horizontalAdvance(disable + select) + 136));
 }
-
 void ScreenshotPinnedWindow::copyRecognizedText() {
     if (!m_recognitionSession)
         return;
-    using Result = ScreenshotRecognitionSessionController::FullTextResult;
-    const auto result = m_textType == snow_shot::storage::PinnedTextType::TranslationResults
-                            ? Result::Translation
-                            : Result::Recognition;
     const QPointer<ScreenshotPinnedWindow> self(this);
     const auto sourceRevision = m_persistenceSourceRevision;
     const auto publication = beginCopyRequest();
@@ -5978,7 +5497,7 @@ void ScreenshotPinnedWindow::copyRecognizedText() {
     configureRecognitionTarget();
     if (self && !m_closing && m_recognitionSession &&
         sourceRevision == m_persistenceSourceRevision && m_copyPublicationId == publication)
-        m_recognitionSession->copyFullTextToClipboard(result, publication);
+        m_recognitionSession->copyFullTextToClipboard(publication);
 }
 
 void ScreenshotPinnedWindow::toggleTextRecognitionResults() {
@@ -6000,10 +5519,6 @@ void ScreenshotPinnedWindow::ensureRecognitionProviders() {
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
          && m_qrRecognition != nullptr
 #endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                    \
-    SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-         && m_tableRecognition != nullptr
-#endif
          )) {
         return;
     }
@@ -6016,26 +5531,12 @@ void ScreenshotPinnedWindow::ensureRecognitionProviders() {
         m_qrRecognition = providers.qrRecognition;
     }
 #endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                    \
-    SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (m_tableRecognition == nullptr) {
-        m_tableRecognition = providers.tableRecognition;
-    }
-#endif
     if (m_recognitionSession != nullptr) {
-        m_recognitionSession->setProviders(m_recognition,
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
-                                           m_qrRecognition,
+        m_recognitionSession->setProviders(m_recognition, m_qrRecognition);
 #else
-                                           nullptr,
+        m_recognitionSession->setProviders(m_recognition, nullptr);
 #endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                    \
-    SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-                                           m_tableRecognition
-#else
-                                           nullptr
-#endif
-        );
     }
     updateRecognitionToolbarState();
 }
@@ -6043,7 +5544,6 @@ void ScreenshotPinnedWindow::ensureRecognitionProviders() {
 void ScreenshotPinnedWindow::deactivateRecognition() {
     m_initialTextDisplay.reset();
     m_selectionPromptPending = false;
-    m_translateAfterRecognition = false;
     if (m_recognitionSession != nullptr) {
         m_recognitionSession->deactivate();
     }
@@ -6064,46 +5564,17 @@ bool ScreenshotPinnedWindow::recognitionModeAvailable(int mode) const {
                              : m_recognitionResults;
     const bool hasCacheKey = !results.key.isEmpty();
     switch (static_cast<ScreenshotRecognitionSessionController::Mode>(mode)) {
-    case ScreenshotRecognitionSessionController::Mode::Latex:
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        return !results.latexEntries.isEmpty() || (results.latex && results.latex->succeeded()) ||
-               (m_ocrSupported && m_tableRecognition != nullptr);
-#else
-        return false;
-#endif
-    case ScreenshotRecognitionSessionController::Mode::Markdown:
-    case ScreenshotRecognitionSessionController::Mode::Html:
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-        return !results.conversions.isEmpty() || (m_ocrSupported && m_tableRecognition != nullptr);
-#else
-        return false;
-#endif
     case ScreenshotRecognitionSessionController::Mode::Text:
         return m_formattedTextAvailable ||
                (hasCacheKey && results.text.has_value() && results.text->error.isEmpty() &&
                 results.text->presentation != nullptr) ||
                (m_ocrSupported && m_recognition != nullptr);
-    case ScreenshotRecognitionSessionController::Mode::Document:
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-        return (hasCacheKey && results.document) || (m_ocrSupported && m_tableRecognition);
-#else
-        return false;
-#endif
-    case ScreenshotRecognitionSessionController::Mode::Table:
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        return (hasCacheKey && (!results.tableEntries.isEmpty() ||
-                                (results.table.has_value() && results.table->succeeded()))) ||
-               (m_ocrSupported && m_tableRecognition != nullptr);
-#else
-        return false;
-#endif
     case ScreenshotRecognitionSessionController::Mode::Qr:
+        return (hasCacheKey && results.qr.has_value() && results.qr->error.isEmpty()) ||
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
-        return (hasCacheKey && results.qr.has_value() && results.qr->error.isEmpty() &&
-                !results.qr->contents.isEmpty()) ||
                (m_ocrSupported && m_qrRecognition != nullptr);
 #else
-        return false;
+               false;
 #endif
     }
     return false;
@@ -6117,43 +5588,16 @@ void ScreenshotPinnedWindow::updateRecognitionToolbarState() {
     if (ScreenshotToolPalette* toolbar = m_editController->toolbarWindow()->palette()) {
         toolbar->setOcrEnabled(recognitionModeAvailable(
             static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text)));
-        toolbar->setTableEnabled(recognitionModeAvailable(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Table)));
         toolbar->setQrEnabled(recognitionModeAvailable(
             static_cast<int>(ScreenshotRecognitionSessionController::Mode::Qr)));
-        toolbar->setLatexEnabled(recognitionModeAvailable(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Latex)));
-        toolbar->setImageConversionEnabled(recognitionModeAvailable(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Markdown)));
         toolbar->setRecognitionProgress(m_recognitionSession->recognitionProgress());
         m_recognitionSession->synchronizeUiState();
     }
 }
 
 void ScreenshotPinnedWindow::handleTextEditingRequested() {
-    const QPointer<ScreenshotPinnedWindow> lifetime(this);
-    if (m_recognitionSession == nullptr || !m_recognitionSession->translating() ||
-        m_formattedTextAvailable) {
-        m_translateAfterRecognition = false;
-        updateTextType(snow_shot::storage::PinnedTextType::RecognitionResults);
-    }
-    if (lifetime && m_recognitionSession != nullptr)
+    if (m_recognitionSession != nullptr)
         m_recognitionSession->toggleTextEditing();
-}
-
-void ScreenshotPinnedWindow::handleTextTranslationRequested() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (m_recognitionSession != nullptr) {
-        if (m_recognitionSession->translating()) {
-            updateTextType(snow_shot::storage::PinnedTextType::RecognitionResults);
-            m_translateAfterRecognition = false;
-            m_recognitionSession->endTextTranslation();
-        } else {
-            updateTextType(snow_shot::storage::PinnedTextType::TranslationResults);
-            m_recognitionSession->beginTextTranslation();
-        }
-    }
-#endif
 }
 
 void ScreenshotPinnedWindow::handleTextResetRequested() {
@@ -6163,11 +5607,6 @@ void ScreenshotPinnedWindow::handleTextResetRequested() {
 }
 
 void ScreenshotPinnedWindow::handleTextSettingsRequested() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (m_recognitionSession != nullptr) {
-        m_recognitionSession->openTranslationSettings();
-    }
-#endif
 }
 
 void ScreenshotPinnedWindow::handleTextFormattingRequested(const QString& value) {
@@ -6179,24 +5618,6 @@ void ScreenshotPinnedWindow::handleTextFormattingRequested(const QString& value)
 void ScreenshotPinnedWindow::handleTextPunctuationRequested(const QString& value) {
     if (m_recognitionSession != nullptr) {
         m_recognitionSession->applyTextPunctuation(value);
-    }
-}
-
-void ScreenshotPinnedWindow::handleTableMergeRequested() {
-    if (m_recognitionSession != nullptr) {
-        m_recognitionSession->mergeTableSelection();
-    }
-}
-
-void ScreenshotPinnedWindow::handleTableSplitRequested() {
-    if (m_recognitionSession != nullptr) {
-        m_recognitionSession->splitTableSelection();
-    }
-}
-
-void ScreenshotPinnedWindow::handleTableResetRequested() {
-    if (m_recognitionSession != nullptr) {
-        m_recognitionSession->resetTable();
     }
 }
 
@@ -6288,27 +5709,10 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
         if (ScreenshotPinnedEditController* controller = m_editController) {
             if (ScreenshotToolPaletteHost* host = controller->toolbarHost()) {
                 if (mode == static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text)) {
-                    host->setActiveTool(m_translateAfterRecognition ||
-                                                m_recognitionSession->translating()
-                                            ? ScreenshotToolPalette::Tool::TextTranslation
-                                            : ScreenshotToolPalette::Tool::Ocr);
-                } else if (mode == 6) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Document);
-                } else if (mode ==
-                           static_cast<int>(ScreenshotRecognitionSessionController::Mode::Table)) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Table);
-                } else if (mode ==
-                           static_cast<int>(ScreenshotRecognitionSessionController::Mode::Qr)) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Qr);
+                    host->setActiveTool(ScreenshotToolPalette::Tool::Ocr);
                 } else if (mode == static_cast<int>(
-                                       ScreenshotRecognitionSessionController::Mode::Markdown)) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Markdown);
-                } else if (mode ==
-                           static_cast<int>(ScreenshotRecognitionSessionController::Mode::Html)) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Html);
-                } else if (mode ==
-                           static_cast<int>(ScreenshotRecognitionSessionController::Mode::Latex)) {
-                    host->setActiveTool(ScreenshotToolPalette::Tool::Latex);
+                                       ScreenshotRecognitionSessionController::Mode::Qr)) {
+                    host->setActiveTool(ScreenshotToolPalette::Tool::Qr);
                 } else if (controller->editMode()) {
                     controller->recognitionDeactivated();
                 } else {
@@ -6317,13 +5721,7 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
             }
         }
     };
-    actions.setRecognitionTextState = [this, toolbarPalette](const auto& text) {
-        if (text.available && text.translating() &&
-            m_textType != snow_shot::storage::PinnedTextType::TranslationResults) {
-            updateTextType(snow_shot::storage::PinnedTextType::TranslationResults);
-            refreshContextMenu();
-            schedulePersistence();
-        }
+    actions.setRecognitionTextState = [toolbarPalette](const auto& text) {
         if (auto* palette = toolbarPalette())
             palette->setRecognitionTextState(text);
     };
@@ -6339,22 +5737,16 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
     actions.showStatus = [this](const QString& message, bool error) {
         // A failed unit can leave other translated lines visible and selectable.
         if (error && m_selectionPromptPending &&
-            (!m_recognitionContent || !m_recognitionContent->hasBoxSelectableText(true)))
+            (!m_recognitionContent || !m_recognitionContent->hasBoxSelectableText()))
             m_selectionPromptPending = false;
         showPinnedRecognitionMessage(this, message, error);
     };
-    actions.translationSettingsOwner = [this]() -> QWidget* { return this; };
-    actions.showModelDownload = [this](const QString& message) {
-        ScreenshotMessageService::loadingFor(this, QString::fromLatin1(kModelDownloadMessageKey),
-                                             message);
-    };
+
     actions.showRecognition = [this](const QString& message) {
         ScreenshotMessageService::loadingFor(this, QString::fromLatin1(kRecognitionMessageKey),
                                              message);
     };
-    actions.hideModelDownload = [this]() {
-        ScreenshotMessageService::destroyFor(this, QString::fromLatin1(kModelDownloadMessageKey));
-    };
+
     actions.ocrBackgroundColor = [this]() {
         const auto theme = adqt::theme::ThemeManager::instance().resolveTheme(this);
         return theme.colorBgContainer.isValid() ? theme.colorBgContainer : QColor(Qt::white);
@@ -6386,23 +5778,19 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
         if (!m_displayOcrPresentation ||
             m_displayOcrPresentation->lines.size() != source.lines.size())
             return;
+        if (change == ScreenshotOcrLineChange::Placement)
+            return;
         bool textChanged = false;
-        if (change == ScreenshotOcrLineChange::Placement) {
-            // Placement is relative to each source quad, even on a rotated pin.
-            m_displayOcrPresentation->copyTranslationRects(source, indices);
-        } else {
-            for (int i : indices) {
-                const auto& line = source.lines.at(i);
-                textChanged |= m_displayOcrPresentation->lines.at(i).text != line.text;
-                m_displayOcrPresentation->setLineText(i, line.text, line.textState);
-            }
+        for (int i : indices) {
+            const auto& line = source.lines.at(i);
+            textChanged |= m_displayOcrPresentation->lines.at(i).text != line.text;
+            m_displayOcrPresentation->setLineText(i, line.text);
         }
         if (m_recognitionContent)
             m_recognitionContent->refreshOcrLines(indices);
         if (textChanged)
             clearTextAnnotations();
-        if (change == ScreenshotOcrLineChange::Text)
-            schedulePersistence();
+        schedulePersistence();
     };
     actions.setShowOriginalImage = [this, toolbarPalette](bool show) {
         if (m_screenshotRenderer != nullptr) {
@@ -6411,24 +5799,6 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
         if (auto* palette = toolbarPalette())
             palette->setShowOriginalImage(show);
     };
-    actions.translationCopySnapshot =
-        [this]() -> std::optional<ScreenshotRecognitionImageSnapshot> {
-        if (!m_recognitionContent || !m_screenshotRenderer || m_transformedImage.isNull() ||
-            m_backgroundCanvasRect.isEmpty())
-            return {};
-        const auto options = snow_shot::storage::pinnedImageExportOptions();
-        const auto background = exportBackground(options.ignoreTransform);
-        auto snapshot = m_recognitionContent->imageSnapshot(
-            background.image, background.canvasRect, m_screenshotRenderer->ocrFilteredImage(),
-            m_screenshotRenderer->ocrFilteredCanvasRect(), true);
-        if (!snapshot)
-            return {};
-        reprojectPinnedRecognitionImage(*snapshot, background.displayedToExportCanvas);
-        snapshot->outputOpacity = options.ignoreOpacity ? 1.0 : m_opacityPercent / 100.0;
-        snapshot->textAnnotations = textAnnotationSnapshot(background.displayedToExportCanvas);
-        snapshot->visibleCanvasRect = background.crop;
-        return snapshot;
-    };
     actions.applyOcrColors = [this](const ScreenshotOcrPresentation& presentation) {
         QVector<int> changedLines;
         if (m_displayOcrPresentation &&
@@ -6436,7 +5806,6 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
             m_recognitionContent)
             m_recognitionContent->updateOcrColors(changedLines);
     };
-    actions.translationSettingsModality = Qt::WindowModal;
     actions.requestCopy = [this](ScreenshotRecognitionCopy intent) {
         return copyEditToolbarContent(false, intent);
     };
@@ -6449,16 +5818,11 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
     };
 
     ScreenshotQrRecognitionPort* qrRecognition = nullptr;
-    SnowShotApiClient* tableRecognition = nullptr;
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     qrRecognition = m_qrRecognition;
 #endif
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                    \
-    SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    tableRecognition = m_tableRecognition;
-#endif
     m_recognitionSession = std::make_unique<ScreenshotRecognitionSessionController>(
-        m_recognition, qrRecognition, tableRecognition, std::move(actions), this);
+        m_recognition, qrRecognition, std::move(actions), this);
     connect(m_recognitionSession.get(),
             &ScreenshotRecognitionSessionController::workflowStateChanged, this,
             &ScreenshotPinnedWindow::automationWorkflowStateChanged);
@@ -6469,8 +5833,6 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
                 synchronizeHiddenTextSelection();
                 refreshContextMenu();
                 updateRecognitionToolbarState();
-                if (available)
-                    completePendingTextTranslation();
                 schedulePersistence();
             });
     connect(m_recognitionSession.get(), &ScreenshotRecognitionSessionController::textDraftChanged,
@@ -6484,28 +5846,6 @@ void ScreenshotPinnedWindow::configureRecognitionSession() {
                     schedulePersistence();
                 }
             });
-    connect(m_recognitionSession.get(),
-            &ScreenshotRecognitionSessionController::translationCompleted, this, [this] {
-                scheduleRectangularSelectionPrompt();
-                notifyBatchClipboardTextChanged();
-                schedulePersistence();
-            });
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    connect(m_recognitionSession.get(),
-            &ScreenshotRecognitionSessionController::translationTypographyChanged, this, [this] {
-                if (!m_originalOcrPresentation || !m_displayOcrPresentation ||
-                    m_originalOcrPresentation->lines.size() !=
-                        m_displayOcrPresentation->lines.size())
-                    return;
-                // The text layer and image exporter share this copy with pin-local coordinates.
-                for (qsizetype i = 0; i < m_displayOcrPresentation->lines.size(); ++i) {
-                    const auto& original = m_originalOcrPresentation->lines.at(i);
-                    auto& displayed = m_displayOcrPresentation->lines[i];
-                    displayed.fontSizeCapRatio = original.fontSizeCapRatio;
-                    displayed.sourceTextMetrics = original.sourceTextMetrics;
-                }
-            });
-#endif
     connect(m_recognitionSession.get(), &ScreenshotRecognitionSessionController::textEditingChanged,
             this, [this](bool) {
                 notifyBatchClipboardTextChanged();
@@ -6530,44 +5870,32 @@ ScreenshotRecognitionWindow* ScreenshotPinnedWindow::ensureRecognitionContent() 
         auto* content = new ScreenshotRecognitionWindow(
             ScreenshotRecognitionWindowActions{
                 [this]() {
-                    if (m_recognitionSession != nullptr) {
+                    if (m_recognitionSession != nullptr)
                         m_recognitionSession->deactivate();
-                    }
                 },
                 [this](const QString& text) {
-                    if (m_recognitionSession != nullptr) {
+                    if (m_recognitionSession != nullptr)
                         m_recognitionSession->setTextDraft(text);
-                    }
-                },
-                [this](const ScreenshotTableCommandState& state) {
-                    if (m_recognitionSession != nullptr) {
-                        m_recognitionSession->handleTableCommandState(state);
-                    }
-                },
-                [this](const QString& message) {
-                    showPinnedRecognitionMessage(this, message, false);
                 },
                 [this](const QUrl& url) {
-                    if (m_recognitionSession != nullptr &&
-                        (m_recognitionSession->qrModeActive() ||
-                         (m_recognitionSession->active() &&
-                          m_recognitionSession->mode() ==
-                              ScreenshotRecognitionSessionController::Mode::Latex))) {
-                        if (url.isValid()) {
-                            QDesktopServices::openUrl(url);
-                        }
-                    }
+                    if (m_recognitionSession != nullptr && m_recognitionSession->qrModeActive() &&
+                        url.isValid())
+                        QDesktopServices::openUrl(url);
                 },
                 [this]() {
-                    if (m_recognitionSession != nullptr) {
+                    if (m_recognitionSession != nullptr)
                         m_recognitionSession->undoTextEdit();
-                    }
                 },
                 [this]() {
-                    if (m_recognitionSession != nullptr) {
+                    if (m_recognitionSession != nullptr)
                         m_recognitionSession->redoTextEdit();
-                    }
                 },
+                ScreenshotRecognitionWindowActions::noResizeHandle,
+                ScreenshotRecognitionWindowActions::declineResize,
+                ScreenshotRecognitionWindowActions::ignoreResize,
+                ScreenshotRecognitionWindowActions::ignoreResize,
+                ScreenshotRecognitionWindowActions::noAction,
+                ScreenshotRecognitionWindowActions::noAction,
             },
             this, ScreenshotRecognitionWindow::PresentationMode::EmbeddedChild,
             m_shortcutManager.get());
@@ -6795,9 +6123,7 @@ void ScreenshotPinnedWindow::updateOcrPresentation() {
             m_displayOcrPresentation, ScreenshotOcrTextLayer::RenderingMode::SelectionOnly, false);
     } else if (m_ocrMode) {
         if (m_recognitionContent != nullptr) {
-            m_recognitionContent->setOcrCopyDefaultsEnabled(
-                m_recognitionSession == nullptr ||
-                !m_recognitionSession->originalImageTranslationActive());
+            m_recognitionContent->setOcrCopyDefaultsEnabled(true);
         }
         // The embedded recognition window owns the translucent OCR text layer
         // for pinned windows. Keep the canvas responsible for the immutable
@@ -7096,13 +6422,6 @@ ScreenshotPinnedImageSnapshot ScreenshotPinnedWindow::renderedImageSnapshot(View
         return fail();
     const bool includeViewportRecognition =
         mode == ViewportExportMode::Complete || mode == ViewportExportMode::SourceResolution;
-    if (includeViewportRecognition && m_recognitionSession && m_recognitionSession->active() &&
-        m_recognitionSession->originalImageTranslationActive() &&
-        !m_recognitionSession->showOriginalImage()) {
-        if (!m_recognitionSession->flushTranslationUpdates() || !lifetime || m_closing ||
-            m_presentationGeneration != generation || m_contentReplacementGeneration != replacement)
-            return fail();
-    }
     const auto displayed = exportBackground(false);
     const bool recognitionVisible = includeViewportRecognition && m_recognitionSession &&
                                     m_recognitionContent && m_recognitionSession->active() &&
@@ -7267,16 +6586,12 @@ ScreenshotPinnedImageSnapshot ScreenshotPinnedWindow::renderedImageSnapshot(View
                 const QRectF rect = background.crop.value_or(backgroundRect);
                 const QSize size(std::max(1, qRound(rect.width() * surfaceScale)),
                                  std::max(1, qRound(rect.height() * surfaceScale)));
-                QImage image = snow_shot::presentation::captureImageStitchingImage(
-                    size,
-                    [&] {
-                        return m_recognitionContent->printViewportSnapshot(
-                            background.image, backgroundRect,
-                            m_screenshotRenderer->ocrFilteredImage(),
-                            m_screenshotRenderer->ocrFilteredCanvasRect(), 1.0, size,
-                            request.textAnnotations);
-                    },
-                    &snapshot.error);
+                QImage image = m_recognitionContent->printViewportSnapshot(
+                    background.image, backgroundRect, m_screenshotRenderer->ocrFilteredImage(),
+                    m_screenshotRenderer->ocrFilteredCanvasRect(), 1.0, size,
+                    request.textAnnotations);
+                if (image.size() != size)
+                    snapshot.error = tr("The image is too large or there is not enough memory to load it");
                 if (!lifetime || m_closing || m_presentationGeneration != generation ||
                     m_contentReplacementGeneration != replacement)
                     return fail();
@@ -7423,7 +6738,7 @@ void ScreenshotPinnedWindow::copyRenderedImage(
             return;
         finish();
         if (result.published())
-            runTasks(output, artifact, std::move(file), {}, publicationId);
+            runTasks(output, artifact, std::move(file), publicationId);
         else if (!result.succeeded() &&
                  result.failure != ScreenshotClipboardCommitFailure::Cancelled)
             copyError(result.errorString());
@@ -7431,7 +6746,7 @@ void ScreenshotPinnedWindow::copyRenderedImage(
     const auto& options = output.options;
     const auto prepared =
         [this, current, finish, copyError, committed, format = options.format,
-         reusePng = (output.selected.testFlag(ExportTask::AutoSave) || output.cloud) &&
+         reusePng = output.selected.testFlag(ExportTask::AutoSave) &&
                     artifact->clipboardMatchesFileEncoding(options.format, options.encoding),
          publicationId](ScreenshotExportClipboardResult result) {
             if (!current())
@@ -7459,34 +6774,6 @@ void ScreenshotPinnedWindow::copyRenderedImage(
         copyError(translatePinnedText("The pinned image copy could not be started"));
         finish();
     }
-}
-
-bool ScreenshotPinnedWindow::activateTextTranslation(Transition transition) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    updateTextType(snow_shot::storage::PinnedTextType::TranslationResults);
-    m_preferCachedTranslation = false;
-    m_automationRecognition = false;
-    if (m_closing || m_recognitionSession == nullptr ||
-        (!m_ocrSupported && !m_formattedTextAvailable)) {
-        m_translateAfterRecognition = false;
-        return false;
-    }
-    m_translateAfterRecognition = true;
-    if (!activateRecognitionMode(
-            static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text), transition)) {
-        m_translateAfterRecognition = false;
-        return false;
-    }
-    if (m_editController != nullptr && m_editController->toolbarHost() != nullptr) {
-        m_editController->toolbarHost()->setActiveTool(
-            ScreenshotToolPalette::Tool::TextTranslation);
-    }
-    completePendingTextTranslation();
-    return true;
-#else
-    Q_UNUSED(transition);
-    return false;
-#endif
 }
 
 void ScreenshotPinnedWindow::copyOriginalContent() {
@@ -7633,24 +6920,6 @@ void ScreenshotPinnedWindow::requestViewportSnapshot(
     }
 }
 
-ScreenshotPinnedImageSnapshot ScreenshotPinnedWindow::stitchingSnapshot() {
-    if (isLiveWindow())
-        return {};
-    return renderedImageSnapshot(ViewportExportMode::Complete,
-                                 snow_shot::storage::pinnedImageExportOptions());
-}
-
-ScreenshotPinnedImageSnapshot ScreenshotPinnedWindow::splittingSnapshot() {
-    auto snapshot = renderedImageSnapshot(ViewportExportMode::SourceResolution,
-                                          snow_shot::storage::pinnedImageExportOptions());
-    if (!snapshot.error.isEmpty())
-        snapshot.error = QCoreApplication::translate(
-            "ImageSplitWindow",
-            QT_TRANSLATE_NOOP("ImageSplitWindow",
-                              "The image is too large or there is not enough memory to load it"));
-    return snapshot;
-}
-
 std::shared_ptr<ScreenshotExportArtifact> ScreenshotPinnedWindow::fileSaveArtifact() {
     return viewportArtifact();
 }
@@ -7672,47 +6941,20 @@ void ScreenshotPinnedWindow::requestImageOutputArtifact(
         options);
 }
 
-bool ScreenshotPinnedWindow::imageEditingOutputAvailable() const {
-    return m_editController && m_editController->editMode() && !m_printPending &&
-           !m_recognitionSavePending && !property("saveDialogOpen").toBool() &&
-           menuCommandAvailable(MenuCommand::ImageEditing);
-}
-
-bool ScreenshotPinnedWindow::openImageOutputInEditor() {
-    if (!imageEditingOutputAvailable())
-        return false;
-    requestImageOutputArtifact([receiver = QPointer(this), presentation = m_presentationGeneration,
-                                replacement = m_contentReplacementGeneration](auto artifact) {
-        if (!receiver || receiver->m_closing ||
-            receiver->m_presentationGeneration != presentation ||
-            receiver->m_contentReplacementGeneration != replacement)
-            return;
-        const auto source = ScreenshotExportSource::fromArtifact(std::move(artifact));
-        if (source.isValid()) {
-            emit receiver->imageEditingOutputRequested(source);
-        } else {
-            showPinnedRecognitionMessage(
-                receiver, translatePinnedText("The pinned image could not be prepared"), true);
-        }
-    });
-    return true;
-}
-
 void ScreenshotPinnedWindow::quickSave() {
     if (isLiveWindow())
         return;
     if (m_closing || m_printPending || m_quickSavePending || m_recognitionSavePending ||
         property("saveDialogOpen").toBool())
         return;
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                     \
-    SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_TABLE_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     const QPointer<ScreenshotPinnedWindow> snapshotLifetime(this);
     const auto fileSnapshot =
         m_recognitionSession != nullptr ? m_recognitionSession->fileExportSnapshot() : std::nullopt;
     if (!snapshotLifetime)
         return;
     if (fileSnapshot) {
-        if (fileSnapshot->isMissingTableResult()) {
+        if (!fileSnapshot->hasContent()) {
             showPinnedRecognitionMessage(this, ScreenshotRecognitionFileExport::noResultMessage(),
                                          true);
             return;
@@ -7769,7 +7011,7 @@ void ScreenshotPinnedWindow::quickSavePreparedImage(
                 true);
         }
     };
-    if (!artifact->requestQuickSave(this, complete, {}, tasks.cloud.has_value())) {
+    if (!artifact->requestQuickSave(this, complete, {}, false)) {
         complete(ScreenshotExportTaskResult::failure(
             ScreenshotExportFailureStage::Queue,
             QCoreApplication::translate("ScreenshotController",
@@ -7777,8 +7019,7 @@ void ScreenshotPinnedWindow::quickSavePreparedImage(
     }
 }
 
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                     \
-    SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_TABLE_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
 void ScreenshotPinnedWindow::saveRecognitionSnapshot(ScreenshotRecognitionFileSnapshot snapshot,
                                                      QString path, QString baseName,
                                                      bool automatic) {
@@ -7804,15 +7045,7 @@ void ScreenshotPinnedWindow::saveRecognitionSnapshot(ScreenshotRecognitionFileSn
                 true);
         }
     };
-    // Table ZIP/XML expansion varies with cell text. Admit it exclusively until streaming
-    // workbook serialization provides a tighter bound; text exports have bounded UTF-8 copies.
-    const qint64 workingBytes =
-        snapshot.kind == ScreenshotRecognitionFileKind::Table
-            ? std::numeric_limits<qint64>::max()
-            : std::min(qint64((std::numeric_limits<qint64>::max() - 2 * 1024 * 1024) / 12),
-                       qint64(snapshot.source.size())) *
-                      12 +
-                  2 * 1024 * 1024;
+    const qint64 workingBytes = ScreenshotRecognitionFileExport::estimatedWorkingBytes(snapshot);
     m_recognitionSaveJob = ScreenshotExportCoordinator::shared().submit(
         this, ScreenshotExportCoordinator::Priority::Foreground,
         [snapshot = std::move(snapshot), path = std::move(path), baseName = std::move(baseName),
@@ -7844,21 +7077,13 @@ void ScreenshotPinnedWindow::saveRecognitionSnapshot(ScreenshotRecognitionFileSn
 void ScreenshotPinnedWindow::cancelContentReplacement() {
     cancelCropPreparation();
     m_exportTaskOwner.reset();
-    cancelCloudUpload();
     ++m_contentReplacementGeneration;
     m_contentReplacementJob.cancel();
     m_contentReplacementJob = {};
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    m_clipboardFormulaRenderer.cancel();
-#endif
     m_queuedAnimationReplacement.reset();
 }
 
-bool ScreenshotPinnedWindow::blocksMemoryTrimming() const {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    if (m_clipboardFormulaRenderer.active())
-        return true;
-#endif
+bool ScreenshotPinnedWindow::blocksApplicationUpdate() const {
     if (m_animationPlayback &&
         (m_animationPlayback->effectivePlaying() || m_animationPlayback->busy()))
         return true;
@@ -7871,7 +7096,7 @@ bool ScreenshotPinnedWindow::blocksMemoryTrimming() const {
         (m_dragExport && m_dragExport->dragging()) ||
         (m_surface.geometry() && m_surface.geometry()->hasInteractiveTransaction()) ||
         m_geometryAnimating || m_attentionPending || m_printPending || m_quickSavePending ||
-        m_recognitionSavePending || m_cloudUploadPreparing || m_cloudUploadJob)
+        m_recognitionSavePending)
         return true;
     if (m_hideToTop && m_hideToTop->animation().state() != QAbstractAnimation::Stopped)
         return true;
@@ -7997,12 +7222,7 @@ void ScreenshotPinnedWindow::requestContentReplacement(
     }
     const quint64 generation = m_contentReplacementGeneration;
     const QTransform imageTransform = m_imageTransform;
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    auto content =
-        std::make_shared<std::optional<ScreenshotClipboardFormulaRenderer::PreparedContent>>();
-#else
     auto content = std::make_shared<std::optional<ScreenshotClipboardContent>>();
-#endif
     m_contentReplacementJob = ScreenshotExportCoordinator::shared().submit(
         this, ScreenshotExportCoordinator::Priority::Foreground,
         [paths = std::move(paths), snapshot = std::move(snapshot), content, imageTransform,
@@ -8027,24 +7247,11 @@ void ScreenshotPinnedWindow::requestContentReplacement(
                     }
                 }
             } else if (snapshot.has_value()) {
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-                if (clipboardFormula)
-                    *content = ScreenshotClipboardFormulaRenderer::prepare(std::move(*snapshot),
-                                                                           cancelled);
-                else
-#else
                 Q_UNUSED(clipboardFormula);
-#endif
                     *content =
                         ScreenshotClipboardContentReader::decode(std::move(*snapshot), cancelled);
             }
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            auto* decoded = content->has_value()
-                                ? std::get_if<ScreenshotClipboardContent>(&content->value())
-                                : nullptr;
-#else
             auto* decoded = content->has_value() ? &content->value() : nullptr;
-#endif
             if (decoded && !ScreenshotClipboardContentReader::prepareAnimationDisplay(
                                *decoded, imageTransform, cancelled))
                 content->reset();
@@ -8059,27 +7266,8 @@ void ScreenshotPinnedWindow::requestContentReplacement(
                 showPinnedRecognitionMessage(this, tr("The new content could not be loaded"), true);
                 return;
             }
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-            if (clipboardFormula) {
-                m_clipboardFormulaRenderer.convert(
-                    std::move(**content), devicePixelRatioF(),
-                    [this, generation](std::optional<ScreenshotClipboardContent> decoded) {
-                        if (m_closing || generation != m_contentReplacementGeneration)
-                            return;
-                        if (decoded)
-                            finishContentReplacement(std::move(*decoded), generation);
-                        else
-                            showPinnedRecognitionMessage(
-                                this, tr("The new content could not be loaded"), true);
-                    });
-                return;
-            }
-            finishContentReplacement(std::get<ScreenshotClipboardContent>(std::move(**content)),
-                                     generation);
-#else
             Q_UNUSED(clipboardFormula);
             finishContentReplacement(std::move(**content), generation);
-#endif
         });
     if (!m_contentReplacementJob.isValid()) {
         showPinnedRecognitionMessage(this, tr("The new content could not be loaded"), true);
@@ -8256,7 +7444,6 @@ bool ScreenshotPinnedWindow::replaceContent(ScreenshotClipboardContent content,
     }
     m_quickSavePending = false;
     m_exportTaskOwner.reset();
-    cancelCloudUpload();
     ++m_presentationGeneration;
     m_pinnedRenderCache.reset();
     cancelPendingEdit();
@@ -8270,7 +7457,6 @@ bool ScreenshotPinnedWindow::replaceContent(ScreenshotClipboardContent content,
     m_ocrMode = false;
     m_hiddenTextSelection = false;
     m_initialTextDisplay.reset();
-    m_translateAfterRecognition = false;
     m_recognitionTargetReady = false;
     m_checkerboardEnabled = !content.isFormattedText() && content.image.hasAlphaChannel();
     m_originalImage = std::move(content.image);
@@ -8390,7 +7576,7 @@ void ScreenshotPinnedWindow::printContent() {
             const auto source = original ? std::make_shared<ScreenshotExportArtifact>(
                                                ScreenshotExportSource::fromImage(*original))
                                          : nullptr;
-            receiver->runTasks(tasks, source, {}, std::move(result.submittedImage));
+            receiver->runTasks(tasks, source);
         }
         if (!receiver || !receiver->isVisible())
             return;
@@ -8576,89 +7762,13 @@ void ScreenshotPinnedWindow::airDropContent() {
     });
 }
 
-void ScreenshotPinnedWindow::cancelCloudUpload() {
-    m_cloudUploadPreparing = false;
-    if (m_cloudUploadJob)
-        m_cloudUploadJob->cancel();
-    m_cloudUploadJob.clear();
-    ScreenshotMessageService::destroyFor(this, QStringLiteral("cloud-upload"));
-    if (m_editController && m_editController->toolbarWindow())
-        m_editController->toolbarWindow()->palette()->setCloudUploadBusy(false);
-}
-void ScreenshotPinnedWindow::uploadToCloud() {
-    if (isLiveWindow())
-        return;
-    if (m_closing || m_cloudUploadPreparing || m_cloudUploadJob || m_printPending ||
-        property("saveDialogOpen").toBool())
-        return;
-    const auto config = ScreenshotCloudUploadService::configuration();
-    if (!config)
-        return;
-    m_cloudUploadPreparing = true;
-    if (m_editController && m_editController->toolbarWindow())
-        m_editController->toolbarWindow()->palette()->setCloudUploadBusy(true);
-    const auto replacement = m_contentReplacementGeneration;
-    const auto generation = m_presentationGeneration;
-    const auto options = ScreenshotCloudUploadService::currentOptions();
-    requestImageOutputArtifact([this, lifetime = QPointer(this), replacement, generation,
-                                config = *config, options,
-                                tasks = tasksFor(ExportTrigger::PinnedUpload)](auto artifact) {
-        if (!lifetime || m_closing || m_contentReplacementGeneration != replacement ||
-            m_presentationGeneration != generation)
-            return;
-        m_cloudUploadPreparing = false;
-        if (!artifact) {
-            cancelCloudUpload();
-            showPinnedRecognitionMessage(this, tr("The pinned image could not be prepared"), true);
-            return;
-        }
-        m_cloudUploadJob =
-            ScreenshotCloudUploadService::upload(std::move(artifact), config, options, this);
-        ScreenshotMessageService::loadingFor(this, QStringLiteral("cloud-upload"),
-                                             tr("Preparing cloud upload..."));
-        connect(m_cloudUploadJob, &ScreenshotCloudUploadJob::progress, this, [this](int percent) {
-            if (!m_closing)
-                ScreenshotMessageService::loadingFor(this, QStringLiteral("cloud-upload"),
-                                                     tr("Uploading to cloud... %1%").arg(percent));
-        });
-        connect(m_cloudUploadJob, &ScreenshotCloudUploadJob::finished, this,
-                [this, replacement, generation, tasks](const ScreenshotCloudUploadResult& result) {
-                    m_cloudUploadJob.clear();
-                    if (m_closing || replacement != m_contentReplacementGeneration ||
-                        generation != m_presentationGeneration)
-                        return;
-                    ScreenshotMessageService::destroyFor(this, QStringLiteral("cloud-upload"));
-                    if (m_editController && m_editController->toolbarWindow())
-                        m_editController->toolbarWindow()->palette()->setCloudUploadBusy(false);
-                    if (result.status == ScreenshotCloudUploadResult::Status::Succeeded) {
-                        const QPointer<ScreenshotPinnedWindow> lifetime(this);
-                        static_cast<void>(ScreenshotClipboardService::reservePublication());
-                        QApplication::clipboard()->setText(result.url.toString(QUrl::FullyEncoded));
-                        if (!lifetime || m_closing ||
-                            replacement != m_contentReplacementGeneration ||
-                            generation != m_presentationGeneration)
-                            return;
-                        runTasks(tasks, {}, result.file);
-                        if (!lifetime)
-                            return;
-                        adqt::widgets::AdMessage::Request message;
-                        message.key = QStringLiteral("cloud-upload");
-                        message.content = tr("Uploaded to cloud. Link copied to clipboard");
-                        adqt::widgets::AdMessageService::success(std::move(message), this);
-                    } else if (result.status == ScreenshotCloudUploadResult::Status::Failed)
-                        showPinnedRecognitionMessage(this, result.error, true);
-                });
-    });
-}
-
 void ScreenshotPinnedWindow::saveAsFile() {
     if (!liveCommandAllowed(QStringLiteral("save_as_file")))
         return;
     if (m_closing || m_printPending || m_recognitionSavePending ||
         property("saveDialogOpen").toBool())
         return;
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                     \
-    SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_TABLE_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     const QPointer<ScreenshotPinnedWindow> snapshotLifetime(this);
     const auto fileSnapshot =
         m_recognitionSession != nullptr ? m_recognitionSession->fileExportSnapshot() : std::nullopt;
@@ -8682,19 +7792,15 @@ void ScreenshotPinnedWindow::saveAsFile() {
                 QLatin1Char('.') + ScreenshotRecognitionFileExport::extension(fileSnapshot->kind)));
         const QPointer<ScreenshotPinnedWindow> lifetime(this);
         setProperty("saveDialogOpen", true);
-        QString selectedFilter;
-        QString selectedPath = QFileDialog::getSaveFileName(
+        const QString selectedPath = QFileDialog::getSaveFileName(
             this, translatePinnedText("Save as file"), initialPath,
-            ScreenshotRecognitionFileExport::dialogFilter(fileSnapshot->kind), &selectedFilter,
+            ScreenshotRecognitionFileExport::dialogFilter(fileSnapshot->kind), nullptr,
             QFileDialog::DontConfirmOverwrite);
         if (!lifetime)
             return;
         setProperty("saveDialogOpen", false);
         if (m_closing || selectedPath.isEmpty())
             return;
-        if (fileSnapshot->document)
-            selectedPath = ScreenshotRecognitionFileExport::pathForSelectedFilter(selectedPath,
-                                                                                  selectedFilter);
         const QString primaryPath =
             ScreenshotRecognitionFileExport::normalizedPath(selectedPath, fileSnapshot->kind);
         if (!ScreenshotRecognitionFileExport::confirmOverwrite(
@@ -8743,7 +7849,7 @@ void ScreenshotPinnedWindow::saveImageAsFile(std::shared_ptr<ScreenshotExportArt
                         runTasks(tasks, {}, ScreenshotEncodedExport::fromSave(saved, format));
                     };
                 },
-                tasks.cloud.has_value()))
+                false))
             setProperty("saveDialogOpen", false);
         return;
     }
@@ -8794,7 +7900,7 @@ void ScreenshotPinnedWindow::saveImageAsFile(std::shared_ptr<ScreenshotExportArt
                         true);
                 }
             },
-            pdf, {}, tasks.cloud.has_value())) {
+            pdf, {}, false)) {
         if (m_exportArtifact == artifact) {
             m_exportArtifact.reset();
         }
@@ -9144,8 +8250,7 @@ void ScreenshotPinnedWindow::rebuildTransformedImage(QRectF displayedCanvas) {
 }
 
 bool ScreenshotPinnedWindow::canScaleContent() const {
-    return !m_ocrMode ||
-           (m_recognitionSession && m_recognitionSession->originalImageTranslationActive());
+    return !m_ocrMode;
 }
 
 bool ScreenshotPinnedWindow::applyScale(double percent, std::optional<QPointF> nativeCursor,
@@ -10361,7 +9466,6 @@ bool ScreenshotPinnedWindow::displayedActionAvailable(
                std::any_of(targets.cbegin(), targets.cend(), [this](const auto& pin) {
                    return m_selectionController->isSelectable(pin);
                });
-    case DisplayedAction::Stitch:
     case DisplayedAction::Destroy:
         return m_selectionController;
     case DisplayedAction::CopyFiles:
@@ -10386,9 +9490,6 @@ bool ScreenshotPinnedWindow::runDisplayedAction(DisplayedAction action) {
     switch (action) {
     case DisplayedAction::SelectAll:
         m_selectionController->selectAll(targets);
-        break;
-    case DisplayedAction::Stitch:
-        m_selectionController->stitchWindows(targets);
         break;
     case DisplayedAction::CopyFiles:
         copyPinnedWindowFiles(targets);
@@ -10439,8 +9540,6 @@ void ScreenshotPinnedWindow::createBatchActionsMenu(adqt::widgets::AdContextMenu
     };
     add(DisplayedAction::SelectAll, tr("Select all"), "Select all",
         "screenshotPinnedBatchSelectAllAction");
-    add(DisplayedAction::Stitch, tr("Image stitching"), "Image stitching",
-        "screenshotPinnedBatchImageStitchingAction");
     add(DisplayedAction::CopyFiles, tr("Copy files to clipboard"), "Copy files to clipboard",
         "screenshotPinnedBatchCopyFilesToClipboardAction");
     add(DisplayedAction::CopyText, tr("Copy text to clipboard"), "Copy text to clipboard",
@@ -11572,7 +10671,7 @@ QJsonObject ScreenshotPinnedWindow::automationState() const {
         {QStringLiteral("visible"), isVisible()},
         {QStringLiteral("editing"), editModeActive()},
         {QStringLiteral("active_tool"),
-         m_canvas ? snow_shot::app::mcp::mcpCanvasTools().key(m_canvas->canvasTool()) : QString()},
+         m_canvas ? snow_shot::presentation::automationCanvasTools().key(m_canvas->canvasTool()) : QString()},
         {QStringLiteral("ready"), m_firstContentFramePublished && !m_closing},
         {QStringLiteral("source_size"),
          QJsonArray{m_originalPixelSize.width(), m_originalPixelSize.height()}},
@@ -11944,7 +11043,7 @@ QJsonObject ScreenshotPinnedWindow::automationEdit(const QString& action,
     if (animatedImage())
         return fail("action_unavailable");
     if (action == QStringLiteral("tool") || action == QStringLiteral("tool_style")) {
-        const auto& tools = snow_shot::app::mcp::mcpCanvasTools();
+        const auto& tools = snow_shot::presentation::automationCanvasTools();
         const auto tool =
             tools.constFind(payload
                                 .value(action == QStringLiteral("tool") ? QStringLiteral("tool")
@@ -11962,7 +11061,7 @@ QJsonObject ScreenshotPinnedWindow::automationEdit(const QString& action,
             {
                 SnowCanvasRuntimeEditor editor(m_runtime, *tool);
                 ok = editor.isValid() &&
-                     snow_shot::app::mcp::mcpStylePatch(editor, editor, payload) &&
+                     snow_shot::presentation::automationStylePatch(editor, editor, payload) &&
                      editor.succeeded();
             }
             if (!ok) {
@@ -11989,29 +11088,23 @@ QJsonObject ScreenshotPinnedWindow::automationEdit(const QString& action,
             return fail("action_unavailable");
         return {{QStringLiteral("payload"), QString::fromUtf8(serialized)}};
     } else if (action == QStringLiteral("recognize")) {
-        const QStringList kinds{QStringLiteral("text"),    QStringLiteral("table"),
-                                QStringLiteral("qr"),      QStringLiteral("markdown"),
-                                QStringLiteral("html"),    QStringLiteral("latex"),
-                                QStringLiteral("document")};
-        const qsizetype mode = kinds.indexOf(payload.value(QStringLiteral("kind")).toString());
-        if (mode < 0)
+        const QString kind = payload.value(QStringLiteral("kind")).toString();
+        ScreenshotRecognitionSessionController::Mode mode;
+        if (kind == QStringLiteral("text"))
+            mode = ScreenshotRecognitionSessionController::Mode::Text;
+        else if (kind == QStringLiteral("qr"))
+            mode = ScreenshotRecognitionSessionController::Mode::Qr;
+        else
             return fail("invalid_parameters");
-        if (mode == static_cast<int>(ScreenshotRecognitionSessionController::Mode::Text))
-            updateTextType(snow_shot::storage::PinnedTextType::RecognitionResults);
-        m_translateAfterRecognition = false;
         if (!activateRecognitionMode(static_cast<int>(mode), std::nullopt))
-            return fail("action_unavailable");
-        m_automationRecognition = true;
-    } else if (action == QStringLiteral("translate")) {
-        if (!activateTextTranslation(Transition::Immediate))
             return fail("action_unavailable");
         m_automationRecognition = true;
     } else if (action == QStringLiteral("recognition_edit")) {
         if (!m_recognitionSession || !m_recognitionSession->editWorkflow(payload))
             return fail("action_unavailable");
     } else if (action == QStringLiteral("annotations")) {
-        const auto annotated = snow_shot::app::mcp::mcpDistanceAnnotationsWithPixelScale(
-            payload, snow_shot::app::mcp::mcpDistancePixelScale(
+        const auto annotated = snow_shot::presentation::automationDistanceAnnotationsWithPixelScale(
+            payload, snow_shot::presentation::automationDistancePixelScale(
                          {{m_transformedImage, m_backgroundCanvasRect}}, m_backgroundCanvasRect));
         const auto result =
             QJsonDocument::fromJson(m_runtime.applyAnnotationTransaction(
@@ -12165,17 +11258,12 @@ ScreenshotRecognitionResults ScreenshotPinnedWindow::recognitionSnapshot() const
     if (results.text && results.text->presentation)
         results.text->presentation =
             std::make_shared<ScreenshotOcrPresentation>(*results.text->presentation);
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (results.translatedText)
-        results.translatedText =
-            std::make_shared<ScreenshotOcrPresentation>(*results.translatedText);
-#endif
     return results;
 }
 
 ScreenshotRecognitionResults
 ScreenshotPinnedWindow::decodeRecognitionSnapshot(const QByteArray& data) {
-    return decodeScreenshotPinnedRecognition(data, QApplication::font());
+    return decodeScreenshotPinnedRecognition(data);
 }
 
 ScreenshotRecognitionResults ScreenshotPinnedWindow::transformedRecognitionSnapshot(

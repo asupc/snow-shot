@@ -1,11 +1,6 @@
 #include "snow_shot/shortcuts/localshortcutcontext.h"
 #include "snow_shot/storage/configurationstore.h"
-#include "snow_shot/clouduploadconfiguration.h"
 #include "snow_shot/app/edition.h"
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-#include "snow_shot/customaimodelconfiguration.h"
-#include "snow_shot/texttranslationconfiguration.h"
-#endif
 
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/settingsadapters.h"
@@ -33,10 +28,6 @@
 namespace snow_shot::storage {
 namespace {
 const QString kSchemaVersionKey = QStringLiteral("storage/schema_version");
-const QString kCloudSyncStateKey = QStringLiteral("_cloud_settings_sync");
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-const QString kCustomModelsKey = QStringLiteral("api_configuration/custom_models");
-#endif
 
 enum class ConfigurationOverlayPolicy {
     MergeFromDisk,
@@ -47,7 +38,6 @@ struct MaterializedConfiguration {
     QMap<QString, QJsonValue> values;
     QJsonObject document;
     bool dirty = false;
-    bool customConfigurationsRepaired = false;
 };
 
 QJsonValue valueAtPath(const QJsonObject& root, const QString& path, bool* present = nullptr) {
@@ -91,14 +81,10 @@ QMap<QString, QJsonValue> overlayFromDocument(const QJsonObject& document) {
         }
     }
     for (const QString& legacyKey :
-         {QStringLiteral("system/annotation_mode_when_opening_for_editing"),
-          QStringLiteral("context_menu_shortcuts/edit_with_snow_shot"),
-          QStringLiteral("capture_history/enabled"),
-          QStringLiteral("screenshot/auto_save_after_copy"),
+         {QStringLiteral("screenshot/auto_save_after_copy"),
           QStringLiteral("screenshot/auto_save_after_execution_actions"),
           QStringLiteral("screenshot/copy_after_pinning_to_screen"),
           QStringLiteral("screenshot/screenshot_sound_notification"),
-          QStringLiteral("interface/app_font_size_percentage"),
           QStringLiteral("pin_to_screen_shortcuts/show_text_recognition_results"),
           QStringLiteral("screenshot_selection/selection_target")}) {
         bool present = false;
@@ -126,7 +112,7 @@ void reconcileLocalShortcutDefaults(MaterializedConfiguration& result,
     for (const auto& entry : ConfigurationSchema::entries()) {
         const auto& key = entry.key;
         if (entry.valueKind != ConfigurationValueKind::ShortcutList ||
-            key.startsWith(u"global_shortcuts/") || key.startsWith(u"context_menu_shortcuts/"))
+            key.startsWith(u"global_shortcuts/"))
             continue;
         const auto parse = [&key](const QJsonValue& value) {
             return shortcuts::shortcutBindingsFromJson(
@@ -177,50 +163,6 @@ void reconcileLocalShortcutDefaults(MaterializedConfiguration& result,
     }
 }
 
-#ifdef Q_OS_WIN
-void migrateLegacyMenuProfiles(QJsonObject& document, const QMap<QString, QJsonValue>& overlay,
-                               const QJsonValue& scope) {
-    auto journal = document.value(kCloudSyncStateKey).toObject();
-    if (journal.value(QStringLiteral("version")).toInt() != 1)
-        return;
-
-    // Scope and the single access key belonged to this installation before v12. Capture
-    // them while reading that file, before restoring another account can change them.
-    const auto scopeKey = QStringLiteral("system/context_menu_mode");
-    const auto annotationKey = QStringLiteral("system/annotation_mode_when_opening_for_editing");
-    const auto pinKey = QStringLiteral("context_menu_shortcuts/pin_to_screen");
-    const auto annotateKey = QStringLiteral("context_menu_shortcuts/pin_to_screen_and_annotate");
-    const auto access = ConfigurationSchema::normalize(
-        pinKey, overlay.value(QStringLiteral("context_menu_shortcuts/edit_with_snow_shot")));
-    const auto migrate = [&](QJsonObject values) {
-        if (!values.contains(scopeKey))
-            values.insert(scopeKey, scope);
-        if (!values.contains(annotationKey))
-            values.insert(annotationKey, true);
-        const auto& shortcut = values.value(annotationKey).toBool(true) ? annotateKey : pinKey;
-        if (access.valid && !values.contains(shortcut))
-            values.insert(shortcut, access.value);
-        return values;
-    };
-
-    const auto baseline = QStringLiteral("signed_out");
-    journal.insert(baseline, migrate(journal.value(baseline).toObject()));
-    const auto profilesKey = QStringLiteral("profiles");
-    auto profiles = journal.value(profilesKey).toObject();
-    for (auto it = profiles.begin(); it != profiles.end(); ++it) {
-        auto profile = it.value().toObject();
-        const auto valuesKey = QStringLiteral("values");
-        profile.insert(valuesKey, migrate(profile.value(valuesKey).toObject()));
-        if (!profile.value(QStringLiteral("joined")).toBool()) {
-            const auto seedKey = QStringLiteral("seed");
-            profile.insert(seedKey, migrate(profile.value(seedKey).toObject()));
-        }
-        it.value() = profile;
-    }
-    journal.insert(profilesKey, profiles);
-    document.insert(kCloudSyncStateKey, journal);
-}
-#endif
 
 MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValue>& overlay,
                                                    const QMap<QString, QJsonValue>& defaults,
@@ -232,35 +174,8 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
     const bool mutateDocument = compatibility != ConfigurationCompatibility::FutureVersion;
     const bool replaceAll = policy == ConfigurationOverlayPolicy::ReplaceAll;
     QMap<QString, QJsonValue> currentOverlay =
-        mutateDocument ? ConfigurationSchema::migrateLegacyValues(
-                             overlay, schemaVersion,
-                             defaults.value(QStringLiteral("system/context_menu_mode")).toString())
-                       : overlay;
-    mouse::reconcile(currentOverlay);
+        mutateDocument ? ConfigurationSchema::migrateLegacyValues(overlay, schemaVersion) : overlay;
     if (mutateDocument) {
-        for (const auto& [group, key] :
-             {std::pair{QStringLiteral("system"),
-                        QStringLiteral("annotation_mode_when_opening_for_editing")},
-              std::pair{QStringLiteral("context_menu_shortcuts"),
-                        QStringLiteral("edit_with_snow_shot")}}) {
-            auto fields = result.document.value(group).toObject();
-            if (!fields.take(key).isUndefined()) {
-                result.document.insert(group, fields);
-                result.dirty = !replaceAll;
-            }
-        }
-        auto history = result.document.value(QStringLiteral("capture_history")).toObject();
-        if (history.contains(QStringLiteral("enabled"))) {
-            history.remove(QStringLiteral("enabled"));
-            result.document.insert(QStringLiteral("capture_history"), history);
-            result.dirty = !replaceAll;
-        }
-        QJsonObject interfaceValues = result.document.value(QStringLiteral("interface")).toObject();
-        if (interfaceValues.contains(QStringLiteral("app_font_size_percentage"))) {
-            interfaceValues.remove(QStringLiteral("app_font_size_percentage"));
-            result.document.insert(QStringLiteral("interface"), interfaceValues);
-            result.dirty = !replaceAll;
-        }
         QJsonObject screenshot = result.document.value(QStringLiteral("screenshot")).toObject();
         for (const auto& key : {QStringLiteral("auto_save_after_copy"),
                                 QStringLiteral("auto_save_after_execution_actions"),
@@ -314,50 +229,10 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
         }
 
         QJsonValue raw = currentOverlay.value(entry.key);
-#ifdef Q_OS_MACOS
-        if (mutateDocument && schemaVersion < 7 && entry.key == QStringLiteral("updates/mode")) {
-            // Enable Sparkle for all existing macOS installations once. Version 7 records
-            // the migration so later user choices survive reloads and current snapshots.
-            raw = QStringLiteral("next_launch");
-        }
-#endif
         if (mutateDocument && schemaVersion < 6 && raw == QStringLiteral("dedicated") &&
             (entry.key == QStringLiteral("screenshot_table/model") ||
              entry.key == QStringLiteral("screenshot_latex/model"))) {
             raw = defaultValue;
-        }
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        if (entry.key == QStringLiteral("screenshot_translation/model") && mutateDocument &&
-            schemaVersion < 5 && !raw.toString().startsWith(QStringLiteral("custom:")) &&
-            !raw.toString().startsWith(QStringLiteral("translation:"))) {
-            raw = entry.defaultValue;
-        }
-#endif
-        // Upgrade only the untouched previous tray default. A customized list keeps its order.
-        if (entry.key == QStringLiteral("tray/menu_options") && mutateDocument &&
-            !currentOverlay.contains(
-                QStringLiteral("global_shortcuts/restore_last_closed_windows"))) {
-            QJsonArray previousDefault = entry.defaultValue.toArray();
-            for (qsizetype i = previousDefault.size(); i > 0; --i) {
-                if (previousDefault.at(i - 1).toString() ==
-                    QStringLiteral("quick.restore-last-closed-windows"))
-                    previousDefault.removeAt(i - 1);
-            }
-            if (raw.toArray() == previousDefault) {
-                raw = entry.defaultValue;
-                insertPath(&result.document, entry.key, raw);
-                result.dirty = true;
-            }
-        }
-        if (entry.key == QStringLiteral("cloud_upload/configuration")) {
-            bool valid = false;
-            const auto canonical =
-                cloudUploadSettingsToJson(cloudUploadSettingsFromJson(raw, &valid));
-            result.values.insert(entry.key, canonical);
-            result.customConfigurationsRepaired = result.customConfigurationsRepaired || !valid;
-            if (replaceAll)
-                insertPath(&result.document, entry.key, canonical);
-            continue;
         }
         bool migratedDestroyShortcut = false;
         if (entry.key == QStringLiteral("pin_to_screen_shortcuts/destroy_window") &&
@@ -370,24 +245,6 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
                 migratedDestroyShortcut = true;
             }
         }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-        if (entry.key == kCustomModelsKey ||
-            entry.key == QStringLiteral("api_configuration/text_translation")) {
-            bool valid = false;
-            const QJsonValue canonical =
-                entry.key == kCustomModelsKey
-                    ? customAiModelsToJson(customAiModelsFromJson(raw, &valid))
-                    : textTranslationConfigurationsToJson(
-                          textTranslationConfigurationsFromJson(raw, &valid));
-            result.values.insert(entry.key, canonical);
-            result.customConfigurationsRepaired = result.customConfigurationsRepaired || !valid;
-            if (replaceAll) {
-                insertPath(&result.document, entry.key, canonical);
-            }
-            continue;
-        }
-
-#endif
         const auto normalized = ConfigurationSchema::normalize(
             entry.key, raw, ConfigurationSchema::UnmappedShortcuts::PreserveForMigration);
         if (!normalized.valid) {
@@ -417,28 +274,6 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
     }
 
     reconcileLocalShortcutDefaults(result, defaultedShortcutKeys, mutateDocument, replaceAll);
-    QSet<QString> assignedMenuKeys;
-    for (auto it = result.values.lowerBound(QStringLiteral("context_menu_shortcuts/"));
-         it != result.values.end() && it.key().startsWith(u"context_menu_shortcuts/"); ++it) {
-        const auto bindings = shortcuts::shortcutBindingsFromJson(it.value(), false);
-        if (bindings.isEmpty())
-            continue;
-        const auto& key = bindings.first().portableText;
-        if (assignedMenuKeys.contains(key)) {
-            it.value() = QJsonArray{};
-            if (mutateDocument) {
-                insertPath(&result.document, it.key(), it.value());
-                result.dirty = true;
-            }
-        }
-        assignedMenuKeys.insert(key);
-    }
-
-#ifdef Q_OS_WIN
-    if (!replaceAll && schemaVersion < 12)
-        migrateLegacyMenuProfiles(result.document, overlay,
-                                  result.values.value(QStringLiteral("system/context_menu_mode")));
-#endif
     int resolvedVersion = schemaVersion;
     const int currentVersion = ConfigurationSchema::currentVersion();
     if (mutateDocument && resolvedVersion < currentVersion) {
@@ -510,7 +345,6 @@ QMap<QString, QJsonValue> configurationDefaults(ConfigurationDefaults profile) {
         defaults.insert(entry.key, entry.defaultValue);
     if (profile == ConfigurationDefaults::Portable) {
         defaults.insert(QStringLiteral("system/auto_start_at_boot"), false);
-        defaults.insert(QStringLiteral("system/context_menu_mode"), QStringLiteral("disabled"));
     }
     return defaults;
 }
@@ -558,17 +392,6 @@ QMap<QString, QJsonValue> ConfigurationStore::snapshot() const {
     return m_values;
 }
 
-mouse::Bindings ConfigurationStore::mouseBindings() const {
-    QMutexLocker locker(&m_mutex);
-    return m_mouseBindings;
-}
-
-std::optional<mouse::Action> ConfigurationStore::mouseAction(mouse::Category category,
-                                                             mouse::Binding binding) const {
-    QMutexLocker locker(&m_mutex);
-    return m_mouseBindings.match(category, binding);
-}
-
 quint64 ConfigurationStore::revision() const {
     QMutexLocker locker(&m_mutex);
     return m_revision;
@@ -585,7 +408,7 @@ bool ConfigurationStore::mutateIfRevision(quint64 expectedRevision,
 
 bool ConfigurationStore::isDirty() const {
     QMutexLocker locker(&m_mutex);
-    return m_dirty || m_journalSnapshot == JournalSnapshot::Scheduled;
+    return m_dirty;
 }
 
 void ConfigurationStore::afterPendingChanges(const std::function<void()>& transition) {
@@ -610,43 +433,6 @@ bool ConfigurationStore::writesSuspended() const {
     return m_suspended;
 }
 
-void ConfigurationStore::setCloudSyncJournal(CloudSyncJournal journal,
-                                             std::function<QJsonObject()> snapshot) {
-    QMutexLocker lock(&m_mutationMutex);
-    Q_ASSERT(bool(journal) == bool(snapshot));
-    materializeCloudSyncJournal();
-    m_cloudSyncJournal = std::move(journal);
-    m_snapshotCloudSyncJournal = std::move(snapshot);
-}
-
-bool ConfigurationStore::deferCloudSyncStatus() {
-    QMutexLocker mutationLock(&m_mutationMutex);
-    QMutexLocker lock(&m_mutex);
-    if (!m_snapshotCloudSyncJournal || m_suspended || !m_writeAvailable ||
-        m_compatibility == ConfigurationCompatibility::FutureVersion)
-        return false;
-    if (m_journalSnapshot == JournalSnapshot::Current)
-        m_journalSnapshot = JournalSnapshot::OnNextFlush;
-    return true;
-}
-
-// The mutation lock keeps the snapshot and the matching preference values in one transaction.
-void ConfigurationStore::materializeCloudSyncJournal() {
-    if (m_journalSnapshot == JournalSnapshot::Current)
-        return;
-    const auto state = m_snapshotCloudSyncJournal();
-    QMutexLocker lock(&m_mutex);
-    m_journalSnapshot = JournalSnapshot::Current;
-    if (m_document.value(kCloudSyncStateKey).toObject() != state) {
-        if (state.isEmpty())
-            m_document.remove(kCloudSyncStateKey);
-        else
-            m_document.insert(kCloudSyncStateKey, state);
-        ++m_documentRevision;
-        m_dirty = true;
-    }
-}
-
 QString ConfigurationStore::lastError() const {
     QMutexLocker locker(&m_mutex);
     return m_lastError;
@@ -664,29 +450,13 @@ bool ConfigurationStore::setValue(const QString& key, const QJsonValue& value,
 
 bool ConfigurationStore::setValues(const QMap<QString, QJsonValue>& values,
                                    ConfigurationWriteOrigin origin) {
-    return setValuesImpl(values, origin, nullptr);
-}
-
-QJsonObject ConfigurationStore::cloudSyncState() const {
-    QMutexLocker mutationLock(&m_mutationMutex);
-    if (m_journalSnapshot != JournalSnapshot::Current)
-        return m_snapshotCloudSyncJournal();
-    QMutexLocker locker(&m_mutex);
-    return m_document.value(kCloudSyncStateKey).toObject();
-}
-
-bool ConfigurationStore::setCloudSyncState(const QJsonObject& state,
-                                           const QMap<QString, QJsonValue>& remoteValues) {
-    return setValuesImpl(remoteValues, ConfigurationWriteOrigin::Remote, &state);
+    return setValuesImpl(values, origin);
 }
 
 bool ConfigurationStore::setValuesImpl(const QMap<QString, QJsonValue>& values,
-                                       ConfigurationWriteOrigin origin,
-                                       const QJsonObject* cloudSyncState) {
+                                       ConfigurationWriteOrigin origin) {
     QMutexLocker mutationLock(&m_mutationMutex);
     QMap<QString, QJsonValue> normalizedValues;
-    const bool mouseChanged = std::any_of(values.keyBegin(), values.keyEnd(),
-                                          [](const QString& key) { return mouse::isKey(key); });
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         if (!ConfigurationSchema::contains(it.key())) {
             rejectMutation(it.key(), QStringLiteral("The configuration key is not supported"));
@@ -701,19 +471,6 @@ bool ConfigurationStore::setValuesImpl(const QMap<QString, QJsonValue>& values,
         normalizedValues.insert(it.key(), normalized.value);
     }
 
-    QMap<QString, QJsonValue> menuShortcuts;
-    for (auto it = normalizedValues.lowerBound(QStringLiteral("context_menu_shortcuts/"));
-         it != normalizedValues.end() && it.key().startsWith(u"context_menu_shortcuts/"); ++it)
-        menuShortcuts.insert(it.key(), it.value());
-    if (!menuShortcuts.isEmpty() && !localShortcutChangesValid(snapshot(), menuShortcuts)) {
-        rejectMutation(menuShortcuts.firstKey(),
-                       tr("This context menu access key is already assigned"));
-        return false;
-    }
-    if (mouseChanged && !mouse::changesValid(snapshot(), normalizedValues)) {
-        rejectMutation(normalizedValues.firstKey(), tr("This mouse operation is already assigned"));
-        return false;
-    }
     QVector<QPair<QString, QJsonValue>> changed;
     QMap<QString, QJsonValue> previous;
     bool documentChanged = false;
@@ -736,19 +493,7 @@ bool ConfigurationStore::setValuesImpl(const QMap<QString, QJsonValue>& values,
             insertPath(&m_document, it.key(), it.value());
             changed.push_back({it.key(), it.value()});
         }
-        const bool stateChanged =
-            cloudSyncState && m_document.value(kCloudSyncStateKey).toObject() != *cloudSyncState;
-        if (cloudSyncState)
-            m_journalSnapshot = JournalSnapshot::Current;
-        if (stateChanged) {
-            if (cloudSyncState->isEmpty())
-                m_document.remove(kCloudSyncStateKey);
-            else
-                m_document.insert(kCloudSyncStateKey, *cloudSyncState);
-        }
-        if (mouseChanged)
-            m_mouseBindings = mouse::Bindings(m_values);
-        documentChanged = stateChanged || !changed.isEmpty();
+        documentChanged = !changed.isEmpty();
         if (documentChanged) {
             m_dirty = true;
             ++m_documentRevision;
@@ -769,13 +514,6 @@ void ConfigurationStore::announceChanges(ConfigurationWriteOrigin origin,
                                          bool documentChanged) {
     if (!documentChanged && values.isEmpty())
         return;
-    if (m_cloudSyncJournal && !values.isEmpty() && origin != ConfigurationWriteOrigin::Remote &&
-        origin != ConfigurationWriteOrigin::Internal &&
-        m_cloudSyncJournal(origin, previous, values)) {
-        QMutexLocker lock(&m_mutex);
-        m_journalSnapshot = JournalSnapshot::Scheduled;
-        documentChanged = true;
-    }
     auto notify = [this, origin, previous = std::move(previous), values = std::move(values),
                    changed = std::move(changed), documentChanged]() {
         if (!values.isEmpty())
@@ -812,11 +550,6 @@ bool ConfigurationStore::applySnapshot(const QMap<QString, QJsonValue>& values, 
     MaterializedConfiguration materialized = materializeConfiguration(
         values, m_defaults, {}, schemaVersion, ConfigurationCompatibility::Current,
         ConfigurationOverlayPolicy::ReplaceAll);
-    const QString customModelsError =
-        materialized.customConfigurationsRepaired
-            ? tr("Some custom API configurations are invalid and were ignored")
-            : QString();
-
     QVector<QPair<QString, QJsonValue>> changed;
     QMap<QString, QJsonValue> importedValues;
     if (explicitlyImported) {
@@ -854,11 +587,7 @@ bool ConfigurationStore::applySnapshot(const QMap<QString, QJsonValue>& values, 
             changed.push_back({it.key(), it.value()});
         }
         if (!changed.isEmpty()) {
-            if (m_document.contains(kCloudSyncStateKey))
-                materialized.document.insert(kCloudSyncStateKey,
-                                             m_document.value(kCloudSyncStateKey));
             m_values = std::move(materialized.values);
-            m_mouseBindings = mouse::Bindings(m_values);
             m_document = std::move(materialized.document);
             m_dirty = true;
             ++m_revision;
@@ -866,12 +595,8 @@ bool ConfigurationStore::applySnapshot(const QMap<QString, QJsonValue>& values, 
         }
     }
 
-    if (!customModelsError.isEmpty()) {
-        qCWarning(storageLog) << customModelsError;
-        setLastError(customModelsError);
-    } else if (!changed.isEmpty()) {
+    if (!changed.isEmpty())
         setLastError({});
-    }
     announceChanges(ConfigurationWriteOrigin::Import, std::move(previousImported),
                     std::move(importedValues), {}, false);
     const bool documentChanged = !changed.isEmpty();
@@ -889,7 +614,6 @@ StorageResult ConfigurationStore::flushNow() {
     for (;;) {
         QMutexLocker mutationLock(&m_mutationMutex);
         QMutexLocker ioLocker(&m_ioMutex);
-        materializeCloudSyncJournal();
         QJsonObject document;
         quint64 revision = 0;
         {
@@ -926,8 +650,6 @@ StorageResult ConfigurationStore::flushNow() {
             QMutexLocker locker(&m_mutex);
             if (m_documentRevision == revision) {
                 m_dirty = false;
-                if (m_journalSnapshot == JournalSnapshot::Scheduled)
-                    continue;
                 locker.unlock();
                 setLastError({});
                 return StorageResult::ok();
@@ -964,8 +686,7 @@ void ConfigurationStore::suspendWrites(bool suspended) {
         // Account changes can still arrive during a storage move. Freeze the accepted edits
         // before suspension so a checkpoint cannot capture a later, rejected transition.
         if (suspended)
-            materializeCloudSyncJournal();
-        QMutexLocker lock(&m_mutex);
+            QMutexLocker lock(&m_mutex);
         if (m_suspended == suspended)
             return;
         m_suspended = suspended;
@@ -1038,10 +759,6 @@ void ConfigurationStore::load() {
                 loaded = materialized.values;
                 document = materialized.document;
                 dirty = materialized.dirty;
-                if (materialized.customConfigurationsRepaired) {
-                    error = tr("Some custom API configurations are invalid and were ignored");
-                    qCWarning(storageLog) << error;
-                }
             }
         }
     }
@@ -1049,7 +766,6 @@ void ConfigurationStore::load() {
     {
         QMutexLocker locker(&m_mutex);
         m_values = std::move(loaded);
-        m_mouseBindings = mouse::Bindings(m_values);
         m_document = std::move(document);
         m_compatibility = compatibility;
         m_dirty = dirty && compatibility != ConfigurationCompatibility::FutureVersion;

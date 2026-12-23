@@ -2,7 +2,6 @@
 #include "snow_shot/diagnostics/diagnostics.h"
 #include "recordingrenderjob.h"
 #include "recordingrenderdialog.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/components/modalwindow.h"
 #include "widgets/modal.h"
 #include <QCoreApplication>
@@ -129,7 +128,6 @@ struct RecordingRenderJob::Impl {
                          cancellation = std::move(cancelFuture), task = task, source = source,
                          input = std::move(sourceLease),
                          output = std::move(owner.destinationLease)]() mutable {
-                            snow_shot::platform::applyApplicationQoSToCurrentThread();
                             if (start.valid()) {
                                 const auto result = start.get();
                                 if (result.task)
@@ -218,7 +216,6 @@ struct RecordingRenderJob::Impl {
             startCompletion,
             snow_shot::runtime::trackRuntimeWork(
                 [source = source, upgrade = upgrade, prepare = retryPreparation]() mutable {
-                    snow_shot::platform::applyApplicationQoSToCurrentThread();
                     StartResult result;
                     if (!source && prepare) {
                         if (prepare(&result.preparedSource) != SNOW_RECORDING_RESULT_OK ||
@@ -275,7 +272,6 @@ struct RecordingRenderJob::Impl {
         cleanupFuture = runNotifying(
             cleanupCompletion, snow_shot::runtime::trackRuntimeWork(
                                    [retiring, cancellation = std::move(cancelFuture)]() mutable {
-                                       snow_shot::platform::applyApplicationQoSToCurrentThread();
                                        if (cancellation.valid())
                                            cancellation.get();
                                        snow_recording_render_task_destroy(retiring);
@@ -290,7 +286,6 @@ struct RecordingRenderJob::Impl {
         // preserve the borrowed task until this operation completes.
         cancelFuture =
             std::async(std::launch::async, snow_shot::runtime::trackRuntimeWork([canceling = task] {
-                           snow_shot::platform::applyApplicationQoSToCurrentThread();
                            static_cast<void>(snow_recording_render_task_cancel(canceling));
                        }));
     }
@@ -301,7 +296,6 @@ struct RecordingRenderJob::Impl {
         cleanupFuture = runNotifying(
             cleanupCompletion,
             snow_shot::runtime::trackRuntimeWork([retiring, outcome, intermediate = !upgrade] {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 if (outcome == Outcome::UsedOriginal &&
                     snow_recording_source_verify_original(retiring) != SNOW_RECORDING_RESULT_OK)
                     return CleanupResult{nativeError(), retiring};

@@ -1,18 +1,15 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include <QThread>
 #include "snow_shot/app/distribution.h"
 #include "snow_shot/app/edition.h"
 #include <QTimer>
 
-#include "snow_shot/storage/capturehistoryrepository.h"
 #include "snow_shot/storage/pinnedwindowrepository.h"
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/storagelogging.h"
 #include "snow_shot/storage/storageusagetracker.h"
 
-#include "capturehistorypolicy_p.h"
 #include "storagedirectoryutils_p.h"
 
 #include <QCoreApplication>
@@ -161,7 +158,6 @@ ApplicationStorage::ApplicationStorage(QObject* parent) : QObject(parent) {
     m_pinnedPreviewPool.setMaxThreadCount(2);
     m_pinnedFullImagePool.setMaxThreadCount(1);
     m_pinnedMaintenancePool.setMaxThreadCount(1);
-    qRegisterMetaType<CaptureHistoryUsage>();
     qRegisterMetaType<AppStorageUsage>();
     qRegisterMetaType<StorageStatus>();
     connect(&diagnostics::DiagnosticsService::instance(),
@@ -295,7 +291,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
     }
     ++m_storageGeneration;
     m_usageTracker.reset();
-    m_captureHistory.reset();
     m_pinnedWindows.reset();
     m_pinnedChangeQueued.store(false);
     {
@@ -325,12 +320,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
         options.debounceMilliseconds, this,
         selection.mode == StorageMode::Portable ? ConfigurationDefaults::Portable
                                                 : ConfigurationDefaults::Standard);
-#ifdef Q_OS_MACOS
-    platform::initializeApplicationQoS(
-        platform::applicationQoSForValue(
-            m_configuration->value(QStringLiteral("system/application_qos")).toString())
-            .value_or(platform::ApplicationQoS::Responsive));
-#endif
     m_status.configurationCompatibility = m_configuration->compatibility();
     m_status.lastConfigurationError = m_configuration->lastError();
     if (m_configuration->compatibility() == ConfigurationCompatibility::FutureVersion) {
@@ -338,41 +327,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
         m_status.effectiveMode = StorageMode::FutureVersionReadOnly;
     }
 
-    CaptureHistoryRepositoryOptions historyOptions;
-    historyOptions.writeAvailable = m_status.writeAvailable;
-    historyOptions.policy = captureHistoryPolicyFromConfiguration(*m_configuration);
-    historyOptions.callbacks.recordsChanged = [this]() {
-        QMetaObject::invokeMethod(
-            this, snow_shot::runtime::trackRuntimeWork([this]() { emit captureHistoryChanged(); }),
-            Qt::QueuedConnection);
-    };
-    historyOptions.callbacks.usageChanged = [this](const CaptureHistoryUsage& usage) {
-        QMetaObject::invokeMethod(this, snow_shot::runtime::trackRuntimeWork([this, usage]() {
-                                      updateHistoryUsage(usage);
-                                  }),
-                                  Qt::QueuedConnection);
-    };
-    historyOptions.callbacks.errorChanged = [this](const QString& error) {
-        QMetaObject::invokeMethod(this, snow_shot::runtime::trackRuntimeWork([this, error]() {
-                                      updateHistoryError(error);
-                                  }),
-                                  Qt::QueuedConnection);
-    };
-    historyOptions.callbacks.policyFinished = [this](bool success, const QString& error) {
-        QMetaObject::invokeMethod(this,
-                                  snow_shot::runtime::trackRuntimeWork([this, success, error]() {
-                                      finishHistoryPolicy(success, error);
-                                  }),
-                                  Qt::QueuedConnection);
-    };
-    historyOptions.callbacks.clearFinished = [this](bool success, const QString& error) {
-        QMetaObject::invokeMethod(this,
-                                  snow_shot::runtime::trackRuntimeWork([this, success, error]() {
-                                      finishHistoryClear(success, error);
-                                  }),
-                                  Qt::QueuedConnection);
-    };
-    m_captureHistory = makeCaptureHistoryRepository(effectiveDirectory, std::move(historyOptions));
     m_pinnedWindows = std::make_unique<PinnedWindowRepository>(
         effectiveDirectory, m_status.writeAvailable, options.debounceMilliseconds);
     m_pinnedWindows->setChangedCallback([this]() {
@@ -404,8 +358,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
     m_retentionCleanupTimer->setInterval(std::chrono::seconds{360});
     connect(m_retentionCleanupTimer.get(), &QTimer::timeout, this, [this] {
         requestPinnedWindowRetentionCleanup(false);
-        if (m_captureHistory && !directoryChangeBlocksWork())
-            m_captureHistory->requestExpiryCleanup();
     });
     m_retentionCleanupTimer->start();
     connect(
@@ -425,9 +377,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
                 }
             }
         });
-    m_status.historyUsage = m_captureHistory->usage();
-    m_status.lastHistoryError = m_captureHistory->lastError();
-
     createUsageTracker();
     m_initialized = true;
 
@@ -458,14 +407,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
                        << "write available:" << m_status.writeAvailable;
     emitStatusChanged();
     requestPinnedWindowRetentionCleanup();
-    // These pages now generate thumbnails only in memory. Reclaim files left by
-    // older versions on the usage worker without delaying application startup.
-    const QString legacyThumbnails = m_isolateAuxiliaryStorage
-                                         ? QString()
-                                         : StorageUsageTracker::defaultThumbnailCacheDirectory();
-    if (!legacyThumbnails.isEmpty() && QFileInfo::exists(legacyThumbnails)) {
-        static_cast<void>(requestThumbnailCacheClearAsync());
-    }
     if (effectiveDirectory.isEmpty()) {
         return StorageResult::failure(m_status.fallbackReason);
     }
@@ -477,16 +418,11 @@ void ApplicationStorage::createUsageTracker() {
     StorageUsageTrackerOptions usageOptions;
     usageOptions.appDataDirectory = m_status.effectiveDirectory;
     if (!m_isolateAuxiliaryStorage) {
-        usageOptions.thumbnailCacheDirectory =
-            StorageUsageTracker::defaultThumbnailCacheDirectory();
         usageOptions.recordingTempDirectory = StorageUsageTracker::defaultRecordingTempDirectory();
         usageOptions.diagnosticsDirectories =
             diagnostics::DiagnosticsService::instance().directories();
     }
     usageOptions.activeFileCutoff = QDateTime::currentDateTime();
-    usageOptions.historyBytesProvider = [this]() {
-        return m_captureHistory != nullptr ? m_captureHistory->usage().totalBytes : 0;
-    };
     usageOptions.callbacks.usageChanged = [this, generation](const AppStorageUsage& usage) {
         QMetaObject::invokeMethod(this,
                                   snow_shot::runtime::trackRuntimeWork([this, generation, usage]() {
@@ -518,7 +454,7 @@ StorageCheckpointResult ApplicationStorage::checkpoint() {
         m_configuration == nullptr) {
         const auto unavailable =
             StorageResult::failure(QStringLiteral("Application storage is not initialized"));
-        return {unavailable, unavailable, {}};
+        return {unavailable, unavailable};
     }
     m_checkpointInProgress = true;
     auto clearCheckpoint = qScopeGuard([this] { m_checkpointInProgress = false; });
@@ -529,15 +465,9 @@ StorageCheckpointResult ApplicationStorage::checkpoint() {
         m_status.effectiveDirectory != snapshotRoot) {
         const auto unavailable =
             StorageResult::failure(QStringLiteral("Application storage is not initialized"));
-        return {unavailable, unavailable, {}};
+        return {unavailable, unavailable};
     }
-    StorageCheckpointResult checkpoint{StorageResult::ok(), StorageResult::ok(), {}};
-    if (m_captureHistory != nullptr) {
-        m_captureHistory->drain();
-        checkpoint.historyError = m_captureHistory->lastError();
-        updateHistoryError(checkpoint.historyError);
-        updateHistoryUsage(m_captureHistory->usage());
-    }
+    StorageCheckpointResult checkpoint{StorageResult::ok(), StorageResult::ok()};
     if (m_pinnedWindows != nullptr) {
         checkpoint.pinnedWindows = m_pinnedWindows->flush();
         const auto error = checkpoint.pinnedWindows.success ? m_pinnedWindows->lastError()
@@ -598,11 +528,6 @@ void ApplicationStorage::drainRuntimeWork() {
         m_pinnedMaintenancePending = false;
         m_pinnedMaintenanceRunning = false;
     }
-    if (m_captureHistory != nullptr) {
-        m_captureHistory->drain();
-        m_status.lastHistoryError = m_captureHistory->lastError();
-        m_status.historyUsage = m_captureHistory->usage();
-    }
     if (m_configuration != nullptr) {
         static_cast<void>(m_configuration->flushNow());
         m_status.lastConfigurationError = m_configuration->lastError();
@@ -622,11 +547,6 @@ ConfigurationStore& ApplicationStorage::configuration() {
     return *m_configuration;
 }
 
-CaptureHistoryRepository& ApplicationStorage::captureHistory() {
-    Q_ASSERT(m_captureHistory != nullptr);
-    return *m_captureHistory;
-}
-
 PinnedWindowRepository& ApplicationStorage::pinnedWindows() {
     Q_ASSERT(m_pinnedWindows != nullptr);
     return *m_pinnedWindows;
@@ -641,19 +561,10 @@ StorageStatus ApplicationStorage::status() const {
     if (m_configuration != nullptr) {
         current.lastConfigurationError = m_configuration->lastError();
     }
-    if (m_captureHistory != nullptr) {
-        current.historyUsage = m_captureHistory->usage();
-        current.lastHistoryError = m_captureHistory->lastError();
-    }
     if (m_usageTracker != nullptr) {
         current.appUsage = m_usageTracker->usage();
     }
     return current;
-}
-
-CaptureHistoryPolicy ApplicationStorage::captureHistoryPolicy() const {
-    return m_configuration != nullptr ? captureHistoryPolicyFromConfiguration(*m_configuration)
-                                      : CaptureHistoryPolicy{};
 }
 
 QString ApplicationStorage::configurationDirectory() const {
@@ -667,36 +578,6 @@ SmartSelectionMode ApplicationStorage::smartSelectionMode() const {
              : ConfigurationSchema::defaultValue(
                    QStringLiteral("screenshot_selection/smart_selection")))
             .toString());
-}
-
-bool ApplicationStorage::requestCaptureHistoryPolicy(const CaptureHistoryPolicy& policy) {
-    const auto result = requestCaptureHistoryPolicyAsync(policy);
-    return result.valid() &&
-           (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready ||
-            result.get().success);
-}
-
-std::shared_future<StorageResult>
-ApplicationStorage::requestCaptureHistoryPolicyAsync(const CaptureHistoryPolicy& policy) {
-    if (directoryChangeBlocksWork() || !m_initialized || m_configuration == nullptr ||
-        m_captureHistory == nullptr || !policy.isValid()) {
-        updateHistoryError(QStringLiteral("The capture-history policy is invalid"));
-        return readyFuture(
-            StorageResult::failure(QStringLiteral("The capture-history policy is invalid")));
-    }
-    const QMap<QString, QJsonValue> values = captureHistoryPolicyConfigurationValues(policy);
-    if (!m_configuration->setValues(values)) {
-        updateConfigurationError(m_configuration->lastError());
-        return readyFuture(StorageResult::failure(m_configuration->lastError()));
-    }
-    m_status.historyPolicyUpdating = true;
-    const auto result = m_captureHistory->updatePolicy(policy);
-    if (result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready &&
-        !result.get().success) {
-        m_status.historyPolicyUpdating = false;
-    }
-    emitStatusChanged();
-    return result;
 }
 
 bool ApplicationStorage::requestSmartSelectionMode(SmartSelectionMode mode,
@@ -724,12 +605,17 @@ ApplicationStorage::requestSmartSelectionModeAsync(SmartSelectionMode mode,
 PinnedWindowPolicy ApplicationStorage::pinnedWindowPolicy() const {
     if (!m_configuration)
         return {};
-    return {
-        {m_configuration->value(QStringLiteral("pinned_history/retention_days")).toInt(7),
-         m_configuration->value(QStringLiteral("pinned_history/max_entries")).toInt(100),
-         m_configuration->value(QStringLiteral("pinned_history/max_disk_mib")).toInt(1024),
-         m_configuration->value(QStringLiteral("pinned_history/keep_permanently")).toBool(false)},
-        m_configuration->value(QStringLiteral("pinned_history/enabled")).toBool(true)};
+    PinnedWindowPolicy policy;
+    policy.retentionDays =
+        m_configuration->value(QStringLiteral("pinned_history/retention_days")).toInt(7);
+    policy.maxEntries =
+        m_configuration->value(QStringLiteral("pinned_history/max_entries")).toInt(100);
+    policy.maxDiskMiB =
+        m_configuration->value(QStringLiteral("pinned_history/max_disk_mib")).toInt(1024);
+    policy.keepPermanently =
+        m_configuration->value(QStringLiteral("pinned_history/keep_permanently")).toBool(false);
+    policy.enabled = m_configuration->value(QStringLiteral("pinned_history/enabled")).toBool(true);
+    return policy;
 }
 
 bool ApplicationStorage::requestPinnedWindowPolicy(const PinnedWindowPolicy& policy) {
@@ -779,7 +665,6 @@ void ApplicationStorage::requestPinnedWindowRetentionCleanup(bool restartsQuiet)
     auto* repository = m_pinnedWindows.get();
     m_pinnedMaintenancePool.start(snow_shot::runtime::trackRuntimeWork(
         [this, repository]() {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             for (;;) {
                 {
                     std::lock_guard lock(m_pinnedMaintenanceMutex);
@@ -793,30 +678,6 @@ void ApplicationStorage::requestPinnedWindowRetentionCleanup(bool restartsQuiet)
             }
         },
         restartsQuiet));
-}
-
-bool ApplicationStorage::requestCaptureHistoryClear() {
-    const auto result = requestCaptureHistoryClearAsync();
-    return result.valid() &&
-           (result.wait_for(std::chrono::milliseconds(0)) != std::future_status::ready ||
-            result.get().success);
-}
-
-std::shared_future<StorageResult> ApplicationStorage::requestCaptureHistoryClearAsync() {
-    if (directoryChangeBlocksWork() || !m_initialized || m_captureHistory == nullptr ||
-        m_status.historyClearing || !m_status.writeAvailable) {
-        return readyFuture(
-            StorageResult::failure(QStringLiteral("Capture-history storage is not writable")));
-    }
-    m_status.historyClearing = true;
-    emitStatusChanged();
-    const auto result = m_captureHistory->requestClear();
-    if (result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready &&
-        !result.get().success) {
-        m_status.historyClearing = false;
-        emitStatusChanged();
-    }
-    return result;
 }
 
 void ApplicationStorage::requestStorageUsageRefresh() {
@@ -839,28 +700,6 @@ void ApplicationStorage::requestStorageUsageRefreshIfStale() {
     if (m_usageTracker != nullptr) {
         m_usageTracker->requestRefreshIfStale(kUsageRefreshStaleAfter);
     }
-}
-
-bool ApplicationStorage::requestThumbnailCacheClear() {
-    const auto result = requestThumbnailCacheClearAsync();
-    return result.valid() && result.get().success;
-}
-
-std::shared_future<StorageResult> ApplicationStorage::requestThumbnailCacheClearAsync() {
-    if (directoryChangeBlocksWork() || !m_initialized || m_usageTracker == nullptr ||
-        m_status.cacheClearing) {
-        return readyFuture(StorageResult::failure(
-            QStringLiteral("A cache cleanup is already running or storage is unavailable")));
-    }
-    m_status.cacheClearing = true;
-    emitStatusChanged();
-    const auto result = m_usageTracker->requestClear(StorageCacheKind::ThumbnailCache);
-    if (result.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready &&
-        !result.get().success) {
-        m_status.cacheClearing = false;
-        emitStatusChanged();
-    }
-    return result;
 }
 
 bool ApplicationStorage::requestRecordingTempClear() {
@@ -893,41 +732,11 @@ void ApplicationStorage::updateConfigurationError(const QString& error) {
     emitStatusChanged();
 }
 
-void ApplicationStorage::updateHistoryError(const QString& error) {
-    if (m_status.lastHistoryError == error) {
-        return;
-    }
-    m_status.lastHistoryError = error;
-    emitStatusChanged();
-}
-
-void ApplicationStorage::updateHistoryUsage(const CaptureHistoryUsage& usage) {
-    if (m_status.historyUsage == usage) {
-        return;
-    }
-    m_status.historyUsage = usage;
-    emitStatusChanged();
-}
-
 void ApplicationStorage::updateAppUsage(const AppStorageUsage& usage) {
     if (m_status.appUsage == usage) {
         return;
     }
     m_status.appUsage = usage;
-    emitStatusChanged();
-}
-
-void ApplicationStorage::finishHistoryClear(bool success, const QString& error) {
-    m_status.historyClearing = false;
-    m_status.lastHistoryError = success ? QString() : error;
-    if (m_captureHistory != nullptr) {
-        m_status.historyUsage = m_captureHistory->usage();
-    }
-    if (m_usageTracker != nullptr) {
-        m_usageTracker->requestRefresh();
-    }
-    emit captureHistoryClearFinished(success, error);
-    emit captureHistoryChanged();
     emitStatusChanged();
 }
 
@@ -942,14 +751,6 @@ void ApplicationStorage::finishCacheClear(StorageCacheKind kind, const StorageRe
         m_status.appUsage = m_usageTracker->usage();
     }
     emit cacheClearFinished(kind, result.success);
-    emitStatusChanged();
-}
-
-void ApplicationStorage::finishHistoryPolicy(bool success, const QString& error) {
-    m_status.historyPolicyUpdating = false;
-    if (!success) {
-        updateHistoryError(error);
-    }
     emitStatusChanged();
 }
 
@@ -975,8 +776,8 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
 #else
     const auto storageAvailable = [this] {
         return m_initialized && m_status.writeAvailable && !m_status.directoryChanging &&
-               !m_status.historyClearing && !m_status.cacheClearing && !m_status.pinnedClearing &&
-               !m_status.historyPolicyUpdating && !m_status.pinnedPolicyUpdating;
+               !m_status.cacheClearing && !m_status.pinnedClearing &&
+               !m_status.pinnedPolicyUpdating;
     };
     if (m_preparingDirectoryChange || m_finishingDirectoryChange || m_checkpointInProgress ||
         !storageAvailable())
@@ -1023,7 +824,6 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
     m_status.directoryChanging = true;
     m_status.writeAvailable = false;
     m_configuration->suspendWrites(true);
-    m_captureHistory->suspendWrites(true);
     auto* active = operation.get();
     m_directoryChange = std::move(operation);
     auto work = [this, before, destination, migrate, diagnosticOptions, active] {
@@ -1049,7 +849,6 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             }
         };
         try {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             StorageDirectoryChangeResult outcome;
             if (m_drainForDirectoryChange)
                 m_drainForDirectoryChange();
@@ -1057,7 +856,6 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             m_pinnedFullImagePool.waitForDone();
             m_pinnedMaintenancePool.waitForDone();
             m_pinnedWindows->suspendWrites(true);
-            m_captureHistory->drain();
             if (m_usageTracker)
                 m_usageTracker->drain();
             auto flush = m_configuration->flushNow();
@@ -1131,9 +929,6 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
                 return prepared->flush();
             };
             options.activate = [&](const QString& root) {
-                const auto history = m_captureHistory->relocate(root);
-                if (!history.success)
-                    return history;
                 m_pinnedWindows->exchangeStorage(*prepared);
                 exchanged = true;
                 m_configuration->relocate(root);
@@ -1141,7 +936,6 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             };
             options.rollback = [&] {
                 m_configuration->relocate(before.effectiveDirectory);
-                static_cast<void>(m_captureHistory->relocate(before.effectiveDirectory));
                 if (exchanged) {
                     m_pinnedWindows->exchangeStorage(*prepared);
                     exchanged = false;
@@ -1228,13 +1022,11 @@ void ApplicationStorage::finishDirectoryChange() {
         m_status.fallbackReason.clear();
     }
     m_configuration->suspendWrites(false);
-    m_captureHistory->suspendWrites(false);
     m_pinnedWindows->suspendWrites(false);
     if (m_resumeAfterDirectoryChange)
         m_resumeAfterDirectoryChange(m_status.effectiveDirectory);
     m_usageTracker.reset();
     createUsageTracker();
-    emit captureHistoryChanged();
     emit pinnedWindowsChanged();
     emitStatusChanged();
     refreshStorageUsage();

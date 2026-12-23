@@ -146,21 +146,9 @@ QStringList radioOptionLabels(const SettingsRadioDefinition& radio) {
     return result;
 }
 
-QString itemTitle(const SettingsItemDefinition& item,
-                  const SettingsSearchRuntimeValues& runtimeValues) {
-    QString title = item.title.translated();
-    const auto* shortcut = std::get_if<SettingsShortcutActionDefinition>(&item.payload);
-    if (shortcut != nullptr &&
-        shortcut->adjustment == SettingsShortcutAdjustment::ScreenshotDelaySeconds) {
-        title = title.arg(runtimeValues.screenshotDelaySeconds);
-    }
-    return title;
-}
 } // namespace
 
-SettingsSearchIndex::SettingsSearchIndex(const SettingsRegistry& registry,
-                                         SettingsSearchRuntimeValues runtimeValues)
-    : m_registry(registry), m_runtimeValues(runtimeValues) {
+SettingsSearchIndex::SettingsSearchIndex(const SettingsRegistry& registry) : m_registry(registry) {
     rebuild();
 }
 
@@ -211,7 +199,7 @@ void SettingsSearchIndex::rebuild() {
                     QStringLiteral("item:%1").arg(item.id),
                     SettingsSearchNodeKind::Item,
                     {page.id, section.id, item.id},
-                    itemTitle(item, m_runtimeValues),
+                    item.title.translated(),
                     item.description.translated(),
                     itemPath,
                     translatedAliases(item.aliases),
@@ -242,14 +230,6 @@ void SettingsSearchIndex::rebuild() {
             indexField(&m_postings, &m_trigramPostings, option, index);
         }
     }
-}
-
-void SettingsSearchIndex::setRuntimeValues(SettingsSearchRuntimeValues runtimeValues) {
-    if (m_runtimeValues.screenshotDelaySeconds == runtimeValues.screenshotDelaySeconds) {
-        return;
-    }
-    m_runtimeValues = runtimeValues;
-    rebuild();
 }
 
 const QVector<SettingsSearchEntry>& SettingsSearchIndex::entries() const {

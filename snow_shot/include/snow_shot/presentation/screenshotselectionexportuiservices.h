@@ -22,7 +22,6 @@
 class QScreen;
 class ScreenshotOcrRecognitionPort;
 class ScreenshotQrRecognitionPort;
-class SnowShotApiClient;
 class ScreenshotPinnedWindowPool;
 class ScreenshotPinnedWindow;
 class ScreenshotPendingPinCoordinator;
@@ -41,14 +40,9 @@ class ScreenshotSelectionExportUiServices final : public ScreenshotSelectionExpo
     explicit ScreenshotSelectionExportUiServices(
         ScreenshotOcrRecognitionPort* recognition = nullptr,
         ScreenshotQrRecognitionPort* qrRecognition = nullptr,
-        SnowShotApiClient* tableRecognition = nullptr,
         std::function<void()> showMainWindowRequested = {},
         std::function<ScreenshotPinnedRecognitionProviders()> recognitionProvider = {},
         snow_shot::presentation::PinnedWindowGroupManager* groupManager = nullptr,
-        std::function<void(const QVector<ScreenshotPinnedImageSnapshot>&)> imageStitchingRequested =
-            {},
-        std::function<void(const ScreenshotPinnedImageSnapshot&)> imageSplittingRequested = {},
-        std::function<void(const QString&)> imageEditingRequested = {},
         // Hosts with application suspension route automatic visibility intent through their
         // admission owner. Standalone hosts retain immediate automatic restoration.
         std::function<void()> automaticRestoreRequested = {});
@@ -146,13 +140,6 @@ class ScreenshotSelectionExportUiServices final : public ScreenshotSelectionExpo
     void setRestoreFailureHandler(std::function<void()> handler) {
         m_restoreFailure = std::move(handler);
     }
-    void
-    setImageCompressionHandler(std::function<void(const ScreenshotPinnedImageSnapshot&)> handler) {
-        m_imageCompressionRequested = std::move(handler);
-    }
-    void setImageEditingSourceHandler(std::function<void(const ScreenshotExportSource&)> handler) {
-        m_imageEditingSourceRequested = std::move(handler);
-    }
     void destroyRecords(const QVector<QString>& ids);
     [[nodiscard]] snow_shot::storage::StorageResult tryDestroyRecords(const QVector<QString>& ids);
 
@@ -215,13 +202,8 @@ class ScreenshotSelectionExportUiServices final : public ScreenshotSelectionExpo
     std::shared_ptr<std::atomic_bool> m_restoreAlive = std::make_shared<std::atomic_bool>(true);
     ScreenshotOcrRecognitionPort* m_recognition = nullptr;
     ScreenshotQrRecognitionPort* m_qrRecognition = nullptr;
-    SnowShotApiClient* m_tableRecognition = nullptr;
     std::function<void()> m_showMainWindowRequested;
-    std::function<void(const ScreenshotPinnedImageSnapshot&)> m_imageSplittingRequested;
-    std::function<void(const ScreenshotPinnedImageSnapshot&)> m_imageCompressionRequested;
-    std::function<void(const QString&)> m_imageEditingRequested;
     std::function<void()> m_automaticRestoreRequested;
-    std::function<void(const ScreenshotExportSource&)> m_imageEditingSourceRequested;
     std::function<ScreenshotPinnedRecognitionProviders()> m_recognitionProvider;
     snow_shot::presentation::PinnedWindowGroupManager* m_groupManager = nullptr;
     std::unique_ptr<snow_shot::presentation::PinnedWindowStackingCoordinator> m_ownedStacking;

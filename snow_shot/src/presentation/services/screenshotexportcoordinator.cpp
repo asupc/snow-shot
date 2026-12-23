@@ -1,4 +1,3 @@
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/screenshotexportcoordinator.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 
@@ -142,7 +141,6 @@ struct ScreenshotExportCoordinator::Impl final {
     static QRunnable* createRunnable(const std::shared_ptr<Impl>& state,
                                      const std::shared_ptr<Job>& job, Work work) {
         return QRunnable::create([state, job, work = std::move(work)]() mutable {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             {
                 QMutexLocker lock(&state->mutex);
                 job->queuedRunnable = nullptr;

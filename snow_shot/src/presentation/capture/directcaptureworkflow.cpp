@@ -110,29 +110,10 @@ void DirectCaptureWorkflow::copy() {
         if (auto tasks = std::move(self->m_queue.front().afterCopy))
             tasks(self->m_frame);
         if (self && self->m_generation == generation && self->m_phase == Phase::Copying)
-            self->publishHistory();
+            self->finish();
     };
     if (!m_ports.copy(m_queue.front(), m_frame, complete))
         complete(false, queueError());
-}
-
-void DirectCaptureWorkflow::publishHistory() {
-    if (m_queue.front().historyMode == storage::CaptureHistoryMode::Disabled) {
-        finish();
-        return;
-    }
-    m_phase = Phase::History;
-    const quint64 generation = m_generation;
-    const QPointer<DirectCaptureWorkflow> self(this);
-    auto complete = [self, generation](QString error) {
-        if (!self || self->m_generation != generation || self->m_phase != Phase::History)
-            return;
-        self->report(error, true);
-        if (self)
-            self->finish();
-    };
-    if (!m_ports.history(m_queue.front(), m_frame, complete))
-        complete(queueError());
 }
 
 void DirectCaptureWorkflow::finish() {

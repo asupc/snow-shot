@@ -1,8 +1,9 @@
-#include "snow_shot/presentation/capture/nativecapturefailure.h"
 #include "directcapturenative.h"
 #include "captureframeimage.h"
 #include "capturecursor.h"
 #include "captureframegeometry.h"
+#include "snow_shot/presentation/capture/nativecapturefailure.h"
+#include "snow_shot/presentation/capture/screenshotcapturepolicy.h"
 
 #include <atomic>
 #include <limits>
@@ -15,22 +16,16 @@ namespace snow_shot::presentation {
 DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
     DirectCaptureFrame result;
     const bool focusedWindow = request.target == DirectCaptureTarget::FocusedWindow;
-    const bool fullHistory = request.fullHistory();
     const auto targetCursor = request.targetCursor();
-    if (focusedWindow ? request.window == 0 : request.monitorName.isEmpty()) {
+    if (focusedWindow ? request.window == 0 : request.monitorName.isEmpty())
         return result;
-    }
-    SnowCaptureDesktopSessionConfig config{};
-    config.capture_retry_count = 1;
-    if (!focusedWindow)
-        config.capture_backend = capture::nativeBackendForNormalScreenshot(request.apiMode);
-    config.pixel_format = SNOW_CAPTURE_PIXEL_FORMAT_BGRA8;
+
     SnowCaptureScreenshotRequest nativeRequest{};
     nativeRequest.version = SNOW_CAPTURE_SCREENSHOT_REQUEST_VERSION;
     nativeRequest.struct_size = sizeof(nativeRequest);
-    if (request.restoreOriginalScreenColors) {
+    if (request.restoreOriginalScreenColors)
         nativeRequest.flags |= SNOW_CAPTURE_SCREENSHOT_REQUEST_RESTORE_ORIGINAL_COLORS;
-    }
+
     const QByteArray monitorIdentity = request.monitorName.toUtf8();
     SnowCaptureTargetScreenshotRequest targetRequest{};
     targetRequest.version = SNOW_CAPTURE_TARGET_SCREENSHOT_REQUEST_VERSION;
@@ -39,8 +34,11 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
     if (focusedWindow)
         targetRequest.screenshot.focused_window = static_cast<intptr_t>(request.window);
     targetRequest.monitor_utf8 = focusedWindow ? nullptr : monitorIdentity.constData();
-    targetRequest.pixel_format = config.pixel_format;
-    targetRequest.capture_backend = config.capture_backend;
+    targetRequest.pixel_format = SNOW_CAPTURE_PIXEL_FORMAT_BGRA8;
+    if (!focusedWindow)
+        targetRequest.capture_backend =
+            capture::nativeBackendForNormalScreenshot(request.apiMode);
+
     struct Admission {
         const DirectCaptureRequest& request;
         std::atomic_bool rejected{false};
@@ -68,106 +66,26 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
             return accepted ? 1 : 0;
         };
     }
+
     using Snapshot = std::unique_ptr<SnowCaptureScreenshotResult,
                                      decltype(&snow_capture_screenshot_result_destroy)>;
-    Snapshot targetSnapshot(nullptr, snow_capture_screenshot_result_destroy);
-    if (focusedWindow || !fullHistory) {
-        // Freeze the focused window before creating the desktop workers for history.
-        targetSnapshot.reset(snow_capture_target_screenshot(&targetRequest));
-        const bool rejected = admission.rejected.load(std::memory_order_acquire);
-        if (!targetSnapshot || rejected) {
-            result.failure =
-                rejected ? CaptureFailure(QStringLiteral("resource_limit")) : lastCaptureFailure();
-            return result;
-        }
-        // A standalone output can be composited before leasing its pixels. Full desktop
-        // snapshots must stay clean so the editor can show or hide every display patch.
-        if (targetCursor == CursorHandling::Composite && request.cursorSnapshot)
-            snow_capture_screenshot_result_composite_cursor(targetSnapshot.get(),
-                                                            request.cursorSnapshot.get());
-    }
-    Snapshot desktopSnapshot(nullptr, snow_capture_screenshot_result_destroy);
-    if (fullHistory) {
-        const std::unique_ptr<SnowCaptureDesktopSession,
-                              decltype(&snow_capture_desktop_session_destroy)>
-            session(snow_capture_desktop_session_create(&config),
-                    snow_capture_desktop_session_destroy);
-        if (session)
-            desktopSnapshot.reset(
-                snow_capture_desktop_session_capture(session.get(), &nativeRequest));
-        if (!desktopSnapshot) {
-            result.failure = lastCaptureFailure();
-            return result;
-        }
-    }
-    const auto* displaySnapshot = fullHistory ? desktopSnapshot.get() : targetSnapshot.get();
-    const size_t count = snow_capture_screenshot_result_display_count(displaySnapshot);
-    for (size_t index = 0; index < count; ++index) {
-        SnowCaptureFrameInfo info{};
-        if (!snow_capture_screenshot_result_display_info(displaySnapshot, index, &info) ||
-            !capture::validFrameInfo(info)) {
-            result.failure = lastCaptureFailure();
-            break;
-        }
-        DirectCaptureDisplay display;
-        display.image = capture::imageFromFrameLease(
-            snow_capture_screenshot_result_display_retain(displaySnapshot, index), info.rgba_bytes,
-            info.rgba_len, info.width, info.height, info.stride_bytes, info.pixel_format,
-            capture::FrameAlphaMode::Opaque);
-        display.physicalBounds =
-            QRect(info.x, info.y, static_cast<int>(info.width), static_cast<int>(info.height));
-#ifdef Q_OS_MACOS
-        SnowCaptureFrameGeometry geometry{};
-        geometry.version = SNOW_CAPTURE_FRAME_GEOMETRY_VERSION;
-        geometry.struct_size = sizeof(geometry);
-        if (!snow_capture_screenshot_result_display_geometry(displaySnapshot, index, &geometry)) {
-            result.failure = lastCaptureFailure();
-            break;
-        }
-        const auto logicalBounds = capture::logicalFrameRect(geometry);
-        if (!logicalBounds) {
-            result.failure = QCoreApplication::translate(
-                "DirectCaptureController", "The captured display geometry is invalid");
-            break;
-        }
-        display.logicalBounds = *logicalBounds;
-        display.nativeDisplayId = geometry.display_id;
-#endif
-        display.stableId = QString::fromUtf8(info.stable_id);
-        display.name = QString::fromUtf8(info.name);
-        bool currentMonitor =
-            display.name == request.monitorName || display.stableId == request.monitorName;
-#ifdef Q_OS_MACOS
-        currentMonitor =
-            currentMonitor ||
-            request.monitorName == QStringLiteral("display:%1").arg(display.nativeDisplayId);
-#endif
-        if (fullHistory || targetCursor == CursorHandling::Retain)
-            display.cursor = capture::cursorPatch(displaySnapshot, request.cursorSnapshot.get(),
-                                                  display.image, index);
-        if (!focusedWindow && currentMonitor) {
-            result.image = display.image;
-            result.cursor = display.cursor;
-            result.logicalBounds = display.logicalBounds;
-            result.physicalBounds = display.physicalBounds;
-            result.identity = display.stableId;
-            result.backend = info.backend_kind;
-        }
-        if (display.image.isNull())
-            break;
-        result.displays.push_back(std::move(display));
-    }
-    if (((fullHistory || !focusedWindow) && result.displays.isEmpty()) ||
-        static_cast<size_t>(result.displays.size()) != count) {
-        result.image = {};
-        result.displays.clear();
+    Snapshot snapshot(snow_capture_target_screenshot(&targetRequest),
+                      snow_capture_screenshot_result_destroy);
+    if (!snapshot || admission.rejected.load(std::memory_order_acquire)) {
+        result.failure = admission.rejected.load(std::memory_order_acquire)
+                             ? CaptureFailure(QStringLiteral("resource_limit"))
+                             : lastCaptureFailure();
         return result;
     }
+    if (targetCursor == CursorHandling::Composite && request.cursorSnapshot)
+        snow_capture_screenshot_result_composite_cursor(snapshot.get(),
+                                                        request.cursorSnapshot.get());
+
     if (focusedWindow) {
         SnowCaptureWindowFrameInfo info{};
         info.version = SNOW_CAPTURE_WINDOW_FRAME_INFO_VERSION;
         info.struct_size = sizeof(info);
-        if (!snow_capture_screenshot_result_focused_window_info(targetSnapshot.get(), &info)) {
+        if (!snow_capture_screenshot_result_focused_window_info(snapshot.get(), &info)) {
             result.failure = lastCaptureFailure();
             return result;
         }
@@ -175,21 +93,21 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
                                ? capture::FrameAlphaMode::Premultiplied
                                : capture::FrameAlphaMode::Preserve;
         result.image = capture::imageFromFrameLease(
-            snow_capture_screenshot_result_focused_window_retain(targetSnapshot.get()),
+            snow_capture_screenshot_result_focused_window_retain(snapshot.get()),
             info.rgba_bytes, info.rgba_len, info.width, info.height, info.stride_bytes,
             info.pixel_format, alpha);
-        if (targetCursor == CursorHandling::Retain)
+        if (targetCursor == CursorHandling::Retain) {
             result.cursor =
-                capture::cursorPatch(targetSnapshot.get(), request.cursorSnapshot.get(),
-                                     result.image, SNOW_CAPTURE_CURSOR_FOCUSED_WINDOW, alpha);
+                capture::cursorPatch(snapshot.get(), request.cursorSnapshot.get(), result.image,
+                                     SNOW_CAPTURE_CURSOR_FOCUSED_WINDOW, alpha);
+        }
         result.physicalBounds =
             QRect(info.x, info.y, static_cast<int>(info.width), static_cast<int>(info.height));
 #ifdef Q_OS_MACOS
         SnowCaptureFrameGeometry geometry{};
         geometry.version = SNOW_CAPTURE_FRAME_GEOMETRY_VERSION;
         geometry.struct_size = sizeof(geometry);
-        if (!snow_capture_screenshot_result_focused_window_geometry(targetSnapshot.get(),
-                                                                    &geometry)) {
+        if (!snow_capture_screenshot_result_focused_window_geometry(snapshot.get(), &geometry)) {
             result.failure = lastCaptureFailure();
             return result;
         }
@@ -203,6 +121,65 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
 #endif
         result.identity = QStringLiteral("window:%1").arg(request.window);
         result.backend = info.backend_kind;
+        return result;
+    }
+
+    const size_t count = snow_capture_screenshot_result_display_count(snapshot.get());
+    for (size_t index = 0; index < count; ++index) {
+        SnowCaptureFrameInfo info{};
+        if (!snow_capture_screenshot_result_display_info(snapshot.get(), index, &info) ||
+            !capture::validFrameInfo(info)) {
+            result.failure = lastCaptureFailure();
+            return result;
+        }
+        QImage image = capture::imageFromFrameLease(
+            snow_capture_screenshot_result_display_retain(snapshot.get(), index), info.rgba_bytes,
+            info.rgba_len, info.width, info.height, info.stride_bytes, info.pixel_format,
+            capture::FrameAlphaMode::Opaque);
+        if (image.isNull()) {
+            result.failure = lastCaptureFailure();
+            return result;
+        }
+        const QRect physicalBounds(
+            info.x, info.y, static_cast<int>(info.width), static_cast<int>(info.height));
+        const QString stableId = QString::fromUtf8(info.stable_id);
+        const QString name = QString::fromUtf8(info.name);
+        bool currentMonitor = name == request.monitorName || stableId == request.monitorName;
+        [[maybe_unused]] quint32 nativeDisplayId = 0;
+        QRect logicalBounds;
+#ifdef Q_OS_MACOS
+        SnowCaptureFrameGeometry geometry{};
+        geometry.version = SNOW_CAPTURE_FRAME_GEOMETRY_VERSION;
+        geometry.struct_size = sizeof(geometry);
+        if (!snow_capture_screenshot_result_display_geometry(snapshot.get(), index, &geometry)) {
+            result.failure = lastCaptureFailure();
+            return result;
+        }
+        const auto candidate = capture::logicalFrameRect(geometry);
+        if (!candidate) {
+            result.failure = QCoreApplication::translate("DirectCaptureController",
+                                                         "The captured display geometry is invalid");
+            return result;
+        }
+        logicalBounds = *candidate;
+        nativeDisplayId = geometry.display_id;
+        currentMonitor =
+            currentMonitor ||
+            request.monitorName == QStringLiteral("display:%1").arg(nativeDisplayId);
+#endif
+        if (!currentMonitor)
+            continue;
+        result.image = std::move(image);
+        result.physicalBounds = physicalBounds;
+        result.logicalBounds = logicalBounds;
+        result.identity = stableId;
+        result.backend = info.backend_kind;
+        if (targetCursor == CursorHandling::Retain) {
+            result.cursor =
+                capture::cursorPatch(snapshot.get(), request.cursorSnapshot.get(), result.image,
+                                     index);
+        }
+        return result;
     }
     return result;
 }

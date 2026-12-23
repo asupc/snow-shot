@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "snow_shot/presentation/screenshotexporttasks.h"
+#include "snow_shot/presentation/screenshotencodingsettings.h"
+#include "snow_shot/presentation/screenshotimagefileservice.h"
+#include "snow_shot/presentation/screenshotpdfexport.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include <QGuiApplication>
 #include <QMimeData>
@@ -84,17 +87,17 @@ ScreenshotExportTasks ScreenshotExportTasks::capture(Trigger trigger,
     const auto allowed = snow_shot::storage::exportTaskRow(trigger).allowed & ~excluded;
     if (allowed)
         result.selected = settings.exportTasks(trigger, type) & allowed;
-    if (result.selected.testFlag(Task::Upload)) {
-        result.cloud = ScreenshotCloudUploadService::configuration();
-        result.selected.setFlag(Task::Upload, result.cloud.has_value());
-    }
     result.clipboardFile = (result.selected.testFlag(Task::CopyImage) ||
                             trigger == Trigger::ScreenshotCopy || trigger == Trigger::PinnedCopy) &&
                            settings.copyImageFileToClipboard();
     if (result.selected.testFlag(Task::AutoSave))
         result.directory = settings.imageSaveDirectory();
-    if (result.clipboardFile || result.selected.testFlag(Task::AutoSave) || result.cloud) {
-        result.options = ScreenshotCloudUploadService::currentOptions();
+    if (result.clipboardFile || result.selected.testFlag(Task::AutoSave)) {
+        result.options = ScreenshotExportOptions{
+            ScreenshotImageFileService::formatForKey(settings.imageFormat()),
+            snow_shot::presentation::screenshotEncodingOptions(settings),
+            ScreenshotPdfOptions{screenshot_pdf::pageSizeForKey(settings.pdfPageSize())},
+            settings.autoSaveFilenameFormat()};
         result.requestedAt = QDateTime::currentDateTime();
     }
     result.deferClipboardPublication();
@@ -106,62 +109,31 @@ void ScreenshotExportTasks::deferClipboardPublication() {
         clipboardPublication = ScreenshotClipboardService::deferPublication();
 }
 
-void ScreenshotExportTasks::run(QObject* owner, Artifact image, ScreenshotEncodedExport file,
-                                QImage submittedPrint) const {
+void ScreenshotExportTasks::run(QObject* owner, Artifact image,
+                                ScreenshotEncodedExport file) const {
     const QPointer<QObject> guard(owner);
     if (!guard || !selected)
         return;
     if (image)
         image->setExportContext(exportContext);
-    auto uploadOptions = options;
-    uploadOptions.sourceScreen = exportContext.screen;
-    const auto upload = [guard, config = cloud, options = std::move(uploadOptions)](
-                            const Artifact& source, ScreenshotEncodedExport encoded) {
-        if (!guard || !config)
-            return;
-        if (encoded.available())
-            static_cast<void>(ScreenshotCloudUploadService::uploadEncoded(std::move(encoded),
-                                                                          *config, options, guard));
-        else if (source)
-            static_cast<void>(
-                ScreenshotCloudUploadService::upload(source, *config, options, guard, {}, false));
-    };
     const bool save = selected.testFlag(Task::AutoSave);
-    const bool shouldUpload = selected.testFlag(Task::Upload) && cloud.has_value();
-    const bool uploadSaved = shouldUpload && save && !file.available();
-    if (shouldUpload && !uploadSaved) {
-        if (trigger == Trigger::ScreenshotPrint || trigger == Trigger::PinnedPrint) {
-            if (!submittedPrint.isNull())
-                upload(std::make_shared<ScreenshotExportArtifact>(
-                           ScreenshotExportSource::fromImage(std::move(submittedPrint))),
-                       {});
-        } else if ((trigger != Trigger::ScreenshotSave && trigger != Trigger::PinnedSave) ||
-                   file.reader) {
-            // A retained reader identifies this particular write, even after the path is reused.
-            upload(image, file);
-        }
-    }
     if (save) {
-        const auto saved = [guard, image, upload, uploadSaved, format = options.format,
-                            report = reportError](ScreenshotExportTaskResult result) {
+        const auto saved = [guard, report = reportError](ScreenshotExportTaskResult result) {
             if (!guard)
                 return;
-            if (uploadSaved)
-                upload(image, result.reader ? ScreenshotEncodedExport::fromSave(result, format)
-                                            : ScreenshotEncodedExport{});
             if (guard && !result.succeeded() &&
                 result.failureStage != ScreenshotExportFailureStage::Cancelled && report)
                 report(QCoreApplication::translate("ScreenshotExportArtifact",
                                                    "Automatic screenshot saving failed: %1")
                            .arg(result.error));
         };
-        // A primary upload or an image-and-file copy already produced the requested bytes.
+        // An image-and-file copy already produced the requested bytes.
         if (file.available() && trigger != Trigger::ScreenshotAirDrop &&
             trigger != Trigger::PinnedAirDrop)
             saveEncodedExport(owner, file, *this, saved);
         else if (!image || !image->requestAutomaticSaveToConfiguredDirectory(
                                owner, directory, options.format, options.filenameFormat,
-                               options.encoding, saved, options.pdf, requestedAt, uploadSaved))
+                               options.encoding, saved, options.pdf, requestedAt, false))
             saved(ScreenshotExportTaskResult::failure(
                 ScreenshotExportFailureStage::Queue,
                 QCoreApplication::translate("ScreenshotExportArtifact",

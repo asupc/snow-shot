@@ -20,16 +20,11 @@ namespace snow_shot::storage {
 
 struct StorageUsageTrackerOptions {
     QString appDataDirectory;
-    QString thumbnailCacheDirectory;
     QString recordingTempDirectory;
     QStringList diagnosticsDirectories;
     // Entries in the recording-temp directory modified at or after this
     // timestamp belong to the currently running session and are never deleted.
     QDateTime activeFileCutoff;
-    // When set, supplies indexed history bytes (payloads, index, pending deletion)
-    // maintained incrementally by the capture-history
-    // repository; scanNow() then skips its recursive walk of those directories.
-    std::function<qint64()> historyBytesProvider;
     std::function<void(const QString&)> directoryScanObserved;
     struct Callbacks {
         std::function<void(const AppStorageUsage&)> usageChanged;
@@ -60,12 +55,11 @@ class StorageUsageTracker final {
     [[nodiscard]] std::shared_future<StorageResult> requestClear(StorageCacheKind kind);
     void drain();
 
-    [[nodiscard]] static QString defaultThumbnailCacheDirectory();
     [[nodiscard]] static QString defaultRecordingTempDirectory();
 
   private:
     struct Command {
-        StorageCacheKind kind = StorageCacheKind::ThumbnailCache;
+        StorageCacheKind kind = StorageCacheKind::RecordingTemp;
         std::shared_ptr<std::promise<StorageResult>> resultPromise;
     };
 
@@ -78,11 +72,9 @@ class StorageUsageTracker final {
     [[nodiscard]] StorageResult clearNow(StorageCacheKind kind);
 
     QString m_appDataDirectory;
-    QString m_thumbnailCacheDirectory;
     QString m_recordingTempDirectory;
     QStringList m_diagnosticsDirectories;
     QDateTime m_activeFileCutoff;
-    std::function<qint64()> m_historyBytesProvider;
     std::function<void(const QString&)> m_directoryScanObserved;
     StorageUsageTrackerOptions::Callbacks m_callbacks;
 

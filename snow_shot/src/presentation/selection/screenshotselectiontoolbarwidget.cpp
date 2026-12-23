@@ -54,7 +54,6 @@ using snow_shot::presentation::components::OverlaySlider;
 constexpr auto kAlwaysMouseTransparentProperty = "selectionToolbarAlwaysMouseTransparent";
 constexpr auto kTranslationSourceProperty = "selectionToolbarTranslationSource";
 constexpr int kAspectRatioSelectGap = 8;
-constexpr auto kPreviousSelectionId = "selection:previous";
 constexpr auto kSavedSelectionPrefix = "selection:preset:";
 constexpr std::array kAspectRatioPresets = {
     ScreenshotSelectionAspectRatioPreset::Free,
@@ -395,11 +394,7 @@ ScreenshotSelectionToolbarWidget::ScreenshotSelectionToolbarWidget(
                         screenshotSelectionAspectRatioPresetId(m_aspectRatioPreset));
                 }
                 if (selectionInputEnabled()) {
-                    if (id == QString::fromLatin1(kPreviousSelectionId)) {
-                        if (m_previousQuickSet) {
-                            m_commands.applySelectionParamsFromToolbar(*m_previousQuickSet);
-                        }
-                    } else if (id.startsWith(QString::fromLatin1(kSavedSelectionPrefix))) {
+                    if (id.startsWith(QString::fromLatin1(kSavedSelectionPrefix))) {
                         bool ok = false;
                         const int index =
                             id.mid(QString::fromLatin1(kSavedSelectionPrefix).size()).toInt(&ok);
@@ -943,18 +938,13 @@ void ScreenshotSelectionToolbarWidget::scheduleToolbarHoverSync() {
 void ScreenshotSelectionToolbarWidget::updateAspectRatioOptions() {
     const QSignalBlocker blocker(m_aspectRatioSelect);
     QVector<adqt::widgets::AdSelect::Option> options;
-    options.reserve(static_cast<qsizetype>(kAspectRatioPresets.size()) + m_savedQuickSets.size() +
-                    1);
+    options.reserve(static_cast<qsizetype>(kAspectRatioPresets.size()) + m_savedQuickSets.size());
     int widestLabel = 0;
     const QFontMetrics metrics(m_aspectRatioSelect->font());
     const QString selectionGroup = tr("Selection presets");
     const QString ratioGroup = tr("Aspect ratio presets");
-    const QString previousLabel = tr("Previous selection");
-    options.push_back({QString::fromLatin1(kPreviousSelectionId), previousLabel,
-                       !m_previousQuickSet.has_value(), selectionGroup});
-    widestLabel =
-        std::max({widestLabel, metrics.horizontalAdvance(selectionGroup),
-                  metrics.horizontalAdvance(ratioGroup), metrics.horizontalAdvance(previousLabel)});
+    widestLabel = std::max({widestLabel, metrics.horizontalAdvance(selectionGroup),
+                            metrics.horizontalAdvance(ratioGroup)});
     for (qsizetype index = 0; index < m_savedQuickSets.size(); ++index) {
         const QString& name = m_savedQuickSets.at(index).name;
         options.push_back({QString::fromLatin1(kSavedSelectionPrefix) + QString::number(index),
@@ -978,7 +968,6 @@ void ScreenshotSelectionToolbarWidget::updateAspectRatioOptions() {
 
 void ScreenshotSelectionToolbarWidget::refreshSelectionQuickSets() {
     const ScreenshotSelectionToolbarQuickSets quickSets = m_commands.selectionQuickSetsForToolbar();
-    m_previousQuickSet = quickSets.previous;
     m_savedQuickSets = quickSets.presets;
     updateAspectRatioOptions();
 }

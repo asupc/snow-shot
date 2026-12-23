@@ -3,7 +3,6 @@
 
 #include "snow_shot/storage/storageresult.h"
 
-#include "snow_shot/mouseoperations.h"
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QMap>
@@ -29,7 +28,7 @@ enum class ConfigurationCompatibility {
 };
 
 enum class ConfigurationDefaults { Standard, Portable };
-enum class ConfigurationWriteOrigin { Explicit, Reset, Import, ImportDefaults, Remote, Internal };
+enum class ConfigurationWriteOrigin { Explicit, Reset, Import, ImportDefaults, Internal };
 
 class ConfigurationStore final : public QObject {
     Q_OBJECT
@@ -47,9 +46,6 @@ class ConfigurationStore final : public QObject {
     [[nodiscard]] QJsonValue defaultValue(const QString& key) const;
     [[nodiscard]] QMap<QString, QJsonValue> snapshot() const;
     [[nodiscard]] quint64 revision() const;
-    [[nodiscard]] mouse::Bindings mouseBindings() const;
-    [[nodiscard]] std::optional<mouse::Action> mouseAction(mouse::Category category,
-                                                           mouse::Binding binding) const;
     // Serializes the revision check with all configuration writers, including
     // nested writes made by runtime settings adapters.
     bool mutateIfRevision(quint64 expectedRevision, const std::function<bool()>& mutation,
@@ -57,14 +53,6 @@ class ConfigurationStore final : public QObject {
     // On the store thread, deliver earlier worker commits before changing their observer's
     // context. Concurrent writers resume after the transition completes.
     void afterPendingChanges(const std::function<void()>& transition);
-    // Record intent under the mutation lock. A true result schedules the journal snapshot
-    // with the preferences. Both callbacks can run on a worker thread.
-    using CloudSyncJournal =
-        std::function<bool(ConfigurationWriteOrigin, const QMap<QString, QJsonValue>&,
-                           const QMap<QString, QJsonValue>&)>;
-    void setCloudSyncJournal(CloudSyncJournal journal, std::function<QJsonObject()> snapshot);
-    // Include a status-only change in the next flush without scheduling a disk write.
-    bool deferCloudSyncStatus();
     [[nodiscard]] bool isDirty() const;
     [[nodiscard]] bool isWritable() const;
     // A writable store can temporarily pause mutations during a directory move.
@@ -76,10 +64,6 @@ class ConfigurationStore final : public QObject {
                   ConfigurationWriteOrigin origin = ConfigurationWriteOrigin::Explicit);
     bool setValues(const QMap<QString, QJsonValue>& values,
                    ConfigurationWriteOrigin origin = ConfigurationWriteOrigin::Explicit);
-    [[nodiscard]] QJsonObject cloudSyncState() const;
-    // Keep sync metadata and downloaded preferences in the same atomic file write.
-    bool setCloudSyncState(const QJsonObject& state,
-                           const QMap<QString, QJsonValue>& remoteValues = {});
     // Replaces the whole configuration with `values` overlaid on schema
     // defaults for this store, using the same per-key salvage rules as loading a
     // configuration file. Keys absent from `values` revert to defaults.
@@ -106,10 +90,7 @@ class ConfigurationStore final : public QObject {
     void errorChanged(const QString& error);
 
   private:
-    enum class JournalSnapshot { Current, OnNextFlush, Scheduled };
-    void materializeCloudSyncJournal();
-    bool setValuesImpl(const QMap<QString, QJsonValue>& values, ConfigurationWriteOrigin origin,
-                       const QJsonObject* cloudSyncState);
+    bool setValuesImpl(const QMap<QString, QJsonValue>& values, ConfigurationWriteOrigin origin);
     void load();
     void scheduleFlush();
     void setLastError(const QString& error);
@@ -124,15 +105,11 @@ class ConfigurationStore final : public QObject {
     bool m_writeAvailable = false;
     mutable QMutex m_mutex;
     mutable QRecursiveMutex m_mutationMutex;
-    CloudSyncJournal m_cloudSyncJournal;
-    std::function<QJsonObject()> m_snapshotCloudSyncJournal;
-    JournalSnapshot m_journalSnapshot = JournalSnapshot::Current;
     QList<std::function<void()>> m_pendingChanges;
     bool m_deliveringChanges = false;
     QMutex m_ioMutex;
     const QMap<QString, QJsonValue> m_defaults;
     QMap<QString, QJsonValue> m_values;
-    mouse::Bindings m_mouseBindings;
     QJsonObject m_document;
     QString m_lastError;
     ConfigurationCompatibility m_compatibility = ConfigurationCompatibility::Current;

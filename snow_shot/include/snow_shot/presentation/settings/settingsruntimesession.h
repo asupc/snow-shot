@@ -1,7 +1,6 @@
 #ifndef SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSRUNTIMESESSION_H
 #define SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSRUNTIMESESSION_H
 
-#include "snow_shot/clouduploadconfiguration.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 
@@ -59,14 +58,6 @@ struct SettingsCommandState {
     QString error;
 };
 
-struct CloudSettingsSyncState {
-    bool signedIn = false;
-    bool enabled = false;
-    QDateTime lastSuccessfulSync;
-
-    friend bool operator==(const CloudSettingsSyncState&, const CloudSettingsSyncState&) = default;
-};
-
 class SettingsRuntimeSession final : public QObject {
     Q_OBJECT
 
@@ -85,11 +76,7 @@ class SettingsRuntimeSession final : public QObject {
     // Immediate reactive write API.  A rejected/failed write intentionally
     // keeps the attempted draft visible so the UI can offer retry or discard.
     bool submitDraft(const QString& fieldId, const QVariant& value);
-    [[nodiscard]] mouse::Bindings mouseBindings() const {
-        return m_backend.mouseBindings();
-    }
     bool submitExplicitDraft(const QString& fieldId, const QVariant& value);
-    [[nodiscard]] bool applyContextMenuShortcutBatch(const QMap<QString, QJsonValue>& changes);
     bool retry(const QString& fieldId);
     bool discard(const QString& fieldId);
     bool reset(SettingsSectionReset reset);
@@ -153,32 +140,13 @@ class SettingsRuntimeSession final : public QObject {
                                            const shortcuts::ShortcutBindingList& shortcuts);
     [[nodiscard]] quint64 suspendGlobalShortcuts();
     void resumeGlobalShortcuts(quint64 handle);
-    [[nodiscard]] SettingsGlobalMouseCombination
-    globalMouseCombination(SettingsGlobalMouseAction action) const;
-    [[nodiscard]] bool
-    applyGlobalMouseCombination(SettingsGlobalMouseAction action,
-                                const SettingsGlobalMouseCombination& combination);
-    [[nodiscard]] const SettingsFieldDescriptor*
-    globalMouseCombinationOwner(SettingsGlobalMouseAction action,
-                                const SettingsGlobalMouseCombination& combination) const;
     [[nodiscard]] const SettingsFieldDescriptor*
     shortcutConflictField(const ShortcutConflictOwner& owner) const;
     [[nodiscard]] bool clearBinding(const QString& fieldId,
                                     const shortcuts::ShortcutBinding& shortcut = {});
-    [[nodiscard]] bool
-    globalMouseCombinationAvailable(SettingsGlobalMouseAction action,
-                                    const SettingsGlobalMouseCombination& combination) const;
     [[nodiscard]] SettingsActionState actionState(SettingsActionBinding binding) const;
     [[nodiscard]] bool triggerAction(SettingsActionBinding binding, const QString& filePath = {},
                                      bool includeToolbarStyles = false);
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    [[nodiscard]] CustomAiModels customAiModels() const;
-    bool applyCustomAiModels(const CustomAiModels& models);
-    [[nodiscard]] TextTranslationConfigurations textTranslationConfigurations() const;
-    bool applyTextTranslationConfigurations(const TextTranslationConfigurations& values);
-#endif
-    [[nodiscard]] CloudUploadSettings cloudUploadSettings() const;
-    bool applyCloudUploadSettings(const CloudUploadSettings& values);
     bool
     importConfigurationSnapshot(const QMap<QString, QJsonValue>& values, int schemaVersion,
                                 std::shared_future<storage::StorageResult>* completion = nullptr,
@@ -195,30 +163,14 @@ class SettingsRuntimeSession final : public QObject {
         return m_backend.changeStorageDirectory(directory, migrate);
     }
     void refreshStorageStatusIfStale();
-    [[nodiscard]] const CloudSettingsSyncState& cloudSettingsSyncState() const;
-    void setCloudSettingsSyncState(CloudSettingsSyncState state);
 
     AppPermissionService* appPermissions() const {
         return m_backend.appPermissions();
     }
 
-    GlobalMousePermissionState globalMousePermissionState() const {
-        return m_backend.globalMousePermissionState();
-    }
-    void requestGlobalMousePermission() {
-        m_backend.requestGlobalMousePermission();
-    }
-    void openGlobalMousePermissionSettings() {
-        m_backend.openGlobalMousePermissionSettings();
-    }
-    void refreshGlobalMousePermission() {
-        m_backend.refreshGlobalMousePermission();
-    }
-
   signals:
     void directoryChangeProgress(const snow_shot::storage::StorageDirectoryProgress& progress);
     void directoryChangeFinished(const snow_shot::storage::StorageDirectoryChangeResult& result);
-    void globalMousePermissionChanged();
     void operationMessage(const QString& message, bool warning);
     void fieldChanged(const QString& fieldId,
                       const snow_shot::presentation::settings::SettingsFieldState& state);
@@ -227,17 +179,11 @@ class SettingsRuntimeSession final : public QObject {
     void commandStateChanged(snow_shot::presentation::settings::SettingsCommandKind commandKind,
                              const snow_shot::presentation::settings::SettingsCommandState& state);
     void storageStateChanged(const snow_shot::storage::StorageStatus& status);
-    void cloudSettingsSyncStateChanged();
-    void cloudSettingsSyncEnabledRequested(bool enabled);
-    void cloudSettingsSyncRequested();
-    void cloudSettingsSyncCheckRequested();
     void actionFinished(snow_shot::presentation::settings::SettingsActionBinding action,
                         bool success, const QString& error);
     void
     shortcutStateChanged(snow_shot::presentation::GlobalShortcutAction action,
                          const snow_shot::presentation::GlobalShortcutRegistrationState& state);
-    void auxiliaryIntegerChanged(snow_shot::presentation::settings::SettingsIntegerBinding binding,
-                                 int value);
     void filePathStatusChanged(snow_shot::presentation::settings::SettingsFilePathBinding binding);
     void refreshed();
 
@@ -253,7 +199,6 @@ class SettingsRuntimeSession final : public QObject {
         quint64 revision = 0;
         QString fieldError;
         QString configurationError;
-        QString historyError;
     };
 
     struct RetiredWrite {
@@ -279,8 +224,6 @@ class SettingsRuntimeSession final : public QObject {
     const SettingsFieldDescriptor* descriptorForShortcut(GlobalShortcutAction action) const;
     const SettingsFieldDescriptor* descriptorForLocal(SettingsLocalShortcutScope scope,
                                                       const QString& shortcutId) const;
-    const SettingsFieldDescriptor*
-    descriptorForGlobalMouseAction(SettingsGlobalMouseAction action) const;
     const SettingsFieldDescriptor* descriptorForAction(SettingsActionBinding binding) const;
     const SettingsFieldDescriptor* descriptorForCustom(SettingsCustomRenderer renderer) const;
 
@@ -306,7 +249,6 @@ class SettingsRuntimeSession final : public QObject {
                                                  const QVariant& external, bool backendPending,
                                                  const PendingWrite* activeWrite);
     void refreshField(const QString& fieldId, std::optional<quint64> expectedRevision);
-    void refreshAuxiliaryInteger(SettingsIntegerBinding binding);
     void refreshFilePathStatus(SettingsFilePathBinding binding);
     void updateState(const QString& fieldId, const SettingsFieldState& next);
 
@@ -322,10 +264,8 @@ class SettingsRuntimeSession final : public QObject {
     QVector<SettingsRuntimeOption> m_fontOptions;
     mutable QHash<QString, SettingsOptions> m_optionsCache;
     QHash<int, SettingsCommandState> m_commandStateCache;
-    QHash<int, int> m_auxiliaryIntegerValues;
     QHash<int, FilePathStatus> m_filePathStatuses;
     storage::StorageStatus m_lastStorageStatus;
-    CloudSettingsSyncState m_cloudSettingsSyncState;
     bool m_hasStorageStatus = false;
     bool m_refreshPending = false;
 };
@@ -337,4 +277,4 @@ Q_DECLARE_METATYPE(snow_shot::presentation::settings::SettingsFieldState)
 Q_DECLARE_METATYPE(snow_shot::presentation::settings::SettingsOptions)
 Q_DECLARE_METATYPE(snow_shot::presentation::settings::SettingsCommandState)
 
-#endif // SNOW_SHOT_PRESENTATION_SETTINGS_SETTINGSRUNTIMESESSION_H
+#endif

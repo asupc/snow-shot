@@ -41,20 +41,8 @@ paletteToolForActiveTool(ScreenshotActiveTool tool) {
     switch (tool) {
     case ScreenshotActiveTool::Ocr:
         return ScreenshotToolPalette::Tool::Ocr;
-    case ScreenshotActiveTool::TextTranslation:
-        return ScreenshotToolPalette::Tool::TextTranslation;
-    case ScreenshotActiveTool::Document:
-        return ScreenshotToolPalette::Tool::Document;
-    case ScreenshotActiveTool::Table:
-        return ScreenshotToolPalette::Tool::Table;
     case ScreenshotActiveTool::Qr:
         return ScreenshotToolPalette::Tool::Qr;
-    case ScreenshotActiveTool::Latex:
-        return ScreenshotToolPalette::Tool::Latex;
-    case ScreenshotActiveTool::Markdown:
-        return ScreenshotToolPalette::Tool::Markdown;
-    case ScreenshotActiveTool::Html:
-        return ScreenshotToolPalette::Tool::Html;
     default:
         return ScreenshotToolPalette::Tool::Move;
     }

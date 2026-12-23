@@ -1,9 +1,6 @@
 #include "snow_shot/presentation/settings/settingsformfield.h"
 
 #include "snow_shot/app/edition.h"
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-#include "snow_shot/network/snowshotapiclient.h"
-#endif
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/timevariables.h"
 #include "snow_shot/storage/screenshotexportvariables.h"
@@ -138,15 +135,6 @@ struct SettingsFormField::Impl {
                     const auto handle = fields::select(metadata, {}, options);
                     field = handle.field;
                     editor = handle.editor;
-                    if (payload.binding == SettingsSelectBinding::TranslationService) {
-                        QTimer::singleShot(0, &q, [this, binding = payload.binding] {
-                            session.requestSelectOptions(binding);
-                        });
-                        QObject::connect(handle.editor, &adqt::widgets::AdSelect::popupOpening, &q,
-                                         [this, binding = payload.binding] {
-                                             session.requestSelectOptions(binding);
-                                         });
-                    }
                     if (payload.source == SettingsSelectSource::FontFamilies) {
                         field->setChoiceUpdater(
                             [this](const auto& choices) { updateFontModel(choices); });
@@ -323,17 +311,9 @@ struct SettingsFormField::Impl {
                         });
                 } else if constexpr (std::is_same_v<Payload, SettingsTextDefinition>) {
                     options.commitPolicy = fields::CommitPolicy::OnFinish;
-                    options.allowClear = payload.binding == SettingsTextBinding::ServerUrl ||
-                                         payload.binding == SettingsTextBinding::HttpProxy;
                     const auto handle = fields::text(metadata, options);
                     field = handle.field;
                     editor = handle.editor;
-                    if (payload.binding == SettingsTextBinding::HttpProxy)
-                        handle.editor->setPlaceholderText(QStringLiteral("http://127.0.0.1:7890"));
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-                    if (payload.binding == SettingsTextBinding::ServerUrl)
-                        handle.editor->setPlaceholderText(SnowShotApiClient::configuredBaseUrl());
-#endif
                 }
             },
             definition.payload);
@@ -592,14 +572,6 @@ struct SettingsFormField::Impl {
             qobject_cast<DirectoryPathInput*>(editor)->setBrowseButtonText(
                 directory->buttonText.translated());
         }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-        else if (const auto* text =
-                     std::get_if<SettingsTextDefinition>(&descriptor.definition->payload);
-                 text != nullptr && text->binding == SettingsTextBinding::ServerUrl) {
-            qobject_cast<adqt::widgets::AdLineEdit*>(editor)->setPlaceholderText(
-                SnowShotApiClient::configuredBaseUrl());
-        }
-#endif
         sync();
     }
 

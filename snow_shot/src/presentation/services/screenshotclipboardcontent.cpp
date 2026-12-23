@@ -1,5 +1,4 @@
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/presentation/screenshotclipboardcontent.h"
 #include "snow_shot/app/supportedpinfiles.h"
 #include "snow_shot/image/imageimportlimits.h"
@@ -1115,7 +1114,6 @@ QImage decodeNativeDib(const ScreenshotClipboardNativeDib& native) {
             if (first >= last)
                 break;
             workers.emplace_back([&, first, last]() {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 decodeRows(first, last);
             });
         }

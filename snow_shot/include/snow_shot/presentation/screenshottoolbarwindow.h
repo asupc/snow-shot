@@ -19,7 +19,6 @@ class ScreenshotToolbarWindow final : public ScreenshotFloatingToolPaletteWindow
     explicit ScreenshotToolbarWindow(ScreenshotToolbarCommandSink& commands,
                                      QWidget* parent = nullptr);
     void resetForNewCapture();
-    void setToolbarSize(const QString& size);
     void setToolbarLayout(const snow_shot::storage::ScreenshotToolbarLayout& layout);
     void setActionToolsLayout(const snow_shot::storage::ScreenshotToolbarLayout& layout);
     void setScrollingScreenshotMode(bool enabled);
@@ -56,7 +55,6 @@ class ScreenshotToolbarWindow final : public ScreenshotFloatingToolPaletteWindow
     void connectSequenceNumberCommands(ScreenshotToolPalette& toolPalette);
     void connectScrollingScreenshotCommands(ScreenshotToolPalette& toolPalette);
 
-    void synchronizeJumpToTranslationPageSetting();
 
     ScreenshotToolbarCommandSink& m_commands;
     QRect m_movementLogicalBounds;

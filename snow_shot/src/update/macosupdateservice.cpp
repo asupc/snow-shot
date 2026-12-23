@@ -33,9 +33,6 @@ struct UpdateService::Impl {
         driver->finished = [this](const QString& operation, const QString& outcome) {
             emit q.operationFinished(operation, outcome);
         };
-        driver->available = [this](const QString& version) {
-            emit q.automaticUpdateAvailable(version);
-        };
         driver->committed = [this] {
             if (pending && !committed) {
                 committed = true;
@@ -47,7 +44,6 @@ struct UpdateService::Impl {
         if (driver) {
             driver->changed = {};
             driver->finished = {};
-            driver->available = {};
             driver->committed = {};
         }
     }
@@ -63,7 +59,6 @@ struct UpdateService::Impl {
     UpdateService& q;
     std::unique_ptr<detail::MacOSUpdateDriver> driver;
     UpdateStatus status;
-    QString mode = QStringLiteral("next_launch");
     QPointer<QObject> approvalContext;
     QPointer<QObject> validationContext;
     std::function<bool()> approval;
@@ -118,19 +113,11 @@ void UpdateService::start() {
     if (m_impl->started || !m_impl->driver)
         return;
     m_impl->started = true;
-    m_impl->driver->start(m_impl->mode);
-}
-void UpdateService::setMode(const QString& value) {
-    const QString mode = value == u"download" ? QStringLiteral("check") : value;
-    if (mode != u"manual" && mode != u"check" && mode != u"next_launch")
-        return;
-    m_impl->mode = mode;
-    if (m_impl->started && m_impl->driver)
-        m_impl->driver->setMode(mode);
+    m_impl->driver->start();
 }
 void UpdateService::check(bool manual) {
     start();
-    if (canCheck() && (manual || m_impl->mode != u"manual"))
+    if (canCheck())
         m_impl->driver->check(manual);
 }
 void UpdateService::download() {
@@ -191,10 +178,7 @@ void UpdateService::reportBlocked(const QString& reason) {
     m_impl->status.error = reason;
     emit statusChanged();
 }
-// Sparkle owns native networking and its installer UI. Qt proxy/theme settings apply
-// to other application services, and must not alter Sparkle's persisted preferences.
-void UpdateService::setSystemProxy(bool) {}
-void UpdateService::setProxyConfiguration(const QString&, const QString&) {}
+// Sparkle owns native networking and its installer UI.
 void UpdateService::setProgressAppearance(const QJsonObject&) {}
 bool UpdateService::event(QEvent* event) {
     if (event->type() == QEvent::LanguageChange && m_impl->driver)

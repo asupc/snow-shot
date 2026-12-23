@@ -206,8 +206,6 @@ QJsonObject normalizeEvent(const QString& xml, const QString& appDirectory, bool
         role = QStringLiteral("application");
     else if (name == app::edition::updaterName())
         role = QStringLiteral("updater");
-    else if (name == app::edition::mcpName())
-        role = QStringLiteral("mcp");
     else if (name == u"crashpad_handler.exe") {
         if (fullPath == name && wer)
             needsReportMatch = true;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include "snow_shot/storage/applicationstorage.h"
+#include "snow_shot/mouseoperations.h"
 #include <QApplication>
 #include <QMouseEvent>
 #include <utility>
@@ -14,9 +14,6 @@ inline const Bindings& defaultBindings() {
     return bindings;
 }
 inline std::optional<Action> match(Category category, Binding binding) {
-    auto& storage = storage::ApplicationStorage::instance();
-    if (storage.isInitialized())
-        return storage.configuration().mouseAction(category, binding);
     return defaultBindings().match(category, binding);
 }
 #ifdef Q_OS_MACOS
@@ -90,7 +87,7 @@ class ClickSequence {
         }
     }
 
-    Kind kind() const {
+    [[nodiscard]] Kind kind() const {
         return m_kind;
     }
     void cancelPress() {
@@ -113,10 +110,7 @@ class ClickSequence {
 inline Press resolvePress(Category category, const QMouseEvent& event, Kind kind,
                           const QWidget& surface) {
     Press p(event, surface);
-    // Both candidates must come from the same configuration revision.
-    auto& storage = storage::ApplicationStorage::instance();
-    const auto bindings =
-        storage.isInitialized() ? storage.configuration().mouseBindings() : defaultBindings();
+    const auto& bindings = defaultBindings();
     p.click = bindings.match(category, {kind, p.button, p.keys});
     if (category == Category::Pinned)
         p.drag = bindings.match(category, {Kind::Drag, p.button, p.keys});

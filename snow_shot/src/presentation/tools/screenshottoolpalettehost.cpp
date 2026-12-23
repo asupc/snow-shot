@@ -17,7 +17,7 @@
 #include <algorithm>
 
 namespace {
-QPoint globalMousePosition(const QMouseEvent* event) {
+QPoint eventGlobalPosition(const QMouseEvent* event) {
     if (event == nullptr) {
         return {};
     }
@@ -338,7 +338,7 @@ bool ScreenshotToolPaletteHost::eventFilter(QObject* watched, QEvent* event) {
                 if (auto* dragHandle = qobject_cast<QWidget*>(watched)) {
                     dragHandle->grabMouse(Qt::SizeAllCursor);
                 }
-                emit dragStarted(globalMousePosition(mouseEvent));
+                emit dragStarted(eventGlobalPosition(mouseEvent));
                 mouseEvent->accept();
                 return true;
             }
@@ -350,7 +350,7 @@ bool ScreenshotToolPaletteHost::eventFilter(QObject* watched, QEvent* event) {
                 cancelDrag();
                 return QWidget::eventFilter(watched, event);
             }
-            emit dragMoved(globalMousePosition(mouseEvent));
+            emit dragMoved(eventGlobalPosition(mouseEvent));
             mouseEvent->accept();
             return true;
         }
@@ -358,12 +358,12 @@ bool ScreenshotToolPaletteHost::eventFilter(QObject* watched, QEvent* event) {
         if (event->type() == QEvent::MouseButtonRelease) {
             auto* mouseEvent = static_cast<QMouseEvent*>(event);
             if (mouseEvent->button() == Qt::LeftButton && m_dragging) {
-                emit dragMoved(globalMousePosition(mouseEvent));
+                emit dragMoved(eventGlobalPosition(mouseEvent));
                 m_dragging = false;
                 if (auto* dragHandle = qobject_cast<QWidget*>(watched)) {
                     dragHandle->releaseMouse();
                 }
-                emit dragFinished(globalMousePosition(mouseEvent));
+                emit dragFinished(eventGlobalPosition(mouseEvent));
                 mouseEvent->accept();
                 return true;
             }

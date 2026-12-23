@@ -32,23 +32,17 @@ enum class ScreenshotActiveTool {
     Text,
     SequenceNumber,
     Ocr,
-    Table,
     Qr,
     BrushFilter,
     Spotlight,
-    Markdown,
-    Html,
     AutoFilter,
-    Latex,
     RectangleEraser,
     BrushEraser,
-    TextTranslation,
     Distance,
     Angle,
     Magnifier,
     SpeechBubble,
     Bracket,
-    Document,
     SmartEraser,
 };
 
@@ -56,20 +50,9 @@ enum class ScreenshotActiveTool {
 recognitionModeForTool(ScreenshotActiveTool tool) {
     switch (tool) {
     case ScreenshotActiveTool::Ocr:
-    case ScreenshotActiveTool::TextTranslation:
         return ScreenshotRecognitionMode::Text;
-    case ScreenshotActiveTool::Table:
-        return ScreenshotRecognitionMode::Table;
     case ScreenshotActiveTool::Qr:
         return ScreenshotRecognitionMode::Qr;
-    case ScreenshotActiveTool::Markdown:
-        return ScreenshotRecognitionMode::Markdown;
-    case ScreenshotActiveTool::Html:
-        return ScreenshotRecognitionMode::Html;
-    case ScreenshotActiveTool::Latex:
-        return ScreenshotRecognitionMode::Latex;
-    case ScreenshotActiveTool::Document:
-        return ScreenshotRecognitionMode::Document;
     default:
         return std::nullopt;
     }
@@ -151,7 +134,6 @@ class ScreenshotInteractionState final {
     void setMoveTool(bool hasSelection, bool selectorReady);
     void setCanvasTool(ScreenshotActiveTool tool);
     void setOcrTool();
-    void setTableTool();
     void setQrTool();
     void confirmSelection();
     void enterScrollingCapture();

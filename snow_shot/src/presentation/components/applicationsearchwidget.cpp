@@ -2,8 +2,6 @@
 
 #include "snow_shot/presentation/styles/themecolorscheme.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
-#include "snow_shot/storage/applicationstorage.h"
-#include "snow_shot/storage/settingsadapters.h"
 
 #include "antd_icons.h"
 #include "icons/widget_icons.h"
@@ -34,16 +32,6 @@ namespace outlined_icons = adqt::icons::antd::outlined;
 constexpr int kDescriptionRole = Qt::UserRole + 101;
 constexpr int kCategoryRole = Qt::UserRole + 102;
 constexpr int kCategoryKindRole = Qt::UserRole + 103;
-constexpr auto kScreenshotDelayKey = "screenshot/delay_seconds";
-
-snow_shot::presentation::settings::SettingsSearchRuntimeValues searchRuntimeValues() {
-    auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    if (!storage.isInitialized()) {
-        static_cast<void>(storage.initialize());
-    }
-    return {snow_shot::storage::ScreenshotSettings().delaySeconds()};
-}
-
 QString metadataRoleKey(int role) {
     return QStringLiteral("__role_%1").arg(role);
 }
@@ -282,7 +270,7 @@ class SearchResultItemDelegate final : public QStyledItemDelegate {
 ApplicationSearchWidget::ApplicationSearchWidget(
     const snow_shot::presentation::settings::SettingsRegistry& registry,
     const snow_shot::presentation::styles::ThemeAliasMetricToken& metric, QWidget* parent)
-    : QWidget(parent), m_index(registry, searchRuntimeValues()),
+    : QWidget(parent), m_index(registry),
       m_select(new adqt::widgets::AdSelect(this)) {
     auto* rootLayout = new QHBoxLayout(this);
     rootLayout->setContentsMargins(0, 0, 0, 0);
@@ -323,23 +311,6 @@ ApplicationSearchWidget::ApplicationSearchWidget(
 
     connect(m_select, &adqt::widgets::AdSelect::selected, this,
             &ApplicationSearchWidget::handleSelectedValue);
-    auto& applicationStorage = snow_shot::storage::ApplicationStorage::instance();
-    if (!applicationStorage.isInitialized()) {
-        static_cast<void>(applicationStorage.initialize());
-    }
-    auto& configuration = applicationStorage.configuration();
-    connect(&configuration, &snow_shot::storage::ConfigurationStore::valueChanged, this,
-            [this](const QString& key, const QJsonValue& value) {
-                if (key == QStringLiteral("extended_features/translation_page_enabled")) {
-                    populateResults(query());
-                    return;
-                }
-                if (key != QLatin1String(kScreenshotDelayKey)) {
-                    return;
-                }
-                m_index.setRuntimeValues({value.toInt()});
-                populateResults(query());
-            });
     populateResults(QString());
 }
 
@@ -441,18 +412,6 @@ void ApplicationSearchWidget::populateResults(const QString& queryText) {
 
     QVector<snow_shot::presentation::settings::SettingsSearchEntry> results =
         m_index.search(queryText);
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-    if (!snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled()) {
-        results.erase(std::remove_if(results.begin(), results.end(),
-                                     [](const auto& entry) {
-                                         return entry.location.pageId ==
-                                                    QStringLiteral("translation") ||
-                                                entry.location.itemId ==
-                                                    QStringLiteral("quick.translate-selected-text");
-                                     }),
-                      results.end());
-    }
-#endif
     if (queryText.trimmed().isEmpty()) {
         results.erase(
             std::remove_if(

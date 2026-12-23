@@ -123,9 +123,8 @@ bool isModifierOnlyKey(int key) {
 
 snow_shot::shortcuts::ShortcutPolicy shortcutPolicy(ShortcutKeyRowConfig::ValidationScope scope) {
     using Scope = ShortcutKeyRowConfig::ValidationScope;
-    return scope == Scope::GlobalShortcut || scope == Scope::WindowsContextMenu
-               ? snow_shot::shortcuts::ShortcutPolicy::Native
-               : snow_shot::shortcuts::ShortcutPolicy::Application;
+    return scope == Scope::GlobalShortcut ? snow_shot::shortcuts::ShortcutPolicy::Native
+                                          : snow_shot::shortcuts::ShortcutPolicy::Application;
 }
 
 QString
@@ -134,17 +133,10 @@ shortcutValidationMessage(const snow_shot::presentation::GlobalShortcutValidatio
                           ShortcutKeyRowConfig::ValidationScope validationScope) {
     const QString displayShortcut = snow_shot::shortcuts::formatShortcutDisplayText(
         attemptedShortcut, shortcutPolicy(validationScope));
-    const bool accessKey =
-        validationScope == ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu;
     if (validation.failureReason == GlobalShortcutFailureReason::AlreadyInUse) {
-        if (accessKey)
-            return QObject::tr("This context menu access key is already assigned");
         return displayShortcut.isEmpty()
                    ? QObject::tr("This shortcut is already assigned")
                    : QObject::tr("%1 is already assigned").arg(displayShortcut);
-    }
-    if (accessKey) {
-        return QObject::tr("Use one letter (A–Z) or digit (0–9) without modifier keys");
     }
     if (validationScope == ShortcutKeyRowConfig::ValidationScope::ScreenshotShortcut) {
         return displayShortcut.isEmpty()
@@ -203,8 +195,6 @@ class ShortcutConfigInfoButton final : public adqt::widgets::AdButton {
             m_info->setAccessibleName(QObject::tr("Invalid pinned window shortcut"));
         } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::RecordingShortcut) {
             m_info->setAccessibleName(QObject::tr("Invalid recording shortcut"));
-        } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu) {
-            m_info->setAccessibleName(QObject::tr("Invalid context menu access key"));
         } else {
             m_info->setAccessibleName(QObject::tr("Invalid global shortcut"));
         }
@@ -685,10 +675,7 @@ class ShortcutKeyConfigContent final : public QWidget {
                 } else {
                     keyButton->setText(
                         m_pendingShortcut.portableText.isEmpty()
-                            ? (m_validationScope ==
-                                       ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu
-                                   ? QObject::tr("Press a letter or digit")
-                                   : QObject::tr("Press a shortcut"))
+                            ? QObject::tr("Press a shortcut")
                             : snow_shot::shortcuts::formatShortcutDisplayText(
                                   m_pendingShortcut, shortcutPolicy(m_validationScope)));
                 }
@@ -1020,15 +1007,12 @@ ShortcutKeyRow::ShortcutKeyRow(
     const snow_shot::presentation::styles::MainWindowComponentMetricToken& mainWindowMetric,
     QWidget* parent)
     : ActionRow({config.title, config.iconRef, config.rowState, config.useStableBorder,
-                 config.presentation == ShortcutKeyRowConfig::Presentation::CompactFormField,
-                 config.adjustableDelay},
+                 config.presentation == ShortcutKeyRowConfig::Presentation::CompactFormField},
                 metric, mainWindowMetric,
                 snow_shot::presentation::styles::ThemeManager::instance().themeColorScheme(),
                 parent),
-      m_baseTitle(config.title), m_registrationState(config.registrationState),
+      m_registrationState(config.registrationState),
       m_maxShortcutCount(std::max(1, config.maxShortcutCount)),
-      m_adjustableDelay(config.adjustableDelay),
-      m_delaySeconds(std::clamp(config.delaySeconds, 1, 10)), m_delaySetter(config.delaySetter),
       m_shortcutValidator(config.shortcutValidator), m_conflictTitle(config.conflictTitle),
       m_clearConflict(config.clearConflict),
       m_suspendGlobalShortcuts(config.suspendGlobalShortcuts),
@@ -1040,22 +1024,9 @@ ShortcutKeyRow::ShortcutKeyRow(
         m_registrationState.shortcuts = config.shortcuts;
     }
 
-    if (m_adjustableDelay) {
-        setToolTip(tr("Delay: %1 seconds").arg(m_delaySeconds));
-    }
-
-    setRowTitle(delayDisplayTitle());
-    m_titleLabel->setObjectName(m_adjustableDelay ? QStringLiteral("delayTitleLabel")
-                                                  : QStringLiteral("shortcutTitleLabel"));
-    m_titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents, !m_adjustableDelay);
-    if (m_adjustableDelay) {
-        snow_shot::presentation::installWheelAdjustmentCursor(m_titleLabel);
-        m_titleLabel->installEventFilter(this);
-        m_delayUnderline = new QWidget(m_titleLabel);
-        m_delayUnderline->setObjectName(QStringLiteral("delaySecondsHoverUnderline"));
-        m_delayUnderline->setAttribute(Qt::WA_TransparentForMouseEvents, true);
-        m_delayUnderline->hide();
-    }
+    setRowTitle(config.title);
+    m_titleLabel->setObjectName(QStringLiteral("shortcutTitleLabel"));
+    m_titleLabel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     auto* shortcutButton = createConfigurationButton(
         metric, snow_shot::presentation::icons::custom::outlined::Keyboard());
     shortcutButton->setObjectName(QStringLiteral("shortcutKeyButton"));
@@ -1078,21 +1049,15 @@ void ShortcutKeyRow::applyTheme(const snow_shot::presentation::styles::ThemeColo
         button->setTheme(scheme);
     }
 
-    syncDelayUnderline();
     syncRegistrationStatus();
     update();
 }
 
 void ShortcutKeyRow::setTitle(const QString& title) {
-    m_baseTitle = title;
-    setRowTitle(delayDisplayTitle());
-    syncDelayUnderline();
+    setRowTitle(title);
 }
 
 void ShortcutKeyRow::retranslateUi() {
-    if (m_adjustableDelay) {
-        setToolTip(tr("Delay: %1 seconds").arg(m_delaySeconds));
-    }
     syncRegistrationStatus();
     updateGeometry();
     update();
@@ -1106,25 +1071,6 @@ void ShortcutKeyRow::setRegistrationState(
     update();
 }
 
-void ShortcutKeyRow::setDelaySeconds(int seconds) {
-    if (!m_adjustableDelay) {
-        return;
-    }
-    const int clamped = std::clamp(seconds, 1, 10);
-    if (m_delaySeconds == clamped) {
-        return;
-    }
-    m_delaySeconds = clamped;
-    setTitle(m_baseTitle);
-    setToolTip(tr("Delay: %1 seconds").arg(m_delaySeconds));
-    updateGeometry();
-    update();
-}
-
-int ShortcutKeyRow::delaySeconds() const {
-    return m_delaySeconds;
-}
-
 bool ShortcutKeyRow::event(QEvent* event) {
     const bool handled = ActionRow::event(event);
 
@@ -1133,78 +1079,6 @@ bool ShortcutKeyRow::event(QEvent* event) {
         retranslateUi();
     }
     return handled;
-}
-
-bool ShortcutKeyRow::eventFilter(QObject* watched, QEvent* event) {
-    if (watched == m_titleLabel && m_adjustableDelay) {
-        const QEvent::Type type = event->type();
-        if (type == QEvent::Wheel && m_titleLabel->isEnabled() && adjustDelayFromWheel(event)) {
-            return true;
-        }
-        adqt::widgets::detail::resetWidgetHoverOnLifecycle(m_titleLabel, event);
-        if (type == QEvent::Enter || type == QEvent::Leave || type == QEvent::Hide ||
-            type == QEvent::EnabledChange) {
-            syncDelayUnderline();
-        } else if (type == QEvent::Resize || type == QEvent::FontChange) {
-            syncDelayUnderline();
-        }
-    }
-
-    return ActionRow::eventFilter(watched, event);
-}
-
-QString ShortcutKeyRow::delayDisplayTitle() const {
-    if (!m_adjustableDelay) {
-        return m_baseTitle;
-    }
-    return m_baseTitle.contains(QStringLiteral("%1"))
-               ? m_baseTitle.arg(m_delaySeconds)
-               : tr("%1 (%2 s)").arg(m_baseTitle).arg(m_delaySeconds);
-}
-
-bool ShortcutKeyRow::adjustDelayFromWheel(QEvent* event) {
-    auto* wheel = static_cast<QWheelEvent*>(event);
-    const int delta =
-        wheel->angleDelta().y() != 0 ? wheel->angleDelta().y() : wheel->pixelDelta().y();
-    if (delta == 0) {
-        return false;
-    }
-
-    const int next = std::clamp(m_delaySeconds + (delta > 0 ? 1 : -1), 1, 10);
-    if (next != m_delaySeconds && (!m_delaySetter || m_delaySetter(next))) {
-        setDelaySeconds(next);
-        emit delaySecondsChanged(next);
-    }
-    wheel->accept();
-    return true;
-}
-
-void ShortcutKeyRow::syncDelayUnderline() {
-    if (!m_adjustableDelay || m_titleLabel == nullptr || m_delayUnderline == nullptr) {
-        return;
-    }
-
-    const QString secondsText = QString::number(m_delaySeconds);
-    const QString displayTitle = m_titleLabel->text();
-    const qsizetype delayTextStart = m_baseTitle.contains(QStringLiteral("%1"))
-                                         ? m_baseTitle.indexOf(QStringLiteral("%1"))
-                                         : displayTitle.lastIndexOf(secondsText);
-    if (delayTextStart < 0 || secondsText.isEmpty()) {
-        m_delayUnderline->hide();
-        return;
-    }
-
-    const QFontMetrics metrics(m_titleLabel->font());
-    const int underlineX = metrics.horizontalAdvance(displayTitle.left(delayTextStart));
-    const int underlineWidth = std::max(1, metrics.horizontalAdvance(secondsText));
-    m_delayUnderline->setGeometry(underlineX, m_titleLabel->height() - 2, underlineWidth, 2);
-
-    const QColor highlightColor = m_colorScheme.map.presetColorHover.value(
-        QStringLiteral("blue"), m_colorScheme.map.colorPrimaryHover);
-    m_delayUnderline->setProperty("highlightColor", highlightColor);
-    m_delayUnderline->setStyleSheet(
-        QStringLiteral("background-color: %1;").arg(cssColor(highlightColor)));
-    m_delayUnderline->setVisible(adqt::widgets::detail::widgetHovered(m_titleLabel));
 }
 
 void ShortcutKeyRow::openShortcutConfigDialog() {
@@ -1239,10 +1113,7 @@ void ShortcutKeyRow::openShortcutConfigDialog() {
         if (!rowGuard)
             return;
         const auto title = rowGuard->m_titleLabel ? rowGuard->m_titleLabel->text() : QString();
-        modal->setWindowTitle(rowGuard->m_validationScope ==
-                                      ShortcutKeyRowConfig::ValidationScope::WindowsContextMenu
-                                  ? tr("Set access key for \"%1\"").arg(title)
-                                  : tr("Set shortcut for \"%1\"").arg(title));
+        modal->setWindowTitle(tr("Set shortcut for \"%1\"").arg(title));
     };
     setDialogTitle();
     modal->setCentered(true);

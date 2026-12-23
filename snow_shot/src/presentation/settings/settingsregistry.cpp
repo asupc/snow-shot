@@ -37,10 +37,6 @@ SettingsFieldKind fieldKind(const SettingsItemPayload& payload) {
                 return SettingsFieldKind::ShortcutAction;
             } else if constexpr (std::is_same_v<Value, SettingsLocalShortcutDefinition>) {
                 return SettingsFieldKind::LocalShortcut;
-            } else if constexpr (std::is_same_v<Value, SettingsMouseOperationDefinition>) {
-                return SettingsFieldKind::MouseOperation;
-            } else if constexpr (std::is_same_v<Value, SettingsGlobalMouseActionDefinition>) {
-                return SettingsFieldKind::GlobalMouseAction;
             } else if constexpr (std::is_same_v<Value, SettingsActionDefinition>) {
                 return SettingsFieldKind::Action;
             } else {
@@ -216,7 +212,6 @@ void SettingsRegistry::compile(const QVector<QString>& pageProviderIds,
     m_fieldIndexByDirectoryPath.clear();
     m_fieldIndexByText.clear();
     m_fieldIndexByLocalShortcut.clear();
-    m_fieldIndexByGlobalMouseAction.clear();
     m_fieldIndexByAction.clear();
     m_fieldIndexByCustom.clear();
     m_pagePlanIndexById.clear();
@@ -360,11 +355,6 @@ void SettingsRegistry::compile(const QVector<QString>& pageProviderIds,
                             insertStringIndex(m_fieldIndexByLocalShortcut,
                                               localShortcutKey(payload.scope, payload.shortcutId),
                                               currentIndex, QStringLiteral("local shortcut"));
-                        } else if constexpr (std::is_same_v<Payload,
-                                                            SettingsGlobalMouseActionDefinition>) {
-                            insertIntegerIndex(m_fieldIndexByGlobalMouseAction,
-                                               static_cast<int>(payload.action), currentIndex,
-                                               QStringLiteral("global mouse action"));
                         } else if constexpr (std::is_same_v<Payload, SettingsActionDefinition>) {
                             insertIntegerIndex(m_fieldIndexByAction,
                                                static_cast<int>(payload.binding), currentIndex,
@@ -437,8 +427,6 @@ REGISTRY_INTEGER_LOOKUP(fieldForFilePath, m_fieldIndexByFilePath, SettingsFilePa
 REGISTRY_INTEGER_LOOKUP(fieldForDirectoryPath, m_fieldIndexByDirectoryPath,
                         SettingsDirectoryPathBinding)
 REGISTRY_INTEGER_LOOKUP(fieldForText, m_fieldIndexByText, SettingsTextBinding)
-REGISTRY_INTEGER_LOOKUP(fieldForGlobalMouseAction, m_fieldIndexByGlobalMouseAction,
-                        SettingsGlobalMouseAction)
 REGISTRY_INTEGER_LOOKUP(fieldForAction, m_fieldIndexByAction, SettingsActionBinding)
 REGISTRY_INTEGER_LOOKUP(fieldForCustom, m_fieldIndexByCustom, SettingsCustomRenderer)
 

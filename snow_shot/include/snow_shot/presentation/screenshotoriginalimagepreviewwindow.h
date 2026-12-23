@@ -2,7 +2,6 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTORIGINALIMAGEPREVIEWWINDOW_H
 
 #include <QImage>
-#include <QColor>
 #include <QPointer>
 #include <QRectF>
 #include <QWidget>
@@ -12,7 +11,6 @@
 
 #include <memory>
 #include <optional>
-#include <variant>
 
 namespace snow_shot::presentation {
 class PreviewFrame;
@@ -33,37 +31,20 @@ struct RecognitionCompanionAnchor {
     bool preferLeft = false;
 };
 
-struct OriginalImageContent final {
-    QRect sourcePixels;
-    Qt::TransformationMode upscaling = Qt::SmoothTransformation;
-    bool operator==(const OriginalImageContent&) const = default;
-};
-
-struct FormulaPreviewContent final {
-    bool dimmed = false;
-    QColor background;
-    QColor statusColor;
-    QString status;
-    bool operator==(const FormulaPreviewContent&) const = default;
-};
-
 struct ScreenshotOriginalImagePreviewState final : RecognitionCompanionAnchor {
     QImage image;
     // Explicit projection for laid-out content. A source slice instead fills the
     // preview, independently of image DPR metadata.
     QRectF imageRectInViewport;
-    std::variant<OriginalImageContent, FormulaPreviewContent> content;
+    QRect sourcePixelRect;
+    Qt::TransformationMode upscaling = Qt::SmoothTransformation;
 
-    [[nodiscard]] const FormulaPreviewContent* formula() const {
-        return std::get_if<FormulaPreviewContent>(&content);
-    }
     [[nodiscard]] QRect sourcePixels() const {
-        const auto* source = std::get_if<OriginalImageContent>(&content);
-        return source ? source->sourcePixels : QRect{};
+        return sourcePixelRect;
     }
     [[nodiscard]] bool isValid() const;
     [[nodiscard]] bool setSourceRegion(const QRectF& imageCanvas, const QRectF& visibleCanvas,
-                                       Qt::TransformationMode upscaling);
+                                       Qt::TransformationMode filterMode);
 };
 
 class ScreenshotOriginalImagePreviewWindow final : public QWidget {
@@ -83,11 +64,6 @@ class ScreenshotOriginalImagePreviewWindow final : public QWidget {
     // A suspended comparison retains only the window shell. Rebuild the frame on present().
     void suspend();
     void refreshStacking();
-    struct Output {
-        qreal dpr;
-        qreal scale;
-    };
-    [[nodiscard]] Output formulaOutput(const RecognitionCompanionAnchor& anchor) const;
     [[nodiscard]] qreal scaleFactor() const {
         return m_scalePercent / 100.0;
     }

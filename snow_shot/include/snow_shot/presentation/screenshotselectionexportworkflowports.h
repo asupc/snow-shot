@@ -176,7 +176,6 @@ struct ScreenshotPinnedSelectionRequest {
     QPointer<QScreen> screen;
     ScreenshotRecognitionResults recognitionResults;
     bool recognitionVisible = false;
-    bool translationVisible = false;
     // When present, transfer annotations to the pin instead of rendering them into the image.
     QByteArray canvasSession;
     QString canvasTool;

@@ -188,12 +188,7 @@ void SidebarWidget::rebuildNavigationModel() {
                const snow_shot::presentation::settings::SettingsNavigationPageDefinition&
                    navigationPage) {
             const auto* page = m_registry.catalog().page(navigationPage.pageId);
-            if (page == nullptr
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-                || (page->id == QStringLiteral("translation") &&
-                    !snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled())
-#endif
-            ) {
+            if (page == nullptr) {
                 return;
             }
             m_leafRoutes.push_back(page->route);
@@ -454,22 +449,6 @@ SidebarWidget::SidebarWidget(const snow_shot::presentation::settings::SettingsRe
     const auto* defaultPage = catalog.page(catalog.defaultLocation().pageId);
     setCurrentRoute(defaultPage != nullptr ? defaultPage->route : QStringLiteral("/"));
     setCollapsed(snow_shot::storage::InterfaceSettings().sidebarCollapsed());
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-    connect(&snow_shot::storage::ApplicationStorage::instance().configuration(),
-            &snow_shot::storage::ConfigurationStore::valueChanged, this,
-            [this](const QString& key, const QJsonValue&) {
-                if (key != QStringLiteral("extended_features/translation_page_enabled")) {
-                    return;
-                }
-                const QString route =
-                    m_currentRoute == QStringLiteral("/tools/translation") &&
-                            !snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled()
-                        ? QStringLiteral("/settings/text-recognition-translation")
-                        : m_currentRoute;
-                rebuildNavigationModel();
-                applyRouteSelection(route, route != m_currentRoute);
-            });
-#endif
 }
 
 void SidebarWidget::changeEvent(QEvent* event) {

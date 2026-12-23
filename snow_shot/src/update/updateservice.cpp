@@ -1,4 +1,3 @@
-#include "snow_shot/proxyconfiguration.h"
 #include "snow_shot/app/edition.h"
 #include "snow_shot/diagnostics/diagnostics.h"
 #include "snow_shot/diagnostics/processdiagnostics.h"
@@ -94,7 +93,7 @@ QJsonObject errorFields(const QJsonObject& error) {
 }
 
 enum class Operation { None, Probe, Check, Download, Apply };
-enum class Trigger { Startup, Periodic, User, PolicyChange };
+enum class Trigger { Startup, Periodic, User, Automatic };
 enum class Lifecycle { Stopped, Starting, Running, ExpectedExit };
 
 QString operationName(Operation operation) {
@@ -121,8 +120,8 @@ QString triggerName(Trigger trigger) {
         return QStringLiteral("periodic");
     case Trigger::User:
         return QStringLiteral("user");
-    case Trigger::PolicyChange:
-        return QStringLiteral("policyChange");
+    case Trigger::Automatic:
+        return QStringLiteral("automatic");
     }
     return {};
 }
@@ -342,38 +341,30 @@ struct UpdateService::Impl {
                                                            message, fields);
     }
 
-    bool automaticEnabled() const {
-        return mode != u"manual";
-    }
-
-    bool automaticDownloadEnabled() const {
-        return mode == u"download" || mode == u"next_launch";
-    }
-
     void notifyReady() {
-        if (mode != u"next_launch" && status.state == UpdateState::Ready &&
-            !status.version.isEmpty() && notifiedVersion != status.version) {
+        if (status.state == UpdateState::Ready && !status.version.isEmpty() &&
+            notifiedVersion != status.version) {
             notifiedVersion = status.version;
             emit q.updateReady();
         }
     }
 
     void armStartupCheck() {
-        if (!storeManaged && started && automaticEnabled()) {
+        if (!storeManaged && started) {
             automaticCheckDue = false;
             scheduleTimer.start(options.startupCheckDelay);
         }
     }
 
     void armAutomaticInterval() {
-        if (!storeManaged && started && automaticEnabled()) {
+        if (!storeManaged && started) {
             automaticCheckDue = false;
             scheduleTimer.start(options.automaticCheckInterval);
         }
     }
 
     void queueDueAutomaticCheck() {
-        if (automaticCheckDue && automaticEnabled() && pendingOperation == Operation::None) {
+        if (automaticCheckDue && pendingOperation == Operation::None) {
             pendingOperation = Operation::Check;
             pendingTrigger = Trigger::Periodic;
         }
@@ -419,16 +410,6 @@ struct UpdateService::Impl {
 
     void completeOperation(const QString& outcome) {
         const QPointer<UpdateService> lifetime(&q);
-        if (outcome == u"success" && mode == u"check" &&
-            (activeOperation == Operation::Probe ||
-             (activeOperation == Operation::Check && activeTrigger != Trigger::User)) &&
-            status.state == UpdateState::Available && !status.version.isEmpty() &&
-            announcedVersion != status.version) {
-            announcedVersion = status.version;
-            emit q.automaticUpdateAvailable(status.version);
-            if (!lifetime)
-                return;
-        }
         if (activeOperation == Operation::Probe && status.state == UpdateState::Unavailable) {
             scheduleTimer.stop();
             automaticCheckDue = false;
@@ -450,24 +431,15 @@ struct UpdateService::Impl {
             }
             armAutomaticInterval();
         } else if (activeOperation == Operation::Download &&
-                   activeTrigger == Trigger::PolicyChange) {
+                   activeTrigger == Trigger::Automatic) {
             armAutomaticInterval();
         }
         if ((activeOperation == Operation::Check ||
              (activeOperation == Operation::Apply && activeTrigger != Trigger::Startup)) &&
-            automaticDownloadEnabled() && status.state == UpdateState::Available) {
+            status.state == UpdateState::Available) {
             pendingOperation = Operation::Download;
-            pendingTrigger = Trigger::PolicyChange;
+            pendingTrigger = Trigger::Automatic;
         }
-        if (activeOperation == Operation::Download && activeTrigger != Trigger::User &&
-            outcome == u"cancelled" && resumePolicyCancelledDownload &&
-            automaticDownloadEnabled() && status.state == UpdateState::Available &&
-            pendingOperation == Operation::None) {
-            pendingOperation = Operation::Download;
-            pendingTrigger = Trigger::PolicyChange;
-        }
-        policyDownloadCancellation = false;
-        resumePolicyCancelledDownload = false;
         queueDueAutomaticCheck();
         lifecycle = Lifecycle::ExpectedExit;
         reportCompletion(outcome);
@@ -485,8 +457,6 @@ struct UpdateService::Impl {
         handshakeComplete = false;
         helloSeen = false;
         cancelWhenRunning = false;
-        policyDownloadCancellation = false;
-        resumePolicyCancelledDownload = false;
         pendingHandoffRequestId = 0;
         pendingRelaunchRequestIds.clear();
         handoffCommittedReported = false;
@@ -556,8 +526,7 @@ struct UpdateService::Impl {
     }
 
     QJsonObject progressConfiguration() const {
-        return {{QStringLiteral("mode"), mode},
-                {QStringLiteral("progressTexts"), progressTexts()},
+        return {{QStringLiteral("progressTexts"), progressTexts()},
                 {QStringLiteral("progressAppearance"), progressAppearance}};
     }
 
@@ -657,8 +626,6 @@ struct UpdateService::Impl {
             QJsonObject command = progressConfiguration();
             command.insert(QStringLiteral("operation"), operationName(activeOperation));
             command.insert(QStringLiteral("trigger"), triggerName(activeTrigger));
-            command.insert(QStringLiteral("systemProxy"), systemProxy);
-            command.insert(QStringLiteral("httpProxy"), httpProxy);
             const QPointer<UpdateService> lifetime(&q);
             send(QStringLiteral("execute"), command);
             if (lifetime && cancelWhenRunning) {
@@ -894,10 +861,8 @@ struct UpdateService::Impl {
     bool exitRecorded = false;
     diagnostics::ChildStopRequests stopRequests;
     QByteArray errorSource;
-    QString mode = QStringLiteral("next_launch");
     QJsonObject progressAppearance;
     QString notifiedVersion;
-    QString announcedVersion;
     quint64 nextRequestId = 1;
     quint64 pendingHandoffRequestId = 0;
     QSet<quint64> pendingRelaunchRequestIds;
@@ -908,8 +873,6 @@ struct UpdateService::Impl {
     Trigger activeTrigger = Trigger::Startup;
     Operation pendingOperation = Operation::None;
     Trigger pendingTrigger = Trigger::Periodic;
-    bool systemProxy = false;
-    QString httpProxy;
     bool started = false;
     bool handshakeComplete = false;
     bool helloSeen = false;
@@ -920,8 +883,6 @@ struct UpdateService::Impl {
     bool cancelWhenRunning = false;
     bool handoffPending = false;
     bool handoffCommittedReported = false;
-    bool policyDownloadCancellation = false;
-    bool resumePolicyCancelledDownload = false;
     bool automaticCheckDue = false;
     Lifecycle lifecycle = Lifecycle::Stopped;
 };
@@ -1019,80 +980,6 @@ void UpdateService::start() {
     m_impl->armStartupCheck();
 }
 
-void UpdateService::setMode(const QString& mode) {
-    if (managedByStore()) {
-        return;
-    }
-    if (mode != u"manual" && mode != u"check" && mode != u"download" && mode != u"next_launch") {
-        return;
-    }
-    const QString previous = m_impl->mode;
-    m_impl->mode = mode;
-    m_impl->configureProgress();
-    if (!m_impl->started) {
-        return;
-    }
-    if (mode == u"manual") {
-        m_impl->scheduleTimer.stop();
-        m_impl->automaticCheckDue = false;
-        if (m_impl->pendingTrigger != Trigger::User) {
-            m_impl->pendingOperation = Operation::None;
-        }
-        if (m_impl->activeOperation == Operation::Download &&
-            m_impl->activeTrigger != Trigger::User) {
-            if (m_impl->handshakeComplete) {
-                m_impl->policyDownloadCancellation = m_impl->send(QStringLiteral("cancel")) != 0;
-            } else {
-                m_impl->policyDownloadCancellation = true;
-                m_impl->cancelWhenRunning = true;
-            }
-        }
-        return;
-    }
-    if (!m_impl->automaticDownloadEnabled() && m_impl->activeOperation == Operation::Download &&
-        m_impl->activeTrigger != Trigger::User) {
-        if (m_impl->handshakeComplete) {
-            m_impl->policyDownloadCancellation = m_impl->send(QStringLiteral("cancel")) != 0;
-        } else {
-            m_impl->policyDownloadCancellation = true;
-            m_impl->cancelWhenRunning = true;
-        }
-    } else if (m_impl->automaticDownloadEnabled() && m_impl->policyDownloadCancellation) {
-        if (m_impl->cancelWhenRunning) {
-            // A queued policy cancellation can still be withdrawn before the handshake.
-            m_impl->cancelWhenRunning = false;
-            m_impl->policyDownloadCancellation = false;
-        } else {
-            // A sent cancellation cannot be withdrawn; resume after its completion instead.
-            m_impl->resumePolicyCancelledDownload = true;
-        }
-    }
-    if (!m_impl->automaticDownloadEnabled() && m_impl->pendingOperation == Operation::Download &&
-        m_impl->pendingTrigger != Trigger::User) {
-        m_impl->pendingOperation = Operation::None;
-    }
-    if (m_impl->automaticDownloadEnabled() && m_impl->status.state == UpdateState::Available &&
-        (m_impl->activeOperation != Operation::Download ||
-         m_impl->lifecycle == Lifecycle::ExpectedExit) &&
-        m_impl->pendingOperation != Operation::Download) {
-        m_impl->scheduleTimer.stop();
-        m_impl->request(Operation::Download, Trigger::PolicyChange);
-    } else if (previous == u"manual") {
-        m_impl->armStartupCheck();
-    }
-}
-
-void UpdateService::setSystemProxy(bool enabled) {
-    setProxyConfiguration(enabled ? QStringLiteral("system") : QStringLiteral("none"), {});
-}
-
-void UpdateService::setProxyConfiguration(const QString& mode, const QString& address) {
-    m_impl->systemProxy = mode == QStringLiteral("system");
-    m_impl->httpProxy = mode == QStringLiteral("manual")
-                            ? normalizedHttpProxyUrl(address).value_or(QString())
-                            : QString();
-}
-
 void UpdateService::setProgressAppearance(const QJsonObject& appearance) {
     if (m_impl->progressAppearance == appearance) {
         return;
@@ -1115,8 +1002,6 @@ void UpdateService::download() {
 }
 
 void UpdateService::cancel() {
-    m_impl->policyDownloadCancellation = false;
-    m_impl->resumePolicyCancelledDownload = false;
     if (m_impl->activeOperation == Operation::None) {
         return;
     }

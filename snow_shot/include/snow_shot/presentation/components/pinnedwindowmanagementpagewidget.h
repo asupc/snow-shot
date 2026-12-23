@@ -1,7 +1,7 @@
 #ifndef SNOW_SHOT_PRESENTATION_COMPONENTS_PINNEDWINDOWMANAGEMENTPAGEWIDGET_H
 #define SNOW_SHOT_PRESENTATION_COMPONENTS_PINNEDWINDOWMANAGEMENTPAGEWIDGET_H
 
-#include "snow_shot/presentation/historybatchexportrequest.h"
+#include "snow_shot/presentation/pinnedwindowbatchexport.h"
 #include "snow_shot/presentation/styles/themecolorscheme.h"
 #include "snow_shot/storage/pinnedwindowrepository.h"
 
@@ -27,7 +27,7 @@ class PreviewModel;
 } // namespace history_page
 } // namespace snow_shot::presentation::components
 namespace snow_shot::storage {
-enum class HistoryViewMode;
+enum class PinnedWindowViewMode;
 }
 namespace adqt::widgets {
 class AdButton;
@@ -93,13 +93,8 @@ class PinnedWindowManagementPageWidget final : public QWidget {
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
 
   signals:
-    void imageDragRequested(QObject* gesture,
-                            const snow_shot::presentation::HistoryExportEntries& entries);
-    void stitchImagesRequested(const QStringList& recordIds);
-    void batchExportRequested(const snow_shot::presentation::HistoryBatchExportRequest& request);
-    void splitRequested(const QString& recordId);
-    void imageEditingRequested(const QString& recordId);
-    void imageCompressionRequested(const QString& recordId);
+    void imageDragRequested(QObject* gesture, const QStringList& recordIds);
+    void batchExportRequested(const snow_shot::presentation::PinnedWindowBatchExportRequest& request);
 
   protected:
     void changeEvent(QEvent* event) override;
@@ -117,7 +112,7 @@ class PinnedWindowManagementPageWidget final : public QWidget {
     class PinnedEntryCard;
     PinnedEntryCard* createListEntry(const QString& id);
     void rebuildPreview();
-    void setViewMode(snow_shot::storage::HistoryViewMode mode);
+    void setViewMode(snow_shot::storage::PinnedWindowViewMode mode);
     adqt::widgets::AdContextMenu* createEntryMenu(QWidget* owner, const QString& id, bool grid);
     void runEntryAction(snow_shot::presentation::components::history_page::EntryActionId action,
                         const QString& id, QWidget* anchor = nullptr);
@@ -138,7 +133,7 @@ class PinnedWindowManagementPageWidget final : public QWidget {
     QString sourceLabel(snow_shot::storage::PinnedWindowCreationSource source) const;
 
     QPointer<PinnedWindowManagementDataSource> m_source;
-    snow_shot::storage::HistoryViewMode m_viewMode;
+    snow_shot::storage::PinnedWindowViewMode m_viewMode;
     QLabel* m_title = nullptr;
     QLabel* m_count = nullptr;
     adqt::widgets::AdSelect* m_sourceFilter = nullptr;
@@ -155,7 +150,6 @@ class PinnedWindowManagementPageWidget final : public QWidget {
     QWidget* m_selectionActions = nullptr;
     adqt::widgets::AdButton* m_deleteSelected = nullptr;
     adqt::widgets::AdButton* m_batchActionsButton = nullptr;
-    QPointer<QAction> m_batchStitchAction;
     QPointer<QAction> m_batchPinAction;
     QPointer<QAction> m_batchCopyFilesAction;
     QPointer<QAction> m_batchSaveAction;

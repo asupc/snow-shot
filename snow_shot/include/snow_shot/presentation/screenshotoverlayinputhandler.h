@@ -69,9 +69,6 @@ struct ScreenshotOverlayInputActions {
     std::function<bool(const QString& toolId)> activateDrawingShortcut = [](const QString&) {
         return false;
     };
-    std::function<bool()> navigateHistoryPrevious = []() { return false; };
-    std::function<bool()> navigateHistoryNext = []() { return false; };
-    std::function<bool()> reselectHistoricalScreenshot = []() { return false; };
 
     std::function<void(ScreenshotOverlayWindow* overlay, const QPointF& localPosition)>
         updateColorPickerForOverlay = [](ScreenshotOverlayWindow*, const QPointF&) {};
@@ -90,9 +87,6 @@ struct ScreenshotOverlayInputActions {
     // before the handler presents editing UI. Activate pending capture actions or
     // the remembered tool here; commands may retire the session.
     std::function<void()> selectionConfirmed = []() {};
-
-    // Applies the next older screenshot history selection to the current image.
-    std::function<bool()> selectPreviousSelection = []() { return false; };
 
     // The reason determines whether an existing recognition input surface may survive.
     std::function<bool(ScreenshotActiveTool tool, ScreenshotToolActivationReason reason)>
@@ -141,8 +135,6 @@ struct ScreenshotOverlayInputActions {
     std::function<void()> requestSelectionDragPresentation = {};
     std::function<void(int minDx, int minDy, int maxDx, int maxDy)> adjustSelectionFromToolbar =
         [](int, int, int, int) {};
-    std::function<bool()> selectNextPreviousSelection = [] { return false; };
-    std::function<bool()> canNavigateHistoryPrevious = [] { return true; };
     std::function<bool()> regionOperationAvailable = [] { return true; };
     std::function<bool(const QKeyEvent&)> recognitionCopyInputAllowed = {};
 };
@@ -170,24 +162,7 @@ class ScreenshotOverlayInputHandler final {
     bool cancelEffectDrag();
     void leaveEffectEditors();
     bool handleEffectDoubleClick(ScreenshotOverlayWindow* overlay, const QPointF& position);
-    void setExternalDragActive(bool active) {
-        if (m_externalDragActive && !active) {
-            resetTransientShortcuts();
-        }
-        if (active && !m_externalDragActive && m_context.actions.pauseIntelligentSelection) {
-            m_context.actions.pauseIntelligentSelection();
-        }
-        m_externalDragActive = active;
-    }
-
-    [[nodiscard]] bool externalDragActive() const {
-        return m_externalDragActive;
-    }
     [[nodiscard]] bool acceptInput(bool genuine = true);
-    void beginExternalSelectionDrag(const QPointF& canvasPosition);
-    void beginExternalSelectionDrag(const QPointF& start, const QPointF& latestEnd);
-    void updateExternalSelectionDrag(const QPointF& canvasPosition);
-    void applyExternalReleasePosition(const QPointF& canvasPosition);
 
     void handleMousePress(ScreenshotOverlayWindow* overlay, const QPointF& localPosition);
     [[nodiscard]] ScreenshotSelectionDragMode
@@ -321,7 +296,6 @@ class ScreenshotOverlayInputHandler final {
     snow_shot::presentation::WheelStepAccumulator m_angleWheelSteps;
     QPointer<SnowCanvasWidget> m_angleWheelCanvas;
     QMetaObject::Connection m_angleTargetConnection;
-    bool m_externalDragActive = false;
     std::optional<ScreenshotActiveTool> m_toolBeforeSelectionResize;
     // Retained across selection gestures until confirmation or an explicit tool command.
     std::optional<ScreenshotActiveTool> m_toolBeforeReselection;

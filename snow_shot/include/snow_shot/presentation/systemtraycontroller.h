@@ -54,16 +54,8 @@ class SystemTrayController final : public QObject {
     [[nodiscard]] QString darkIconSelection() const;
     void setDarkCustomIconPath(const QString& path);
     [[nodiscard]] QString darkCustomIconPath() const;
-    void setLeftClickAction(const QString& action);
-    [[nodiscard]] QString leftClickAction() const;
-    [[nodiscard]] QString middleClickAction() const;
-    void setMiddleClickAction(const QString& action);
-    void setScreenshotDelaySeconds(int seconds);
-    [[nodiscard]] int screenshotDelaySeconds() const;
     void setGlobalShortcuts(GlobalShortcutAction action,
                             const shortcuts::ShortcutBindingList& shortcuts);
-    void setMenuOptions(const QStringList& options, bool preserveInputPause = false);
-    [[nodiscard]] QStringList menuOptions() const;
     void setQuickActionChecked(GlobalShortcutAction action, bool checked);
     void setFocusedFullscreenSuppressionActive(bool active);
 

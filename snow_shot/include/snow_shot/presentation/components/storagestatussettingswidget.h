@@ -67,8 +67,6 @@ class StorageStatusSettingsWidget final : public SettingsCustomWidget {
     QLabel* m_logLocationValue = nullptr;
     QLabel* m_logStatusValue = nullptr;
     QLabel* m_totalValue = nullptr;
-    QLabel* m_historyValue = nullptr;
-    QLabel* m_entryCountValue = nullptr;
     QLabel* m_pinnedValue = nullptr;
     QLabel* m_ocrValue = nullptr;
     QLabel* m_recordingTempValue = nullptr;

@@ -6,8 +6,6 @@
 #include "snow_shot/shortcuts/annotationoptionshortcut.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
 #include "snow_shot/ocrtextoptions.h"
-#include "snow_shot/translation/translationlanguagecatalog.h"
-#include "snow_shot/presentation/components/translationserviceoptions.h"
 #include "../recording/recordingaudiogainpopover.h"
 #include "snow_shot/presentation/shortcutdisplaytext.h"
 
@@ -172,7 +170,6 @@ constexpr int kMouseEffectsFrameRateMaximum = 120;
 namespace outlined_icons = adqt::icons::antd::outlined;
 namespace custom_outlined_icons = snow_shot::presentation::icons::custom::outlined;
 
-using snow_shot::presentation::ImageEditingMode;
 namespace toolbar_layout = snow_shot::presentation::toolbar_layout;
 
 constexpr int TOOLBAR_ITEM_SPACING = 8;
@@ -202,19 +199,11 @@ constexpr int TOOLBAR_ITEM_SPACING = 8;
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Record screen"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Pin to screen"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text recognition"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Table recognition"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Barcode recognition"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Edit"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text translation"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Jump to translation page"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Translation settings"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Merge cells"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Split cells"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Reset"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Open spreadsheet file"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Formatting"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Punctuation"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Target language"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Scrolling screenshot"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Save as file"),
     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Quick save"),
@@ -405,12 +394,7 @@ bool toolUsesActionToolbar(ScreenshotToolPalette::Tool tool, bool moveOptionsToo
     return (tool == ScreenshotToolPalette::Tool::Move && moveOptionsToolbarVisible) ||
            tool == ScreenshotToolPalette::Tool::Select ||
            tool == ScreenshotToolPalette::Tool::Ocr ||
-           tool == ScreenshotToolPalette::Tool::TextTranslation ||
-           tool == ScreenshotToolPalette::Tool::Qr || tool == ScreenshotToolPalette::Tool::Table ||
-           tool == ScreenshotToolPalette::Tool::Document ||
-           tool == ScreenshotToolPalette::Tool::Latex ||
-           tool == ScreenshotToolPalette::Tool::Markdown ||
-           tool == ScreenshotToolPalette::Tool::Html ||
+           tool == ScreenshotToolPalette::Tool::Qr ||
            tool == ScreenshotToolPalette::Tool::ScrollingScreenshot;
 }
 
@@ -419,19 +403,11 @@ actionFamilyForTool(ScreenshotToolPalette::Tool tool) {
     switch (tool) {
     case ScreenshotToolPalette::Tool::Move:
         return ScreenshotToolPalette::ActionFamily::Move;
-    case ScreenshotToolPalette::Tool::Markdown:
-    case ScreenshotToolPalette::Tool::Html:
-        return ScreenshotToolPalette::ActionFamily::ImageConversion;
     case ScreenshotToolPalette::Tool::Select:
         return ScreenshotToolPalette::ActionFamily::Selection;
     case ScreenshotToolPalette::Tool::Ocr:
-    case ScreenshotToolPalette::Tool::TextTranslation:
-        return ScreenshotToolPalette::ActionFamily::TextRecognition;
-    case ScreenshotToolPalette::Tool::Document:
-    case ScreenshotToolPalette::Tool::Table:
-    case ScreenshotToolPalette::Tool::Latex:
     case ScreenshotToolPalette::Tool::Qr:
-        return ScreenshotToolPalette::ActionFamily::TableRecognition;
+        return ScreenshotToolPalette::ActionFamily::TextRecognition;
     case ScreenshotToolPalette::Tool::ScrollingScreenshot:
         return ScreenshotToolPalette::ActionFamily::ScrollingRecognition;
     default:
@@ -467,14 +443,8 @@ bool toolUsesStandardStyleToolbar(ScreenshotToolPalette::Tool tool) {
     case ScreenshotToolPalette::Tool::Move:
     case ScreenshotToolPalette::Tool::Select:
     case ScreenshotToolPalette::Tool::Ocr:
-    case ScreenshotToolPalette::Tool::TextTranslation:
-    case ScreenshotToolPalette::Tool::Document:
-    case ScreenshotToolPalette::Tool::Table:
-    case ScreenshotToolPalette::Tool::Latex:
     case ScreenshotToolPalette::Tool::Qr:
     case ScreenshotToolPalette::Tool::ScrollingScreenshot:
-    case ScreenshotToolPalette::Tool::Markdown:
-    case ScreenshotToolPalette::Tool::Html:
         return false;
     }
     return false;
@@ -482,17 +452,6 @@ bool toolUsesStandardStyleToolbar(ScreenshotToolPalette::Tool tool) {
 
 namespace toolbar_settings = snow_shot::storage;
 
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_QR_RECOGNITION
-ScreenshotToolPalette::Tool tableQrToolFromSetting(const QString& value) {
-    return value == QStringLiteral("qr") ? ScreenshotToolPalette::Tool::Qr
-                                         : ScreenshotToolPalette::Tool::Table;
-}
-
-QString tableQrToolSetting(ScreenshotToolPalette::Tool tool) {
-    return tool == ScreenshotToolPalette::Tool::Qr ? QStringLiteral("qr") : QStringLiteral("table");
-}
-
-#endif
 ScreenshotToolPalette::Tool filterToolFromSetting(const QString& value) {
     if (value == QStringLiteral("rectangle-filter")) {
         return ScreenshotToolPalette::Tool::RectangleFilter;
@@ -549,9 +508,6 @@ QString actionToolShortcutId(const QString& itemId) {
     if (itemId == QStringLiteral("barcode-recognition")) {
         return QStringLiteral("qr_code_recognition");
     }
-    if (itemId == QStringLiteral("table-recognition")) {
-        return QStringLiteral("table_recognition");
-    }
     if (itemId == QStringLiteral("record-screen")) {
         return QStringLiteral("video_recording");
     }
@@ -564,22 +520,14 @@ QString actionToolShortcutId(const QString& itemId) {
     if (itemId == QStringLiteral("text-recognition")) {
         return QStringLiteral("text_recognition");
     }
-    if (itemId == QStringLiteral("text-translation")) {
-        return QStringLiteral("text_translation");
-    }
     if (itemId == QStringLiteral("scrolling-screenshot")) {
         return QStringLiteral("scrolling_screenshot");
     }
-    if (itemId == QStringLiteral("upload-to-cloud"))
-        return QStringLiteral("upload_to_cloud");
     if (itemId == QStringLiteral("print")) {
         return QStringLiteral("print");
     }
     if (itemId == QStringLiteral("save-as-file")) {
         return QStringLiteral("save_as_file");
-    }
-    if (itemId == QStringLiteral("image-editing")) {
-        return QStringLiteral("image_editing");
     }
     if (itemId == QStringLiteral("quick-save")) {
         return QStringLiteral("quick_save");
@@ -594,27 +542,11 @@ QString actionToolShortcutId(const QString& itemId) {
 }
 
 std::optional<ScreenshotToolPalette::Tool> actionTool(const QString& itemId) {
-    if (itemId == QStringLiteral("latex-recognition"))
-        return ScreenshotToolPalette::Tool::Latex;
-    if (itemId == QStringLiteral("convert-to-markdown")) {
-        return ScreenshotToolPalette::Tool::Markdown;
-    }
-    if (itemId == QStringLiteral("convert-to-html")) {
-        return ScreenshotToolPalette::Tool::Html;
-    }
     if (itemId == QStringLiteral("barcode-recognition")) {
         return ScreenshotToolPalette::Tool::Qr;
     }
-    if (itemId == QStringLiteral("document-recognition"))
-        return ScreenshotToolPalette::Tool::Document;
-    if (itemId == QStringLiteral("table-recognition")) {
-        return ScreenshotToolPalette::Tool::Table;
-    }
     if (itemId == QStringLiteral("text-recognition")) {
         return ScreenshotToolPalette::Tool::Ocr;
-    }
-    if (itemId == QStringLiteral("text-translation")) {
-        return ScreenshotToolPalette::Tool::TextTranslation;
     }
     if (itemId == QStringLiteral("scrolling-screenshot")) {
         return ScreenshotToolPalette::Tool::ScrollingScreenshot;
@@ -624,22 +556,10 @@ std::optional<ScreenshotToolPalette::Tool> actionTool(const QString& itemId) {
 
 QString actionToolItemId(ScreenshotToolPalette::Tool tool) {
     switch (tool) {
-    case ScreenshotToolPalette::Tool::Latex:
-        return QStringLiteral("latex-recognition");
-    case ScreenshotToolPalette::Tool::Markdown:
-        return QStringLiteral("convert-to-markdown");
-    case ScreenshotToolPalette::Tool::Html:
-        return QStringLiteral("convert-to-html");
     case ScreenshotToolPalette::Tool::Qr:
         return QStringLiteral("barcode-recognition");
-    case ScreenshotToolPalette::Tool::Document:
-        return QStringLiteral("document-recognition");
-    case ScreenshotToolPalette::Tool::Table:
-        return QStringLiteral("table-recognition");
     case ScreenshotToolPalette::Tool::Ocr:
         return QStringLiteral("text-recognition");
-    case ScreenshotToolPalette::Tool::TextTranslation:
-        return QStringLiteral("text-translation");
     case ScreenshotToolPalette::Tool::ScrollingScreenshot:
         return QStringLiteral("scrolling-screenshot");
     default:
@@ -1109,13 +1029,7 @@ ScreenshotToolPalette::ScreenshotToolPalette(const Options& options, QWidget* pa
       m_toolbarLayout(initialToolbarLayout(options)),
       m_actionToolsLayout(initialActionToolsLayout(options)),
       m_actionToolsLayoutExplicit(options.actionToolsLayout.has_value()) {
-    m_documentRecognitionModelState.selection = screenshotDedicatedRecognitionModelId();
-    m_tableRecognitionModelState.selection = screenshotDefaultVisionRecognitionModelId();
-    m_latexRecognitionModelState.selection = screenshotDefaultVisionRecognitionModelId();
     const toolbar_settings::ScreenshotToolbarSettings settings;
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_QR_RECOGNITION
-    m_tableQrEntryTool = tableQrToolFromSetting(settings.tableQrTool());
-#endif
     m_lastFilterTool = filterToolFromSetting(settings.lastFilterTool());
     m_lastHighlightTool = highlightToolFromSetting(settings.lastHighlightTool());
     m_lastEraserTool = eraserToolFromSetting(settings.lastEraserTool());
@@ -1267,10 +1181,8 @@ ScreenshotToolPalette::ScreenshotToolPalette(const Options& options, QWidget* pa
                     if (key == QStringLiteral("drawing/sync_tool_colors") ||
                         key == QStringLiteral("drawing/shared_tool_color"))
                         refreshColor();
-                    if (key == QStringLiteral("cloud_upload/configuration")) {
-                        setCloudUploadBusy(m_cloudUploadBusy);
-                    } else if (key ==
-                               QStringLiteral("drawing/always_show_first_toolbar_group_button")) {
+                    if (key ==
+                        QStringLiteral("drawing/always_show_first_toolbar_group_button")) {
                         refreshShortcutTooltips();
                     } else if (key.startsWith(QStringLiteral("screenshot_shortcuts/")) ||
                                key.startsWith(QStringLiteral("drawing_shortcuts/")) ||
@@ -1284,12 +1196,9 @@ ScreenshotToolPalette::ScreenshotToolPalette(const Options& options, QWidget* pa
                         m_lastEraserTool = eraserToolFromSetting(value.toString());
                     } else if (key == QStringLiteral("screenshot_toolbar/last_highlight_tool")) {
                         m_lastHighlightTool = highlightToolFromSetting(value.toString());
-                    } else if (key == QStringLiteral("text_recognition/model_type")) {
-                        syncTextRecognitionModelSelection();
                     }
                 });
     }
-    setCloudUploadBusy(m_cloudUploadBusy);
     m_scaleScope = new adqt::widgets::AdControlScaleScope(this, this);
     connect(this, &ScreenshotToolPalette::materializedScope, this, [this](QWidget* scope) {
         if (!m_scaleScope->applyCurrentScaleToSubtree(scope)) {
@@ -1579,16 +1488,13 @@ void ScreenshotToolPalette::releaseCapturePopups() {
     }
     // Group triggers live in the reusable main toolbar.
     QList<QPointer<adqt::widgets::AdPopover>> groupPopovers;
-    if (m_tableQrPopover != nullptr) {
-        groupPopovers.append(m_tableQrPopover);
-    }
     for (const auto& group : std::as_const(m_drawingToolGroups)) {
         if (group.popover != nullptr) {
             groupPopovers.append(group.popover);
         }
     }
     for (const auto& group : std::as_const(m_actionToolGroups)) {
-        if (group.popover != nullptr && group.popover != m_tableQrPopover) {
+        if (group.popover != nullptr) {
             groupPopovers.append(group.popover);
         }
     }
@@ -1851,22 +1757,14 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
         return false;
     }
 
-    const bool ocrVisible = m_activeTool == Tool::Ocr || m_activeTool == Tool::TextTranslation;
+    const bool ocrVisible = m_activeTool == Tool::Ocr;
     const bool copyAfterRecognitionVisible = m_activeTool == Tool::Ocr;
-    const bool targetLanguageVisible = m_activeTool == Tool::TextTranslation;
-    const bool documentVisible = m_activeTool == Tool::Document;
-    const bool tableVisible = m_activeTool == Tool::Table;
-    const bool qrVisible = m_activeTool == Tool::Qr || m_activeTool == Tool::Latex;
-    const bool conversionVisible = m_activeTool == Tool::Markdown || m_activeTool == Tool::Html;
-    const bool modelVisible =
-        documentVisible || tableVisible || m_activeTool == Tool::Latex || conversionVisible;
-    const bool originalVisible =
-        documentVisible || ocrVisible || tableVisible || qrVisible || conversionVisible;
+    const bool qrVisible = m_activeTool == Tool::Qr;
+    const bool originalVisible = ocrVisible || qrVisible;
     const bool scrollingVisible = m_activeTool == Tool::ScrollingScreenshot;
     const bool moveVisible = m_activeTool == Tool::Move && m_moveOptionsToolbarVisible;
-    const bool recognitionActionVisible = documentVisible || ocrVisible || tableVisible ||
-                                          qrVisible || scrollingVisible || conversionVisible ||
-                                          moveVisible;
+    const bool recognitionActionVisible =
+        ocrVisible || qrVisible || scrollingVisible || moveVisible;
     const bool recognitionControlsMatch =
         (m_showOriginalImageButton == nullptr ||
          m_showOriginalImageButton->isHidden() == !originalVisible) &&
@@ -1874,20 +1772,6 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
         (m_textEditButton == nullptr || m_textEditButton->isHidden() == !ocrVisible) &&
         (m_copyAfterRecognitionCheckbox == nullptr ||
          m_copyAfterRecognitionCheckbox->isHidden() == !copyAfterRecognitionVisible) &&
-        (m_textTargetLanguageSelect == nullptr ||
-         m_textTargetLanguageSelect->isHidden() == !targetLanguageVisible) &&
-        (m_textTranslationServiceSelect == nullptr ||
-         m_textTranslationServiceSelect->isHidden() == !targetLanguageVisible) &&
-        (m_jumpToTranslationPageButton == nullptr ||
-         m_jumpToTranslationPageButton->isHidden() ==
-             !(ocrVisible && m_jumpToTranslationPageVisible)) &&
-        (m_openDocumentFileButton == nullptr ||
-         m_openDocumentFileButton->isHidden() == !documentVisible) &&
-        (m_tableMergeButton == nullptr || m_tableMergeButton->isHidden() == !tableVisible) &&
-        (m_openSpreadsheetFileButton == nullptr ||
-         m_openSpreadsheetFileButton->isHidden() == !tableVisible) &&
-        (m_recognitionModelSelect == nullptr ||
-         m_recognitionModelSelect->isHidden() == !modelVisible) &&
         (m_scrollingRecognitionControls == nullptr ||
          m_scrollingRecognitionControls->isHidden() == !scrollingVisible);
     if (m_actionToolbarTargetVisible == actionToolbarVisible &&
@@ -1912,14 +1796,6 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
     if (m_textEditButton != nullptr) {
         m_textEditButton->setVisible(ocrVisible);
     }
-    if (m_textTranslateButton != nullptr) {
-        m_textTranslateButton->setVisible(ocrVisible);
-    }
-    if (m_jumpToTranslationPageButton != nullptr) {
-        m_jumpToTranslationPageButton->setVisible(ocrVisible && m_jumpToTranslationPageVisible);
-    }
-    setStyleToolbarSpacingVisible(m_jumpToTranslationPageLeadingSpacer,
-                                  ocrVisible && m_jumpToTranslationPageVisible);
     if (m_copyAfterRecognitionCheckbox) {
         m_copyAfterRecognitionCheckbox->setVisible(copyAfterRecognitionVisible);
         setStyleToolbarSpacingVisible(m_copyAfterRecognitionSpacer, copyAfterRecognitionVisible);
@@ -1936,31 +1812,6 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
     if (m_textPunctuationSelect != nullptr) {
         m_textPunctuationSelect->setVisible(ocrVisible);
     }
-    if (m_textRecognitionModelSelect != nullptr)
-        m_textRecognitionModelSelect->setVisible(ocrVisible);
-    if (m_textTargetLanguageSelect != nullptr)
-        m_textTargetLanguageSelect->setVisible(targetLanguageVisible);
-    setStyleToolbarSpacingVisible(m_textTargetLanguageSpacer, targetLanguageVisible);
-    if (m_textTranslationServiceSelect != nullptr)
-        m_textTranslationServiceSelect->setVisible(targetLanguageVisible);
-    setStyleToolbarSpacingVisible(m_textTranslationServiceSpacer, targetLanguageVisible);
-    if (m_tableMergeButton != nullptr) {
-        m_tableMergeButton->setVisible(tableVisible);
-    }
-    if (m_tableSplitButton != nullptr) {
-        m_tableSplitButton->setVisible(tableVisible);
-    }
-    if (m_tableResetButton != nullptr) {
-        m_tableResetButton->setVisible(tableVisible);
-    }
-    if (m_openDocumentFileButton != nullptr)
-        m_openDocumentFileButton->setVisible(documentVisible);
-    if (m_openSpreadsheetFileButton != nullptr)
-        m_openSpreadsheetFileButton->setVisible(tableVisible);
-    if (m_recognitionModelSelect != nullptr) {
-        m_recognitionModelSelect->setVisible(modelVisible);
-    }
-    setStyleToolbarSpacingVisible(m_recognitionModelSpacer, modelVisible);
     if (m_scrollingRecognitionControls != nullptr) {
         m_scrollingRecognitionControls->setVisible(scrollingVisible);
     }
@@ -1975,14 +1826,9 @@ bool ScreenshotToolPalette::setSecondaryToolbarVisibility(bool actionToolbarVisi
     };
     setSpacersVisible(m_selectionActionSpacers, !recognitionActionVisible);
     setSpacersVisible(m_textActionSpacers, ocrVisible);
-    setSpacersVisible(m_tableActionSpacers, tableVisible);
-    setSpacersVisible(m_documentActionSpacers, documentVisible);
     for (QFrame* separator : std::as_const(m_styleSeparatorFrames)) {
         if (separator != nullptr && separator->parentWidget() == m_selectActionPanel) {
-            separator->setVisible(separator == m_openDocumentFileSeparator ? documentVisible
-                                  : separator == m_openSpreadsheetFileSeparator
-                                      ? tableVisible
-                                      : !recognitionActionVisible);
+            separator->setVisible(!recognitionActionVisible);
         }
     }
     if (m_selectActionLayout != nullptr) {
@@ -2224,9 +2070,6 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
                 return;
             }
         }
-        if (m_recognitionModelSelect != nullptr) {
-            m_recognitionModelSelect->setPopupVisible(false);
-        }
         const std::optional<ActionFamily> previousActionFamily =
             m_activeTool.has_value() ? actionFamilyForTool(*m_activeTool) : std::nullopt;
         const std::optional<ActionFamily> nextActionFamily = actionFamilyForTool(tool);
@@ -2294,7 +2137,6 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
     }
 
     m_activeTool = tool;
-    refreshRecognitionModelSelect();
     setActiveToolButton(toolEntryButton(tool));
     updateHistoryActionAvailability();
     const bool styleControlsChanged = setStyleControlsActive(tool);
@@ -2317,57 +2159,9 @@ void ScreenshotToolPalette::setActiveTool(Tool tool) {
     }
 }
 
-void ScreenshotToolPalette::setTableQrEntryTool(Tool tool) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_QR_RECOGNITION
-    if (tool != Tool::Table && tool != Tool::Qr) {
-        return;
-    }
-    if (m_options.actionToolsLayoutKind !=
-        snow_shot::storage::ScreenshotToolbarLayoutKind::ActionTools) {
-        selectActionToolGroupEntry(actionToolItemId(tool));
-        return;
-    }
-    static_cast<void>(
-        toolbar_settings::ScreenshotToolbarSettings().setTableQrTool(tableQrToolSetting(tool)));
-    m_tableQrEntryTool = tool;
-    refreshTableQrTrigger();
-    selectActionToolGroupEntry(tool == Tool::Qr ? QStringLiteral("barcode-recognition")
-                                                : QStringLiteral("table-recognition"));
-#else
-    Q_UNUSED(tool);
-#endif
-}
-
-void ScreenshotToolPalette::refreshTableQrTrigger() {
-    if (m_tableButton == nullptr) {
-        return;
-    }
-    QString entryItemId = actionToolItemId(m_tableQrEntryTool);
-    for (const ActionToolGroup& group : std::as_const(m_actionToolGroups)) {
-        if (group.trigger == m_tableButton) {
-            const QString activeItemId = m_activeTool ? actionToolItemId(*m_activeTool) : QString();
-            entryItemId = toolbarGroupEntryItemId(group, activeItemId);
-            break;
-        }
-    }
-    const bool table = entryItemId == QStringLiteral("table-recognition");
-    configureScreenshotToolPaletteTooltip(m_tableButton,
-                                          table ? "Table recognition" : "Barcode recognition");
-    applyScreenshotShortcutTooltip(
-        m_tableButton,
-        table ? QStringLiteral("Table recognition") : QStringLiteral("Barcode recognition"),
-        table ? QStringLiteral("table_recognition") : QStringLiteral("qr_code_recognition"));
-    setScreenshotToolPaletteToolButtonIcon(m_tableButton,
-                                           table ? custom_outlined_icons::TableRecognition()
-                                                 : outlined_icons::Qrcode());
-    updateTableQrEnabled();
-}
-
 void ScreenshotToolPalette::selectDynamicEntryTool(Tool tool) {
     if (!drawingToolItemId(tool).isEmpty()) {
         selectDrawingToolGroupEntry(tool);
-    } else if (tool == Tool::Table || tool == Tool::Qr) {
-        setTableQrEntryTool(tool);
     } else if (const auto item = actionToolItemId(tool); !item.isEmpty()) {
         selectActionToolGroupEntry(item);
     }
@@ -2376,48 +2170,20 @@ void ScreenshotToolPalette::selectDynamicEntryTool(Tool tool) {
 void ScreenshotToolPalette::refreshRecognitionProgress() {
     const auto& progress = m_recognition.progress;
     updateTextRecognitionBusy();
-    if (m_tableButton && !m_tableQrPopover)
-        m_tableButton->setBusy(m_tableQrEntryTool == Tool::Qr ? progress.qr : progress.table);
-    if (m_latexButton)
-        m_latexButton->setBusy(progress.latex);
-    if (m_markdownButton)
-        m_markdownButton->setBusy(progress.markdown);
-    if (m_htmlButton)
-        m_htmlButton->setBusy(progress.html);
-    if (m_documentButton)
-        m_documentButton->setBusy(progress.document);
-    if (m_activeTool == Tool::Document && m_recognitionModelSelect)
-        m_recognitionModelSelect->setLoading(progress.document);
-    refreshTableEditingControls();
+    if (m_qrButton)
+        m_qrButton->setBusy(progress.qr);
 
-    // The entry and open options already have their identities. Progress changes
-    // do not require recomputing group membership, icons, shortcuts or tooltips.
     const auto mirrorProgress = [this](adqt::widgets::AdButton* button) {
         if (button)
             button->setBusy(
                 actionToolState(button->property("screenshotToolbarItemId").toString()).busy);
     };
     for (const auto& group : std::as_const(m_actionToolGroups)) {
-        if (group.ownsTrigger || group.trigger == m_tableButton)
+        if (group.ownsTrigger || group.trigger == m_qrButton)
             mirrorProgress(group.trigger);
         for (auto* option : group.optionButtons)
             mirrorProgress(option);
     }
-}
-
-void ScreenshotToolPalette::updateTableQrEnabled() {
-    if (m_tableOptionButton != nullptr) {
-        m_tableOptionButton->setEnabled(m_tableEnabled);
-    }
-    if (m_qrButton != nullptr) {
-        m_qrButton->setEnabled(m_qrEnabled);
-    }
-    if (m_tableButton != nullptr) {
-        const bool currentEnabled = m_tableQrEntryTool == Tool::Qr ? m_qrEnabled : m_tableEnabled;
-        m_tableButton->setEnabled(m_tableQrPopover != nullptr ? m_tableEnabled || m_qrEnabled
-                                                              : currentEnabled);
-    }
-    refreshActionToolGroups();
 }
 
 void ScreenshotToolPalette::setSelectionOpacity(qreal opacity, bool mixed) {
@@ -2496,11 +2262,9 @@ void ScreenshotToolPalette::setScrollingFileOnly(bool fileOnly) {
     for (const auto& command : snow_shot::presentation::screenshotCaptureCommands) {
         if (!command.requiresInteractiveImage)
             continue;
-        if (auto* button = actionToolSourceButton(QString(command.item));
-            button && button != m_cloudUploadButton)
+        if (auto* button = actionToolSourceButton(QString(command.item)); button)
             button->setEnabled(!fileOnly);
     }
-    setCloudUploadBusy(m_cloudUploadBusy);
     updateScrollingRecognitionButtons();
     const bool saveInLayout =
         std::ranges::any_of(m_actionToolsLayout.positions, [](const auto& items) {
@@ -3271,25 +3035,9 @@ void ScreenshotToolPalette::setRecaptureBusy(bool busy) {
 }
 
 void ScreenshotToolPalette::setQrCodeState(bool available, bool visible, const QString& error) {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION
-    m_qrCodeAvailable = available;
-    m_qrCodeVisible = visible;
-    m_qrCodeError = error;
-    if (m_showQrCodeButton) {
-        m_showQrCodeButton->setEnabled(available && !m_recaptureBusy);
-        m_showQrCodeButton->setCheckable(true);
-        m_showQrCodeButton->setCheckedUsesActiveStyle(false);
-        const QSignalBlocker blocker(m_showQrCodeButton);
-        m_showQrCodeButton->setChecked(available && visible);
-        setScreenshotToolPaletteButtonActive(m_showQrCodeButton, available && visible);
-        m_showQrCodeButton->setAccessibleName(tr("Show QR code"));
-        m_showQrCodeButton->setToolTip(error.isEmpty() ? tr("Show QR code") : error);
-    }
-#else
     Q_UNUSED(available);
     Q_UNUSED(visible);
     Q_UNUSED(error);
-#endif
 }
 
 bool ScreenshotToolPalette::recaptureBusy() const {
@@ -3297,18 +3045,13 @@ bool ScreenshotToolPalette::recaptureBusy() const {
 }
 
 void ScreenshotToolPalette::resetRecognitionState() {
-    for (auto* model :
-         {&m_tableRecognitionModelState, &m_latexRecognitionModelState, &m_conversionModelState})
-        model->clearSession();
     if (m_recognition != RecognitionState{}) {
         m_recognition = {};
         refreshRecognitionProgress();
         refreshTextEditingControls();
-        refreshTextTranslationServiceSelect();
         setShowOriginalImage(false);
         updateHistoryActionAvailability();
     }
-    refreshRecognitionModelSelect();
 }
 
 void ScreenshotToolPalette::setRecognitionProgress(const ScreenshotRecognitionProgress& progress) {
@@ -3325,9 +3068,6 @@ void ScreenshotToolPalette::setOcrEnabled(bool enabled) {
     m_ocrEnabled = enabled;
     if (m_ocrButton != nullptr) {
         m_ocrButton->setEnabled(enabled);
-    }
-    if (m_textTranslationButton != nullptr) {
-        m_textTranslationButton->setEnabled(enabled);
     }
     refreshActionToolGroups();
 }
@@ -3362,10 +3102,6 @@ void ScreenshotToolPalette::updateScrollingAutoScrollDirection() {
 
 void ScreenshotToolPalette::updateScrollingRecognitionButtons() {
     updateScrollingAutoScrollDirection();
-    if (m_scrollingSplitButton)
-        m_scrollingSplitButton->setEnabled(!m_scrollingFileOnly);
-    if (m_scrollingEditButton)
-        m_scrollingEditButton->setEnabled(!m_scrollingFileOnly);
     if (m_scrollingMoveHorizontalButton)
         m_scrollingMoveHorizontalButton->setEnabled(
             m_scrollingScreenshotMode &&
@@ -3386,96 +3122,29 @@ void ScreenshotToolPalette::updateScrollingRecognitionButtons() {
     updateButton(m_scrollingHorizontalButton, ScreenshotScrollingRecognitionMode::Horizontal);
 }
 
-void ScreenshotToolPalette::setTableEnabled(bool enabled) {
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (m_tableEnabled == enabled) {
-        return;
-    }
-    m_tableEnabled = enabled;
-    updateTableQrEnabled();
-#else
-    Q_UNUSED(enabled);
-#endif
-}
-
 void ScreenshotToolPalette::setQrEnabled(bool enabled) {
-#if SNOW_SHOT_ENABLE_QR_RECOGNITION
-    if (m_qrEnabled == enabled) {
-        return;
-    }
-    m_qrEnabled = enabled;
-    updateTableQrEnabled();
-#else
     Q_UNUSED(enabled);
-#endif
-}
-
-void ScreenshotToolPalette::setTableEditingState(const ScreenshotRecognitionTableState& state) {
-    if (m_recognition.table == state)
-        return;
-    m_recognition.table = state;
-    refreshTableEditingControls();
-    updateHistoryActionAvailability();
-}
-
-void ScreenshotToolPalette::refreshTableEditingControls() {
-    const auto& table = m_recognition.table;
-    const auto& progress = m_recognition.progress;
-    if (m_openDocumentFileButton)
-        m_openDocumentFileButton->setEnabled(progress.documentAvailable && !progress.document);
-    if (m_openSpreadsheetFileButton)
-        m_openSpreadsheetFileButton->setEnabled(table.available && !progress.table);
-    if (m_tableMergeButton)
-        m_tableMergeButton->setEnabled(table.available && table.canMerge);
-    if (m_tableSplitButton)
-        m_tableSplitButton->setEnabled(table.available && table.canSplit);
-    if (m_tableResetButton)
-        m_tableResetButton->setEnabled(table.available && table.canReset);
-}
-
-void ScreenshotToolPalette::setLatexEditingState(const ScreenshotRecognitionLatexState& state) {
-    if (m_recognition.latex == state)
-        return;
-    m_recognition.latex = state;
-    updateHistoryActionAvailability();
 }
 
 void ScreenshotToolPalette::setRecognitionTextState(const ScreenshotRecognitionTextState& state) {
     if (m_recognition.text == state)
         return;
-    const bool streamingChanged = m_recognition.text.streaming != state.streaming;
     m_recognition.text = state;
     refreshTextEditingControls();
     updateHistoryActionAvailability();
-    if (!m_options.hostSelectsTool && state.translating() && m_activeTool == Tool::Ocr &&
-        snow_shot::app::edition::textTranslation) {
-        setActiveTool(Tool::TextTranslation);
-    } else if (streamingChanged) {
-        refreshRecognitionProgress();
-    }
 }
 
 void ScreenshotToolPalette::refreshTextEditingControls() {
     const auto& text = m_recognition.text;
-    const bool locked = text.translating() && (!text.editing() || text.streaming);
     if (m_textEditButton) {
         m_textEditButton->setEnabled(text.available);
         setScreenshotToolPaletteButtonActive(m_textEditButton, text.available && text.editing());
     }
-    if (m_textTranslateButton) {
-        m_textTranslateButton->setEnabled(text.available);
-        setScreenshotToolPaletteButtonActive(m_textTranslateButton, text.translating());
-    }
-    if (m_jumpToTranslationPageButton)
-        m_jumpToTranslationPageButton->setEnabled(text.available);
     if (m_textSettingsButton)
         m_textSettingsButton->setEnabled(text.available);
-    if (m_textRecognitionModelSelect)
-        m_textRecognitionModelSelect->setEnabled(text.canChangeModel);
     if (m_textResetButton)
-        m_textResetButton->setEnabled(text.available && !locked &&
-                                      (text.translating() ? text.canReset : text.editing()));
-    const auto syncTransform = [enabled = text.available && !locked](
+        m_textResetButton->setEnabled(text.available && text.editing());
+    const auto syncTransform = [enabled = text.available](
                                    adqt::widgets::AdSelect* select, const QString& value) {
         if (!select)
             return;
@@ -3494,25 +3163,6 @@ void ScreenshotToolPalette::setCopyAfterRecognitionState(Qt::CheckState state) {
         m_copyAfterRecognitionCheckbox->setTristate(state == Qt::PartiallyChecked);
         m_copyAfterRecognitionCheckbox->setCheckState(state);
     }
-}
-
-void ScreenshotToolPalette::setJumpToTranslationPageVisible(bool visible) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (m_jumpToTranslationPageVisible == visible) {
-        return;
-    }
-    m_jumpToTranslationPageVisible = visible && snow_shot::app::edition::textTranslation;
-    if (m_jumpToTranslationPageButton == nullptr) {
-        return;
-    }
-    if (applyActiveToolSecondaryToolbarVisibility()) {
-        updateToolbarGeometry();
-        update();
-        emit visibleContentChanged();
-    }
-#else
-    Q_UNUSED(visible);
-#endif
 }
 
 bool ScreenshotToolPalette::scrollingScreenshotMode() const {
@@ -4191,14 +3841,10 @@ void ScreenshotToolPalette::applyScaledToolbarMetrics() {
             }
         }
         for (adqt::widgets::AdSelect* select :
-             {m_textFormattingSelect, m_textPunctuationSelect, m_textRecognitionModelSelect,
-              m_textTargetLanguageSelect, m_textTranslationServiceSelect, m_drawTemplateSelect}) {
+             {m_textFormattingSelect, m_textPunctuationSelect, m_drawTemplateSelect}) {
             ScreenshotToolPaletteSelectEditor editor{select, TEXT_TRANSFORM_SELECT_WIDTH};
             configureScreenshotToolPaletteSelectEditor(editor, metrics);
         }
-        ScreenshotToolPaletteSelectEditor recognitionModelEditor{m_recognitionModelSelect,
-                                                                 RECOGNITION_MODEL_SELECT_WIDTH};
-        configureScreenshotToolPaletteSelectEditor(recognitionModelEditor, metrics);
         for (adqt::widgets::AdButton* button :
              {m_scrollingVerticalButton, m_scrollingHorizontalButton,
               m_scrollingMoveHorizontalButton, m_scrollingMoveVerticalButton, m_addRegionButton,
@@ -4994,44 +4640,6 @@ bool ScreenshotToolPalette::eventFilter(QObject* watched, QEvent* event) {
         }
     }
 
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    // Translation remains a navigation action while its background requests are busy.
-    auto* watchedButton = qobject_cast<adqt::widgets::AdButton*>(watched);
-    const bool translationTrigger =
-        watchedButton != nullptr && watchedButton->property("screenshotToolbarItemId").toString() ==
-                                        QStringLiteral("text-translation");
-    if (event != nullptr && ((watched == m_textTranslationButton) || translationTrigger) &&
-        watchedButton != nullptr && watchedButton->isEnabled() && watchedButton->busy()) {
-        if (event->type() == QEvent::MouseButtonPress ||
-            event->type() == QEvent::MouseButtonRelease) {
-            const auto* mouse = static_cast<QMouseEvent*>(event);
-            if (mouse->button() == Qt::LeftButton) {
-                const bool pressed = event->type() == QEvent::MouseButtonPress;
-                const bool activate = !pressed && watchedButton->isDown() &&
-                                      watchedButton->rect().contains(mouse->position().toPoint());
-                watchedButton->setDown(pressed);
-                if (activate) {
-                    activateToolFromToolbar(Tool::TextTranslation);
-                }
-                return true;
-            }
-        } else if (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease) {
-            const auto* key = static_cast<QKeyEvent*>(event);
-            const auto command = snow_shot::shortcuts::commandKey(*key);
-            if (command == Qt::Key_Space || command == Qt::Key_Return) {
-                if (!key->isAutoRepeat()) {
-                    const bool pressed = event->type() == QEvent::KeyPress;
-                    const bool activate = !pressed && watchedButton->isDown();
-                    watchedButton->setDown(pressed);
-                    if (activate) {
-                        activateToolFromToolbar(Tool::TextTranslation);
-                    }
-                }
-                return true;
-            }
-        }
-    }
-#endif
     if (event != nullptr && event->type() == QEvent::Wheel &&
         handleToolbarWheel(static_cast<QWheelEvent*>(event), qobject_cast<QWidget*>(watched))) {
         return true;
@@ -5065,16 +4673,10 @@ void ScreenshotToolPalette::retranslateUi() {
         updateToolbarGeometry();
     }
     retranslateScreenshotToolPalette(this);
-    if (m_textRecognitionModelSelect != nullptr) {
-        m_textRecognitionModelSelect->setLabelFormatter(
-            m_textRecognitionModelSelect->labelFormatter());
-    }
     setSelectionBackgroundOpacityState(m_backgroundOpacityPercent, m_backgroundOpacityAvailable);
     setLayoutCompactionState(m_layoutCompaction, m_layoutCompactionAvailable,
                              m_layoutCompactionCanvasUsesPoints);
-    refreshRecognitionModelSelect();
     retranslateDrawTemplateUi();
-    refreshTextTranslationServiceSelect();
     if (m_styleControls != nullptr) {
         m_styleControls->retranslateWatermarkTemplateUi();
         m_styleControls->retranslateTextEmphasisUi();
@@ -5159,9 +4761,6 @@ void ScreenshotToolPalette::refreshShortcutTooltips() {
     }
     for (int groupIndex = 0; groupIndex < m_drawingToolGroups.size(); ++groupIndex) {
         refreshDrawingToolGroup(groupIndex);
-    }
-    if (m_tableButton != nullptr) {
-        refreshTableQrTrigger();
     }
     refreshActionToolGroups();
     refreshConfirmShortcutHint();
@@ -5261,10 +4860,7 @@ void ScreenshotToolPalette::createMainToolbar(const Options& options) {
     const bool hasEditingTools = addMainToolButtons(options, panelLayout);
     const bool hasSecondaryTools =
         options.showScreenRecordButton || options.showOcrTool ||
-        (options.showTextTranslationTool && snow_shot::app::edition::textTranslation) ||
-        (options.showTableTool && snow_shot::app::edition::tableRecognition) ||
         (options.showQrTool && snow_shot::app::edition::qrRecognition) ||
-        (options.showImageConversionTools && snow_shot::app::edition::imageConversion) ||
         options.showScrollingScreenshotTool ||
         (options.showSaveButton && !options.saveButtonWithResultActions) ||
         (!options.showRecordingControls && (options.actions & PinAction) != 0);
@@ -5288,15 +4884,6 @@ void ScreenshotToolPalette::createMainToolbar(const Options& options) {
             addMainToolbarSeparator();
         }
         addMainActionButtons(options, panelLayout);
-    }
-
-    if (options.showImageEditingAction) {
-        m_imageEditingButton =
-            addActionButton(QT_TR_NOOP("Image editing"), custom_outlined_icons::ImageEditing());
-        m_imageEditingButton->setObjectName(QStringLiteral("screenshotImageEditingButton"));
-        applyActionToolShortcutTooltip(m_imageEditingButton, QStringLiteral("image-editing"));
-        connect(m_imageEditingButton, &adqt::widgets::AdButton::clicked, this,
-                [this] { activateActionTool(QStringLiteral("image-editing")); });
     }
 
     if (options.showTrailingDragHandle) {
@@ -5425,39 +5012,9 @@ void ScreenshotToolPalette::requestToolActivation(Tool tool) {
     case Tool::Ocr:
         emit ocrRequested();
         break;
-    case Tool::TextTranslation:
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        emit textTranslationRequested();
-#endif
-        break;
-    case Tool::Document:
-#if SNOW_SHOT_ENABLE_DOCUMENT_RECOGNITION
-        emit documentRequested();
-#endif
-        break;
-    case Tool::Table:
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        emit tableRequested();
-#endif
-        break;
     case Tool::Qr:
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
         emit qrRequested();
-#endif
-        break;
-    case Tool::Latex:
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-        emit latexRequested();
-#endif
-        break;
-    case Tool::Markdown:
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-        emit markdownRequested();
-#endif
-        break;
-    case Tool::Html:
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-        emit htmlRequested();
 #endif
         break;
     case Tool::ScrollingScreenshot:
@@ -5626,18 +5183,9 @@ bool ScreenshotToolPalette::historyActionEnabled(const QString& itemId) const {
         return false;
     }
     const bool undo = itemId == QStringLiteral("undo");
-    if (m_activeTool == Tool::Latex)
-        return m_recognition.latex.available &&
-               (undo ? m_recognition.latex.canUndo : m_recognition.latex.canRedo);
-    if (m_activeTool == Tool::Document || m_activeTool == Tool::Qr ||
-        m_activeTool == Tool::Markdown || m_activeTool == Tool::Html) {
+    if (m_activeTool == Tool::Qr)
         return false;
-    }
-    if (m_activeTool == Tool::Table) {
-        return m_recognition.table.available &&
-               (undo ? m_recognition.table.canUndo : m_recognition.table.canRedo);
-    }
-    if (m_activeTool == Tool::Ocr || m_activeTool == Tool::TextTranslation) {
+    if (m_activeTool == Tool::Ocr) {
         return m_recognition.text.available && m_recognition.text.editing() &&
                (undo ? m_recognition.text.canUndo : m_recognition.text.canRedo);
     }
@@ -5824,21 +5372,8 @@ ScreenshotToolPalette::actionToolSourceButton(const QString& itemId) const {
     if (m_options.showRecordingControls) {
         return recordingActionSourceButton(itemId);
     }
-    if (const auto strip = toolbar_layout::imageEditingStripIndex(itemId))
-        return m_imageEditingStripButtons[*strip];
-    if (itemId == QStringLiteral("document-recognition"))
-        return m_documentButton;
-    if (itemId == QStringLiteral("latex-recognition"))
-        return m_latexButton;
-    if (itemId == QStringLiteral("convert-to-markdown")) {
-        return m_markdownButton;
-    }
-    if (itemId == QStringLiteral("convert-to-html")) {
-        return m_htmlButton;
-    }
-    if (itemId == QStringLiteral("barcode-recognition") ||
-        itemId == QStringLiteral("table-recognition")) {
-        return m_tableButton;
+    if (itemId == QStringLiteral("barcode-recognition")) {
+        return m_qrButton;
     }
     if (itemId == QStringLiteral("record-screen")) {
         return m_screenRecordButton;
@@ -5852,14 +5387,9 @@ ScreenshotToolPalette::actionToolSourceButton(const QString& itemId) const {
     if (itemId == QStringLiteral("text-recognition")) {
         return m_ocrButton;
     }
-    if (itemId == QStringLiteral("text-translation")) {
-        return m_textTranslationButton;
-    }
     if (itemId == QStringLiteral("scrolling-screenshot")) {
         return m_scrollingScreenshotButton;
     }
-    if (itemId == QStringLiteral("upload-to-cloud"))
-        return m_cloudUploadButton;
     if (itemId == QStringLiteral("airdrop")) {
         return m_airDropButton;
     }
@@ -5868,9 +5398,6 @@ ScreenshotToolPalette::actionToolSourceButton(const QString& itemId) const {
     }
     if (itemId == QStringLiteral("save-as-file")) {
         return m_saveButton;
-    }
-    if (itemId == QStringLiteral("image-editing")) {
-        return m_imageEditingButton;
     }
     if (itemId == QStringLiteral("quick-save")) {
         return m_quickSaveButton;
@@ -5902,9 +5429,6 @@ bool ScreenshotToolPalette::actionToolAvailable(const QString& itemId) const {
     if (itemId == QStringLiteral("barcode-recognition")) {
         return (m_options.showQrTool && snow_shot::app::edition::qrRecognition);
     }
-    if (itemId == QStringLiteral("table-recognition")) {
-        return (m_options.showTableTool && snow_shot::app::edition::tableRecognition);
-    }
     return actionToolSourceButton(itemId) != nullptr;
 }
 
@@ -5913,11 +5437,6 @@ ScreenshotToolPalette::actionToolState(const QString& itemId) const {
     if (m_scrollingFileOnly &&
         snow_shot::presentation::captureActionRequiresInteractiveImage(itemId))
         return {};
-    if (itemId == QStringLiteral("document-recognition"))
-        return {m_tableEnabled, m_recognition.progress.document};
-    if (itemId == QStringLiteral("table-recognition")) {
-        return {m_tableEnabled, m_recognition.progress.table};
-    }
     if (itemId == QStringLiteral("barcode-recognition")) {
         return {m_qrEnabled, m_recognition.progress.qr};
     }
@@ -5943,17 +5462,7 @@ bool ScreenshotToolPalette::activateActionTool(const QString& itemId, bool toggl
         return isEnabled() && activateToolFromToolbar(*tool, toggleVisibleButton);
     if (!canActivateActionTool(itemId))
         return false;
-    if (const auto strip = toolbar_layout::imageEditingStripIndex(itemId)) {
-        if (m_activeImageEditingStripId == itemId)
-            activateDefaultToolbarTool();
-        else
-            emit imageEditingStripToolRequested(
-                toolbar_layout::imageEditingStripTools[*strip].mode);
-        return true;
-    }
-    if (itemId != QStringLiteral("image-editing")) {
-        selectActionToolGroupEntry(itemId);
-    }
+    selectActionToolGroupEntry(itemId);
     if (m_options.showRecordingControls) {
         for (const ActionToolGroup& group : std::as_const(m_actionToolGroups)) {
             if (group.itemIds.contains(itemId) && group.popover != nullptr) {
@@ -5989,12 +5498,8 @@ bool ScreenshotToolPalette::activateActionTool(const QString& itemId, bool toggl
         emit airDropRequested();
     } else if (itemId == QStringLiteral("print")) {
         emit printRequested();
-    } else if (itemId == QStringLiteral("upload-to-cloud")) {
-        emit cloudUploadRequested();
     } else if (itemId == QStringLiteral("save-as-file")) {
         emit saveRequested();
-    } else if (itemId == QStringLiteral("image-editing")) {
-        emit imageEditingRequested();
     } else if (itemId == QStringLiteral("copy")) {
         emit copyRequested();
     } else if (itemId == QStringLiteral("confirm")) {
@@ -6036,13 +5541,6 @@ void ScreenshotToolPalette::clearActionToolGroups() {
         }
     }
     m_actionToolGroups.clear();
-    if (m_tableQrPopover != nullptr) {
-        m_tableQrPopover->hide();
-        m_tableOptionButton = nullptr;
-        m_qrButton = nullptr;
-        m_tableQrOptionButtons.clear();
-        m_tableQrOptionValues.clear();
-    }
 }
 
 void ScreenshotToolPalette::releaseActionToolGroupPopover(adqt::widgets::AdButton* trigger) {
@@ -6053,12 +5551,6 @@ void ScreenshotToolPalette::releaseActionToolGroupPopover(adqt::widgets::AdButto
         group.optionButtons.clear();
         group.optionValues.clear();
         group.popoverConstructing = false;
-        if (group.popover == m_tableQrPopover) {
-            m_tableOptionButton = nullptr;
-            m_qrButton = nullptr;
-            m_tableQrOptionButtons.clear();
-            m_tableQrOptionValues.clear();
-        }
         return;
     }
 }
@@ -6093,11 +5585,6 @@ void ScreenshotToolPalette::applyActionToolShortcutTooltip(QWidget* widget, cons
             applyPinToScreenShortcutTooltip(widget, QString::fromUtf8(descriptor->label),
                                             QStringLiteral("drawing_mode"));
         }
-    } else if (itemId == QStringLiteral("image-editing") &&
-               m_options.actionToolsLayoutKind ==
-                   snow_shot::storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
-        applyPinToScreenShortcutTooltip(widget, QString::fromUtf8(descriptor->label),
-                                        actionToolShortcutId(itemId));
     } else {
         applyScreenshotShortcutTooltip(widget, QString::fromUtf8(descriptor->label),
                                        actionToolShortcutId(itemId));
@@ -6109,8 +5596,7 @@ void ScreenshotToolPalette::refreshActionToolGroup(int groupIndex) {
         return;
     }
     ActionToolGroup& group = m_actionToolGroups[groupIndex];
-    const QString activeItemId =
-        m_activeTool ? actionToolItemId(*m_activeTool) : m_activeImageEditingStripId;
+    const QString activeItemId = m_activeTool ? actionToolItemId(*m_activeTool) : QString();
     QString entryItemId = toolbarGroupEntryItemId(group, activeItemId);
     if (m_scrollingFileOnly) {
         const QString save = QStringLiteral("save-as-file");
@@ -6222,9 +5708,7 @@ void ScreenshotToolPalette::ensureActionToolGroupPopover(adqt::widgets::AdButton
         }
         group.popoverConstructing = true;
         ScreenshotToolPaletteOptionPopoverEditorConfig config;
-        config.contentObjectName = group.popover == m_tableQrPopover
-                                       ? QStringLiteral("screenshotTableQrPopoverContent")
-                                       : QStringLiteral("screenshotActionToolGroupPopoverContent");
+        config.contentObjectName = QStringLiteral("screenshotActionToolGroupPopoverContent");
         config.optionSpacing = TOOLBAR_ITEM_SPACING;
         for (const QString& itemId : std::as_const(group.popoverItemIds)) {
             const toolbar_layout::EditorDescriptor* descriptor =
@@ -6257,15 +5741,6 @@ void ScreenshotToolPalette::ensureActionToolGroupPopover(adqt::widgets::AdButton
             button->setProperty("screenshotToolbarItemId", itemId);
             button->setBusyIndicatorPresentation(
                 adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-            if (group.popover == m_tableQrPopover) {
-                const bool table = itemId == QStringLiteral("table-recognition");
-                (table ? m_tableOptionButton : m_qrButton) = button;
-                button->setObjectName(table
-                                          ? QStringLiteral("screenshotTableRecognitionOptionButton")
-                                          : QStringLiteral("screenshotQrRecognitionOptionButton"));
-                m_tableQrOptionButtons.push_back(button);
-                m_tableQrOptionValues.push_back(static_cast<int>(table ? Tool::Table : Tool::Qr));
-            }
         }
         group.popoverConstructing = false;
         refreshActionToolGroup(static_cast<int>(&group - m_actionToolGroups.data()));
@@ -6285,39 +5760,14 @@ adqt::widgets::AdButton* ScreenshotToolPalette::createActionToolGroup(const QStr
     const QStringList& availableItemIds = stack.itemIds;
     if (availableItemIds.isEmpty())
         return nullptr;
-    const QSet<QString> recognitionItems{QStringLiteral("barcode-recognition"),
-                                         QStringLiteral("table-recognition")};
     ActionToolGroup group;
     group.itemIds = availableItemIds;
     group.entryItemId = stack.entryItemId();
     group.popoverItemIds = stack.popoverItemIds;
-    const QSet<QString> items(availableItemIds.cbegin(), availableItemIds.cend());
-    const bool nativeRecognitionGroup =
-        items == recognitionItems && m_tableButton != nullptr && m_tableQrPopover != nullptr &&
-        m_options.actionToolsLayoutKind ==
-            snow_shot::storage::ScreenshotToolbarLayoutKind::ActionTools;
-    const bool recognitionNeedsIndependentTrigger =
-        availableItemIds.size() == 1 &&
-        (availableItemIds.constFirst() == QStringLiteral("barcode-recognition") ||
-         availableItemIds.constFirst() == QStringLiteral("table-recognition")) &&
-        (m_options.showTableTool && snow_shot::app::edition::tableRecognition) &&
-        (m_options.showQrTool && snow_shot::app::edition::qrRecognition);
-
-    if (nativeRecognitionGroup) {
-        group.trigger = m_tableButton;
-        group.popover = m_tableQrPopover;
-        if (!m_actionToolsLayoutExplicit) {
-            const QString persistedEntry = actionToolItemId(m_tableQrEntryTool);
-            if (group.itemIds.contains(persistedEntry)) {
-                group.entryItemId = persistedEntry;
-            }
-        }
-        m_tableQrEntryTool =
-            group.entryItemId == QStringLiteral("barcode-recognition") ? Tool::Qr : Tool::Table;
-        refreshTableQrTrigger();
-    } else if (availableItemIds.size() == 1 && !recognitionNeedsIndependentTrigger) {
+    if (availableItemIds.size() == 1) {
         group.trigger = actionToolSourceButton(group.entryItemId);
-    } else {
+    }
+    if (group.trigger == nullptr) {
         const toolbar_layout::EditorDescriptor* descriptor =
             paletteActionDescriptor(group.entryItemId, m_options.showRecordingControls);
         if (descriptor == nullptr) {
@@ -6328,9 +5778,7 @@ adqt::widgets::AdButton* ScreenshotToolPalette::createActionToolGroup(const QStr
             actionButtonMetrics(m_physicalScale));
         group.ownsTrigger = true;
         group.trigger->setObjectName(availableItemIds.size() == 1
-                                         ? (group.entryItemId == QStringLiteral("table-recognition")
-                                                ? QStringLiteral("screenshotTableRecognitionButton")
-                                                : QStringLiteral("screenshotQrRecognitionButton"))
+                                         ? QStringLiteral("screenshotQrRecognitionButton")
                                          : QStringLiteral("screenshotActionToolGroupButton%1")
                                                .arg(m_actionToolGroups.size()));
         if (availableItemIds.size() > 1) {
@@ -6504,8 +5952,6 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
 
     const bool configurableResultActions =
         m_options.actionToolsLayoutKind ==
-            snow_shot::storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools ||
-        m_options.actionToolsLayoutKind ==
             snow_shot::storage::ScreenshotToolbarLayoutKind::PinnedActionTools ||
         m_options.actionToolsLayoutKind ==
             snow_shot::storage::ScreenshotToolbarLayoutKind::ActionTools;
@@ -6515,29 +5961,20 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
         m_options.actionToolsLayoutKind ==
         snow_shot::storage::ScreenshotToolbarLayoutKind::PinnedActionTools;
     QVector<adqt::widgets::AdButton*> actionSources{
-        m_tableButton,
-        m_documentButton,
-        m_cloudUploadButton,
-        m_markdownButton,
-        m_latexButton,
-        m_htmlButton,
+        m_qrButton,
         m_screenRecordButton,
         m_pinButton,
         m_pinWindowButton,
         m_ocrButton,
-        m_textTranslationButton,
         m_scrollingScreenshotButton,
         m_printButton,
         m_airDropButton,
         m_saveButton,
-        m_imageEditingButton,
         m_quickSaveButton,
         configurableResultActions ? m_copyButton : nullptr,
         configurableCancel ? m_cancelButton : nullptr,
         configurableConfirm ? m_confirmButton : nullptr,
     };
-    for (auto* button : m_imageEditingStripButtons)
-        actionSources.append(button);
     for (adqt::widgets::AdButton* source : actionSources) {
         if (source != nullptr) {
             source->hide();
@@ -6593,9 +6030,8 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
     QVector<QWidget*> resultActions{
         configurableCancel ? nullptr : m_cancelButton,
         m_options.saveButtonWithResultActions && !configurableResultActions
-            ? createActionToolGroup({QStringLiteral("upload-to-cloud"), QStringLiteral("airdrop"),
-                                     QStringLiteral("print"), QStringLiteral("quick-save"),
-                                     QStringLiteral("save-as-file")})
+            ? createActionToolGroup({QStringLiteral("airdrop"), QStringLiteral("print"),
+                                     QStringLiteral("quick-save"), QStringLiteral("save-as-file")})
             : nullptr,
         configurableResultActions ? nullptr : m_copyButton,
         configurableConfirm ? nullptr : m_confirmButton,
@@ -6621,8 +6057,6 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
     if (m_activeTool) {
         selectDynamicEntryTool(*m_activeTool);
         setActiveToolButton(toolEntryButton(*m_activeTool));
-    } else if (!m_activeImageEditingStripId.isEmpty()) {
-        selectActionToolGroupEntry(m_activeImageEditingStripId);
     }
 
     if (m_scaleScope != nullptr)
@@ -6822,23 +6256,6 @@ void ScreenshotToolPalette::setHistoryState(const SnowCanvasHistoryState& state)
     updateHistoryActionAvailability();
 }
 
-void ScreenshotToolPalette::setImageEditingMode(ImageEditingMode mode) {
-    m_activeImageEditingStripId.clear();
-    for (std::size_t i = 0; i < m_imageEditingStripButtons.size(); ++i) {
-        if (auto* button = m_imageEditingStripButtons[i]) {
-            const auto& strip = toolbar_layout::imageEditingStripTools[i];
-            const bool active = mode == strip.mode;
-            if (active)
-                m_activeImageEditingStripId = QString::fromLatin1(strip.id);
-            button->setChecked(active);
-            setScreenshotToolPaletteButtonActive(button, active);
-        }
-    }
-    if (!m_activeImageEditingStripId.isEmpty())
-        selectActionToolGroupEntry(m_activeImageEditingStripId);
-    refreshActionToolGroups();
-}
-
 void ScreenshotToolPalette::updateHistoryActionAvailability() {
     if (m_undoButton != nullptr) {
         m_undoButton->setEnabled(historyActionEnabled(QStringLiteral("undo")));
@@ -6855,13 +6272,8 @@ void ScreenshotToolPalette::updateHistoryActionAvailability() {
 }
 
 void ScreenshotToolPalette::updateTextRecognitionBusy() {
-    const bool translationActive = m_activeTool == Tool::TextTranslation;
     if (m_ocrButton != nullptr) {
-        m_ocrButton->setBusy(m_recognition.progress.ocr && !translationActive);
-    }
-    if (m_textTranslationButton != nullptr) {
-        m_textTranslationButton->setBusy(m_recognition.text.streaming ||
-                                         (translationActive && m_recognition.progress.ocr));
+        m_ocrButton->setBusy(m_recognition.progress.ocr);
     }
 }
 
@@ -6905,100 +6317,16 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
         hasButton = true;
     };
 
-    if (options.actionToolsLayoutKind ==
-        snow_shot::storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools) {
-        static_assert(std::size(toolbar_layout::imageEditingStripTools) ==
-                      std::tuple_size_v<decltype(m_imageEditingStripButtons)>);
-        for (std::size_t i = 0; i < m_imageEditingStripButtons.size(); ++i) {
-            const auto& strip = toolbar_layout::imageEditingStripTools[i];
-            auto* button = addToolButton(strip.label, toolbar_layout::icon(strip.icon));
-            button->setObjectName(QString::fromLatin1(strip.objectName));
-            button->setCheckable(true);
-            button->setCheckedUsesActiveStyle(false);
-            m_imageEditingStripButtons[i] = button;
-            addButton(button);
-            connect(button, &adqt::widgets::AdButton::clicked, this,
-                    [this, id = QString::fromLatin1(strip.id)] { activateActionTool(id); });
-        }
-    }
-
-    if ((options.showTableTool && snow_shot::app::edition::tableRecognition) &&
-        (options.showQrTool && snow_shot::app::edition::qrRecognition)) {
-        m_tableButton =
-            addToolButton("Table recognition", custom_outlined_icons::TableRecognition());
-        applyScreenshotShortcutTooltip(m_tableButton, QStringLiteral("Table recognition"),
-                                       QStringLiteral("table_recognition"));
-        m_tableButton->setObjectName(QStringLiteral("screenshotTableQrButton"));
-        m_tableButton->setBusyIndicatorPresentation(
-            adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-        addButton(m_tableButton);
-
-        m_tableQrPopover = createScreenshotToolPaletteOptionPopoverShell(
-            m_tableButton, this, [this]() { ensureActionToolGroupPopover(m_tableButton); },
-            [this]() { releaseActionToolGroupPopover(m_tableButton); });
-        m_tableButton->installEventFilter(this);
-        connect(m_tableButton, &adqt::widgets::AdButton::clicked, this, [this]() {
-            activateActionTool(m_tableButton->property("screenshotToolbarItemId").toString());
-        });
-        refreshTableQrTrigger();
-    } else if ((options.showTableTool && snow_shot::app::edition::tableRecognition)) {
-        m_tableQrEntryTool = Tool::Table;
-        m_tableButton =
-            addToolButton("Table recognition", custom_outlined_icons::TableRecognition());
-        applyScreenshotShortcutTooltip(m_tableButton, QStringLiteral("Table recognition"),
-                                       QStringLiteral("table_recognition"));
-        m_tableButton->setBusyIndicatorPresentation(
-            adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-        addButton(m_tableButton);
-        connect(m_tableButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("table-recognition")); });
-    } else if ((options.showQrTool && snow_shot::app::edition::qrRecognition)) {
-        m_tableQrEntryTool = Tool::Qr;
-        m_tableButton = addToolButton("Barcode recognition", outlined_icons::Qrcode());
-        applyScreenshotShortcutTooltip(m_tableButton, QStringLiteral("Barcode recognition"),
+    if (options.showQrTool && snow_shot::app::edition::qrRecognition) {
+        m_qrButton = addToolButton("Barcode recognition", outlined_icons::Qrcode());
+        applyScreenshotShortcutTooltip(m_qrButton, QStringLiteral("Barcode recognition"),
                                        QStringLiteral("qr_code_recognition"));
-        m_tableButton->setBusyIndicatorPresentation(
+        m_qrButton->setObjectName(QStringLiteral("screenshotQrRecognitionButton"));
+        m_qrButton->setBusyIndicatorPresentation(
             adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-        addButton(m_tableButton);
-        connect(m_tableButton, &adqt::widgets::AdButton::clicked, this,
+        addButton(m_qrButton);
+        connect(m_qrButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("barcode-recognition")); });
-    }
-
-    if (options.showTableTool && snow_shot::app::edition::documentRecognition) {
-        m_documentButton =
-            addToolButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Document recognition"),
-                          custom_outlined_icons::DocumentRecognition());
-        m_documentButton->setObjectName(QStringLiteral("screenshotDocumentRecognitionButton"));
-        m_documentButton->setBusyIndicatorPresentation(
-            adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-        addButton(m_documentButton);
-        connect(m_documentButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("document-recognition")); });
-    }
-
-    if ((options.showImageConversionTools && snow_shot::app::edition::imageConversion)) {
-        m_latexButton =
-            addToolButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "LaTeX formula recognition"),
-                          adqt::icons::antd::outlined::Function());
-        m_latexButton->setObjectName(QStringLiteral("screenshotLatexRecognitionButton"));
-        connect(m_latexButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("latex-recognition")); });
-        m_markdownButton =
-            addToolButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Convert to Markdown"),
-                          custom_outlined_icons::Markdown());
-        m_markdownButton->setObjectName(QStringLiteral("screenshotConvertToMarkdownButton"));
-        m_htmlButton = addToolButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Convert to HTML"),
-                                     custom_outlined_icons::Html());
-        m_htmlButton->setObjectName(QStringLiteral("screenshotConvertToHtmlButton"));
-        for (auto* button : {m_markdownButton, m_htmlButton, m_latexButton}) {
-            button->setBusyIndicatorPresentation(
-                adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-            addButton(button);
-        }
-        connect(m_markdownButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("convert-to-markdown")); });
-        connect(m_htmlButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("convert-to-html")); });
     }
 
     if (options.showScreenRecordButton) {
@@ -7045,19 +6373,6 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
                 [this]() { activateActionTool(QStringLiteral("text-recognition")); });
     }
 
-    if ((options.showTextTranslationTool && snow_shot::app::edition::textTranslation)) {
-        m_textTranslationButton = addToolButton("Text translation", outlined_icons::Translation());
-        applyScreenshotShortcutTooltip(m_textTranslationButton, QStringLiteral("Text translation"),
-                                       QStringLiteral("text_translation"));
-        m_textTranslationButton->setObjectName(QStringLiteral("screenshotTextTranslationButton"));
-        m_textTranslationButton->installEventFilter(this);
-        m_textTranslationButton->setBusyIndicatorPresentation(
-            adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
-        addButton(m_textTranslationButton);
-        connect(m_textTranslationButton, &adqt::widgets::AdButton::clicked, this,
-                [this]() { activateActionTool(QStringLiteral("text-translation")); });
-    }
-
     if (options.showScrollingScreenshotTool) {
         m_scrollingScreenshotButton =
             addToolButton("Scrolling screenshot", custom_outlined_icons::ScrollingScreenshot());
@@ -7095,16 +6410,6 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
         m_quickSaveButton->hide();
         connect(m_quickSaveButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("quick-save")); });
-        m_cloudUploadButton =
-            addActionButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Upload to cloud"),
-                            outlined_icons::CloudUpload());
-        m_cloudUploadButton->setObjectName(QStringLiteral("screenshotCloudUploadButton"));
-        m_cloudUploadButton->hide();
-        applyScreenshotShortcutTooltip(m_cloudUploadButton, QStringLiteral("Upload to cloud"),
-                                       QStringLiteral("upload_to_cloud"));
-        connect(m_cloudUploadButton, &adqt::widgets::AdButton::clicked, this,
-                [this] { activateActionTool(QStringLiteral("upload-to-cloud")); });
-        setCloudUploadBusy(m_cloudUploadBusy);
         m_saveButton = addActionButton("Save as file", custom_outlined_icons::Save());
         applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("Save as file"),
                                        QStringLiteral("save_as_file"));
@@ -7325,16 +6630,6 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
         m_quickSaveButton->hide();
         connect(m_quickSaveButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("quick-save")); });
-        m_cloudUploadButton =
-            addActionButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Upload to cloud"),
-                            outlined_icons::CloudUpload());
-        m_cloudUploadButton->setObjectName(QStringLiteral("screenshotCloudUploadButton"));
-        m_cloudUploadButton->hide();
-        applyScreenshotShortcutTooltip(m_cloudUploadButton, QStringLiteral("Upload to cloud"),
-                                       QStringLiteral("upload_to_cloud"));
-        connect(m_cloudUploadButton, &adqt::widgets::AdButton::clicked, this,
-                [this] { activateActionTool(QStringLiteral("upload-to-cloud")); });
-        setCloudUploadBusy(m_cloudUploadBusy);
         m_saveButton = addActionButton("Save as file", custom_outlined_icons::Save());
         applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("Save as file"),
                                        QStringLiteral("save_as_file"));
@@ -8614,7 +7909,6 @@ void ScreenshotToolPalette::clearSecondaryResourceBindings() {
     m_selectionDistributeControls.clear();
     m_selectionActionSpacers.clear();
     m_textActionSpacers.clear();
-    m_tableActionSpacers.clear();
     m_highlightModeGroups.clear();
     m_filterModeGroups.clear();
     m_eraserModeGroups.clear();
@@ -8638,30 +7932,12 @@ void ScreenshotToolPalette::clearSecondaryResourceBindings() {
     m_showOriginalImageButton = nullptr;
     m_showOriginalImageSpacing = nullptr;
     m_textEditButton = nullptr;
-    m_textTranslateButton = nullptr;
-    m_jumpToTranslationPageButton = nullptr;
-    m_jumpToTranslationPageLeadingSpacer = nullptr;
     m_copyAfterRecognitionCheckbox = nullptr;
     m_copyAfterRecognitionSpacer = nullptr;
     m_textResetButton = nullptr;
     m_textSettingsButton = nullptr;
-    m_tableMergeButton = nullptr;
-    m_tableSplitButton = nullptr;
-    m_tableResetButton = nullptr;
-    m_openSpreadsheetFileButton = nullptr;
-    m_openSpreadsheetFileSeparator = nullptr;
-    m_openDocumentFileButton = nullptr;
-    m_openDocumentFileSeparator = nullptr;
-    m_documentActionSpacers.clear();
-    m_recognitionModelSelect = nullptr;
-    m_recognitionModelSpacer = nullptr;
     m_textFormattingSelect = nullptr;
     m_textPunctuationSelect = nullptr;
-    m_textRecognitionModelSelect = nullptr;
-    m_textTargetLanguageSelect = nullptr;
-    m_textTargetLanguageSpacer = nullptr;
-    m_textTranslationServiceSelect = nullptr;
-    m_textTranslationServiceSpacer = nullptr;
     finishScrollingSelectionMove();
     m_scrollingMoveHorizontalButton = nullptr;
     m_scrollingMoveVerticalButton = nullptr;
@@ -8672,8 +7948,6 @@ void ScreenshotToolPalette::clearSecondaryResourceBindings() {
     m_scrollingCaptureInterfaceCheckbox = nullptr;
     m_scrollingVerticalButton = nullptr;
     m_scrollingHorizontalButton = nullptr;
-    m_scrollingSplitButton = nullptr;
-    m_scrollingEditButton = nullptr;
 
     m_rectangleStyleControlsWidget = nullptr;
     m_speechBubbleStyleControlsWidget = nullptr;
@@ -9043,14 +8317,6 @@ bool ScreenshotToolPalette::ensureActionFamily(ActionFamily family) {
     if (family == ActionFamily::Move && !m_options.enableMoveOptionsToolbar) {
         return false;
     }
-#if !SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    if (family == ActionFamily::TableRecognition)
-        return false;
-#endif
-#if !SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    if (family == ActionFamily::ImageConversion)
-        return false;
-#endif
     if (!m_options.enableStyleToolbar || m_releasingSecondaryResources) {
         return false;
     }
@@ -9065,8 +8331,7 @@ bool ScreenshotToolPalette::ensureActionFamily(ActionFamily family) {
         return false;
     }
     m_actionFamilyStates.insert(key, MaterializationState::Constructing);
-    if (family == ActionFamily::TextRecognition || family == ActionFamily::TableRecognition ||
-        family == ActionFamily::ImageConversion) {
+    if (family == ActionFamily::TextRecognition) {
         createShowOriginalImageButton();
     }
     switch (family) {
@@ -9079,22 +8344,8 @@ bool ScreenshotToolPalette::ensureActionFamily(ActionFamily family) {
     case ActionFamily::TextRecognition:
         createTextRecognitionActionFamily();
         break;
-    case ActionFamily::TableRecognition:
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-        createTableRecognitionActionFamily();
-#else
-        return false;
-#endif
-        break;
     case ActionFamily::ScrollingRecognition:
         createScrollingRecognitionActionFamily();
-        break;
-    case ActionFamily::ImageConversion:
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-        createRecognitionModelSelect();
-#else
-        return false;
-#endif
         break;
     }
     initializeStyleLayoutProfiles();
@@ -9563,17 +8814,6 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
     };
     m_textEditButton =
         addButton("Edit", outlined_icons::Edit(), QStringLiteral("screenshotOcrTextEditButton"));
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-    m_textTranslateButton = addButton("Text translation", outlined_icons::Translation(),
-                                      QStringLiteral("screenshotOcrTextTranslateButton"));
-    m_jumpToTranslationPageLeadingSpacer =
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
-    m_jumpToTranslationPageButton =
-        addButton("Jump to translation page", custom_outlined_icons::JumpTranslate(),
-                  QStringLiteral("screenshotOcrJumpToTranslationPageButton"));
-    m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-#endif
 
     ScreenshotToolPaletteSelectEditorConfig formattingConfig;
     formattingConfig.objectName = QStringLiteral("screenshotOcrTextFormattingSelect");
@@ -9615,109 +8855,6 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
     m_textPunctuationSelect->setAllowClear(true);
     m_selectActionLayout->addWidget(m_textPunctuationSelect);
     m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-    ScreenshotToolPaletteSelectEditorConfig recognitionConfig;
-    recognitionConfig.objectName = QStringLiteral("screenshotOcrTextRecognitionModelSelect");
-    recognitionConfig.accessibleName =
-        QString::fromLatin1(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Recognition model"));
-    recognitionConfig.baseWidth = punctuationConfig.baseWidth;
-    recognitionConfig.compact = false;
-    recognitionConfig.popupMatchSelectWidth = false;
-    m_textRecognitionModelSelect =
-        createScreenshotToolPaletteSelectEditor(m_selectActionPanel, recognitionConfig,
-                                                actionButtonMetrics(m_physicalScale))
-            .select;
-    auto* recognitionModels = new QStandardItemModel(m_textRecognitionModelSelect);
-    const QVector<snow_shot::OcrTextOption> recognitionOptions = {
-        {QStringLiteral("extra_small"),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Multilingual (Fast)")},
-        {QStringLiteral("small"), QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Multilingual")},
-        {QStringLiteral("medium"),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Multilingual (Accurate)")},
-        {QStringLiteral("russian_v5"), QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Russian")},
-        {QStringLiteral("korean_v5"), QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Korean")},
-    };
-    for (const auto& option : recognitionOptions) {
-        auto* item = new QStandardItem;
-        setScreenshotToolPaletteItemTranslationSource(item, option.label);
-        item->setData(option.value, adqt::widgets::AdSelect::DefaultValueRole);
-        recognitionModels->appendRow(item);
-    }
-    m_textRecognitionModelSelect->setModel(recognitionModels);
-    m_textRecognitionModelSelect->setAllowClear(false);
-    m_textRecognitionModelSelect->setLabelFormatter(
-        [](const adqt::widgets::AdSelect::Option& option) {
-            return tr("Recognition: %1").arg(option.label);
-        });
-    syncTextRecognitionModelSelection();
-    m_selectActionLayout->addWidget(m_textRecognitionModelSelect);
-    connect(m_textRecognitionModelSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
-            [this](const QVariant& value) {
-                if (m_replayingMaterializedState || !value.isValid())
-                    return;
-                const QPointer<ScreenshotToolPalette> lifetime(this);
-                emit textRecognitionModelRequested(value.toString(),
-                                                   m_activeTool == Tool::TextTranslation);
-                if (lifetime)
-                    syncTextRecognitionModelSelection();
-            });
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    m_textTargetLanguageSpacer = addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
-    ScreenshotToolPaletteSelectEditorConfig targetConfig;
-    targetConfig.objectName = QStringLiteral("screenshotTranslationQuickTargetLanguageSelect");
-    targetConfig.placeholder = QStringLiteral("Target language");
-    targetConfig.baseWidth = TEXT_TRANSFORM_SELECT_WIDTH;
-    targetConfig.compact = false;
-    targetConfig.popupMatchSelectWidth = false;
-    m_textTargetLanguageSelect =
-        createScreenshotToolPaletteSelectEditor(m_selectActionPanel, targetConfig,
-                                                actionButtonMetrics(m_physicalScale))
-            .select;
-    m_textTargetLanguageSelect->setSearchEnabled(true);
-    m_textTargetLanguageSelect->setSearchFilterFields({QStringLiteral("label")});
-    auto* languageModel = new QStandardItemModel(m_textTargetLanguageSelect);
-    for (const auto& language : snow_shot::translation::translationLanguages()) {
-        auto* item = new QStandardItem;
-        setScreenshotToolPaletteItemTranslationSource(item, language.name, "TranslationLanguages");
-        item->setData(QString::fromLatin1(language.code),
-                      adqt::widgets::AdSelect::DefaultValueRole);
-        item->setData(QString::fromLatin1(language.code).left(1).toUpper(),
-                      adqt::widgets::AdSelect::DefaultGroupRole);
-        languageModel->appendRow(item);
-    }
-    m_textTargetLanguageSelect->setModel(languageModel);
-    m_textTargetLanguageSelect->setAllowClear(false);
-    m_selectActionLayout->addWidget(m_textTargetLanguageSelect);
-    connect(m_textTargetLanguageSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
-            [this](const QVariant& value) {
-                if (!m_replayingMaterializedState)
-                    emit textTargetLanguageRequested(value.toString());
-            });
-    setTextTargetLanguage(m_textTargetLanguageSelection);
-    m_textTranslationServiceSpacer =
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
-    ScreenshotToolPaletteSelectEditorConfig serviceConfig;
-    serviceConfig.objectName = QStringLiteral("screenshotTranslationQuickServiceSelect");
-    serviceConfig.placeholder = QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Translation service");
-    serviceConfig.baseWidth = TEXT_TRANSFORM_SELECT_WIDTH;
-    serviceConfig.compact = false;
-    serviceConfig.popupMatchSelectWidth = false;
-    m_textTranslationServiceSelect =
-        createScreenshotToolPaletteSelectEditor(m_selectActionPanel, serviceConfig,
-                                                actionButtonMetrics(m_physicalScale))
-            .select;
-    m_textTranslationServiceSelect->setSearchEnabled(true);
-    m_textTranslationServiceSelect->setSearchFilterFields({QStringLiteral("label")});
-    m_textTranslationServiceSelect->setAllowClear(false);
-    m_selectActionLayout->addWidget(m_textTranslationServiceSelect);
-    connect(m_textTranslationServiceSelect, &adqt::widgets::AdSelect::popupOpening, this,
-            &ScreenshotToolPalette::textTranslationServicesRequested);
-    connect(m_textTranslationServiceSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
-            [this](const QVariant& value) {
-                if (!m_replayingMaterializedState && value.isValid())
-                    emit textTranslationServiceRequested(value.toString());
-            });
-    refreshTextTranslationServiceSelect();
-#endif
     if (m_options.showCopyAfterRecognition) {
         m_copyAfterRecognitionSpacer =
             addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
@@ -9734,29 +8871,12 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
     m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
     m_textResetButton = addButton("Reset", outlined_icons::Reload(),
                                   QStringLiteral("screenshotOcrTextResetButton"));
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    m_textActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-    m_textSettingsButton = addButton("Translation settings", outlined_icons::Setting(),
-                                     QStringLiteral("screenshotOcrTextSettingsButton"));
-#endif
 
     connect(m_textEditButton, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotToolPalette::textEditRequested);
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    connect(m_textTranslateButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::textTranslateRequested);
-#endif
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    connect(m_jumpToTranslationPageButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::jumpToTranslationPageRequested);
-#endif
 
     connect(m_textResetButton, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotToolPalette::textResetRequested);
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    connect(m_textSettingsButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::textSettingsRequested);
-#endif
 
     connect(m_textFormattingSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
             [this](const QVariant& value) {
@@ -9774,286 +8894,6 @@ void ScreenshotToolPalette::createTextRecognitionActionFamily() {
             });
     refreshTextEditingControls();
     static_cast<void>(applyActiveToolSecondaryToolbarVisibility());
-}
-
-void ScreenshotToolPalette::setTextTranslationServices(const QVector<SnowShotChatModel>& models,
-                                                       const QString& selection, bool loading) {
-    if (m_textTranslationServices == models && m_textTranslationServiceSelection == selection &&
-        m_recognition.servicesLoading == loading)
-        return;
-    m_textTranslationServices = models;
-    m_textTranslationServiceSelection = selection;
-    m_recognition.servicesLoading = loading;
-    refreshTextTranslationServiceSelect();
-}
-
-void ScreenshotToolPalette::refreshTextTranslationServiceSelect() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (m_textTranslationServiceSelect == nullptr)
-        return;
-    const QSignalBlocker blocker(m_textTranslationServiceSelect);
-    const auto options =
-        snow_shot::presentation::translationServiceOptions(m_textTranslationServices);
-    m_textTranslationServiceSelect->setOptions(options);
-    m_textTranslationServiceSelect->setCurrentValue(m_textTranslationServiceSelection);
-    m_textTranslationServiceSelect->setLoading(options.isEmpty() && m_recognition.servicesLoading);
-    m_textTranslationServiceSelect->setEnabled(!options.isEmpty());
-    m_textTranslationServiceSelect->setAccessibleName(tr("Translation service"));
-#endif
-}
-
-void ScreenshotToolPalette::setTextTargetLanguage(const QString& language) {
-    m_textTargetLanguageSelection = language;
-    if (m_textTargetLanguageSelect != nullptr) {
-        const QSignalBlocker blocker(m_textTargetLanguageSelect);
-        m_textTargetLanguageSelect->setCurrentValue(language);
-    }
-}
-
-void ScreenshotToolPalette::syncTextRecognitionModelSelection() {
-    if (m_textRecognitionModelSelect == nullptr)
-        return;
-    const auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    const QString value = storage.isInitialized()
-                              ? snow_shot::storage::TextRecognitionSettings().modelType()
-                              : QStringLiteral("small");
-    const QSignalBlocker blocker(m_textRecognitionModelSelect);
-    m_textRecognitionModelSelect->setCurrentValue(value);
-}
-
-void ScreenshotToolPalette::setImageConversionEnabled(bool enabled) {
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-    for (auto* button : {m_markdownButton, m_htmlButton}) {
-        if (button != nullptr) {
-            button->setEnabled(enabled);
-        }
-    }
-    refreshActionToolGroups();
-#else
-    Q_UNUSED(enabled);
-#endif
-}
-
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-void ScreenshotToolPalette::createTableRecognitionActionFamily() {
-    if (m_selectActionLayout == nullptr || m_tableMergeButton != nullptr) {
-        return;
-    }
-    const auto add = [this](const char* text, const adqt::icons::IconRef& icon,
-                            const QString& name) {
-        auto* button = createScreenshotToolPaletteStyleActionButton(
-            m_selectActionPanel, text, icon, actionButtonMetrics(m_physicalScale));
-        button->setObjectName(name);
-        m_selectActionLayout->addWidget(button);
-        return button;
-    };
-    m_tableMergeButton = add("Merge cells", outlined_icons::MergeCells(),
-                             QStringLiteral("screenshotTableMergeButton"));
-    m_tableActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-    m_tableSplitButton = add("Split cells", outlined_icons::SplitCells(),
-                             QStringLiteral("screenshotTableSplitButton"));
-    m_tableActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING));
-    m_tableResetButton =
-        add("Reset", outlined_icons::Reload(), QStringLiteral("screenshotTableResetButton"));
-    m_recognitionModelSpacer = addStyleToolbarSpacing(m_selectActionLayout, STYLE_ITEM_SPACING);
-    createRecognitionModelSelect();
-    m_tableActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_GROUP_SPACING * 2));
-    m_openSpreadsheetFileSeparator = createStyleToolbarSeparator(m_selectActionPanel);
-    m_openSpreadsheetFileSeparator->setObjectName(
-        QStringLiteral("screenshotOpenSpreadsheetFileSeparator"));
-    m_selectActionLayout->addWidget(m_openSpreadsheetFileSeparator);
-    m_tableActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_GROUP_SPACING * 2));
-    m_openSpreadsheetFileButton =
-        add("Open spreadsheet file", custom_outlined_icons::OpenSpreadsheetFile(),
-            QStringLiteral("screenshotOpenSpreadsheetFileButton"));
-    m_documentActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_GROUP_SPACING * 2));
-    m_openDocumentFileSeparator = createStyleToolbarSeparator(m_selectActionPanel);
-    m_openDocumentFileSeparator->setObjectName(
-        QStringLiteral("screenshotOpenDocumentFileSeparator"));
-    m_selectActionLayout->addWidget(m_openDocumentFileSeparator);
-    m_documentActionSpacers.push_back(
-        addStyleToolbarSpacing(m_selectActionLayout, STYLE_GROUP_SPACING * 2));
-    m_openDocumentFileButton = add(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Open document file"),
-                                   custom_outlined_icons::OpenDocumentFile(),
-                                   QStringLiteral("screenshotOpenDocumentFileButton"));
-    connect(m_openDocumentFileButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::openDocumentFileRequested);
-    connect(m_openSpreadsheetFileButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::openSpreadsheetFileRequested);
-    connect(m_tableMergeButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::tableMergeRequested);
-    connect(m_tableSplitButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::tableSplitRequested);
-    connect(m_tableResetButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::tableResetRequested);
-    refreshTableEditingControls();
-}
-#endif
-
-void ScreenshotToolPalette::createRecognitionModelSelect() {
-    if (m_recognitionModelSelect != nullptr)
-        return;
-    ScreenshotToolPaletteSelectEditorConfig modelConfig;
-    modelConfig.objectName = QStringLiteral("screenshotRecognitionModelSelect");
-    modelConfig.accessibleName =
-        QString::fromUtf8(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Recognition model"));
-    modelConfig.tooltip = modelConfig.accessibleName;
-    modelConfig.placeholder = modelConfig.accessibleName;
-    modelConfig.baseWidth = RECOGNITION_MODEL_SELECT_WIDTH;
-    modelConfig.compact = false;
-    modelConfig.searchEnabled = true;
-    m_recognitionModelSelect =
-        createScreenshotToolPaletteSelectEditor(m_selectActionPanel, modelConfig,
-                                                actionButtonMetrics(m_physicalScale))
-            .select;
-    m_recognitionModelSelect->setSearchFilterFields({QStringLiteral("label")});
-    m_selectActionLayout->addWidget(m_recognitionModelSelect);
-    connect(m_recognitionModelSelect, &adqt::widgets::AdSelect::currentValueChanged, this,
-            [this](const QVariant& value) {
-                if (m_replayingMaterializedState || !m_activeTool) {
-                    return;
-                }
-                auto* state = recognitionModelStateForTool(*m_activeTool);
-                const QString selection = value.toString();
-                if (state == nullptr || selection.isEmpty() || state->selection == selection) {
-                    return;
-                }
-                state->selection = selection;
-                refreshRecognitionModelSelect();
-                emit recognitionModelChanged(selection);
-            });
-}
-
-ScreenshotRecognitionModelState* ScreenshotToolPalette::recognitionModelStateForTool(Tool tool) {
-    switch (tool) {
-    case Tool::Document:
-        return &m_documentRecognitionModelState;
-    case Tool::Table:
-        return &m_tableRecognitionModelState;
-    case Tool::Latex:
-        return &m_latexRecognitionModelState;
-    case Tool::Markdown:
-    case Tool::Html:
-        return &m_conversionModelState;
-    default:
-        return nullptr;
-    }
-}
-
-void ScreenshotToolPalette::setRecognitionModelState(Tool tool,
-                                                     const ScreenshotRecognitionModelState& state) {
-    auto* stored = recognitionModelStateForTool(tool);
-    if (stored == nullptr) {
-        return;
-    }
-    auto normalized = state;
-    if (normalized.selection.isEmpty() && stored != &m_conversionModelState) {
-        normalized.selection = tool == Tool::Document ? screenshotDedicatedRecognitionModelId()
-                                                      : screenshotDefaultVisionRecognitionModelId();
-    }
-    if (*stored == normalized)
-        return;
-    *stored = std::move(normalized);
-    if (m_activeTool && recognitionModelStateForTool(*m_activeTool) == stored) {
-        refreshRecognitionModelSelect();
-    }
-}
-
-void ScreenshotToolPalette::refreshRecognitionModelSelect() {
-    using adqt::widgets::AdSelect;
-    const auto* modelState = m_activeTool ? recognitionModelStateForTool(*m_activeTool) : nullptr;
-    if (m_recognitionModelSelect == nullptr || modelState == nullptr) {
-        return;
-    }
-    const auto& state = *modelState;
-    QVector<AdSelect::Option> options;
-    options.reserve(state.models.size() + 1);
-    QSet<QString> modelIds{screenshotDedicatedRecognitionModelId(),
-                           screenshotDefaultVisionRecognitionModelId()};
-    modelIds.reserve(state.models.size() + 2);
-    QString builtInDefault;
-    for (const auto& model : state.models) {
-        if (m_activeTool == Tool::Document)
-            break;
-        if (!model.supportsVision || model.id.isEmpty()) {
-            continue;
-        }
-        if (modelIds.contains(model.id)) {
-            continue;
-        }
-        modelIds.insert(model.id);
-        if (builtInDefault.isEmpty() && !snowShotExpertModelId(model.id) &&
-            !model.id.startsWith(QStringLiteral("custom:"))) {
-            builtInDefault = model.id;
-        }
-        options.push_back(
-            {model.id, model.name.isEmpty() ? model.id : model.name, false, tr("Vision model")});
-    }
-    const bool hasDedicatedModel = modelState != &m_conversionModelState;
-    if (hasDedicatedModel) {
-        options.push_back(
-            {screenshotDedicatedRecognitionModelId(),
-             m_activeTool == Tool::Document ? tr("Document Recognition Model")
-             : m_activeTool == Tool::Table  ? tr("Table-specific model")
-                                            : tr("LaTeX-specific model"),
-             false,
-             m_activeTool == Tool::Document ? tr("Dedicated Models") : tr("Dedicated model")});
-    }
-    // Keep the semantic default in preferences while displaying its catalog name and identity.
-    // Explicit catalog choices remain distinct from that default as the server order changes.
-    const QString defaultModel =
-        state.effectiveModel.isEmpty() ? builtInDefault : state.effectiveModel;
-    const QString selection =
-        state.selection == screenshotDefaultVisionRecognitionModelId() && !defaultModel.isEmpty()
-            ? defaultModel
-            : snowShotResolvedBuiltInModelId(state.models, state.selection);
-    auto selected =
-        std::find_if(options.cbegin(), options.cend(), [&selection](const auto& option) {
-            return option.value.toString() == selection;
-        });
-    const bool unavailable = selected == options.cend();
-    QString selectedLabel;
-    if (!selection.isEmpty() && unavailable) {
-        selectedLabel = selection == screenshotDefaultVisionRecognitionModelId()
-                            ? tr("Snow Shot visual understanding")
-                            : tr("Selected model (%1)").arg(selection);
-        options.insert(options.size() - int(hasDedicatedModel),
-                       {selection, selectedLabel, true, tr("Vision model")});
-    } else if (!unavailable) {
-        selectedLabel = selected->label;
-    }
-    const QSignalBlocker blocker(m_recognitionModelSelect);
-    const auto previousOptions = m_recognitionModelSelect->options();
-    if (!std::equal(previousOptions.cbegin(), previousOptions.cend(), options.cbegin(),
-                    options.cend(), [](const auto& previous, const auto& next) {
-                        return previous.value == next.value && previous.label == next.label &&
-                               previous.disabled == next.disabled && previous.group == next.group;
-                    })) {
-        m_recognitionModelSelect->setOptions(options);
-    }
-    // Disabled options cannot be selected by AdSelect's item selection model. Keep the chosen
-    // identity in the recognition state and show its label while leaving usable choices enabled.
-    const QVariant selectedValue = unavailable ? QVariant{} : QVariant(selection);
-    const QString placeholder = tr("Recognition model");
-    m_recognitionModelSelect->setPlaceholder(unavailable && !selectedLabel.isEmpty() ? selectedLabel
-                                                                                     : placeholder);
-    if (m_recognitionModelSelect->currentValue() != selectedValue) {
-        m_recognitionModelSelect->setCurrentValue(selectedValue);
-    }
-    m_recognitionModelSelect->setLoading(
-        m_activeTool == Tool::Document ? m_recognition.progress.document : state.loading);
-    m_recognitionModelSelect->setStatus(state.error.isEmpty() ? AdSelect::Status::None
-                                                              : AdSelect::Status::Warning);
-    const QString label = selectedLabel.isEmpty() ? placeholder : selectedLabel;
-    const QString description =
-        state.error.isEmpty() ? label : QStringLiteral("%1\n%2").arg(label, state.error);
-    m_recognitionModelSelect->setToolTip(description);
-    m_recognitionModelSelect->setAccessibleDescription(description);
 }
 
 void ScreenshotToolPalette::createMoveActionFamily() {
@@ -10395,28 +9235,6 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     layout->addWidget(m_scrollingMoveHorizontalButton);
     addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
     layout->addWidget(m_scrollingMoveVerticalButton);
-    addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING * 2);
-    auto* imageActionsSeparator = createStyleToolbarSeparator(m_scrollingRecognitionControls);
-    imageActionsSeparator->setObjectName(
-        QStringLiteral("screenshotScrollingImageActionsSeparator"));
-    layout->addWidget(imageActionsSeparator);
-    addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING * 2);
-    m_scrollingSplitButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls, QT_TR_NOOP("Image splitting"),
-        custom_outlined_icons::ImageSplitting(), actionButtonMetrics(m_physicalScale));
-    m_scrollingSplitButton->setObjectName(
-        QStringLiteral("screenshotScrollingImageSplittingButton"));
-    layout->addWidget(m_scrollingSplitButton);
-    addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
-    connect(m_scrollingSplitButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::scrollingImageSplittingRequested);
-    m_scrollingEditButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls, QT_TR_NOOP("Image editing"),
-        custom_outlined_icons::ImageEditing(), actionButtonMetrics(m_physicalScale));
-    m_scrollingEditButton->setObjectName(QStringLiteral("screenshotScrollingImageEditingButton"));
-    layout->addWidget(m_scrollingEditButton);
-    connect(m_scrollingEditButton, &adqt::widgets::AdButton::clicked, this,
-            &ScreenshotToolPalette::scrollingImageEditingRequested);
     m_selectActionLayout->addWidget(m_scrollingRecognitionControls);
     updateActionCheckboxMetrics();
     connect(m_scrollingAutoScrollButton, &adqt::widgets::AdButton::clicked, this, [this]() {
@@ -11040,8 +9858,8 @@ void ScreenshotToolPalette::setActiveToolButton(adqt::widgets::AdButton* activeB
         m_magnifierButton,   m_eraserButton,
         m_filterButton,      m_watermarkButton,
         m_textButton,        m_sequenceNumberButton,
-        m_ocrButton,         m_textTranslationButton,
-        m_tableButton,       m_scrollingScreenshotButton,
+        m_ocrButton,         m_qrButton,
+        m_scrollingScreenshotButton,
     };
 
     for (adqt::widgets::AdButton* button : buttons) {
@@ -11082,10 +9900,6 @@ void ScreenshotToolPalette::setActiveToolButton(adqt::widgets::AdButton* activeB
     }
     updateTextRecognitionBusy();
     refreshActionToolGroups();
-    const int activeToolValue =
-        m_activeTool.has_value() ? static_cast<int>(toolbarFacingDrawingTool(*m_activeTool)) : -1;
-    updateScreenshotToolPaletteOptionPopoverEditor(m_tableQrOptionButtons, m_tableQrOptionValues,
-                                                   activeToolValue);
 }
 
 #if defined(SNOW_SHOT_TEST_HOOKS)
@@ -11666,13 +10480,6 @@ void ScreenshotToolPalette::setAutoFilterAvailable(bool available) {
     }
 }
 
-void ScreenshotToolPalette::setLatexEnabled(bool enabled) {
-    if (m_latexButton && m_latexButton->isEnabledTo(this) != enabled) {
-        m_latexButton->setEnabled(enabled);
-        refreshActionToolGroups();
-    }
-}
-
 void ScreenshotToolPalette::setRecordingMicrophoneGainDb(int gainDb) {
     m_recordingMicrophoneGainDb = std::clamp(gainDb, -24, 24);
     if (m_recordMicrophoneGainPopover)
@@ -11694,20 +10501,6 @@ void ScreenshotToolPalette::closeRecordingAudioGainPopovers() {
         m_recordMicrophoneGainPopover->close();
     if (m_recordSystemAudioGainPopover)
         m_recordSystemAudioGainPopover->close();
-}
-
-void ScreenshotToolPalette::setCloudUploadBusy(bool busy) {
-    m_cloudUploadBusy = busy;
-    const auto settings = snow_shot::storage::CloudUploadConfigurationSettings().settings();
-    const auto* config = settings.selected();
-    if (m_cloudUploadButton) {
-        m_cloudUploadButton->setEnabled(!m_scrollingFileOnly && !busy && config &&
-                                        snow_shot::cloudUploadConfigurationUsable(*config));
-        m_cloudUploadButton->setBusy(busy);
-    }
-    for (int i = 0; i < m_actionToolGroups.size(); ++i)
-        if (m_actionToolGroups[i].itemIds.contains(QStringLiteral("upload-to-cloud")))
-            refreshActionToolGroup(i);
 }
 
 void ScreenshotToolPalette::setOriginalImageToggleEnabled(bool enabled) {

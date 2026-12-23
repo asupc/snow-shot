@@ -77,9 +77,6 @@ class UpdateService final : public QObject {
     bool installsOnQuit() const;
     bool handoffPending() const;
     void start();
-    void setMode(const QString& mode);
-    void setSystemProxy(bool enabled);
-    void setProxyConfiguration(const QString& mode, const QString& address);
     void setProgressAppearance(const QJsonObject& appearance);
     void check(bool manual = true);
     void download();
@@ -109,7 +106,6 @@ class UpdateService final : public QObject {
     void statusChanged();
     void operationFinished(const QString& operation, const QString& outcome);
     void updateReady();
-    void automaticUpdateAvailable(const QString& version);
     void restartRequested();
     void handoffPendingChanged(bool pending);
     void handoffCommitted();

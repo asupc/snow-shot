@@ -14,20 +14,16 @@
 namespace snow_shot::presentation {
 enum class GlobalShortcutAction {
     Screenshot,
-    ScreenshotDelay,
     ScreenshotPinToScreen,
     ScreenshotOcr,
-    ScreenshotTranslation,
     ScreenshotCopy,
     ScreenshotFullScreen,
     ScreenshotFocusedWindow,
     ScreenRecord,
     ScreenRecordCopy,
     OpenScreenRecordingFolder,
-    OpenCaptureHistory,
     OpenSettings,
     PinClipboardContent,
-    TranslateSelectedText,
     PinSelectedFiles,
     RestoreLastClosedWindows,
     ToggleGlobalShortcuts,
@@ -38,16 +34,10 @@ enum class GlobalShortcutAction {
     ScreenshotSave,
     ScreenshotQuickSave,
     HideShowAllWindows,
-    StitchSelectedImages,
-    SplitSelectedImages,
     ScreenshotOcrCopy,
     ToggleWindowUnderCursorAlwaysOnTop,
     ScreenshotScrolling,
-    EditSelectedImages,
-    ToggleGlobalMouse,
-    CompressSelectedImages,
     ScreenshotPinWindowToScreen,
-    RadialMenu,
 };
 
 [[nodiscard]] constexpr bool controlsGlobalShortcutGates(GlobalShortcutAction action) {

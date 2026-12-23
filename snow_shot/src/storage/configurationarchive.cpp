@@ -1,7 +1,5 @@
-#include "snow_shot/mouseoperations.h"
 #include "snow_shot/storage/configurationarchive.h"
 #include "snow_shot/app/edition.h"
-#include "snow_shot/storage/cloudsyncconfiguration.h"
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/platform/minizippath.h"
 
@@ -96,8 +94,7 @@ QJsonObject configArchiveJsonObject(const QByteArray& payload, bool* ok) {
 } // namespace
 
 QString ConfigurationArchive::write(const QString& archivePath,
-                                    const QMap<QString, QJsonValue>& values, int schemaVersion,
-                                    bool redactCredentials) {
+                                    const QMap<QString, QJsonValue>& values, int schemaVersion) {
     const QString failure =
         configArchiveTranslate(QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
                                                  "The configuration archive could not be created"));
@@ -130,45 +127,6 @@ QString ConfigurationArchive::write(const QString& archivePath,
         configuration.insert(it.key(), it.value());
     }
     QJsonObject manifest;
-    QJsonArray cloudOmitted;
-    if (redactCredentials) {
-        auto cloud = configuration.value(QStringLiteral("cloud_upload/configuration")).toObject();
-        auto profiles = cloud.value(QStringLiteral("configurations")).toArray();
-        for (qsizetype i = 0; i < profiles.size(); ++i) {
-            auto profile = profiles[i].toObject();
-            cloudOmitted.append(QStringLiteral("cloud:") +
-                                profile.value(QStringLiteral("id")).toString());
-            for (const auto* key : {"access_key_id", "secret_access_key", "session_token"})
-                profile.insert(QLatin1StringView(key), QString());
-            profiles[i] = profile;
-        }
-        cloud.insert(QStringLiteral("configurations"), profiles);
-        if (configuration.contains(QStringLiteral("cloud_upload/configuration")))
-            configuration.insert(QStringLiteral("cloud_upload/configuration"), cloud);
-        manifest.insert(QStringLiteral("redacted_credentials"), cloudOmitted);
-    }
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    if (redactCredentials) {
-        QJsonArray omitted = cloudOmitted;
-        for (const auto& key : {QStringLiteral("api_configuration/custom_models"),
-                                QStringLiteral("api_configuration/text_translation")}) {
-            auto models = configuration.value(key).toArray();
-            for (qsizetype index = 0; index < models.size(); ++index) {
-                auto model = models[index].toObject();
-                omitted.append((key.endsWith(QStringLiteral("text_translation"))
-                                    ? QStringLiteral("translation:")
-                                    : QString()) +
-                               model.value(QStringLiteral("id")).toString());
-                model.insert(QStringLiteral("api_key"), QString());
-                models[index] = model;
-            }
-            configuration.insert(key, models);
-        }
-        manifest.insert(QStringLiteral("redacted_credentials"), omitted);
-    }
-#else
-    Q_UNUSED(redactCredentials);
-#endif
     manifest.insert(QStringLiteral("format"), QStringLiteral("snow-shot-configuration"));
     manifest.insert(QStringLiteral("format_version"), kConfigArchiveFormatVersion);
     manifest.insert(QStringLiteral("schema_version"), schemaVersion);
@@ -212,8 +170,7 @@ QString ConfigurationArchive::write(const QString& archivePath,
     return {};
 }
 
-ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archivePath,
-                                                          const QString& defaultContextMenuScope) {
+ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archivePath) {
     ConfigurationArchiveReadResult result;
     const QString invalidArchive =
         configArchiveTranslate(QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
@@ -323,11 +280,6 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
             "The configuration archive was created by a newer version of Snow Shot")));
     }
     result.schemaVersion = schemaVersion;
-    for (const auto& id : manifest.value(QStringLiteral("redacted_credentials")).toArray()) {
-        if (!id.isString())
-            return fail(invalidArchive);
-        result.redactedCredentialIds.append(id.toString());
-    }
 
     bool configurationOk = false;
     const QJsonObject configuration = configArchiveJsonObject(configurationBytes, &configurationOk);
@@ -338,19 +290,7 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
     for (auto it = configuration.begin(); it != configuration.end(); ++it) {
         values.insert(it.key(), it.value());
     }
-    const auto menuScopeKey = QStringLiteral("system/context_menu_mode");
-    const bool legacyMenuScope =
-        ConfigurationSchema::normalize(menuScopeKey, configuration.value(menuScopeKey)).valid;
-    const bool legacyAnnotation =
-        configuration.value(QStringLiteral("system/annotation_mode_when_opening_for_editing"))
-            .isBool();
-    const bool legacyAccessKey =
-        configuration.contains(QStringLiteral("context_menu_shortcuts/edit_with_snow_shot"));
-    values = ConfigurationSchema::migrateLegacyValues(std::move(values), schemaVersion,
-                                                      defaultContextMenuScope);
-    const auto menuOptionsKey = QStringLiteral("system/context_menu_options");
-    const bool inferredMenuOptions =
-        !configuration.contains(menuOptionsKey) && !legacyMenuScope && !legacyAnnotation;
+    values = ConfigurationSchema::migrateLegacyValues(std::move(values), schemaVersion);
     for (auto it = values.cbegin(); it != values.cend(); ++it) {
         if (it.key() == QLatin1String("storage/schema_version") ||
             !ConfigurationSchema::contains(it.key())) {
@@ -361,28 +301,16 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
         if (normalized.valid) {
             result.values.insert(it.key(), normalized.value);
             const auto raw = configuration.value(it.key());
-            if (raw.isUndefined() &&
-                (mouse::isKey(it.key()) ||
-                 (schemaVersion < 12 &&
-                  (((legacyMenuScope || legacyAnnotation) &&
-                    it.key() == u"system/context_menu_options") ||
-                   (legacyAccessKey && it.key().startsWith(u"context_menu_shortcuts/")))))) {
-                // Migration materializes a whole category only when its legacy settings
-                // were supplied. Include every resulting transfer in the import journal.
-                result.explicitlyImported.insert(it.key());
-            } else if (!raw.isUndefined()) {
+            if (!raw.isUndefined()) {
                 const auto supplied = ConfigurationSchema::normalize(it.key(), raw);
                 const bool listIntact = !raw.isArray() || !supplied.value.isArray() ||
                                         raw.toArray().size() == supplied.value.toArray().size();
-                if (supplied.valid && supplied.value == normalized.value && listIntact &&
-                    cloudSettingLayoutComplete(it.key(), raw))
+                if (supplied.valid && supplied.value == normalized.value && listIntact)
                     result.explicitlyImported.insert(it.key());
             }
         }
     }
-    // An inferred default cannot make an otherwise incompatible legacy archive importable.
-    if (result.values.isEmpty() || (inferredMenuOptions && result.values.size() == 1 &&
-                                    result.values.contains(menuOptionsKey))) {
+    if (result.values.isEmpty()) {
         return fail(configArchiveTranslate(
             QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
                               "The configuration archive contains no compatible settings")));
@@ -397,73 +325,6 @@ void ConfigurationArchiveReadResult::preserveOmittedDirectories(
             values.insert(key, current.value(key));
         }
     }
-}
-
-void ConfigurationArchiveReadResult::preserveOmittedCredentials(
-    const QMap<QString, QJsonValue>& current) {
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-    for (const auto& key : {QStringLiteral("api_configuration/custom_models"),
-                            QStringLiteral("api_configuration/text_translation")}) {
-        const bool translation = key.endsWith(QStringLiteral("text_translation"));
-        auto models = values.value(key).toArray();
-        const auto existing = current.value(key).toArray();
-        for (qsizetype index = 0; index < models.size(); ++index) {
-            auto model = models[index].toObject();
-            const auto id = model.value(QStringLiteral("id")).toString();
-            if (!redactedCredentialIds.contains(
-                    (translation ? QStringLiteral("translation:") : QString()) + id))
-                continue;
-            for (const auto& item : existing) {
-                const auto previous = item.toObject();
-                if (previous.value(QStringLiteral("id")).toString() == id &&
-                    previous.value(translation ? QStringLiteral("endpoint")
-                                               : QStringLiteral("base_url")) ==
-                        model.value(translation ? QStringLiteral("endpoint")
-                                                : QStringLiteral("base_url")) &&
-                    (!translation || (previous.value(QStringLiteral("provider")) ==
-                                          model.value(QStringLiteral("provider")) &&
-                                      previous.value(QStringLiteral("application_id")) ==
-                                          model.value(QStringLiteral("application_id"))))) {
-                    model.insert(QStringLiteral("api_key"),
-                                 previous.value(QStringLiteral("api_key")));
-                    break;
-                }
-            }
-            models[index] = model;
-        }
-        if (values.contains(key))
-            values.insert(key, models);
-    }
-#endif
-    const QString key = QStringLiteral("cloud_upload/configuration");
-    if (!values.contains(key))
-        return;
-    auto cloud = values.value(key).toObject();
-    auto profiles = cloud.value(QStringLiteral("configurations")).toArray();
-    const auto previousProfiles =
-        current.value(key).toObject().value(QStringLiteral("configurations")).toArray();
-    for (qsizetype i = 0; i < profiles.size(); ++i) {
-        auto profile = profiles[i].toObject();
-        if (!redactedCredentialIds.contains(QStringLiteral("cloud:") +
-                                            profile.value(QStringLiteral("id")).toString()))
-            continue;
-        for (const auto& item : previousProfiles) {
-            const auto previous = item.toObject();
-            bool same = true;
-            for (const auto* field :
-                 {"id", "protocol", "endpoint", "region", "bucket", "addressing_style"})
-                same = same && previous.value(QLatin1StringView(field)) ==
-                                   profile.value(QLatin1StringView(field));
-            if (!same)
-                continue;
-            for (const auto* field : {"access_key_id", "secret_access_key", "session_token"})
-                profile.insert(QLatin1StringView(field), previous.value(QLatin1StringView(field)));
-            break;
-        }
-        profiles[i] = profile;
-    }
-    cloud.insert(QStringLiteral("configurations"), profiles);
-    values.insert(key, cloud);
 }
 
 } // namespace snow_shot::storage

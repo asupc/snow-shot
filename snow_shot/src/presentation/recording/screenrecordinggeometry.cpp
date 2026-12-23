@@ -247,22 +247,6 @@ QRect screenRecordingCompatibleCaptureRegion(const QRect& selectedRecordingRegio
     return captureRegion;
 }
 
-QSize screenRecordingMaximumSizeForClarity(const QString& clarity) {
-    if (clarity == QStringLiteral("4k")) {
-        return {3840, 2160};
-    }
-    if (clarity == QStringLiteral("2k")) {
-        return {2560, 1440};
-    }
-    if (clarity == QStringLiteral("720p")) {
-        return {1280, 720};
-    }
-    if (clarity == QStringLiteral("480p")) {
-        return {854, 480};
-    }
-    return {1920, 1080};
-}
-
 QSize screenRecordingOrientedMaximumSize(const QSize& maximumSize, const QSize& captureSize) {
     const bool maximumIsLandscape = maximumSize.width() > maximumSize.height();
     const bool maximumIsPortrait = maximumSize.height() > maximumSize.width();

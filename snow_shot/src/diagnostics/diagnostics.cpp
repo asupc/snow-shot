@@ -1,5 +1,4 @@
 #include "snow_shot/app/edition.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/diagnostics/diagnostics.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "diagnosticsbridge.h"
@@ -1796,7 +1795,6 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                 // retention work blocks admission without extending the user's quiet period.
                 const auto maintenanceActivity =
                     runtime::RuntimeActivityTracker::shared().acquire(false);
-                platform::applyApplicationQoSToCurrentThread();
                 if (task.command)
                     task.command();
                 else
@@ -2052,7 +2050,6 @@ bool DiagnosticsService::startPrepared(DiagnosticsStartup&& startup) {
     // the stopped session keep it alive until they release their own snapshot.
     publishSession(session);
     impl.worker = std::thread([session] {
-        snow_shot::platform::applyApplicationQoSToCurrentThread();
         session->loop();
     });
     if (impl.options.installMessageHandler) {

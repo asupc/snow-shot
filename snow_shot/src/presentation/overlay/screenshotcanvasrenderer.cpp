@@ -2471,7 +2471,7 @@ void ScreenshotOcrTextLayer::synchronizeTextItem(TextItem& item,
 
     const ScreenshotOcrLine& line = m_presentation->lines.at(item.lineIndex);
     const QString& text = line.text;
-    const auto displayQuad = line.displayQuad();
+    const auto& displayQuad = line.quad;
     item.viewQuad = canvasToViewTransform.map(displayQuad);
     item.selectionRevision = std::numeric_limits<quint64>::max();
     if (text.isEmpty() || item.viewQuad.size() != 4 ||

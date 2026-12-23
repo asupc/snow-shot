@@ -5,7 +5,6 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "recordingtrimsession.h"
 #include "recordingexportprofile.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "recordingeffectpreview.h"
 #include "recordingaudiogainpopover.h"
 #include "recordingcountdownoverlay.h"
@@ -18,7 +17,7 @@
 #include "recordingrenderjob.h"
 #include "recordingrenderdialog.h"
 #include "recordingexportcoordinator.h"
-#include "snow_shot/app/mcp/recordingoptioncontracts.h"
+#include "snow_shot/presentation/recordingautomationoptions.h"
 #include "snow_shot/platform/filemanager.h"
 #include "widgets/message.h"
 #include "recordingeffectstyle.h"
@@ -121,22 +120,6 @@ QRectF desktopRect(const SnowRecordingDesktopRect& rect) {
     return {rect.x, rect.y, rect.width, rect.height};
 }
 
-uint32_t recordingCaptureBackendPreference(const snow_shot::storage::RecordingSettings& settings) {
-#ifdef Q_OS_MACOS
-    Q_UNUSED(settings)
-    return SNOW_CAPTURE_BACKEND_AUTO;
-#else
-    const QString mode = settings.apiMode();
-    if (mode == QStringLiteral("wgc")) {
-        return SNOW_CAPTURE_BACKEND_WGC;
-    }
-    if (mode == QStringLiteral("gdi")) {
-        return SNOW_CAPTURE_BACKEND_GDI;
-    }
-    return SNOW_CAPTURE_BACKEND_DXGI;
-#endif
-}
-
 QColor progressBarColorFromString(const QString& value) {
     const QString normalized = value.trimmed();
     return normalized.size() == 9 && normalized.startsWith(u'#')
@@ -154,8 +137,11 @@ RecordingOutputSettings directRecordingSettings(const QString& preference, Recor
                                                 const QSize& captureSize,
                                                 const QJsonObject& overrides) {
     const bool choose = preference == snow_shot::presentation::chooseRecordingFormatAtExport;
+    std::optional<bool> loopAnimatedImages;
+    if (overrides.contains(QStringLiteral("loop")))
+        loopAnimatedImages = overrides.value(QStringLiteral("loop")).toBool();
     return {snow_shot::presentation::recording::RecordingExportProfile::resolve(
-                choose ? QStringLiteral("mp4") : preference, captureSize, overrides),
+                choose ? QStringLiteral("mp4") : preference, captureSize, loopAnimatedImages),
             inputs, choose};
 }
 
@@ -584,7 +570,6 @@ struct ScreenRecordingController::Impl {
                      dimensions = std::move(pendingDimensions),
                      intermediate = std::move(intermediateLease),
                      lease = std::move(pendingOutputLease)]() mutable {
-                        snow_shot::platform::applyApplicationQoSToCurrentThread();
                         if (start.valid()) {
                             StartAttemptResult result = start.get();
                             lease = std::move(result.outputLease);
@@ -1738,11 +1723,6 @@ struct ScreenRecordingController::Impl {
             // Snapshot every UI and storage value on the GUI thread; the worker
             // below must not touch either.
             const snow_shot::storage::RecordingSettings settings;
-#ifdef Q_OS_MACOS
-            sessionCaptureBackendPreference = QStringLiteral("auto");
-#else
-            sessionCaptureBackendPreference = settings.apiMode();
-#endif
             const auto sources = sessionOutputSettings.inputs;
             sessionPlayback = {};
             if (postProcessingEnabled && sources.capturesScreen()) {
@@ -1774,12 +1754,7 @@ struct ScreenRecordingController::Impl {
             config.microphone_gain_db = microphoneGainDb;
             config.system_audio_gain_db = systemAudioGainDb;
             config.audio_bitrate_kbps = sessionOutputSettings.profile.audioBitrateKbps;
-            config.audio_mode =
-                sources.media != RecordingMedia::Animation &&
-                        automationOptions.value(QStringLiteral("separate_audio_tracks"))
-                            .toBool(settings.separateAudioTracks())
-                    ? SNOW_CAPTURE_RECORDING_AUDIO_SEPARATE
-                    : SNOW_CAPTURE_RECORDING_AUDIO_MIXED;
+            config.audio_mode = SNOW_CAPTURE_RECORDING_AUDIO_MIXED;
             if (const auto& video = sessionOutputSettings.profile.video) {
                 keyboardFont.emplace();
                 const RecordingKeyboardTheme keyboardTheme(keyboardBackgroundColor,
@@ -1788,7 +1763,7 @@ struct ScreenRecordingController::Impl {
                 config.y = captureRegion.y();
                 config.width = static_cast<uint32_t>(captureRegion.width());
                 config.height = static_cast<uint32_t>(captureRegion.height());
-                config.capture_backend = recordingCaptureBackendPreference(settings);
+                config.capture_backend = SNOW_CAPTURE_BACKEND_AUTO;
                 config.capture_fps = video->captureFps;
                 config.output_fps = video->targetFps;
                 config.mouse_effects_fps = static_cast<uint32_t>(settings.mouseEffectsFrameRate());
@@ -1808,9 +1783,7 @@ struct ScreenRecordingController::Impl {
                      sessionOutputSettings.profile.format != SNOW_RECORDING_OUTPUT_FORMAT_MP4);
                 if (config.playback_overlay == SNOW_RECORDING_PLAYBACK_OVERLAY_PLAYBACK_TIME)
                     sessionPlayback.font = keyboardFont;
-                config.encoder_preference = capture.hardware
-                                                ? SNOW_CAPTURE_ENCODER_PREFERENCE_HARDWARE
-                                                : SNOW_CAPTURE_ENCODER_PREFERENCE_SOFTWARE;
+                config.encoder_preference = SNOW_CAPTURE_ENCODER_PREFERENCE_SOFTWARE;
                 config.loop_animated_images = sessionOutputSettings.profile.loopAnimatedImages;
                 config.show_cursor = showCursor;
                 config.mouse_trail_rgba = packedRgba(mouseTrailColor);
@@ -1868,7 +1841,6 @@ struct ScreenRecordingController::Impl {
                         Q_UNUSED(webcamLease);
                         if (previewRetirement.valid())
                             previewRetirement.wait();
-                        snow_shot::platform::applyApplicationQoSToCurrentThread();
                         StartAttemptResult result;
                         result.session.get_deleter().activity =
                             snow_shot::runtime::RuntimeActivityTracker::shared().acquire();
@@ -2220,7 +2192,6 @@ struct ScreenRecordingController::Impl {
                 [session, intermediate = trimRequested ? nullptr : std::move(intermediateLease),
                  destination = pendingOutputPath, profile = sessionOutputSettings.profile,
                  playback = sessionPlayback]() mutable {
-                    snow_shot::platform::applyApplicationQoSToCurrentThread();
                     return FinalizationResult::finish(session, std::move(intermediate), destination,
                                                       profile, playback);
                 }));
@@ -2399,7 +2370,6 @@ struct ScreenRecordingController::Impl {
         discardFuture = std::async(
             std::launch::async,
             snow_shot::runtime::trackRuntimeWork([session = std::move(recordingSession)]() mutable {
-                snow_shot::platform::applyApplicationQoSToCurrentThread();
                 session.reset();
             }));
         finalizationPollTimer.start();
@@ -2645,7 +2615,6 @@ struct ScreenRecordingController::Impl {
         audioPreviewRetirement = completion.get_future().share();
         std::thread(snow_shot::runtime::trackRuntimeWork([retiring, completion = std::move(
                                                                         completion)]() mutable {
-            snow_shot::platform::applyApplicationQoSToCurrentThread();
             snow_recording_audio_monitor_destroy(retiring);
             completion.set_value();
         })).detach();
@@ -3061,7 +3030,6 @@ struct ScreenRecordingController::Impl {
                 dimensionsFuture = std::async(
                     std::launch::async,
                     snow_shot::runtime::trackRuntimeWork([region, maximum, format, generation] {
-                        snow_shot::platform::applyApplicationQoSToCurrentThread();
                         uint32_t width = 0, height = 0;
                         const bool ok =
                             snow_recording_region_output_dimensions(
@@ -3367,7 +3335,6 @@ struct ScreenRecordingController::Impl {
     bool recordControlKeys = true;
     bool preserveKeyboardShortcuts = true;
     RecordingOutputSettings sessionOutputSettings;
-    QString sessionCaptureBackendPreference = QStringLiteral("auto");
     void report(const QString& event, QtMsgType level = QtInfoMsg,
                 const QString& message = {}) const {
         QJsonObject details{{QStringLiteral("operation"), operation},
@@ -3376,7 +3343,6 @@ struct ScreenRecordingController::Impl {
                             {QStringLiteral("duration_ms"),
                              operationTimer.isValid() ? operationTimer.elapsed() : 0}};
         if (const auto& video = sessionOutputSettings.profile.video) {
-            details.insert(QStringLiteral("backend_preference"), sessionCaptureBackendPreference);
 #ifdef Q_OS_MACOS
             details.insert(QStringLiteral("backend"), QStringLiteral("screencapturekit"));
 #else
@@ -3493,16 +3459,6 @@ bool ScreenRecordingController::isRecording() const {
     return m_impl->sessionStatus.state() != ScreenshotToolPalette::RecordingState::Idle;
 }
 
-bool ScreenRecordingController::blocksMemoryTrimming() const {
-    const auto& state = *m_impl;
-    return state.isOpen() || isRecording() || state.recordingSession || state.startFuture.valid() ||
-           state.finalizationFuture.valid() || state.discardFuture.valid() ||
-           state.exports.active() || state.trimSession || state.audioPreview ||
-           (state.audioPreviewRetirement.valid() &&
-            state.audioPreviewRetirement.wait_for(std::chrono::milliseconds(0)) !=
-                std::future_status::ready);
-}
-
 bool ScreenRecordingController::hasPendingExports() const {
     return m_impl->exports.active();
 }
@@ -3559,7 +3515,6 @@ void ScreenRecordingController::prepareForSessionEnd(int timeoutMs) {
     // bounded opportunity to finalize its playable file without joining on the GUI.
     auto* terminal = &s;
     std::packaged_task<void()> finish([terminal] {
-        snow_shot::platform::applyApplicationQoSToCurrentThread();
         if (terminal->startFuture.valid()) {
             auto started = terminal->startFuture.get();
             terminal->recordingSession = std::move(started.session);
@@ -3661,7 +3616,7 @@ bool ScreenRecordingController::startAutomation(const QRect& region, const QJson
     if (s.sessionEnding || (s.isOpen() && !s.canReplaceRecording()) || s.sessionStatus.busy() ||
         s.recordingSession || s.startScheduled)
         return fail("busy");
-    const auto& contracts = snow_shot::app::mcp::recordingAutomationOptionContracts();
+    const auto& contracts = snow_shot::presentation::recordingAutomationOptionContracts();
     for (auto it = options.begin(); it != options.end(); ++it) {
         const QJsonValue descriptor = contracts.value(it.key());
         if (!descriptor.isObject())

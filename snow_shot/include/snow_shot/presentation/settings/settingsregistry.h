@@ -26,8 +26,6 @@ enum class SettingsFieldKind {
     Text,
     ShortcutAction,
     LocalShortcut,
-    GlobalMouseAction,
-    MouseOperation,
     Action,
     Custom,
 };
@@ -146,8 +144,6 @@ class SettingsRegistry final {
     [[nodiscard]] const SettingsFieldDescriptor*
     fieldForLocalShortcut(SettingsLocalShortcutScope scope, const QString& shortcutId) const;
     [[nodiscard]] const SettingsFieldDescriptor*
-    fieldForGlobalMouseAction(SettingsGlobalMouseAction action) const;
-    [[nodiscard]] const SettingsFieldDescriptor*
     fieldForAction(SettingsActionBinding binding) const;
     [[nodiscard]] const SettingsFieldDescriptor*
     fieldForCustom(SettingsCustomRenderer renderer) const;
@@ -198,7 +194,6 @@ class SettingsRegistry final {
     QHash<int, int> m_fieldIndexByDirectoryPath;
     QHash<int, int> m_fieldIndexByText;
     QHash<QString, int> m_fieldIndexByLocalShortcut;
-    QHash<int, int> m_fieldIndexByGlobalMouseAction;
     QHash<int, int> m_fieldIndexByAction;
     QHash<int, int> m_fieldIndexByCustom;
     QHash<QString, int> m_pagePlanIndexById;

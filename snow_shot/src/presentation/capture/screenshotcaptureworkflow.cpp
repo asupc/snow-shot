@@ -246,7 +246,6 @@ void ScreenshotCaptureWorkflow::endCapture(ScreenshotCaptureEndReason reason,
         resetCaptureModels();
         m_context.displaySession.minimalMode = false;
         m_context.runtime.releaseColorPicker();
-        m_context.releaseCaptureHistory();
     }
     if (reason == ScreenshotCaptureEndReason::Shutdown ||
         m_state.sessionState == ScreenshotSessionState::Shutdown) {
@@ -647,7 +646,7 @@ void ScreenshotCaptureWorkflow::showCapturePresentationWhenReady(quint64 session
     // The desktop frame and initial smart-selection result have both arrived.
     // Reveal only this complete first frame, avoiding a visible selection jump
     // while keeping capture and selection work fully asynchronous.
-    // A global-mouse drag is already in progress when this frame arrives, so
+    // An external drag may already be in progress when this frame arrives, so
     // reveal it frame-paced: the first paint runs as a queued update instead of
     // a synchronous commit, letting paced drag updates interleave ahead of it.
     const ScreenshotOverlayShowMode revealMode =

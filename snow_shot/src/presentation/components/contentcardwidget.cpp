@@ -3,15 +3,7 @@
 #include "snow_shot/app/editionfeatures.h"
 
 #include "snow_shot/presentation/components/aboutpagewidget.h"
-#if !SNOW_SHOT_EDITION_MINI
-#include "snow_shot/presentation/components/accountpagewidget.h"
-#include "snow_shot/app/accountsessionservice.h"
-#endif
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-#include "snow_shot/presentation/components/translationpagewidget.h"
-#endif
 #include "snow_shot/presentation/components/settingspagewidget.h"
-#include "snow_shot/presentation/components/screenshothistorypagewidget.h"
 #include "snow_shot/presentation/components/pinnedwindowmanagementpagewidget.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
@@ -31,10 +23,8 @@
 
 ContentCardWidget::ContentCardWidget(
     const snow_shot::presentation::settings::SettingsRegistry& registry,
-    snow_shot::presentation::settings::SettingsRuntimeSession& runtimeSession, QWidget* parent,
-    SnowShotApiClient* translationClient)
+    snow_shot::presentation::settings::SettingsRuntimeSession& runtimeSession, QWidget* parent)
     : QFrame(parent), m_registry(registry), m_runtimeSession(runtimeSession),
-      m_translationClient(translationClient),
       m_colorScheme(snow_shot::presentation::styles::ThemeManager::instance().themeColorScheme()),
       m_backgroundBrush(m_colorScheme.map.colorBgContainer) {
     setFrameShape(QFrame::NoFrame);
@@ -52,26 +42,6 @@ ContentCardWidget::ContentCardWidget(
 
     cardLayout->addWidget(m_stack, 1);
     navigateTo(m_registry.defaultLocation());
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-    auto& applicationStorage = snow_shot::storage::ApplicationStorage::instance();
-    if (!applicationStorage.isInitialized()) {
-        static_cast<void>(applicationStorage.initialize());
-    }
-    connect(&applicationStorage.configuration(),
-            &snow_shot::storage::ConfigurationStore::valuesCommitted, this,
-            [this](snow_shot::storage::ConfigurationWriteOrigin origin, const auto&,
-                   const auto& values) {
-                if (origin != snow_shot::storage::ConfigurationWriteOrigin::Remote &&
-                    values.contains(QStringLiteral("extended_features/translation_page_enabled")) &&
-                    m_currentLocation.pageId == QStringLiteral("translation") &&
-                    !snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled()) {
-                    navigateTo({QStringLiteral("text-recognition-translation"),
-                                QStringLiteral("translation"),
-                                {}});
-                }
-            });
-
-#endif
     const auto& themeManager = snow_shot::presentation::styles::ThemeManager::instance();
     connect(&themeManager, &snow_shot::presentation::styles::ThemeManager::themeChanged, this,
             &ContentCardWidget::applyTheme);
@@ -79,11 +49,6 @@ ContentCardWidget::ContentCardWidget(
 }
 
 ContentCardWidget::~ContentCardWidget() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (auto* page = qobject_cast<TranslationPageWidget*>(m_activePage.data())) {
-        page->deactivate();
-    }
-#endif
 }
 
 QString ContentCardWidget::currentRoute() const {
@@ -119,13 +84,6 @@ void ContentCardWidget::activateSection(const QString& sectionId) {
 void ContentCardWidget::navigateTo(
     const snow_shot::presentation::settings::SettingsLocation& requested) {
     auto resolved = m_registry.catalog().resolveLocation(requested);
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-    if (resolved.pageId == QStringLiteral("translation") &&
-        !snow_shot::storage::ExtendedFeaturesSettings().translationPageEnabled()) {
-        resolved = m_registry.catalog().resolveLocation(
-            {QStringLiteral("text-recognition-translation"), QStringLiteral("translation"), {}});
-    }
-#endif
     const auto* pageDefinition = m_registry.catalog().page(resolved.pageId);
     if (pageDefinition == nullptr || m_stack == nullptr) {
         return;
@@ -143,13 +101,9 @@ void ContentCardWidget::navigateTo(
         }
         m_activePage = routeWidget;
         m_activePageId = resolved.pageId;
-        updateHistoryBatchExportActions();
+        updatePinnedBatchExportActions();
         m_stack->addWidget(routeWidget);
         m_stack->setCurrentWidget(routeWidget);
-        if (auto* historyPage = dynamic_cast<ScreenshotHistoryPageWidget*>(routeWidget);
-            historyPage != nullptr) {
-            historyPage->setActive(true);
-        }
     }
 
     m_currentLocation = resolved;
@@ -169,74 +123,31 @@ void ContentCardWidget::navigateTo(
     emit locationChanged(m_currentLocation);
 }
 
-void ContentCardWidget::trackHistoryBatchExport(QObject& session) {
-    m_historyBatchExport = &session;
+void ContentCardWidget::trackPinnedBatchExport(QObject& session) {
+    m_pinnedBatchExport = &session;
     connect(&session, &QObject::destroyed, this,
-            &ContentCardWidget::updateHistoryBatchExportActions);
-    updateHistoryBatchExportActions();
+            &ContentCardWidget::updatePinnedBatchExportActions);
+    updatePinnedBatchExportActions();
 }
 
-void ContentCardWidget::updateHistoryBatchExportActions() {
-    const bool busy = !m_historyBatchExport.isNull();
-    if (auto* page = qobject_cast<ScreenshotHistoryPageWidget*>(m_activePage.data()))
-        page->setBatchExportBusy(busy);
-    else if (auto* pinnedPage =
-                 qobject_cast<PinnedWindowManagementPageWidget*>(m_activePage.data()))
-        pinnedPage->setBatchExportBusy(busy);
+void ContentCardWidget::updatePinnedBatchExportActions() {
+    if (auto* pinnedPage =
+            qobject_cast<PinnedWindowManagementPageWidget*>(m_activePage.data())) {
+        pinnedPage->setBatchExportBusy(!m_pinnedBatchExport.isNull());
+    }
 }
 
 QWidget* ContentCardWidget::createPage(
     const snow_shot::presentation::settings::SettingsPageDefinition& definition) {
     QWidget* page = nullptr;
-    if (definition.kind == snow_shot::presentation::settings::SettingsPageKind::ScreenshotHistory) {
-        auto* historyPage = new ScreenshotHistoryPageWidget(m_stack);
-        connect(historyPage, &ScreenshotHistoryPageWidget::imageDragRequested, this,
-                &ContentCardWidget::imageDragRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::batchExportRequested, this,
-                &ContentCardWidget::historyBatchExportRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::editRequested, this,
-                &ContentCardWidget::screenshotHistoryEditRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::pinRequested, this,
-                &ContentCardWidget::screenshotHistoryPinRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::stitchImagesRequested, this,
-                &ContentCardWidget::screenshotHistoryStitchImagesRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::splitRequested, this,
-                &ContentCardWidget::screenshotHistorySplitRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::imageEditingRequested, this,
-                &ContentCardWidget::screenshotHistoryImageEditingRequested);
-        connect(historyPage, &ScreenshotHistoryPageWidget::imageCompressionRequested, this,
-                &ContentCardWidget::screenshotHistoryImageCompressionRequested);
-        page = historyPage;
-    } else if (definition.kind ==
-               snow_shot::presentation::settings::SettingsPageKind::PinnedWindowManagement) {
+    if (definition.kind ==
+        snow_shot::presentation::settings::SettingsPageKind::PinnedWindowManagement) {
         auto* pinnedPage = new PinnedWindowManagementPageWidget(m_stack);
         connect(pinnedPage, &PinnedWindowManagementPageWidget::imageDragRequested, this,
                 &ContentCardWidget::imageDragRequested);
         connect(pinnedPage, &PinnedWindowManagementPageWidget::batchExportRequested, this,
-                &ContentCardWidget::historyBatchExportRequested);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::stitchImagesRequested, this,
-                &ContentCardWidget::pinnedWindowStitchImagesRequested);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::splitRequested, this,
-                &ContentCardWidget::pinnedWindowSplitRequested);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::imageEditingRequested, this,
-                &ContentCardWidget::pinnedWindowImageEditingRequested);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::imageCompressionRequested, this,
-                &ContentCardWidget::pinnedWindowImageCompressionRequested);
+                &ContentCardWidget::pinnedWindowBatchExportRequested);
         page = pinnedPage;
-    } else if (definition.kind ==
-               snow_shot::presentation::settings::SettingsPageKind::Translation) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        auto* translationPage = new TranslationPageWidget(m_stack, m_translationClient);
-        connect(translationPage, &TranslationPageWidget::closeWindowRequested, this,
-                &ContentCardWidget::closeWindowRequested);
-        page = translationPage;
-#endif
-
-    } else if (definition.kind == snow_shot::presentation::settings::SettingsPageKind::Account) {
-#if !SNOW_SHOT_EDITION_MINI
-        page = new AccountPageWidget(
-            snow_shot::app::AccountSessionService::forClient(m_translationClient), m_stack);
-#endif
     } else if (definition.kind == snow_shot::presentation::settings::SettingsPageKind::About) {
         page = new AboutPageWidget(m_stack);
     } else {
@@ -265,21 +176,11 @@ QWidget* ContentCardWidget::createPage(
 
 void ContentCardWidget::destroyActivePage() {
     QWidget* page = m_activePage.data();
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (auto* translationPage = qobject_cast<TranslationPageWidget*>(page)) {
-        translationPage->deactivate();
-    }
-#endif
-
     if (page == nullptr) {
         m_activePageId.clear();
         return;
     }
 
-    if (auto* historyPage = dynamic_cast<ScreenshotHistoryPageWidget*>(page);
-        historyPage != nullptr) {
-        historyPage->setActive(false);
-    }
     if (m_stack != nullptr && m_stack->indexOf(page) >= 0) {
         m_stack->removeWidget(page);
     }
@@ -305,25 +206,6 @@ void ContentCardWidget::destroyActivePage() {
     page->deleteLater();
 }
 
-void ContentCardWidget::showTranslation(const QString& text) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    setCurrentRoute(QStringLiteral("/tools/translation"));
-    if (auto* page = translationPage()) {
-        page->setSourceText(text);
-    }
-#else
-    Q_UNUSED(text);
-#endif
-}
-
-TranslationPageWidget* ContentCardWidget::translationPage() const {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    return qobject_cast<TranslationPageWidget*>(m_activePage.data());
-#else
-    return nullptr;
-#endif
-}
-
 void ContentCardWidget::showScreenshotSettings() {
     navigateTo({QStringLiteral("screenshots"), QStringLiteral("screenshot-settings"), {}});
 }
@@ -341,9 +223,6 @@ void ContentCardWidget::handleCommand(
     case snow_shot::presentation::settings::SettingsCommandKind::ExecuteQuickAction:
         emit quickActionRequested(command.shortcutAction);
         break;
-    case snow_shot::presentation::settings::SettingsCommandKind::BeginGlobalMouseDrag:
-        emit globalMouseDragRequested(command.globalMouseAction);
-        break;
     case snow_shot::presentation::settings::SettingsCommandKind::Navigate:
         navigateTo(command.location);
         break;
@@ -354,39 +233,21 @@ void ContentCardWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     m_colorScheme = scheme;
     updateBackgroundBrush();
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (auto* page = qobject_cast<TranslationPageWidget*>(m_activePage.data())) {
-        page->applyTheme(scheme);
-    }
-#endif
-
     // Generated settings pages subscribe to the theme themselves, including when
     // used outside this card. Do not deliver a second full-page theme pass.
-    if (auto* historyPage = dynamic_cast<ScreenshotHistoryPageWidget*>(m_activePage.data());
-        historyPage != nullptr) {
-        historyPage->applyTheme(scheme);
-    } else if (auto* pinnedPage =
-                   dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
-               pinnedPage != nullptr) {
+    if (auto* pinnedPage =
+            dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
+        pinnedPage != nullptr) {
         pinnedPage->applyTheme(scheme);
     }
     update();
 }
 
 void ContentCardWidget::retranslateUi() {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    if (auto* page = qobject_cast<TranslationPageWidget*>(m_activePage.data())) {
-        page->retranslateUi();
-    }
-#endif
-
     // SettingsPageWidget handles its own LanguageChange event.
-    if (auto* historyPage = dynamic_cast<ScreenshotHistoryPageWidget*>(m_activePage.data());
-        historyPage != nullptr) {
-        historyPage->retranslateUi();
-    } else if (auto* pinnedPage =
-                   dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
-               pinnedPage != nullptr) {
+    if (auto* pinnedPage =
+            dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
+        pinnedPage != nullptr) {
         pinnedPage->retranslateUi();
     }
     emit sectionListChanged();

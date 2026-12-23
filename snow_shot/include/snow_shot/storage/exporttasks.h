@@ -12,20 +12,17 @@ enum class ExportTrigger {
     ScreenshotPin,
     ScreenshotPrint,
     ScreenshotAirDrop,
-    ScreenshotUpload,
     PinnedCopy,
     PinnedSave,
     PinnedPrint,
-    PinnedAirDrop,
-    PinnedUpload
+    PinnedAirDrop
 };
 enum class ExportTask {
     CopyImage = 1,
     CopyFile = 2,
     AutoSave = 4,
     Pin = 8,
-    Upload = 16,
-    Close = 32
+    Close = 16
 };
 Q_DECLARE_FLAGS(ExportTasks, ExportTask)
 Q_DECLARE_OPERATORS_FOR_FLAGS(ExportTasks)
@@ -46,29 +43,23 @@ struct ExportTaskRow {
 };
 inline constexpr std::array exportTaskRows{
     ExportTaskRow{ExportTrigger::ScreenshotCopy, u"export_tasks/screenshot_copy",
-                  ExportTask::AutoSave | ExportTask::Pin | ExportTask::Upload},
-    ExportTaskRow{ExportTrigger::ScreenshotSave, u"export_tasks/screenshot_save",
-                  ExportTask::CopyFile | ExportTask::Pin | ExportTask::Upload},
-    ExportTaskRow{ExportTrigger::ScreenshotPin, u"export_tasks/screenshot_pin",
-                  ExportTask::CopyImage | ExportTask::AutoSave | ExportTask::Upload},
-    ExportTaskRow{ExportTrigger::ScreenshotPrint, u"export_tasks/screenshot_print",
-                  ExportTask::CopyImage | ExportTask::Pin | ExportTask::Upload},
-    ExportTaskRow{ExportTrigger::ScreenshotAirDrop, u"export_tasks/screenshot_airdrop",
-                  ExportTask::CopyImage | ExportTask::AutoSave | ExportTask::Pin |
-                      ExportTask::Upload},
-    ExportTaskRow{ExportTrigger::ScreenshotUpload, u"export_tasks/screenshot_upload",
                   ExportTask::AutoSave | ExportTask::Pin},
+    ExportTaskRow{ExportTrigger::ScreenshotSave, u"export_tasks/screenshot_save",
+                  ExportTask::CopyFile | ExportTask::Pin},
+    ExportTaskRow{ExportTrigger::ScreenshotPin, u"export_tasks/screenshot_pin",
+                  ExportTask::CopyImage | ExportTask::AutoSave},
+    ExportTaskRow{ExportTrigger::ScreenshotPrint, u"export_tasks/screenshot_print",
+                  ExportTask::CopyImage | ExportTask::Pin},
+    ExportTaskRow{ExportTrigger::ScreenshotAirDrop, u"export_tasks/screenshot_airdrop",
+                  ExportTask::CopyImage | ExportTask::AutoSave | ExportTask::Pin},
     ExportTaskRow{ExportTrigger::PinnedCopy, u"export_tasks/pinned_copy",
-                  ExportTask::AutoSave | ExportTask::Upload | ExportTask::Close},
-    ExportTaskRow{ExportTrigger::PinnedSave, u"export_tasks/pinned_save",
-                  ExportTask::CopyFile | ExportTask::Upload | ExportTask::Close},
-    ExportTaskRow{ExportTrigger::PinnedPrint, u"export_tasks/pinned_print",
-                  ExportTask::CopyImage | ExportTask::Upload | ExportTask::Close},
-    ExportTaskRow{ExportTrigger::PinnedAirDrop, u"export_tasks/pinned_airdrop",
-                  ExportTask::CopyImage | ExportTask::AutoSave | ExportTask::Upload |
-                      ExportTask::Close},
-    ExportTaskRow{ExportTrigger::PinnedUpload, u"export_tasks/pinned_upload",
                   ExportTask::AutoSave | ExportTask::Close},
+    ExportTaskRow{ExportTrigger::PinnedSave, u"export_tasks/pinned_save",
+                  ExportTask::CopyFile | ExportTask::Close},
+    ExportTaskRow{ExportTrigger::PinnedPrint, u"export_tasks/pinned_print",
+                  ExportTask::CopyImage | ExportTask::Close},
+    ExportTaskRow{ExportTrigger::PinnedAirDrop, u"export_tasks/pinned_airdrop",
+                  ExportTask::CopyImage | ExportTask::AutoSave | ExportTask::Close},
 };
 
 inline const ExportTaskRow& exportTaskRow(ExportTrigger trigger) {

@@ -3,11 +3,6 @@
 
 #include "snow_shot/storage/exporttasks.h"
 #include "snow_shot/app/edition.h"
-#include "snow_shot/clouduploadconfiguration.h"
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-#include "snow_shot/customaimodelconfiguration.h"
-#include "snow_shot/texttranslationconfiguration.h"
-#endif
 #include "snow_shot/shortcuts/shortcutbinding.h"
 #include "snow_shot/selectiontransitionanimation.h"
 #include "snow_shot/storage/persistedwindowgeometry.h"
@@ -30,36 +25,9 @@
 namespace snow_shot::storage {
 class ConfigurationStore;
 enum class ConfigurationWriteOrigin;
-class CloudUploadConfigurationSettings final {
-  public:
-    [[nodiscard]] CloudUploadSettings settings() const;
-    bool setSettings(const CloudUploadSettings& values) const;
-};
-#if SNOW_SHOT_ENABLE_EXTENDED_FEATURES
-class ExtendedFeaturesSettings final {
-  public:
-    [[nodiscard]] bool translationPageEnabled() const;
-    bool setTranslationPageEnabled(bool enabled) const;
-    [[nodiscard]] bool jumpToTranslationPage() const;
-    bool setJumpToTranslationPage(bool enabled) const;
-    [[nodiscard]] bool standaloneTranslationWindow() const;
-    bool setStandaloneTranslationWindow(bool enabled) const;
-};
-#endif
-
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-struct TranslationPageSettings {
-    inline static const QString textFontSizeKey =
-        QStringLiteral("interface/translation_text_font_size");
-    static constexpr int minimumTextFontSize = 12;
-    static constexpr int maximumTextFontSize = 48;
-};
-#endif
 
 class TextRecognitionSettings final {
   public:
-    [[nodiscard]] QString modelType() const;
-    bool setModelType(const QString& value) const;
     [[nodiscard]] bool saveRecognitionResultAsImage() const;
     bool setSaveRecognitionResultAsImage(bool enabled) const;
     [[nodiscard]] bool showOriginalImagePreview() const;
@@ -97,9 +65,7 @@ enum class ScreenshotToolbarLayoutKind {
     PinnedActionTools,
     DrawingTools,
     ActionTools,
-    FloatingTools,
     RecordingActionTools,
-    ImageEditingActionTools,
 };
 
 [[nodiscard]] QColor colorFromRgbaString(const QString& value);
@@ -115,28 +81,13 @@ class ScreenshotColorPresetSettings final {
     bool setHighlightColors(const QVector<QColor>& colors) const;
 };
 
-#if SNOW_SHOT_ENABLE_API_CONFIGURATION
-class ApiConfigurationSettings final {
-  public:
-    [[nodiscard]] QString serverUrl() const;
-    bool setServerUrl(const QString& value) const;
-    [[nodiscard]] CustomAiModels customModels() const;
-    bool setCustomModels(const CustomAiModels& models) const;
-    [[nodiscard]] TextTranslationConfigurations textTranslationConfigurations() const;
-    bool setTextTranslationConfigurations(const TextTranslationConfigurations& values) const;
-};
-#endif
 
-enum class HistoryViewMode { List, Grid };
+enum class PinnedWindowViewMode { List, Grid };
 
 class InterfaceSettings final {
   public:
     [[nodiscard]] QColor themePrimaryColor() const;
     bool setThemePrimaryColor(const QColor& color) const;
-    [[nodiscard]] QString appFontFamily() const;
-    bool setAppFontFamily(const QString& family) const;
-    [[nodiscard]] int appFontSize() const;
-    bool setAppFontSize(int pixelSize) const;
     [[nodiscard]] QString themeMode() const;
     bool setThemeMode(const QString& mode) const;
     [[nodiscard]] QString language() const;
@@ -163,44 +114,28 @@ class InterfaceSettings final {
     bool setSkinMaskOpacity(int opacity) const;
     [[nodiscard]] bool sidebarCollapsed() const;
     bool setSidebarCollapsed(bool collapsed) const;
-    [[nodiscard]] int screenshotHistoryPageSize() const;
-    bool setScreenshotHistoryPageSize(int pageSize) const;
     [[nodiscard]] int pinnedWindowManagementPageSize() const;
     bool setPinnedWindowManagementPageSize(int pageSize) const;
-    [[nodiscard]] HistoryViewMode screenshotHistoryViewMode() const;
-    bool setScreenshotHistoryViewMode(HistoryViewMode mode) const;
-    [[nodiscard]] HistoryViewMode pinnedWindowManagementViewMode() const;
-    bool setPinnedWindowManagementViewMode(HistoryViewMode mode) const;
+    [[nodiscard]] PinnedWindowViewMode pinnedWindowManagementViewMode() const;
+    bool setPinnedWindowManagementViewMode(PinnedWindowViewMode mode) const;
 };
 
 class WindowMemorySettings final {
   public:
     [[nodiscard]] std::optional<PersistedWindowGeometry> mainWindowGeometry() const;
     bool setMainWindowGeometry(const QRect& normalGeometry, bool maximized) const;
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    [[nodiscard]] std::optional<PersistedWindowGeometry> translationWindowGeometry() const;
-    bool setTranslationWindowGeometry(const QRect& normalGeometry) const;
-    [[nodiscard]] std::optional<QSize> translationWindowSize() const;
-    bool setTranslationWindowSize(const QSize& size) const;
-#endif
 };
 
 class ShortcutSettings final {
   public:
     [[nodiscard]] shortcuts::ShortcutBindingList screenshot() const;
     bool setScreenshot(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotDelay() const;
-    bool setScreenshotDelay(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotPinToScreen() const;
     bool setScreenshotPinToScreen(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotOcr() const;
     bool setScreenshotOcr(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotOcrCopy() const;
     bool setScreenshotOcrCopy(const shortcuts::ShortcutBindingList& bindings) const;
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotTranslation() const;
-    bool setScreenshotTranslation(const shortcuts::ShortcutBindingList& bindings) const;
-#endif
 
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotScrolling() const;
     bool setScreenshotScrolling(const shortcuts::ShortcutBindingList& bindings) const;
@@ -222,22 +157,10 @@ class ShortcutSettings final {
     bool setScreenRecordCopy(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList openScreenRecordingFolder() const;
     bool setOpenScreenRecordingFolder(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList openCaptureHistory() const;
-    bool setOpenCaptureHistory(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList switchWindowGroup() const;
     bool setSwitchWindowGroup(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList radialMenu() const;
-    bool setRadialMenu(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList globalCanvas() const;
     bool setGlobalCanvas(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList stitchSelectedImages() const;
-    bool setStitchSelectedImages(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList splitSelectedImages() const;
-    bool setSplitSelectedImages(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList editSelectedImages() const;
-    bool setEditSelectedImages(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList compressSelectedImages() const;
-    bool setCompressSelectedImages(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList openPinToScreenManagement() const;
     bool setOpenPinToScreenManagement(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList openSettings() const;
@@ -250,18 +173,12 @@ class ShortcutSettings final {
     bool setRestoreLastClosedWindows(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList hideShowAllWindows() const;
     bool setHideShowAllWindows(const shortcuts::ShortcutBindingList& bindings) const;
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-    [[nodiscard]] shortcuts::ShortcutBindingList translateSelectedText() const;
-    bool setTranslateSelectedText(const shortcuts::ShortcutBindingList& bindings) const;
-#endif
 
     [[nodiscard]] shortcuts::ShortcutBindingList toggleWindowUnderCursorAlwaysOnTop() const;
     bool
     setToggleWindowUnderCursorAlwaysOnTop(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList toggleGlobalShortcuts() const;
     bool setToggleGlobalShortcuts(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList toggleGlobalMouse() const;
-    bool setToggleGlobalMouse(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList toggleDisableOnFocusedFullscreenWindow() const;
     bool
     setToggleDisableOnFocusedFullscreenWindow(const shortcuts::ShortcutBindingList& bindings) const;
@@ -275,16 +192,6 @@ class GlobalShortcutSettings final {
     bool setFullscreenWindowFilter(const QString& filter) const;
     [[nodiscard]] QStringList fullscreenDisableScope() const;
     bool setFullscreenDisableScope(const QStringList& scope) const;
-};
-
-class SilentExecutionSettings final {
-  public:
-    [[nodiscard]] QStringList scenarios() const;
-    bool setScenarios(const QStringList& values) const;
-    [[nodiscard]] QStringList excludedActions() const;
-    bool setExcludedActions(const QStringList& values) const;
-    [[nodiscard]] bool minimalMode() const;
-    bool setMinimalMode(bool enabled) const;
 };
 
 class ScreenshotSettings final {
@@ -314,8 +221,6 @@ class ScreenshotSettings final {
     bool setApiMode(const QString& mode) const;
     [[nodiscard]] QString windowElementApi() const;
     bool setWindowElementApi(const QString& api) const;
-    [[nodiscard]] int delaySeconds() const;
-    bool setDelaySeconds(int seconds) const;
     [[nodiscard]] QString autoExecuteAfterTextRecognition() const;
     bool setAutoExecuteAfterTextRecognition(const QString& action) const;
     [[nodiscard]] bool copyAfterRecognitionPromptShown() const;
@@ -429,10 +334,6 @@ class ScreenshotShortcutSettings final {
     setKeepSelectionWidthAndHeightConsistent(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList
     switchSelectionBetweenWindowAndWindowSubElement() const;
-    [[nodiscard]] shortcuts::ShortcutBindingList previousScreenshotHistory() const;
-    [[nodiscard]] shortcuts::ShortcutBindingList nextScreenshotHistory() const;
-    [[nodiscard]] shortcuts::ShortcutBindingList selectPreviouslySelectedArea() const;
-    [[nodiscard]] shortcuts::ShortcutBindingList selectNextPreviouslySelectedArea() const;
     [[nodiscard]] shortcuts::ShortcutBindingList recapture() const;
     [[nodiscard]] shortcuts::ShortcutBindingList copyColor() const;
     [[nodiscard]] shortcuts::ShortcutBindingList toggleCoordinateMode() const;
@@ -494,58 +395,8 @@ class ScreenRecordingShortcutSettings final {
     bool setAllShortcutsAtomic(const shortcuts::ShortcutBindingMap& shortcutsByAction) const;
 };
 
-struct ScreenshotTranslationConfiguration {
-    QString sourceLanguage;
-    QString targetLanguage;
-    QString modelId;
-    QString layoutProcessing = QStringLiteral("smart_merge");
-    QString secondaryTargetLanguage = QStringLiteral("en");
-    int languageDetectionConfidenceThreshold = 60;
-
-    friend bool operator==(const ScreenshotTranslationConfiguration& first,
-                           const ScreenshotTranslationConfiguration& second) = default;
-};
-
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-class ScreenshotRecognitionModelSettings final {
-  public:
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION
-    [[nodiscard]] QString tableModel() const;
-    bool setTableModel(const QString& model) const;
-#endif
-#if SNOW_SHOT_ENABLE_LATEX_RECOGNITION
-    [[nodiscard]] QString latexModel() const;
-    bool setLatexModel(const QString& model) const;
-#endif
-};
-#endif
-
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION
-class ScreenshotImageConversionSettings final {
-  public:
-    [[nodiscard]] QString visionModel() const;
-    bool setVisionModel(const QString& model) const;
-};
-#endif
-
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-class ScreenshotTranslationSettings final {
-  public:
-    [[nodiscard]] bool originalImageTranslationEnabled() const;
-    bool setOriginalImageTranslationEnabled(bool enabled) const;
-    [[nodiscard]] bool copyTranslationResultsAsImage() const;
-    bool setCopyTranslationResultsAsImage(bool enabled) const;
-    [[nodiscard]] QString layoutProcessing() const;
-    bool setLayoutProcessing(const QString& mode) const;
-    [[nodiscard]] ScreenshotTranslationConfiguration configuration() const;
-    bool setConfiguration(const ScreenshotTranslationConfiguration& configuration) const;
-};
-#endif
-
 class ScreenshotUiSettings final {
   public:
-    [[nodiscard]] QString toolbarSize() const;
-    bool setToolbarSize(const QString& size) const;
     [[nodiscard]] SelectionTransitionAnimation selectionTransitionAnimation() const;
     bool setSelectionTransitionAnimation(SelectionTransitionAnimation animation) const;
     [[nodiscard]] QString selectionDisplayUnit() const;
@@ -586,8 +437,6 @@ class ScreenshotUiSettings final {
 
 class RecordingSettings final {
   public:
-    [[nodiscard]] QString apiMode() const;
-    bool setApiMode(const QString& mode) const;
     [[nodiscard]] bool microphoneEnabled() const;
     bool setMicrophoneEnabled(bool enabled) const;
     [[nodiscard]] bool systemAudioEnabled() const;
@@ -596,18 +445,8 @@ class RecordingSettings final {
     bool setMicrophoneGainDb(int gainDb) const;
     [[nodiscard]] int systemAudioGainDb() const;
     bool setSystemAudioGainDb(int gainDb) const;
-    [[nodiscard]] QString screenRecordingClarity() const;
-    bool setScreenRecordingClarity(const QString& clarity) const;
-    [[nodiscard]] int frameRate() const;
-    bool setFrameRate(int frameRate) const;
     [[nodiscard]] int mouseEffectsFrameRate() const;
     bool setMouseEffectsFrameRate(int frameRate) const;
-    [[nodiscard]] QString animatedImageClarity() const;
-    bool setAnimatedImageClarity(const QString& clarity) const;
-    [[nodiscard]] int animatedImageFrameRate() const;
-    bool setAnimatedImageFrameRate(int frameRate) const;
-    [[nodiscard]] bool separateAudioTracks() const;
-    bool setSeparateAudioTracks(bool enabled) const;
     [[nodiscard]] bool loopAnimatedImages() const;
     bool setLoopAnimatedImages(bool enabled) const;
     [[nodiscard]] QString outputFormat() const;
@@ -677,16 +516,6 @@ class RecordingSettings final {
     bool setMouseHighlightRadius(int radius) const;
     [[nodiscard]] bool showCursor() const;
     bool setShowCursor(bool show) const;
-    [[nodiscard]] QString encoder() const;
-    bool setEncoder(const QString& encoder) const;
-    [[nodiscard]] QString audioQuality() const;
-    bool setAudioQuality(const QString& quality) const;
-    [[nodiscard]] int videoQuality() const;
-    bool setVideoQuality(int quality) const;
-    [[nodiscard]] QString encodingPreset() const;
-    bool setEncodingPreset(const QString& preset) const;
-    [[nodiscard]] QString exportEncodingPreset() const;
-    bool setExportEncodingPreset(const QString& preset) const;
     [[nodiscard]] bool captureToolbarInRecording() const;
     bool setCaptureToolbarInRecording(bool capture) const;
     [[nodiscard]] bool autoHideToolbar() const;
@@ -709,7 +538,7 @@ class RecordingSettings final {
 
 class ScreenshotToolbarSettings final {
   public:
-#if SNOW_SHOT_ENABLE_TABLE_RECOGNITION || SNOW_SHOT_ENABLE_QR_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     [[nodiscard]] QString tableQrTool() const;
     bool setTableQrTool(const QString& tool) const;
 #endif
@@ -854,31 +683,15 @@ class TraySettings final {
     bool setDarkIcon(const QString& icon) const;
     [[nodiscard]] QString darkCustomIcon() const;
     bool setDarkCustomIcon(const QString& path) const;
-    [[nodiscard]] QString leftClickAction() const;
-    [[nodiscard]] QString middleClickAction() const;
-    bool setMiddleClickAction(const QString& action) const;
-    bool setLeftClickAction(const QString& action) const;
-    [[nodiscard]] QStringList menuOptions() const;
-    bool setMenuOptions(const QStringList& options) const;
 };
 
 class SystemSettings final {
   public:
     [[nodiscard]] bool autoStartAtBoot() const;
-    [[nodiscard]] bool launchAsAdministrator() const;
-    [[nodiscard]] bool setLaunchAsAdministrator(bool enabled) const;
     bool setAutoStartAtBoot(bool enabled) const;
-};
-
-class NetworkSettings final {
-  public:
-    [[nodiscard]] QString proxy() const;
-    bool setProxy(const QString& proxy) const;
-    [[nodiscard]] QString httpProxy() const;
-    bool setHttpProxy(const QString& address) const;
 };
 } // namespace snow_shot::storage
 
 Q_DECLARE_METATYPE(snow_shot::storage::ScreenshotToolbarLayout)
 
-#endif // SNOW_SHOT_STORAGE_SETTINGSADAPTERS_H
+#endif

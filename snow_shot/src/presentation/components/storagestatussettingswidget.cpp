@@ -131,8 +131,6 @@ StorageStatusSettingsWidget::StorageStatusSettingsWidget(
     m_refreshButton->setIconRef(adqt::icons::antd::outlined::Reload());
     m_descriptions->setExtraWidget(m_refreshButton);
     m_totalValue = createStatusValue(m_descriptions, QStringLiteral("total"));
-    m_historyValue = createStatusValue(m_descriptions, QStringLiteral("history"));
-    m_entryCountValue = createStatusValue(m_descriptions, QStringLiteral("entries"));
     m_pinnedValue = createStatusValue(m_descriptions, QStringLiteral("pinned"));
     m_ocrValue = createStatusValue(m_descriptions, QStringLiteral("ocr"));
     m_recordingTempValue = createStatusValue(m_descriptions, QStringLiteral("recording-temp"));
@@ -144,8 +142,6 @@ StorageStatusSettingsWidget::StorageStatusSettingsWidget(
     m_modeValue = createStatusValue(m_descriptions, QStringLiteral("mode"));
     m_errorValue = createStatusValue(m_descriptions, QStringLiteral("error"));
     addStatusItem(m_descriptions, QStringLiteral("total"), m_totalValue);
-    addStatusItem(m_descriptions, QStringLiteral("history"), m_historyValue);
-    addStatusItem(m_descriptions, QStringLiteral("entries"), m_entryCountValue);
     addStatusItem(m_descriptions, QStringLiteral("pinned"), m_pinnedValue);
     addStatusItem(m_descriptions, QStringLiteral("ocr"), m_ocrValue);
     addStatusItem(m_descriptions, QStringLiteral("recordingTemp"), m_recordingTempValue);
@@ -172,8 +168,8 @@ void StorageStatusSettingsWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     m_colorScheme = scheme;
     const QVector<QLabel*> valueLabels{
-        m_totalValue,         m_historyValue,     m_entryCountValue, m_pinnedValue, m_ocrValue,
-        m_recordingTempValue, m_otherValue,       m_locationValue,   m_modeValue,   m_errorValue,
+        m_totalValue,         m_pinnedValue,   m_ocrValue,       m_recordingTempValue,
+        m_otherValue,         m_locationValue, m_modeValue,      m_errorValue,
         m_diagnosticsValue,   m_logLocationValue, m_logStatusValue};
     QVector<QLabel*> labels = valueLabels;
     if (m_directoryModal)
@@ -232,8 +228,8 @@ void StorageStatusSettingsWidget::retranslateUi() {
                 ? tr("Existing data will be migrated to %1. Verified files will be removed from "
                      "the old directory after the switch. Continue?")
                       .arg(m_directoryInput->text())
-                : tr("Settings and open pinned windows will be copied to %1. Screenshot and closed "
-                     "pinned history will stay in the old directory. Continue?")
+                : tr("Settings and open pinned windows will be copied to %1. Closed pinned "
+                     "history and other app data will stay in the old directory. Continue?")
                       .arg(m_directoryInput->text()));
         m_directoryConfirmation->setAcceptText(tr("Proceed"));
         m_directoryConfirmation->setRejectText(tr("Cancel"));
@@ -252,10 +248,6 @@ void StorageStatusSettingsWidget::retranslateUi() {
     m_refreshButton->setAccessibleName(tr("Refresh storage usage"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("total")),
                                  tr("Total app storage"));
-    m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("history")),
-                                 tr("Screenshot history"));
-    m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("entries")),
-                                 tr("History entries"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("pinned")),
                                  tr("Pinned windows"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("ocr")), tr("OCR assets"));
@@ -270,8 +262,6 @@ void StorageStatusSettingsWidget::retranslateUi() {
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("error")),
                                  tr("Latest error"));
     m_totalValue->setAccessibleName(tr("Total app storage usage"));
-    m_historyValue->setAccessibleName(tr("Screenshot history disk usage"));
-    m_entryCountValue->setAccessibleName(tr("History entry count"));
     m_pinnedValue->setAccessibleName(tr("Pinned windows disk usage"));
     m_ocrValue->setAccessibleName(tr("OCR asset disk usage"));
     m_recordingTempValue->setAccessibleName(tr("Recording temporary disk usage"));
@@ -309,8 +299,6 @@ void StorageStatusSettingsWidget::syncStatus(const snow_shot::storage::StorageSt
     }
     const snow_shot::storage::AppStorageUsage& usage = status.appUsage;
     m_totalValue->setText(usage.scanning ? tr("Scanning…") : formattedBytes(usage.totalBytes()));
-    m_historyValue->setText(formattedBytes(usage.historyBytes));
-    m_entryCountValue->setText(QString::number(status.historyUsage.entryCount));
     m_pinnedValue->setText(formattedBytes(usage.pinnedWindowBytes));
     m_ocrValue->setText(formattedBytes(usage.ocrAssetBytes));
     m_recordingTempValue->setText(formattedBytes(usage.recordingTempBytes));
@@ -334,8 +322,7 @@ void StorageStatusSettingsWidget::syncStatus(const snow_shot::storage::StorageSt
     m_locationValue->setText(status.effectiveDirectory.isEmpty() ? tr("Unavailable")
                                                                  : status.effectiveDirectory);
     m_modeValue->setText(modeText(status.effectiveMode));
-    QString latestError = !status.lastHistoryError.isEmpty() ? status.lastHistoryError
-                                                             : status.lastConfigurationError;
+    QString latestError = status.lastConfigurationError;
     if (latestError.isEmpty()) {
         latestError = status.fallbackReason;
     }
@@ -557,12 +544,11 @@ void StorageStatusSettingsWidget::updateDirectoryProgress() {
                    .arg(m_directoryProgress.total);
         break;
     case Stage::Copying:
-        text = m_directoryProgress.category == u"history"
-                   ? tr("Migrating screenshot history — %1/%2")
-               : m_directoryProgress.category == u"pinned" ? tr("Migrating pinned windows — %1/%2")
-               : m_directoryProgress.category == u"ocr"    ? tr("Migrating OCR assets — %1/%2")
-               : m_directoryProgress.category == u"logs"   ? tr("Migrating logs — %1/%2")
-                                                           : tr("Migrating other data — %1/%2");
+        text = m_directoryProgress.category == u"pinned"
+                   ? tr("Migrating pinned windows — %1/%2")
+               : m_directoryProgress.category == u"ocr"  ? tr("Migrating OCR assets — %1/%2")
+               : m_directoryProgress.category == u"logs" ? tr("Migrating logs — %1/%2")
+                                                         : tr("Migrating other data — %1/%2");
         text = text.arg(m_directoryProgress.completed).arg(m_directoryProgress.total);
         break;
     }

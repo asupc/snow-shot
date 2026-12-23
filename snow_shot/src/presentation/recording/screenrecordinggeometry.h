@@ -87,7 +87,6 @@ screenRecordingAreaBorderGeometry(QRectF frameRect, QRectF selectionRect, qreal 
 [[nodiscard]] QRect screenRecordingCompatibleCaptureRegion(const QRect& selectedRecordingRegion,
                                                            const QRect& physicalBounds);
 
-[[nodiscard]] QSize screenRecordingMaximumSizeForClarity(const QString& clarity);
 
 [[nodiscard]] QSize screenRecordingOrientedMaximumSize(const QSize& maximumSize,
                                                        const QSize& captureSize);

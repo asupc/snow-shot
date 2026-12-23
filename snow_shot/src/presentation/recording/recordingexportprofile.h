@@ -2,7 +2,6 @@
 
 #include "recordingeffectstyle.h"
 #include "snow_recording.h"
-#include <QJsonObject>
 #include <QSize>
 #include <QString>
 #include <optional>
@@ -42,7 +41,7 @@ struct RecordingExportProfile {
     bool loopAnimatedImages = false;
 
     static RecordingExportProfile resolve(const QString& format, const QSize& sourceSize,
-                                          const QJsonObject& overrides = {});
+                                          std::optional<bool> loopAnimatedImages = std::nullopt);
     [[nodiscard]] SnowRecordingClipOptions clipOptions() const;
     [[nodiscard]] SnowRecordingClipOptions captureOptions(bool postProcessing) const;
     [[nodiscard]] SnowRecordingClipExportOptions exportOptions() const;

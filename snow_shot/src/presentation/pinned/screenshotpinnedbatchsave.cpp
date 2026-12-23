@@ -131,8 +131,7 @@ class ScreenshotPinnedBatchSaveSession final : public QObject {
                 std::move(prepared), ScreenshotPinnedRenderMode::WindowAppearance, m_exportOptions);
             return;
         }
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                     \
-    SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_TABLE_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
         const QPointer guard(this);
         auto recognition = window->m_recognitionSession
                                ? window->m_recognitionSession->fileExportSnapshot()
@@ -159,8 +158,7 @@ class ScreenshotPinnedBatchSaveSession final : public QObject {
         window->requestImageOutputArtifact(std::move(prepared), m_exportOptions);
     }
 
-#if SNOW_SHOT_ENABLE_IMAGE_CONVERSION || SNOW_SHOT_ENABLE_LATEX_RECOGNITION ||                     \
-    SNOW_SHOT_ENABLE_QR_RECOGNITION || SNOW_SHOT_ENABLE_TABLE_RECOGNITION
+#if SNOW_SHOT_ENABLE_QR_RECOGNITION
     static ScreenshotBatchFileExport::File
     recognitionFile(ScreenshotRecognitionFileSnapshot snapshot) {
         const QString stem = QStringLiteral("result");
@@ -266,15 +264,6 @@ QString ScreenshotPinnedWindow::batchClipboardText() const {
         return {};
     using snow_shot::presentation::originalOcrText;
     const auto* session = m_recognitionTargetReady ? m_recognitionSession.get() : nullptr;
-    if (m_textType == snow_shot::storage::PinnedTextType::TranslationResults) {
-#if SNOW_SHOT_ENABLE_TEXT_TRANSLATION
-        if (session)
-            return session->cachedCompletedTranslationText();
-        if (m_recognitionResults.translatedTextComplete && m_recognitionResults.translatedText)
-            return originalOcrText(*m_recognitionResults.translatedText);
-#endif
-        return {};
-    }
     if (m_formattedTextAvailable)
         return m_formattedPlainText;
     const auto result =

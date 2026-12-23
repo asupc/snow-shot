@@ -703,12 +703,6 @@ void configureScreenshotColorPickerWindow(QWidget* widget) {
     registerScreenshotLayer(widget, kPopupLayer, CaptureFamily::Screenshot, true);
 }
 
-void configureRadialMenuWindow(QWidget* widget) {
-    macos::configureWindowCursorUpdates(widget);
-    configureControlledWindowGeometry(widget);
-    registerScreenshotLayer(widget, kPopupLayer, CaptureFamily::Screenshot, true);
-}
-
 void configureScreenRecordingAreaWindow(QWidget* widget) {
     macos::configureWindowCursorUpdates(widget);
     // The recording controller owns minimum extents and edge crossing. AppKit's
@@ -768,14 +762,6 @@ void configureScreenshotToolbarWindow(QWidget* widget) {
     macos::configureWindowCursorUpdates(widget);
     configureControlledWindowGeometry(widget);
     registerScreenshotLayer(widget, kToolbarLayer);
-}
-
-void configureFloatingToolbarWindow(QWidget* widget, bool captureActive) {
-    macos::configureWindowCursorUpdates(widget);
-    configureControlledWindowGeometry(widget);
-    registerScreenshotLayer(widget, kToolbarLayer,
-                            captureActive ? CaptureFamily::Screenshot
-                                          : CaptureFamily::DesktopToolbar);
 }
 
 quint32 screenshotDisplayAtCursor(QPointF* cursor) {

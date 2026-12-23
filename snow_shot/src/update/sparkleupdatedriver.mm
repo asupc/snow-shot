@@ -90,7 +90,7 @@ class SparkleUpdateDriver final : public MacOSUpdateDriver {
         retranslate();
         complete(QStringLiteral("failed"));
     }
-    void start(const QString& value) override {
+    void start() override {
         if (started)
             return;
         delegate = [SnowSparkleDelegate new];
@@ -118,7 +118,8 @@ class SparkleUpdateDriver final : public MacOSUpdateDriver {
                                        applicationBundle:bundle
                                               userDriver:delegate
                                                 delegate:delegate];
-        setMode(value);
+        updater.automaticallyChecksForUpdates = YES;
+        updater.automaticallyDownloadsUpdates = YES;
         NSError* error = nil;
         if (![updater startUpdater:&error]) {
             fail(error);
@@ -136,20 +137,8 @@ class SparkleUpdateDriver final : public MacOSUpdateDriver {
         if (updater.automaticallyChecksForUpdates)
             [updater checkForUpdatesInBackground];
     }
-    void setMode(const QString& value) override {
-        mode = value;
-        const BOOL checks = mode != u"manual";
-        const BOOL downloads = mode == u"next_launch";
-        if (updater.automaticallyDownloadsUpdates != downloads)
-            updater.automaticallyDownloadsUpdates = downloads;
-        if (updater.automaticallyChecksForUpdates != checks)
-            updater.automaticallyChecksForUpdates = checks;
-        if (downloads && choiceBlock && status.state == UpdateState::Available)
-            download();
-        // Deliberately retain an installer already waiting for application termination.
-    }
     void check(bool user) override {
-        if (!started || !updater.canCheckForUpdates || (!user && mode == u"manual"))
+        if (!started || !updater.canCheckForUpdates)
             return;
         usingMirror = false;
         retryPending = false;
@@ -220,8 +209,7 @@ class SparkleUpdateDriver final : public MacOSUpdateDriver {
             status.version.clear();
             state(UpdateState::Idle);
             complete(QStringLiteral("cancelled"));
-        } else if (transportError(error) && !usingMirror && !mirrorFeed.isEmpty() && !onQuit &&
-                   (manual || mode != u"manual")) {
+        } else if (transportError(error) && !usingMirror && !mirrorFeed.isEmpty() && !onQuit) {
             usingMirror = true;
             retryDownload = operation == u"download";
             retryPending = true;
@@ -249,11 +237,9 @@ class SparkleUpdateDriver final : public MacOSUpdateDriver {
     void (^__strong choiceBlock)(SPUUserUpdateChoice) = nil;
     void (^__strong installBlock)(void) = nil;
     UpdateStatus status;
-    QString mode = QStringLiteral("next_launch");
     QString primaryFeed;
     QString mirrorFeed;
     QString operation;
-    QSet<QString> notified;
     const char* errorText = nullptr;
     bool started = false;
     bool observing = false;
@@ -376,8 +362,8 @@ using snow_shot::update::UpdateState;
                               reply:(void (^)(SUUpdatePermissionResponse*))reply {
     (void)request;
     reply([[SUUpdatePermissionResponse alloc]
-        initWithAutomaticUpdateChecks:owner && owner->mode != u"manual"
-           automaticUpdateDownloading:@(owner && owner->mode == u"next_launch")
+        initWithAutomaticUpdateChecks:YES
+           automaticUpdateDownloading:YES
                     sendSystemProfile:NO]);
 }
 - (void)showUserInitiatedUpdateCheckWithCancellation:(void (^)(void))cancellation {
@@ -412,11 +398,6 @@ using snow_shot::update::UpdateState;
                 owner->complete(QStringLiteral("failed"));
             }
             return;
-        }
-        if (!state.userInitiated && !owner->notified.contains(owner->status.version)) {
-            owner->notified.insert(owner->status.version);
-            if (owner->available)
-                owner->available(owner->status.version);
         }
     }
 }

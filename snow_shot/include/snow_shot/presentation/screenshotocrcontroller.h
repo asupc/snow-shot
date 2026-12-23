@@ -8,7 +8,6 @@
 #include "snow_shot/presentation/screenshotmessageservice.h"
 #include "snow_shot/presentation/screenshotocrrecognitionservice.h"
 #include "snow_shot/presentation/screenshotqrrecognitionservice.h"
-#include "snow_shot/network/snowshotapiclient.h"
 
 #include "snow_shot/presentation/screenshotrecognitionimage.h"
 #include "snow_shot/presentation/screenshotrecognitionfileexport.h"
@@ -28,7 +27,6 @@ class ScreenshotGeometryMapper;
 class ScreenshotOcrPresentation;
 class ScreenshotRecognitionWindow;
 class ScreenshotRecognitionSessionController;
-class ScreenshotTableEditingSession;
 class ScreenshotOverlayCoordinator;
 class ScreenshotSelectionModel;
 class SnowCanvasWidget;
@@ -36,7 +34,6 @@ class QWidget;
 class QUrl;
 class QTextDocument;
 struct ScreenshotCaptureState;
-struct ScreenshotTableCommandState;
 struct ScreenshotRecognitionResults;
 struct ScreenshotRecognitionTarget;
 struct ScreenshotClipboardOriginalContent;
@@ -55,7 +52,6 @@ struct ScreenshotOcrControllerContext {
     ScreenshotOcrRecognitionPort& recognition;
     std::function<void(ScreenshotActiveTool)> commitTool;
     ScreenshotQrRecognitionPort* qrRecognition = nullptr;
-    SnowShotApiClient* tableRecognition = nullptr;
     std::function<void()> hideColorPicker = []() {};
     std::function<void()> cancelCapture = []() {};
     std::function<ScreenshotSelectionDragMode(const QPointF&)> selectionResizeDragMode =
@@ -81,9 +77,8 @@ class ScreenshotOcrController final : public QObject {
     void activate(ScreenshotActiveTool tool = ScreenshotActiveTool::Ocr);
     // Transfer matching work and UI-dependent output choices before releasing the capture.
     std::unique_ptr<ScreenshotRecognitionSessionController>
-    takeCopySession(ScreenshotRecognitionCopy intent, bool translate,
+    takeCopySession(ScreenshotRecognitionCopy intent,
                     ScreenshotClipboardService::PublicationId publication, QString& error);
-    void setRecognitionModel(const QString& selection);
     // Retires the recognition input surface while retaining completed results in the cache.
     void deactivate();
     // Keeps the window alive as the mouse event receiver until the resize gesture finishes.
@@ -94,36 +89,18 @@ class ScreenshotOcrController final : public QObject {
     [[nodiscard]] bool ownsTextEditorInput(const QWidget* widget) const;
     [[nodiscard]] std::optional<ScreenshotRecognitionImageSnapshot> imageSnapshot() const;
     [[nodiscard]] Mode mode() const;
-    [[nodiscard]] bool tableModeActive() const;
     [[nodiscard]] bool qrModeActive() const;
-    [[nodiscard]] bool latexModeActive() const;
     [[nodiscard]] bool copyRecognitionToClipboard(ScreenshotRecognitionCopy intent);
-    void mergeTableSelection();
-    void splitTableSelection();
-    void resetTable();
-    [[nodiscard]] bool openSpreadsheetFile();
-    [[nodiscard]] bool openDocumentFile(std::function<void()> opened = {});
-    void undoTableEdit();
-    void redoTableEdit();
     void undoTextEdit();
     void redoTextEdit();
 
     void setShowOriginalImage(bool show);
     void beginTextEditing();
     void toggleTextEditing();
-    void beginTextTranslation();
-    void endTextTranslation();
-    void openTranslationSettings();
     void resetTextEditing();
     void applyTextFormatting(const QString& value);
     void applyTextPunctuation(const QString& value);
-    bool applyTextRecognitionModel(const QString& value, bool translate);
-    void applyTextTargetLanguage(const QString& language);
-    void requestTextTranslationServices();
-    void applyTextTranslationService(const QString& service);
     [[nodiscard]] bool editing() const;
-    [[nodiscard]] bool translating() const;
-    [[nodiscard]] bool translationRequested() const;
     [[nodiscard]] bool hasTextResult() const;
     [[nodiscard]] QString sourceTextDraft() const;
     [[nodiscard]] std::optional<ScreenshotRecognitionFileSnapshot> fileExportSnapshot();

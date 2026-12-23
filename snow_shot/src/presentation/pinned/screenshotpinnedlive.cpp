@@ -4,7 +4,6 @@
 #include "snow_shot/presentation/livewindowsource.h"
 #include "snow_shot/presentation/automationrevision.h"
 #include "snow_shot/presentation/components/icons/snowshoticons.h"
-#include "snow_shot/presentation/imageeditingdocument.h"
 #include "snow_shot/presentation/pinnedwindowselectioncontroller.h"
 #include "snow_shot/presentation/screenshotcanvasrenderer.h"
 #include "snow_shot/presentation/pinnedgeometry.h"
@@ -191,8 +190,7 @@ bool ScreenshotPinnedWindow::liveCommandAllowed(const QString& command) const {
     if (command == u"apply_crop" || command == u"cancel_crop")
         return cropActionsAllowed();
     if (command == u"copy_to_clipboard" || command == u"save_as_file" ||
-        command == u"convert_to_image" || command == u"split_image" ||
-        command == u"image_editing" || command == u"image_compression")
+        command == u"convert_to_image")
         return liveFrameAvailable();
     static const QStringList commands{
         QStringLiteral("increase_opacity"), QStringLiteral("decrease_opacity"),
@@ -719,34 +717,6 @@ void ScreenshotPinnedWindow::finishLiveConversion(QImage image, ExportOptions op
     reloadPinnedWindowShortcuts();
     updateControlsVisibility();
     persistNow();
-}
-
-void ScreenshotPinnedWindow::splitLiveImage() {
-    if (liveFrameAvailable())
-        emit splitRequested(splittingSnapshot());
-}
-
-void ScreenshotPinnedWindow::editLiveImage() {
-    if (!liveFrameAvailable())
-        return;
-    requestLiveSnapshot(
-        [this](QImage image, const QString& error) {
-            if (m_closing)
-                return;
-            if (image.isNull() || !error.isEmpty()) {
-                adqt::widgets::AdMessage::Request request;
-                request.content = tr("The current window content cannot be captured");
-                adqt::widgets::AdMessageService::error(std::move(request), this);
-                return;
-            }
-            snow_shot::presentation::ImageEditingSource source;
-            source.image = std::move(image);
-            source.pixelSize = source.image.size();
-            source.canvasRect = QRectF(QPointF(), QSizeF(source.pixelSize));
-            source.flattened = true;
-            emit imageEditingSnapshotRequested(source);
-        },
-        ViewportExportMode::SourceResolution, snow_shot::storage::pinnedImageExportOptions());
 }
 
 void ScreenshotPinnedWindow::stopLiveSource() {

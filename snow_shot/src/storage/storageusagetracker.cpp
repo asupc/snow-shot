@@ -1,6 +1,5 @@
 #include "snow_shot/runtime/runtimeactivitytracker.h"
 #include "snow_shot/app/distribution.h"
-#include "snow_shot/platform/applicationqos.h"
 #include "snow_shot/storage/storageusagetracker.h"
 
 #include "snow_shot/storage/storagelogging.h"
@@ -20,9 +19,7 @@
 namespace snow_shot::storage {
 namespace {
 // Keep in sync with the directory names used by the owning repositories and
-// services: capturehistoryrepository.cpp, pinnedwindowrepository.cpp, and the
-// OCR asset cache root (configurationDirectory()/assets).
-constexpr auto kHistoryDirectoryName = "capture_history";
+// services: pinnedwindowrepository.cpp and the OCR asset cache root.
 constexpr auto kAssetDirectoryName = "assets";
 
 QString cleanDirectory(const QString& path) {
@@ -39,19 +36,16 @@ QString defaultCacheDirectory() {
 }
 
 QString failureMessage(StorageCacheKind kind) {
-    return kind == StorageCacheKind::ThumbnailCache
-               ? QStringLiteral("Some thumbnail-cache files could not be removed")
-               : QStringLiteral("Some recording temporary files could not be removed");
+    Q_UNUSED(kind);
+    return QStringLiteral("Some recording temporary files could not be removed");
 }
 } // namespace
 
 StorageUsageTracker::StorageUsageTracker(StorageUsageTrackerOptions options)
     : m_appDataDirectory(cleanDirectory(options.appDataDirectory)),
-      m_thumbnailCacheDirectory(cleanDirectory(options.thumbnailCacheDirectory)),
       m_recordingTempDirectory(cleanDirectory(options.recordingTempDirectory)),
       m_diagnosticsDirectories(std::move(options.diagnosticsDirectories)),
       m_activeFileCutoff(options.activeFileCutoff),
-      m_historyBytesProvider(std::move(options.historyBytesProvider)),
       m_directoryScanObserved(std::move(options.directoryScanObserved)),
       m_callbacks(std::move(options.callbacks)) {}
 
@@ -111,12 +105,6 @@ void StorageUsageTracker::drain() {
         lock, [this]() { return !m_workerLive && m_queue.empty() && !m_refreshPending; });
 }
 
-QString StorageUsageTracker::defaultThumbnailCacheDirectory() {
-    const QString root = defaultCacheDirectory();
-    return root.isEmpty() ? QString()
-                          : QDir(root).filePath(QStringLiteral("snow-shot/history-thumbnails"));
-}
-
 QString StorageUsageTracker::defaultRecordingTempDirectory() {
     QString root = defaultCacheDirectory();
     if (root.isEmpty() && !app::distribution::isStoreManaged()) {
@@ -133,7 +121,6 @@ void StorageUsageTracker::ensureWorkerLocked() {
         m_worker.join();
     }
     m_worker = std::thread(snow_shot::runtime::trackRuntimeWork([this]() {
-        snow_shot::platform::applyApplicationQoSToCurrentThread();
         workerLoop();
     }));
     m_workerLive = true;
@@ -189,14 +176,6 @@ AppStorageUsage StorageUsageTracker::scanNow() {
     }
 
     AppStorageUsage scanned;
-    // The capture-history repository maintains its byte total incrementally, so
-    // walking its directories again would duplicate a scan on every refresh.
-    const bool historyProvided = m_historyBytesProvider != nullptr;
-    qint64 providedHistoryBytes = 0;
-    if (historyProvided) {
-        providedHistoryBytes = std::max<qint64>(0, m_historyBytesProvider());
-    }
-    scanned.thumbnailCacheBytes = directoryBytes(m_thumbnailCacheDirectory);
     scanned.recordingTempBytes = directoryBytes(m_recordingTempDirectory);
     const QString insideRoot = m_appDataDirectory.isEmpty()
                                    ? QString()
@@ -229,10 +208,6 @@ AppStorageUsage StorageUsageTracker::scanNow() {
                 continue;
             insideLogsCounted = true;
         }
-        const bool history = name == QLatin1String(kHistoryDirectoryName);
-        if (history && historyProvided) {
-            continue;
-        }
         if (entry.isDir() && m_directoryScanObserved) {
             m_directoryScanObserved(entry.absoluteFilePath());
         }
@@ -241,11 +216,6 @@ AppStorageUsage StorageUsageTracker::scanNow() {
             const QString root = QDir::cleanPath(entry.absoluteFilePath());
             // Store caches live inside LocalState, while their usage is reported
             // separately. Do not count those same files again as application data.
-            if (!m_thumbnailCacheDirectory.isEmpty() &&
-                (m_thumbnailCacheDirectory == root ||
-                 m_thumbnailCacheDirectory.startsWith(root + u'/'))) {
-                bytes -= scanned.thumbnailCacheBytes;
-            }
             if (!m_recordingTempDirectory.isEmpty() &&
                 (m_recordingTempDirectory == root ||
                  m_recordingTempDirectory.startsWith(root + u'/'))) {
@@ -253,11 +223,7 @@ AppStorageUsage StorageUsageTracker::scanNow() {
             }
             bytes = std::max<qint64>(0, bytes);
         }
-        if (history) {
-            if (!historyProvided) {
-                scanned.historyBytes += bytes;
-            }
-        } else if (name == QLatin1String(pinned_window_storage::kDirectoryName)) {
+        if (name == QLatin1String(pinned_window_storage::kDirectoryName)) {
             scanned.pinnedWindowBytes += bytes;
         } else if (name == QLatin1String(kAssetDirectoryName)) {
             scanned.ocrAssetBytes += bytes;
@@ -266,9 +232,6 @@ AppStorageUsage StorageUsageTracker::scanNow() {
         } else {
             scanned.otherBytes += bytes;
         }
-    }
-    if (historyProvided) {
-        scanned.historyBytes = providedHistoryBytes;
     }
     QStringList counted;
     if (insideLogsCounted)
@@ -313,40 +276,9 @@ AppStorageUsage StorageUsageTracker::scanNow() {
 }
 
 StorageResult StorageUsageTracker::clearNow(StorageCacheKind kind) {
-    const QString& path = kind == StorageCacheKind::ThumbnailCache ? m_thumbnailCacheDirectory
-                                                                   : m_recordingTempDirectory;
-    if (path.isEmpty())
+    Q_UNUSED(kind);
+    if (m_recordingTempDirectory.isEmpty())
         return StorageResult::ok();
-    if (kind == StorageCacheKind::ThumbnailCache) {
-        QDir directory(m_thumbnailCacheDirectory);
-        const QFileInfo root(m_thumbnailCacheDirectory);
-        if (!root.exists() || storageLink(root)) {
-            return StorageResult::ok();
-        }
-        if (!root.isDir() || !directory.isReadable()) {
-            return StorageResult::failure(failureMessage(kind));
-        }
-        const QFileInfoList entries = directory.entryInfoList(QDir::Files | QDir::NoDotAndDotDot |
-                                                              QDir::Hidden | QDir::System);
-        int failures = 0;
-        for (const QFileInfo& entry : entries) {
-            if (storageLink(entry) ||
-                (!entry.fileName().endsWith(QLatin1String(".png"), Qt::CaseInsensitive) &&
-                 !entry.fileName().endsWith(QLatin1String(".png.size"), Qt::CaseInsensitive))) {
-                continue;
-            }
-            if (!QFile::remove(entry.absoluteFilePath())) {
-                ++failures;
-            }
-        }
-        if (directory.isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden |
-                              QDir::System) &&
-            !QDir().rmdir(m_thumbnailCacheDirectory)) {
-            ++failures;
-        }
-        return failures == 0 ? StorageResult::ok() : StorageResult::failure(failureMessage(kind));
-    }
-
     QDir directory(m_recordingTempDirectory);
     if (!directory.exists()) {
         return StorageResult::ok();

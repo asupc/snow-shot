@@ -5,9 +5,6 @@
 
 #include "snow_shot/presentation/components/icons/snowshoticons.h"
 #include "snow_shot/storage/settingsadapters.h"
-#include "snow_shot/storage/floatingtoolbarsettings.h"
-#include "snow_shot/storage/imageeditingtoolbarsettings.h"
-#include "snow_shot/presentation/imageeditingmode.h"
 #include "antd_icons.h"
 
 #include <QAnyStringView>
@@ -68,16 +65,7 @@ enum class Item {
 
 enum class Icon {
     Screenshot,
-    ScreenshotDelay,
-    ScreenshotHistory,
     FullScreenCanvas,
-    ImageStitching,
-    ImageSplitting,
-    ImageEditing,
-    CropRows,
-    CropColumns,
-    ExpandRows,
-    ExpandColumns,
     Select,
     Shape,
     Arrow,
@@ -95,25 +83,18 @@ enum class Icon {
     Redo,
     Separator,
     BarcodeRecognition,
-    TableRecognition,
-    DocumentRecognition,
     RecordScreen,
     PinToScreen,
     PinWindowToScreen,
     TextRecognition,
-    TextTranslation,
     ScrollingScreenshot,
     Print,
     AirDrop,
     SaveAsFile,
-    UploadToCloud,
     QuickSave,
     Cancel,
     Copy,
     Confirm,
-    Latex,
-    Markdown,
-    Html,
     RecordingStart,
     RecordingPause,
     RecordingDuration,
@@ -215,55 +196,12 @@ struct EditorDescriptor {
     return result;
 }
 
-struct ImageEditingStripTool {
-    ImageEditingMode mode;
-    const char* id;
-    const char* objectName;
-    const char* label;
-    Icon icon;
-};
-
-inline constexpr ImageEditingStripTool imageEditingStripTools[]{
-    {ImageEditingMode::CropRows, "crop-rows", "imageEditingCropRows",
-     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Vertical crop"), Icon::CropRows},
-    {ImageEditingMode::CropColumns, "crop-columns", "imageEditingCropColumns",
-     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Horizontal crop"), Icon::CropColumns},
-    {ImageEditingMode::ExpandRows, "expand-rows", "imageEditingExpandRows",
-     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Vertical expansion"), Icon::ExpandRows},
-    {ImageEditingMode::ExpandColumns, "expand-columns", "imageEditingExpandColumns",
-     QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Horizontal expansion"), Icon::ExpandColumns},
-};
-
-[[nodiscard]] inline std::optional<std::size_t> imageEditingStripIndex(QAnyStringView id) {
-    for (std::size_t i = 0; i < std::size(imageEditingStripTools); ++i) {
-        if (id == QLatin1String(imageEditingStripTools[i].id))
-            return i;
-    }
-    return std::nullopt;
-}
-
 [[nodiscard]] inline const QVector<EditorDescriptor>& actionDescriptors() {
     static const QVector<EditorDescriptor> value = [] {
         QVector<EditorDescriptor> result{
             {"barcode-recognition", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Barcode recognition"),
              Icon::BarcodeRecognition},
-            {"document-recognition", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Document recognition"),
-             Icon::DocumentRecognition},
-            {"table-recognition", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Table recognition"),
-             Icon::TableRecognition},
-            {"convert-to-markdown", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Convert to Markdown"),
-             Icon::Markdown},
-            {"latex-recognition", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget",
-                               "LaTeX formula recognition"),
-             Icon::Latex},
-            {"convert-to-html", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Convert to HTML"),
-             Icon::Html},
             {"record-screen", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Record screen"),
              Icon::RecordScreen},
@@ -276,9 +214,6 @@ inline constexpr ImageEditingStripTool imageEditingStripTools[]{
             {"text-recognition", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Text recognition"),
              Icon::TextRecognition},
-            {"text-translation", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Text translation"),
-             Icon::TextTranslation},
             {"scrolling-screenshot", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Scrolling screenshot"),
              Icon::ScrollingScreenshot},
@@ -289,15 +224,9 @@ inline constexpr ImageEditingStripTool imageEditingStripTools[]{
             {"quick-save", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Quick save"),
              Icon::QuickSave},
-            {"upload-to-cloud", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Upload to cloud"),
-             Icon::UploadToCloud},
             {"save-as-file", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Save as file"),
              Icon::SaveAsFile},
-            {"image-editing", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Image editing"),
-             Icon::ImageEditing},
             {"copy", "PinnedToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Copy to clipboard"),
              Icon::Copy},
@@ -307,8 +236,6 @@ inline constexpr ImageEditingStripTool imageEditingStripTools[]{
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Cancel screenshot"),
              Icon::Cancel},
         };
-        for (const auto& strip : imageEditingStripTools)
-            result.push_back({strip.id, "ScreenshotToolPalette", strip.label, strip.icon});
         result.removeIf([](const EditorDescriptor& descriptor) {
             return !app::editionActionToolAvailable(QString::fromLatin1(descriptor.id));
         });
@@ -403,15 +330,8 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
         for (const auto& descriptor : actionDescriptors()) {
             const QString id = QString::fromLatin1(descriptor.id);
             if (id == QStringLiteral("barcode-recognition") ||
-                id == QStringLiteral("table-recognition") ||
-                id == QStringLiteral("document-recognition") ||
-                id == QStringLiteral("latex-recognition") ||
-                id == QStringLiteral("convert-to-markdown") ||
-                id == QStringLiteral("convert-to-html") ||
-                id == QStringLiteral("text-recognition") ||
-                id == QStringLiteral("text-translation") || id == QStringLiteral("save-as-file") ||
-                id == QStringLiteral("image-editing") || id == QStringLiteral("quick-save") ||
-                id == QStringLiteral("upload-to-cloud") || id == QStringLiteral("print") ||
+                id == QStringLiteral("text-recognition") || id == QStringLiteral("save-as-file") ||
+                id == QStringLiteral("quick-save") || id == QStringLiteral("print") ||
                 id == QStringLiteral("airdrop") || id == QStringLiteral("copy") ||
                 id == QStringLiteral("confirm")) {
                 result.push_back(descriptor);
@@ -427,20 +347,12 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
              Icon::Separator});
         return result;
     }
-    if (kind == storage::ScreenshotToolbarLayoutKind::ActionTools ||
-        kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools) {
+    if (kind == storage::ScreenshotToolbarLayoutKind::ActionTools) {
         auto result = actionDescriptors();
-        if (kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools) {
-            const auto ids = storage::imageEditingToolbarItemIds();
-            result.removeIf([&ids](const EditorDescriptor& descriptor) {
-                return !ids.contains(QLatin1String(descriptor.id));
+        result.removeIf(
+            [](const EditorDescriptor& descriptor) {
+                return QLatin1String(descriptor.id) == QLatin1String("confirm");
             });
-        } else {
-            result.removeIf([](const EditorDescriptor& descriptor) {
-                return QLatin1String(descriptor.id) == QLatin1String("confirm") ||
-                       imageEditingStripIndex(QLatin1String(descriptor.id)).has_value();
-            });
-        }
         result.push_back(
             {"separator", "DrawingToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Separator component"),
@@ -492,16 +404,12 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
 
 [[nodiscard]] inline QVector<QStringList> actionDefaultPositions() {
     return editionActionPositions({
-        {QStringLiteral("convert-to-html"), QStringLiteral("convert-to-markdown"),
-         QStringLiteral("latex-recognition"), QStringLiteral("barcode-recognition"),
-         QStringLiteral("document-recognition"), QStringLiteral("table-recognition")},
+        {QStringLiteral("barcode-recognition")},
         {QStringLiteral("record-screen")},
         {QStringLiteral("pin-window-to-screen"), QStringLiteral("pin-to-screen")},
         {QStringLiteral("text-recognition")},
-        {QStringLiteral("text-translation")},
         {QStringLiteral("scrolling-screenshot")},
-        {QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
-         QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
+        {QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
          QStringLiteral("save-as-file")},
         {QStringLiteral("separator")},
         {QStringLiteral("cancel")},
@@ -519,20 +427,12 @@ defaultPositions(storage::ScreenshotToolbarLayoutKind kind) {
         }
         return positions;
     }
-    if (kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools)
-        return storage::defaultImageEditingToolbarLayout().positions;
-    if (kind == storage::ScreenshotToolbarLayoutKind::FloatingTools)
-        return storage::defaultFloatingToolbarLayout().positions;
     if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
         return editionActionPositions({
-            {QStringLiteral("convert-to-html"), QStringLiteral("convert-to-markdown"),
-             QStringLiteral("latex-recognition"), QStringLiteral("barcode-recognition"),
-             QStringLiteral("document-recognition"), QStringLiteral("table-recognition")},
+            {QStringLiteral("barcode-recognition")},
             {QStringLiteral("text-recognition")},
-            {QStringLiteral("text-translation")},
             {QStringLiteral("separator")},
-            {QStringLiteral("image-editing"), QStringLiteral("upload-to-cloud"),
-             QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
+            {QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
              QStringLiteral("save-as-file")},
             {QStringLiteral("copy")},
             {QStringLiteral("confirm-separator")},
@@ -544,8 +444,6 @@ defaultPositions(storage::ScreenshotToolbarLayoutKind kind) {
 }
 
 [[nodiscard]] inline QStringList defaultOrder(storage::ScreenshotToolbarLayoutKind kind) {
-    if (kind == storage::ScreenshotToolbarLayoutKind::FloatingTools)
-        return storage::floatingToolbarItemIds();
     QStringList result;
     const QVector<EditorDescriptor> definitions = editorDescriptors(kind);
     result.reserve(definitions.size());
@@ -569,8 +467,8 @@ defaultPositions(storage::ScreenshotToolbarLayoutKind kind) {
 
 [[nodiscard]] inline storage::ScreenshotToolbarLayout
 normalizedLayout(const storage::ScreenshotToolbarLayout& input, const QStringList& defaults,
-                 const QVector<QStringList>& defaultLayout, bool migrateScreenshotLayout = false,
-                 bool legacyDefaults = true, const QStringList& standaloneItemIds = {}) {
+                 const QVector<QStringList>& defaultLayout, bool legacyDefaults = true,
+                 const QStringList& standaloneItemIds = {}) {
     const QSet<QString> known(defaults.cbegin(), defaults.cend());
     QSet<QString> positioned;
     storage::ScreenshotToolbarLayout result;
@@ -612,22 +510,6 @@ normalizedLayout(const storage::ScreenshotToolbarLayout& input, const QStringLis
         hidden.insert(QStringLiteral("text-recognition"));
     }
 
-    if (known.contains(QStringLiteral("upload-to-cloud")) &&
-        !positioned.contains(QStringLiteral("upload-to-cloud")) &&
-        !hidden.contains(QStringLiteral("upload-to-cloud"))) {
-        for (QStringList& position : result.positions) {
-            if (position.contains(QStringLiteral("save-as-file"))) {
-                position.prepend(QStringLiteral("upload-to-cloud"));
-                positioned.insert(QStringLiteral("upload-to-cloud"));
-                break;
-            }
-        }
-        if (!positioned.contains(QStringLiteral("upload-to-cloud")) &&
-            hidden.contains(QStringLiteral("save-as-file"))) {
-            result.hidden.push_back(QStringLiteral("upload-to-cloud"));
-            hidden.insert(QStringLiteral("upload-to-cloud"));
-        }
-    }
     if (known.contains(QStringLiteral("quick-save")) &&
         !positioned.contains(QStringLiteral("quick-save")) &&
         !hidden.contains(QStringLiteral("quick-save"))) {
@@ -700,124 +582,6 @@ normalizedLayout(const storage::ScreenshotToolbarLayout& input, const QStringLis
             hidden.contains(QStringLiteral("save-as-file"))) {
             result.hidden.push_back(QStringLiteral("airdrop"));
             hidden.insert(QStringLiteral("airdrop"));
-        }
-    }
-    const QString imageEditing = QStringLiteral("image-editing");
-    const QString saveAsFile = QStringLiteral("save-as-file");
-    if (known.contains(imageEditing) && !positioned.contains(imageEditing) &&
-        !hidden.contains(imageEditing)) {
-        for (QStringList& position : result.positions) {
-            if (position.contains(saveAsFile)) {
-                // The popover displays the saved stack in reverse.
-                position.prepend(imageEditing);
-                positioned.insert(imageEditing);
-                break;
-            }
-        }
-        if (hidden.contains(saveAsFile)) {
-            result.hidden.push_back(imageEditing);
-            hidden.insert(imageEditing);
-        }
-    }
-    if (migrateScreenshotLayout && !result.positions.isEmpty() &&
-        known.contains(QStringLiteral("convert-to-markdown"))) {
-        // Upgrade earlier defaults without changing custom placements.
-        auto previousScreenshotDefault = defaultLayout;
-        if (known.contains(QStringLiteral("cancel"))) {
-            previousScreenshotDefault.removeIf([](const QStringList& position) {
-                return position == QStringList{QStringLiteral("separator")} ||
-                       position == QStringList{QStringLiteral("cancel")} ||
-                       position == QStringList{QStringLiteral("copy")};
-            });
-        }
-        auto previousDefault = previousScreenshotDefault;
-        previousDefault[0] = {QStringLiteral("barcode-recognition"),
-                              QStringLiteral("table-recognition")};
-        previousDefault.insert(1, QStringList{QStringLiteral("convert-to-markdown")});
-        previousDefault.insert(2, QStringList{QStringLiteral("convert-to-html")});
-        auto previousGroupedDefault = previousScreenshotDefault;
-        previousGroupedDefault[0] = {
-            QStringLiteral("table-recognition"), QStringLiteral("barcode-recognition"),
-            QStringLiteral("convert-to-markdown"), QStringLiteral("convert-to-html")};
-        if (result.hidden.isEmpty() &&
-            (result.positions == previousDefault || result.positions == previousGroupedDefault)) {
-            result.positions = defaultLayout;
-            for (const QStringList& position : defaultLayout) {
-                for (const QString& itemId : position) {
-                    positioned.insert(itemId);
-                }
-            }
-        }
-        qsizetype recognitionPosition = -1;
-        for (const QString& anchor :
-             {QStringLiteral("barcode-recognition"), QStringLiteral("table-recognition")}) {
-            for (qsizetype index = 0; index < result.positions.size(); ++index) {
-                if (result.positions.at(index).contains(anchor)) {
-                    recognitionPosition = index;
-                    break;
-                }
-            }
-            if (recognitionPosition >= 0) {
-                break;
-            }
-        }
-        for (const QString& itemId :
-             {QStringLiteral("convert-to-markdown"), QStringLiteral("convert-to-html")}) {
-            if (recognitionPosition >= 0 && !positioned.contains(itemId) &&
-                !hidden.contains(itemId)) {
-                result.positions[recognitionPosition].push_back(itemId);
-                positioned.insert(itemId);
-            }
-        }
-    }
-    // Upgrade the previous default recognition group, preserving custom arrangements.
-    for (QStringList& position : result.positions) {
-        if (legacyDefaults && position == QStringList{QStringLiteral("convert-to-html"),
-                                                      QStringLiteral("latex-recognition"),
-                                                      QStringLiteral("convert-to-markdown"),
-                                                      QStringLiteral("barcode-recognition"),
-                                                      QStringLiteral("table-recognition")}) {
-            position.swapItemsAt(1, 2);
-        }
-    }
-    if (legacyDefaults && known.contains(QStringLiteral("latex-recognition")) &&
-        !positioned.contains(QStringLiteral("latex-recognition")) &&
-        !hidden.contains(QStringLiteral("latex-recognition"))) {
-        for (QStringList& position : result.positions) {
-            if (position.contains(QStringLiteral("latex-recognition"))) {
-                positioned.insert(QStringLiteral("latex-recognition"));
-                break;
-            }
-            const auto index = position.indexOf(QStringLiteral("convert-to-markdown"));
-            if (index >= 0) {
-                // Popup buttons reverse the saved stack: insert after Markdown to appear to its
-                // left.
-                position.insert(index + 1, QStringLiteral("latex-recognition"));
-                positioned.insert(QStringLiteral("latex-recognition"));
-                break;
-            }
-        }
-        if (!positioned.contains(QStringLiteral("latex-recognition")) &&
-            hidden.contains(QStringLiteral("convert-to-markdown"))) {
-            result.hidden.push_back(QStringLiteral("latex-recognition"));
-            hidden.insert(QStringLiteral("latex-recognition"));
-        }
-    }
-    if (known.contains(QStringLiteral("document-recognition")) &&
-        !positioned.contains(QStringLiteral("document-recognition")) &&
-        !hidden.contains(QStringLiteral("document-recognition"))) {
-        for (QStringList& position : result.positions) {
-            const auto table = position.indexOf(QStringLiteral("table-recognition"));
-            if (table >= 0) {
-                position.insert(table, QStringLiteral("document-recognition"));
-                positioned.insert(QStringLiteral("document-recognition"));
-                break;
-            }
-        }
-        if (!positioned.contains(QStringLiteral("document-recognition")) &&
-            hidden.contains(QStringLiteral("table-recognition"))) {
-            result.hidden.push_back(QStringLiteral("document-recognition"));
-            hidden.insert(QStringLiteral("document-recognition"));
         }
     }
     auto previousDrawingDefaults = defaultLayout;
@@ -913,26 +677,10 @@ normalizedLayout(const storage::ScreenshotToolbarLayout& input) {
 normalizedLayout(const storage::ScreenshotToolbarLayout& input,
                  storage::ScreenshotToolbarLayoutKind kind) {
     if (kind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools) {
-        return normalizedLayout(input, defaultOrder(kind), defaultPositions(kind), false, false,
+        return normalizedLayout(input, defaultOrder(kind), defaultPositions(kind), false,
                                 {QStringLiteral("duration")});
     }
-    if (kind == storage::ScreenshotToolbarLayoutKind::FloatingTools ||
-        kind == storage::ScreenshotToolbarLayoutKind::ImageEditingActionTools) {
-        const auto defaults = kind == storage::ScreenshotToolbarLayoutKind::FloatingTools
-                                  ? storage::defaultFloatingToolbarLayout()
-                                  : storage::defaultImageEditingToolbarLayout();
-        auto candidate = input;
-        for (const auto& id : defaults.hidden) {
-            const bool positioned =
-                std::any_of(candidate.positions.cbegin(), candidate.positions.cend(),
-                            [&id](const QStringList& position) { return position.contains(id); });
-            if (!positioned && !candidate.hidden.contains(id))
-                candidate.hidden.append(id);
-        }
-        return normalizedLayout(candidate, defaultOrder(kind), defaults.positions, false, false);
-    }
-    return normalizedLayout(input, defaultOrder(kind), defaultPositions(kind),
-                            kind == storage::ScreenshotToolbarLayoutKind::ActionTools);
+    return normalizedLayout(input, defaultOrder(kind), defaultPositions(kind));
 }
 
 namespace detail {
@@ -1062,26 +810,8 @@ moveItemToHidden(const storage::ScreenshotToolbarLayout& input,
     switch (semantic) {
     case Icon::Screenshot:
         return snow_shot::presentation::icons::custom::twotone::ScreenshotFeature();
-    case Icon::ScreenshotDelay:
-        return custom::ScreenshotDelay();
-    case Icon::ScreenshotHistory:
-        return adqt::icons::antd::outlined::History();
     case Icon::FullScreenCanvas:
         return custom::FullScreenCanvas();
-    case Icon::ImageStitching:
-        return custom::ImageStitching();
-    case Icon::ImageSplitting:
-        return custom::ImageSplitting();
-    case Icon::ImageEditing:
-        return custom::ImageEditing();
-    case Icon::CropRows:
-        return custom::CropVertical();
-    case Icon::CropColumns:
-        return custom::CropHorizontal();
-    case Icon::ExpandRows:
-        return custom::ExpandVertical();
-    case Icon::ExpandColumns:
-        return custom::ExpandHorizontal();
     case Icon::Select:
         return custom::ToolSelect();
     case Icon::Shape:
@@ -1124,16 +854,6 @@ moveItemToHidden(const storage::ScreenshotToolbarLayout& input,
         return {};
     case Icon::BarcodeRecognition:
         return adqt::icons::antd::outlined::Qrcode();
-    case Icon::DocumentRecognition:
-        return custom::DocumentRecognition();
-    case Icon::TableRecognition:
-        return custom::TableRecognition();
-    case Icon::Latex:
-        return adqt::icons::antd::outlined::Function();
-    case Icon::Markdown:
-        return custom::Markdown();
-    case Icon::Html:
-        return custom::Html();
     case Icon::RecordScreen:
         return custom::RecordScreen();
     case Icon::PinToScreen:
@@ -1142,8 +862,6 @@ moveItemToHidden(const storage::ScreenshotToolbarLayout& input,
         return custom::PinWindowToScreen();
     case Icon::TextRecognition:
         return custom::TextRecognition();
-    case Icon::TextTranslation:
-        return adqt::icons::antd::outlined::Translation();
     case Icon::ScrollingScreenshot:
         return custom::ScrollingScreenshot();
     case Icon::QuickSave:
@@ -1158,8 +876,6 @@ moveItemToHidden(const storage::ScreenshotToolbarLayout& input,
         return custom::AirDrop();
     case Icon::Print:
         return adqt::icons::antd::outlined::Printer();
-    case Icon::UploadToCloud:
-        return adqt::icons::antd::outlined::CloudUpload();
     case Icon::SaveAsFile:
         return custom::Save();
     case Icon::RecordingStart:

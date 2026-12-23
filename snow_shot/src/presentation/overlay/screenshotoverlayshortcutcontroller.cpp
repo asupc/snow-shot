@@ -5,7 +5,6 @@
 #include "snow_shot/presentation/screenshotoverlayshortcutcontroller.h"
 
 #include "snow_shot/presentation/globalshortcuttypes.h"
-#include "snow_shot/presentation/globalmousedragkeys.h"
 #include "snow_shot/presentation/screenshotinteractionstate.h"
 #include "snow_shot/presentation/screenshotintelligentselectionmodel.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
@@ -68,8 +67,6 @@ QString shortcutForGlobalAction(snow_shot::presentation::GlobalShortcutAction ac
         return QStringLiteral("text_recognition");
     case Action::ScreenshotOcrCopy:
         return QStringLiteral("text_recognition_copy");
-    case Action::ScreenshotTranslation:
-        return QStringLiteral("text_translation");
     case Action::ScreenshotScrolling:
         return QStringLiteral("scrolling_screenshot");
     case Action::ScreenshotCopy:
@@ -107,8 +104,7 @@ struct ScreenshotOverlayShortcutController::Impl {
             QObject::connect(&storage.configuration(),
                              &snow_shot::storage::ConfigurationStore::valueChanged, &q,
                              [this](const QString& key, const QJsonValue&) {
-                                 if (key == QStringLiteral("capture_history/retention_mode") ||
-                                     key.startsWith(QStringLiteral("screenshot_shortcuts/")) ||
+                                 if (key.startsWith(QStringLiteral("screenshot_shortcuts/")) ||
                                      key.startsWith(QStringLiteral("drawing_shortcuts/"))) {
                                      reloadConfiguredShortcuts();
                                  }
@@ -121,7 +117,7 @@ struct ScreenshotOverlayShortcutController::Impl {
         const bool copyFromRecognition = actionId == QStringLiteral("text_recognition_copy") &&
                                          recognitionTool(interaction.activeTool());
         return !shortcutManager.inputSuspended() && !interaction.inactive() &&
-               !inputHandler.effectDragActive() && !inputHandler.externalDragActive() &&
+               !inputHandler.effectDragActive() &&
                !inputHandler.regionOperationActive() &&
                (copyFromRecognition && event && actions.recognitionCopyInputAllowed
                     ? actions.recognitionCopyInputAllowed(*event)
@@ -159,21 +155,6 @@ struct ScreenshotOverlayShortcutController::Impl {
         return interaction.cursorMovementEnabled() && actions.localShortcutInputAllowed();
     }
 
-    bool navigateHistory(bool previous) {
-        if (previous && !actions.canNavigateHistoryPrevious())
-            return false;
-        if (interaction.manualSelecting()) {
-            if (interaction.dragging()) {
-                interaction.cancelDrag();
-            }
-            inputHandler.confirmSelection();
-        }
-        inputHandler.resetTransientShortcuts();
-        actions.pauseIntelligentSelection();
-        intelligentSelection.clearPress();
-        return previous ? actions.navigateHistoryPrevious() : actions.navigateHistoryNext();
-    }
-
     void registerFixedBindings() {
         static_cast<void>(shortcutManager.addBinding(
             &q, fixedBinding(
@@ -207,8 +188,7 @@ struct ScreenshotOverlayShortcutController::Impl {
             {snow_shot::shortcuts::resolveShortcut(QKeyCombination(Qt::Key_Return))},
             ShortcutManager::StandardPriority::WindowCommand,
             [this]() {
-                return !inputHandler.externalDragActive() &&
-                       !recognitionTool(interaction.activeTool()) && interaction.selecting() &&
+                return !recognitionTool(interaction.activeTool()) && interaction.selecting() &&
                        !interaction.dragging() && actions.localShortcutInputAllowed();
             },
             [this]() {
@@ -228,8 +208,8 @@ struct ScreenshotOverlayShortcutController::Impl {
                         QKeyCombination(Qt::ShiftModifier, Qt::Key_Shift))},
                     ShortcutManager::StandardPriority::ContextualFallback,
                     [this]() {
-                        return !inputHandler.externalDragActive() && interaction.moveToolActive() &&
-                               !interaction.dragging() && actions.localShortcutInputAllowed();
+                        return interaction.moveToolActive() && !interaction.dragging() &&
+                               actions.localShortcutInputAllowed();
                     },
                     [this]() {
                         return inputHandler.acceptInput() && actions.cycleColorPickerFormat();
@@ -275,28 +255,20 @@ struct ScreenshotOverlayShortcutController::Impl {
             QStringLiteral("keep_selection_width_and_height_consistent"),
             QStringLiteral("selection_aspect_ratio_snap"),
             QStringLiteral("switch_selection_between_window_and_window_sub_element"),
-            QStringLiteral("previous_screenshot_history"),
-            QStringLiteral("next_screenshot_history"),
             QStringLiteral("duplicate_latest_region"),
-            QStringLiteral("select_previously_selected_area"),
-            QStringLiteral("select_next_previously_selected_area"),
             QStringLiteral("recapture"),
             QStringLiteral("toggle_cursor_visibility"),
             QStringLiteral("copy_color"),
             QStringLiteral("toggle_coordinate_mode"),
             QStringLiteral("toggle_guides"),
-            QStringLiteral("table_recognition"),
             QStringLiteral("qr_code_recognition"),
             QStringLiteral("video_recording"),
             QStringLiteral("text_recognition"),
             QStringLiteral("text_recognition_copy"),
-            QStringLiteral("text_translation"),
             QStringLiteral("scrolling_screenshot"),
             QStringLiteral("quick_save"),
             QStringLiteral("print"),
             QStringLiteral("save_as_file"),
-            QStringLiteral("image_editing"),
-            QStringLiteral("upload_to_cloud"),
             QStringLiteral("pin_to_screen"),
             QStringLiteral("pin_window_to_screen"),
             QStringLiteral("cancel_screenshot"),
@@ -327,24 +299,12 @@ struct ScreenshotOverlayShortcutController::Impl {
                            !inputHandler.selectionPointerActive() &&
                            actions.localShortcutInputAllowed();
                 }
-                if (inputHandler.externalDragActive() &&
-                    actionId != QStringLiteral("move_entire_selection") &&
-                    actionId != QStringLiteral("keep_selection_width_and_height_consistent") &&
-                    actionId != QStringLiteral("cancel_screenshot")) {
-                    return false;
-                }
                 if (inputHandler.regionOperationActive() &&
                     actionId != QStringLiteral("cancel_screenshot") &&
                     !actionId.startsWith(QStringLiteral("move_cursor_")))
                     return false;
                 if (actionId == QStringLiteral("cancel_screenshot")) {
                     return actions.localShortcutInputAllowed();
-                }
-                if (actionId == QStringLiteral("previous_screenshot_history") ||
-                    actionId == QStringLiteral("next_screenshot_history")) {
-                    return !recognitionTool(interaction.activeTool()) &&
-                           (interaction.selecting() || interaction.movingSelection()) &&
-                           !interaction.modifyingSelection() && actions.localShortcutInputAllowed();
                 }
                 if (actionId ==
                     QStringLiteral("switch_selection_between_window_and_window_sub_element")) {
@@ -366,15 +326,9 @@ struct ScreenshotOverlayShortcutController::Impl {
                            !recognitionTool(interaction.activeTool()) &&
                            actions.localShortcutInputAllowed();
                 }
-                if (actionId == QStringLiteral("select_previously_selected_area") ||
-                    actionId == QStringLiteral("select_next_previously_selected_area")) {
-                    return !inputHandler.multiRegionEditing() && interaction.moveToolActive() &&
-                           !interaction.dragging() && !interaction.scrollingCapture() &&
-                           actions.localShortcutInputAllowed();
-                }
                 if (actionId == QStringLiteral("toggle_cursor_visibility")) {
-                    return !inputHandler.externalDragActive() && !interaction.dragging() &&
-                           !interaction.scrollingCapture() && actions.localShortcutInputAllowed() &&
+                    return !interaction.dragging() && !interaction.scrollingCapture() &&
+                           actions.localShortcutInputAllowed() &&
                            actions.cursorVisibilityAvailable();
                 }
                 if (actionId == QStringLiteral("recapture")) {
@@ -424,28 +378,6 @@ struct ScreenshotOverlayShortcutController::Impl {
                     QStringLiteral("switch_selection_between_window_and_window_sub_element")) {
                     return inputHandler.toggleIntelligentSelectionTargetShortcut();
                 }
-                if (actionId == QStringLiteral("previous_screenshot_history")) {
-                    return navigateHistory(true);
-                }
-                if (actionId == QStringLiteral("next_screenshot_history")) {
-                    return navigateHistory(false);
-                }
-                if (actionId == QStringLiteral("select_previously_selected_area") ||
-                    actionId == QStringLiteral("select_next_previously_selected_area")) {
-                    // A physical Shift press also arms the contextual aspect hold. This chord
-                    // consumes that intent even at a history endpoint, so its later release
-                    // must not be interpreted as a standalone color-format tap.
-                    inputHandler.cancelKeepSelectionAspectRatioShortcut();
-                    const bool selected =
-                        actionId == QStringLiteral("select_previously_selected_area")
-                            ? actions.selectPreviousSelection()
-                            : actions.selectNextPreviousSelection();
-                    if (selected) {
-                        actions.pauseIntelligentSelection();
-                        intelligentSelection.clearPress();
-                    }
-                    return selected;
-                }
                 if (actionId == QStringLiteral("toggle_coordinate_mode")) {
                     return actions.toggleColorPickerCoordinateMode();
                 }
@@ -483,8 +415,7 @@ struct ScreenshotOverlayShortcutController::Impl {
                 regionBinding.allowedAdditionalModifiers = Qt::ShiftModifier | Qt::ControlModifier;
                 regionBinding.canActivate = [this,
                                              eligible = binding.canActivate](const auto& context) {
-                    return inputHandler.multiRegionEditing() &&
-                           !inputHandler.externalDragActive() && eligible(context);
+                    return inputHandler.multiRegionEditing() && eligible(context);
                 };
                 regionMoveBinding = shortcutManager.addBinding(&q, std::move(regionBinding));
             } else if (actionId == QStringLiteral("keep_selection_width_and_height_consistent")) {
@@ -498,21 +429,6 @@ struct ScreenshotOverlayShortcutController::Impl {
                 binding.release = [this](const auto&) {
                     return inputHandler.releaseSelectionAspectRatioSnapShortcut();
                 };
-            }
-            if (actionId == QStringLiteral("move_entire_selection") ||
-                actionId == QStringLiteral("keep_selection_width_and_height_consistent")) {
-                // The initiating global mouse modifiers may still be held. Only these
-                // two held selection controls tolerate them, and only during that drag.
-                auto externalBinding = binding;
-                externalBinding.id += QStringLiteral(".external_drag");
-                externalBinding.allowedAdditionalModifiers =
-                    Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
-                externalBinding.canActivate = [this, eligible =
-                                                         binding.canActivate](const auto& context) {
-                    return inputHandler.externalDragActive() && eligible(context);
-                };
-                externalBindings.insert(actionId,
-                                        shortcutManager.addBinding(&q, std::move(externalBinding)));
             }
             screenshotBindings.insert(actionId, shortcutManager.addBinding(&q, std::move(binding)));
         }
@@ -549,12 +465,6 @@ struct ScreenshotOverlayShortcutController::Impl {
                 binding.value(), screenshotSettings.value(binding.key())));
         }
 
-        for (auto binding = externalBindings.cbegin(); binding != externalBindings.cend();
-             ++binding) {
-            static_cast<void>(shortcutManager.setShortcuts(
-                binding.value(), screenshotSettings.value(binding.key())));
-        }
-
         const snow_shot::storage::DrawingShortcutSettings drawingSettings;
         for (auto binding = drawingBindings.cbegin(); binding != drawingBindings.cend();
              ++binding) {
@@ -570,7 +480,6 @@ struct ScreenshotOverlayShortcutController::Impl {
     ScreenshotIntelligentSelectionModel& intelligentSelection;
     ScreenshotOverlayInputActions actions;
     QMap<QString, BindingHandle> screenshotBindings;
-    QMap<QString, BindingHandle> externalBindings;
     QMap<QString, BindingHandle> drawingBindings;
     BindingHandle regionMoveBinding = 0;
 };
@@ -585,18 +494,6 @@ ScreenshotOverlayShortcutController::ScreenshotOverlayShortcutController(
                                     intelligentSelection, std::move(actions))) {}
 
 ScreenshotOverlayShortcutController::~ScreenshotOverlayShortcutController() = default;
-
-void ScreenshotOverlayShortcutController::reconcileExternalDragHolds(
-    QWidget* canvas, const snow_shot::presentation::GlobalMouseDragKeys& keys) {
-    if (!m_impl->inputHandler.externalDragActive())
-        return;
-    const auto modifiers = QGuiApplication::queryKeyboardModifiers();
-    const auto activationModifiers =
-        keys.activationModifiers ? keys.activationModifiers() : Qt::NoModifier;
-    for (auto handle : std::as_const(m_impl->externalBindings))
-        m_impl->shortcutManager.reconcileHeldBinding(handle, canvas, modifiers, activationModifiers,
-                                                     keys.keyDown);
-}
 
 void ScreenshotOverlayShortcutController::reloadConfiguredShortcuts() {
     m_impl->reloadConfiguredShortcuts();

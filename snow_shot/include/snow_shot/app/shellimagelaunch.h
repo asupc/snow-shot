@@ -1,13 +1,10 @@
 #ifndef SNOW_SHOT_APP_SHELLIMAGELAUNCH_H
 #define SNOW_SHOT_APP_SHELLIMAGELAUNCH_H
 
-#include "snow_shot/platform/windows/shellcontextmenumode.h"
-
 #include <QDir>
-#include <QUuid>
-#include <algorithm>
 #include <QStringList>
-#include <optional>
+
+#include <algorithm>
 
 namespace snow_shot::app {
 
@@ -37,49 +34,16 @@ struct ShellImageLaunchRequest {
     QStringList replayArguments;
 };
 
-[[nodiscard]] inline std::optional<platform::windows::ShellAction>
-shellFileAction(QStringView argument) {
-    using namespace platform::windows;
-    if (argument == u"--edit-with-snow-shot")
-        return ShellAction::Pin;
-    const QLatin1StringView prefix(shellFileArgumentPrefix);
-    if (!argument.startsWith(prefix))
-        return std::nullopt;
-    const auto id = argument.sliced(prefix.size());
-    for (size_t index = 0; index < shellActionIds.size(); ++index) {
-        if (id == QLatin1StringView(shellActionIds[index]))
-            return static_cast<ShellAction>(index);
-    }
-    return std::nullopt;
-}
-
-// Explorer supplies a separate typed operand for each shell invocation. Repeated pairs also
-// preserve multiple requests across an updater relaunch without parsing a shell command string.
+// File associations pass one typed operand per path. Replay keeps the typed form so a
+// receiving or relaunched process never has to parse a shell command string.
 [[nodiscard]] inline ShellImageLaunchRequest
 parseShellImageLaunchRequest(const QStringList& arguments) {
     ShellImageLaunchRequest request;
     for (qsizetype index = 0; index < arguments.size(); ++index) {
-        const auto argument = arguments.at(index);
-        if (argument == u"--explorer-selection") {
-            request.requested = true;
-            if (++index >= arguments.size()) {
-                request.valid = false;
-                break;
-            }
-            const auto token = arguments.at(index);
-            const QUuid uuid(token);
-            if (uuid.isNull() || uuid.toString().compare(token, Qt::CaseInsensitive) != 0) {
-                request.valid = false;
-                break;
-            }
-            request.replayArguments << argument << token;
-            continue;
-        }
-        if (argument != u"--edit-with-snow-shot" &&
-            !argument.startsWith(QLatin1StringView(platform::windows::shellFileArgumentPrefix)))
+        if (arguments.at(index) != u"--edit-with-snow-shot")
             continue;
         request.requested = true;
-        if (!shellFileAction(argument) || ++index >= arguments.size()) {
+        if (++index >= arguments.size()) {
             request.valid = false;
             break;
         }
@@ -101,7 +65,7 @@ parseShellImageLaunchRequest(const QStringList& arguments) {
             break;
         }
         request.paths.append(path);
-        request.replayArguments << argument << path;
+        request.replayArguments << QStringLiteral("--edit-with-snow-shot") << path;
     }
     if (!request.valid) {
         request.paths.clear();

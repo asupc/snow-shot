@@ -223,23 +223,6 @@ screenshotShortcutHintRowsForMode(ScreenshotShortcutHintMode mode,
          ScreenshotShortcutHintInput::Keyboard,
          {}});
 
-    if (!regionInputActive) {
-        QStringList historyShortcutChips;
-        for (const auto& action : {QStringLiteral("previous_screenshot_history"),
-                                   QStringLiteral("next_screenshot_history")}) {
-            const QString chip = snow_shot::presentation::formatShortcutListDisplayText(
-                screenshotConfiguredShortcutHintKeys(configuredShortcuts, action));
-            if (!chip.isEmpty())
-                historyShortcutChips.push_back(chip);
-        }
-        if (!historyShortcutChips.isEmpty()) {
-            rows.push_back({QCoreApplication::translate("ScreenshotShortcutHintsWidget",
-                                                        "Switch screenshot history"),
-                            historyShortcutChips.join(QStringLiteral(" / ")),
-                            ScreenshotShortcutHintInput::Keyboard,
-                            std::move(historyShortcutChips)});
-        }
-    }
     if (context.multiRegionEditing && !context.regionConstructionActive &&
         context.activeTool == ScreenshotActiveTool::Move) {
         appendScreenshotConfiguredShortcutHintRow(
@@ -358,12 +341,7 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
         context.activeTool != ScreenshotActiveTool::RectangleEraser &&
         context.activeTool != ScreenshotActiveTool::BrushEraser &&
         context.activeTool != ScreenshotActiveTool::Ocr &&
-        context.activeTool != ScreenshotActiveTool::TextTranslation &&
-        context.activeTool != ScreenshotActiveTool::Document &&
-        context.activeTool != ScreenshotActiveTool::Table &&
         context.activeTool != ScreenshotActiveTool::Qr &&
-        context.activeTool != ScreenshotActiveTool::Markdown &&
-        context.activeTool != ScreenshotActiveTool::Html &&
         context.activeTool != ScreenshotActiveTool::Move &&
         context.activeTool != ScreenshotActiveTool::Spotlight &&
         context.activeTool != ScreenshotActiveTool::Watermark &&
@@ -492,13 +470,7 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
         break;
     case ScreenshotActiveTool::Eraser:
     case ScreenshotActiveTool::Ocr:
-    case ScreenshotActiveTool::TextTranslation:
-    case ScreenshotActiveTool::Document:
-    case ScreenshotActiveTool::Table:
     case ScreenshotActiveTool::Qr:
-    case ScreenshotActiveTool::Latex:
-    case ScreenshotActiveTool::Markdown:
-    case ScreenshotActiveTool::Html:
     case ScreenshotActiveTool::Spotlight:
     case ScreenshotActiveTool::Watermark:
     case ScreenshotActiveTool::AutoFilter:

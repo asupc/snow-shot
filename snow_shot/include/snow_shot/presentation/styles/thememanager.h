@@ -19,24 +19,18 @@ class ThemeManager : public QObject {
 
     void initialize(QApplication& application);
 
-    [[nodiscard]] QString appFontFamily() const;
-    [[nodiscard]] int appFontSize() const;
     [[nodiscard]] ThemeMode themeMode() const;
     [[nodiscard]] ThemeColorScheme themeColorScheme() const;
     [[nodiscard]] QJsonObject updateProgressAppearance() const;
 
   public slots:
     void setThemeStyleConfig(const ThemeStyleConfig& config);
-    bool setAppFontFamily(const QString& family);
-    bool setAppFontSize(int pixelSize);
     bool setThemePrimaryColor(const QColor& color);
     void setThemeMode(ThemeMode mode);
     void setThemeAppearance(ThemeAppearance appearance);
     void setThemePreset(ThemePreset preset);
 
   signals:
-    void appFontFamilyChanged(const QString& family);
-    void appFontSizeChanged(int pixelSize);
     void themeModeChanged(ThemeMode mode);
     void themeChanged(const ThemeColorScheme& scheme);
 
@@ -45,15 +39,11 @@ class ThemeManager : public QObject {
 
     void rebuildScheme();
     void applyThemeMode();
-    void applyFontSize(ThemeStyleConfig& config) const;
     void applyInterfaceConfiguration(const QMap<QString, QJsonValue>& values);
 
     ThemeStyleConfig m_config;
     ThemeColorScheme m_scheme;
     ThemeMode m_mode = ThemeMode::FollowSystem;
-    QString m_appFontFamily;
-    QString m_effectiveFontFamily;
-    int m_appFontSize = 14;
     QMetaObject::Connection m_systemColorSchemeConnection;
     bool m_initialized = false;
 };
