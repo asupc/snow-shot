@@ -922,20 +922,12 @@
             <translation>Управление окнами</translation>
         </message>
         <message>
-            <source>You can use %1 to force the window to move</source>
-            <translation>Чтобы принудительно переместить окно, используйте %1</translation>
-        </message>
-        <message>
             <source>“Show text” is active. Turn off rectangular text selection to use your configured mouse actions in blank areas?</source>
             <translation>Включён режим «Показать текст». Отключить прямоугольное выделение текста, чтобы в пустых областях действовали ваши настройки мыши?</translation>
         </message>
         <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>Включён режим «Показать текст». По умолчанию при перетаскивании из пустой области текст выделяется рамкой. Хотите вместо этого перемещать окно, перетаскивая его за пустую область?</translation>
-        </message>
-        <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. You can use %1 to force the window to move. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>Включён режим «Показать текст». По умолчанию при перетаскивании из пустой области текст выделяется рамкой. Чтобы принудительно переместить окно, используйте %1. Хотите вместо этого перемещать окно, перетаскивая его за пустую область?</translation>
+            <source>“Show text” is currently active. Dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
+            <translation>Включён режим «Показать текст». при перетаскивании из пустой области текст выделяется рамкой. Хотите вместо этого перемещать окно, перетаскивая его за пустую область?</translation>
         </message>
     </context>
     <context>

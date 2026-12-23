@@ -906,20 +906,12 @@
             <translation>視窗管理</translation>
         </message>
         <message>
-            <source>You can use %1 to force the window to move</source>
-            <translation>可使用 %1 強制移動視窗</translation>
-        </message>
-        <message>
             <source>“Show text” is active. Turn off rectangular text selection to use your configured mouse actions in blank areas?</source>
             <translation>已開啟「顯示文字」。是否停用矩形文字選取，以便在空白區域使用您設定的滑鼠操作？</translation>
         </message>
         <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>已開啟「顯示文字」。依預設，從空白區域拖曳可框選文字。是否改為從空白區域拖曳以移動視窗？</translation>
-        </message>
-        <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. You can use %1 to force the window to move. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>已開啟「顯示文字」。依預設，從空白區域拖曳可框選文字。使用 %1 可強制移動視窗。是否改為從空白區域拖曳以移動視窗？</translation>
+            <source>“Show text” is currently active. Dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
+            <translation>已開啟「顯示文字」。從空白區域拖曳可框選文字。是否改為從空白區域拖曳以移動視窗？</translation>
         </message>
     </context>
     <context>

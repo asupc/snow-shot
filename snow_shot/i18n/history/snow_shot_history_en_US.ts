@@ -914,20 +914,12 @@
             <translation>Window management</translation>
         </message>
         <message>
-            <source>You can use %1 to force the window to move</source>
-            <translation>You can use %1 to force the window to move</translation>
-        </message>
-        <message>
             <source>“Show text” is active. Turn off rectangular text selection to use your configured mouse actions in blank areas?</source>
             <translation>“Show text” is active. Turn off rectangular text selection to use your configured mouse actions in blank areas?</translation>
         </message>
         <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</translation>
-        </message>
-        <message>
-            <source>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. You can use %1 to force the window to move. Would you prefer to move the window by dragging from a blank area instead?</source>
-            <translation>“Show text” is currently active. By default, dragging from a blank area selects text within a rectangle. You can use %1 to force the window to move. Would you prefer to move the window by dragging from a blank area instead?</translation>
+            <source>“Show text” is currently active. Dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</source>
+            <translation>“Show text” is currently active. Dragging from a blank area selects text within a rectangle. Would you prefer to move the window by dragging from a blank area instead?</translation>
         </message>
     </context>
     <context>
