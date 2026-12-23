@@ -883,7 +883,7 @@ existing Windows schema-2 manifest remains the
 source of the three pinned model contracts; its Windows runtime is never staged
 on macOS. Runtime binaries live in `Contents/MacOS`; models and the manifest are
 accessed through `Contents/MacOS/assets/ocr` (a resource link in signed bundles).
-The worker uses the submodule-pinned nightly compiler; other Rust packages
+The worker uses the pinned nightly compiler; other Rust packages
 continue using their existing compiler. Bootstrap provisions both toolchains. A damaged runtime requires reinstalling
 the ARM64 app; verified downloaded models remain reusable.
 

@@ -269,6 +269,6 @@ also requires native validation evidence for the exact final package bytes.
 Committing the prepared descriptor does not satisfy these gates. Preparing local
 artifacts neither publishes the application nor changes the public update feeds.
 
-The OCR worker uses the submodule-pinned `nightly-2026-09-08` compiler and
+The OCR worker uses the pinned `nightly-2026-09-08` compiler and
 `aarch64-pc-windows-msvc` standard library. Bootstrap installs them separately
 from the Rust toolchain used by other packages. OCR 1.1.0 ships no inference DLLs.

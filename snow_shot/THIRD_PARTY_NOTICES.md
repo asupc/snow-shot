@@ -91,14 +91,14 @@ included in the generated vcpkg license bundle.
 Little CMS (MIT) creates the embedded sRGB color profile for TIFF exports; its
 resolved notice is included in the same bundle.
 
-The OCR worker uses the Apache-2.0 `simd-paddle-ocr-rs` Git submodule for
+The OCR worker uses the Apache-2.0 `simd-paddle-ocr-rs` crate for
 CPU inference and optional Vulkan/Metal acceleration. It includes adaptations of Sdcb.SimdPaddleOCR (Apache-2.0),
 .NET runtime reading-order sorting (MIT), AMD win-libm exponential
 approximation (MIT), OpenCV rectangle and perspective geometry (see upstream notices),
 and recognition aspect-ratio sorting from Intel x86-simd-sort and NumPy
-(BSD 3-Clause). The generated bundle includes the submodule's LICENSE,
+(BSD 3-Clause). The generated bundle includes the crate's LICENSE,
 NOTICE, and component notices from its `licenses/` directory, along with
-its resolved dependencies. The worker is built using the submodule's pinned
+its resolved dependencies. The worker is built using the crate's pinned
 nightly toolchain. Runtime 1.2.1 uses ash (MIT OR Apache-2.0), gpu-allocator
 (MIT OR Apache-2.0), and shaderc (Apache-2.0) for Vulkan; shaderc and its bundled
 shader compiler sources are build dependencies. Apple Silicon builds use the
@@ -116,7 +116,7 @@ for build-time compression and lazy runtime decompression. Its resolved
 dependency licenses are included in the generated Rust dependency notice bundle.
 
 The GPL-3.0-only `snow-shot-updater` sidecar is maintained in the
-[Snow Updater](https://github.com/mg-chao/snow-updater) Git submodule and
+[Snow Updater](https://github.com/mg-chao/snow-updater) sources and
 distributed as part of Snow Shot. Its resolved normal and build dependency
 graph—including Tokio, Reqwest with native platform TLS, Serde, RustCrypto RSA
 (MIT OR Apache-2.0) for RSA-PSS/SHA-256 release verification,

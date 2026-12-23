@@ -1,7 +1,7 @@
 # OCR runtime and recognition models
 
-Snow Shot uses CPU inference and optional GPU acceleration through the `simd-paddle-ocr-rs` Git submodule.
-Runtime **1.5.8** uses protocol **8**. Initialize submodules before building.
+Snow Shot uses CPU inference and optional GPU acceleration through the `simd-paddle-ocr-rs` crate.
+Runtime **1.5.8** uses protocol **8**. The worker sources ship with this repository.
 The worker alone uses the library's pinned `nightly-2026-09-08` compiler.
 Other Rust packages keep their existing toolchain. The runtime takes verified
 local model paths, borrows child-owned BGR pixels, and returns owned text,

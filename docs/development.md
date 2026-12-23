@@ -7,15 +7,12 @@ and the [contribution guidelines](../CONTRIBUTING.md) when preparing a change.
 ## Get the source
 
 ```sh
-git clone --recurse-submodules https://github.com/mg-chao/snow-apps.git
-cd snow-apps
+git clone https://github.com/asupc/snow-shot.git
+cd snow-shot
 ```
 
-For an existing checkout, initialize its submodules with:
-
-```sh
-git submodule update --init --recursive
-```
+The drawing, OCR and updater libraries live in this repository, so no additional
+checkout step is required.
 
 ## Windows
 
@@ -60,12 +57,11 @@ For Rust changes, run `cargo test -p <crate>` inside `snow-crates/`.
 Use the platform's **performance** preset for related benchmarks.
 See [AGENTS.md](../AGENTS.md) for formatting, linting, translations, and test naming.
 
-## Maintain the drawing submodules
+## Maintain the drawing libraries
 
-[snow-draw-engine](https://github.com/mg-chao/snow-draw-engine) contains the Rust
-workspace and C API. [snow_draw_qt](https://github.com/mg-chao/snow_draw_qt)
-provides the Qt canvas. Keep both checkouts at the root of Snow Apps. The Qt
-target and the Snow Shot Rust bundle use the same engine checkout.
+`snow-draw-engine/` contains the Rust workspace and C API, and `snow_draw_qt/`
+provides the Qt canvas. Both are part of this repository. The Qt target and the
+Snow Shot Rust bundle use the same engine sources.
 [snow-draw-gpui](https://github.com/mg-chao/snow-draw-gpui) is maintained separately.
 
 After building the Windows dependencies, check the shared API from the repository root.
@@ -76,68 +72,53 @@ cargo test --locked --manifest-path snow-draw-engine/Cargo.toml -p snow-draw-eng
 ctest --preset test-windows-msvc-debug -R '^snow-canvas-abi-layout-tests$' --output-on-failure
 ```
 
-Commit and push changes in each affected repository first. When the C API changes,
-update both revisions together in Snow Apps.
+When the C API changes, update the engine and the Qt canvas in the same commit.
 
 ```sh
 git add snow-draw-engine snow_draw_qt
-git commit -m "build(canvas): update drawing submodules"
+git commit -m "build(canvas): update drawing libraries"
 ```
 
-## Maintain the OCR submodule
+## Maintain the OCR crate
 
 [`snow-crates/crates/simd-paddle-ocr-rs/`](../snow-crates/crates/simd-paddle-ocr-rs/)
-is a Git submodule with its own
-[repository](https://github.com/mg-chao/simd-paddle-ocr-rs), history, branches,
-and releases. The parent repository records the exact OCR commit to check out.
-The submodule is excluded from the Snow Crates Cargo workspace so it retains
-its own pinned nightly toolchain and lockfile. Run its Cargo commands from
-the submodule directory.
+is an in-tree crate that keeps its own
+[upstream repository](https://github.com/mg-chao/simd-paddle-ocr-rs), history,
+branches, and releases. It is excluded from the Snow Crates Cargo workspace so
+it retains its own pinned nightly toolchain and lockfile. Run its Cargo
+commands from the crate directory.
 
-Submodule updates normally check out a detached HEAD. Before editing OCR code,
-switch to `main` or a feature branch inside the submodule:
-
-```sh
-git -C snow-crates/crates/simd-paddle-ocr-rs switch main
-```
-
-Follow the submodule's README and AGENTS.md for build and validation commands.
-Commit and push OCR changes to its own repository first, then record the new
-revision in the parent repository:
+Follow the crate's README and AGENTS.md for build and validation commands.
+Commit OCR changes together with the rest of the repository:
 
 ```sh
 git add snow-crates/crates/simd-paddle-ocr-rs
-git commit -m "build(ocr): update simd paddle ocr submodule"
+git commit -m "build(ocr): update simd paddle ocr crate"
 ```
 
-## Maintain the updater submodule
+## Maintain the updater
 
-Windows builds of Snow Shot and Snow Shot Mini share the
-[Snow Updater](https://github.com/mg-chao/snow-updater) submodule at
-`snow_shot/rust/snow-shot-updater`. It has its own Cargo workspace and
+Windows builds of Snow Shot and Snow Shot Mini share the Snow Updater sources
+at `snow_shot/rust/snow-shot-updater`. It has its own Cargo workspace and
 lockfile. Both builds and the release script read the public verification
-keys from `resources/update-trusted-keys.json` inside the submodule.
-The submodule includes its own copy of the `snow-diagnostics` panic hook
+keys from `resources/update-trusted-keys.json` inside that directory.
+The updater includes its own copy of the `snow-diagnostics` panic hook
 so it can build independently. Review changes to the shared hook in
 `snow-crates/crates/snow-diagnostics` for any fixes the updater also needs.
 
-Start a branch from the pinned revision before editing the updater. Run
-the focused tests from the submodule directory.
+Run the focused tests from the updater directory.
 
 ```sh
 cd snow_shot/rust/snow-shot-updater
-git switch -c fix/updater-change
 cargo test --locked -p snow-shot-updater
 cargo test --locked -p snow-shot-updater --features mini --lib
 ```
 
-Commit and push the updater changes to its own repository first. Once the
-desired revision is available there, check it out in the submodule and
-record the new pin from the Snow Shot repository root.
+Commit the updater changes together with the rest of the repository:
 
 ```sh
 git add snow_shot/rust/snow-shot-updater
-git commit -m "build(updater): update snow updater submodule"
+git commit -m "build(updater): update snow updater"
 ```
 
 ## Packaging and releases

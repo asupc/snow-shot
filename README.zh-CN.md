@@ -110,11 +110,11 @@ Mini 支持 Windows 和 Apple Silicon Mac。其文字识别工具栏按钮默认
 Snow Shot 使用 **C++ / Qt 和 Rust** 构建。
 
 ```sh
-git clone --recurse-submodules https://github.com/mg-chao/snow-apps.git
-cd snow-apps
+git clone https://github.com/asupc/snow-shot.git
+cd snow-shot
 ```
 
-[开发指南](docs/development.md)介绍环境准备、构建命令、相关测试，以及绘图、OCR 和更新器子模块的维护方法。
+[开发指南](docs/development.md)介绍环境准备、构建命令、相关测试，以及绘图、OCR 和更新器库的维护方法。
 另可参阅 [macOS 构建指南](docs-macos-build.md)及 [Windows ARM64 构建指南](docs-windows-arm64-build.md)。
 
 ## 🤝 参与贡献
