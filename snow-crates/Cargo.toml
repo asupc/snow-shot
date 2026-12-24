@@ -21,7 +21,6 @@ members = [
     "crates/snow-language-detection-c",
     "crates/snow-stitch-images",
     "crates/snow-stitch-images-c",
-    "crates/snow-ocr-process",
     "crates/snow-audio-recorder",
     "crates/snow-recording-model",
     "crates/snow-recording-runtime",
@@ -29,8 +28,6 @@ members = [
     "crates/snow-recording-effects-c",
     "crates/snow-recording-export",
 ]
-# Keep the independent OCR crate on its own nightly toolchain and lockfile.
-exclude = ["crates/simd-paddle-ocr-rs"]
 resolver = "3"
 
 [workspace.package]
