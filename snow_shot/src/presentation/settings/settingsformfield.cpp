@@ -175,10 +175,7 @@ struct SettingsFormField::Impl {
                         field = handle.field;
                         editor = handle.editor;
                     } else {
-                        options.commitPolicy =
-                            payload.binding == SettingsSliderBinding::PinBorderWidth
-                                ? fields::CommitPolicy::Immediate
-                                : fields::CommitPolicy::OnFinish;
+                        options.commitPolicy = fields::CommitPolicy::OnFinish;
                         const auto handle = fields::slider(metadata, numberOptions, options);
                         field = handle.field;
                         editor = handle.editor;
