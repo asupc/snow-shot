@@ -349,6 +349,13 @@ struct ThemeConfig : public ThemeAccents {
   double opacityImage = 1.0;
   double backgroundOpacity = 1.0;
 
+  // Optional neutral surface/border seed overrides; invalid colors keep derived defaults.
+  QColor colorBgLayout;
+  QColor colorBgContainer;
+  QColor colorBgElevated;
+  QColor colorBorder;
+  QColor colorBorderSecondary;
+
   bool wireframe = false;
   bool motion = true;
 };

@@ -700,6 +700,22 @@ ThemeMapToken resolveThemeValues(const ThemeConfig& config) {
   } else {
     applyLightSemanticColors(&values, config);
   }
+  if (config.colorBgLayout.isValid()) {
+    values.colorBgLayout = config.colorBgLayout;
+  }
+  if (config.colorBgContainer.isValid()) {
+    values.colorBgContainer = config.colorBgContainer;
+  }
+  if (config.colorBgElevated.isValid()) {
+    values.colorBgElevated = config.colorBgElevated;
+  }
+  if (config.colorBorder.isValid()) {
+    values.colorBorder = config.colorBorder;
+    values.colorBorderDisabled = config.colorBorder;
+  }
+  if (config.colorBorderSecondary.isValid()) {
+    values.colorBorderSecondary = config.colorBorderSecondary;
+  }
   return values;
 }
 
@@ -727,6 +743,9 @@ bool operator==(const ThemeConfig& lhs, const ThemeConfig& rhs) {
          lhs.sizePopupArrow == rhs.sizePopupArrow && lhs.controlHeight == rhs.controlHeight &&
          lhs.zIndexPopupBase == rhs.zIndexPopupBase && lhs.opacityImage == rhs.opacityImage &&
          lhs.backgroundOpacity == rhs.backgroundOpacity && lhs.wireframe == rhs.wireframe &&
+         lhs.colorBgLayout == rhs.colorBgLayout && lhs.colorBgContainer == rhs.colorBgContainer &&
+         lhs.colorBgElevated == rhs.colorBgElevated && lhs.colorBorder == rhs.colorBorder &&
+         lhs.colorBorderSecondary == rhs.colorBorderSecondary &&
          lhs.motion == rhs.motion;
 }
 
