@@ -45,20 +45,16 @@ elseif(@SNOW_SHOT_QT_STATIC@)
                 continue()
             endif()
             string(REGEX REPLACE "[ \t]+\\(compatibility version.*$" "" _snow_dependency "${_snow_load_line}")
-            if(NOT _snow_dependency MATCHES "^(/usr/lib/|/System/Library/|@rpath/Sparkle\\.framework/)")
+            if(NOT _snow_dependency MATCHES "^(/usr/lib/|/System/Library/)")
                 message(FATAL_ERROR
                     "Static package contains a non-system dependency: ${_snow_bundle_file}: ${_snow_dependency}")
             endif()
         endforeach()
-        if(_snow_bundle_file MATCHES "/Frameworks/Sparkle\\.framework/")
-            # Preserve the vendor binaries; sign nested bundles in dependency order below.
-            continue()
-        endif()
         if(@SNOW_SHOT_RELEASE_STATIC@ AND _snow_install_config STREQUAL "release")
             # The packaging entry point archives UUID-matched dSYMs first. Strip
             # only deployment copies, retaining external symbols and the build
-            # binaries for diagnostics and development. OCR hashes must describe
-            # the stripped, re-signed worker rather than its build-tree bytes.
+            # binaries for diagnostics and development. Installed copies are stripped
+            # and re-signed in place rather than retaining build-tree bytes.
             execute_process(COMMAND /usr/bin/strip -S -x "${_snow_bundle_file}"
                 COMMAND_ERROR_IS_FATAL ANY)
         endif()

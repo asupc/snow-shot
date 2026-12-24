@@ -1,4 +1,3 @@
-snow_embed_sparkle(snow_shot_mini snow_shot_mini.app SnowShotMini)
 set_target_properties(snow_shot_mini PROPERTIES
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info-mini.plist.in"
     MACOSX_BUNDLE_ICON_FILE snow-shot.icns
@@ -11,7 +10,7 @@ foreach(_language IN ITEMS en zh-Hans zh-Hant ru)
 endforeach()
 target_link_options(snow_shot_mini PRIVATE -Wl,-headerpad_max_install_names)
 if(SNOW_SHOT_RELEASE_STATIC AND CMAKE_BUILD_TYPE STREQUAL "Release")
-    # The shared OCR worker's dSYM is collected by the Full symbol rule.
+    # dSYM collection reuses the shared symbol configuration without Cargo steps.
     file(READ "${CMAKE_CURRENT_LIST_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in" _mini_symbols)
     string(REGEX REPLACE "# Cargo.*$" "" _mini_symbols "${_mini_symbols}")
     string(REPLACE "snow_shot>" "snow_shot_mini>" _mini_symbols "${_mini_symbols}")

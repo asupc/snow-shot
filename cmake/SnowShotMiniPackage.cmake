@@ -67,8 +67,7 @@ function(snow_shot_configure_mini_package)
             "VIAddVersionKey /LANG=1033 \"ProductName\" \"Snow Shot Mini\"\n"
             "VIAddVersionKey /LANG=1033 \"ProductVersion\" \"${SNOW_SHOT_VERSION}\"\n"
             "!define SNOW_SHOT_INSTALLER_PRODUCT_NAME \"Snow Shot Mini\"\n"
-            "!define SNOW_SHOT_INSTALLER_EXECUTABLE \"snow_shot_mini\"\n"
-            "!define SNOW_SHOT_INSTALLER_UPDATER \"snow-shot-mini-updater\"\n")
+            "!define SNOW_SHOT_INSTALLER_EXECUTABLE \"snow_shot_mini\"\n")
         include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/SnowShotPackageCompression.cmake")
         if(CPACK_SNOW_SHOT_USE_7Z_PAYLOAD)
             snow_shot_apply_nsis_compression(PAYLOAD)

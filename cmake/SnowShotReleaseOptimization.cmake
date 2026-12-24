@@ -1,7 +1,7 @@
 # Apply before Mini clones the Full targets so both editions use the same policy.
 # These libraries contain configuration metadata and infrequent OS/network tasks.
-# Mixed settings/storage libraries deliberately keep a speed policy: history
-# thumbnails, PNG preparation, clipboard decoding and global shortcuts live there.
+# Mixed settings/storage libraries deliberately keep a speed policy:
+# PNG preparation, clipboard decoding and global shortcuts live there.
 set(SNOW_SHOT_RELEASE_SIZE_TARGETS
     snow_shot_settings_catalog snow_shot_settings_search
     snow_shot_login_item snow_shot_permissions snow_shot_crash_bridge)
@@ -23,8 +23,8 @@ set(SNOW_SHOT_RELEASE_SIZE_STORAGE_SOURCES
     src/storage/settingsadapters.cpp
     src/storage/storagedirectorychange.cpp)
 
-# Settings forms and schema adapters are cold; history, thumbnail/clipboard
-# code, streaming translation, theme rendering and shortcut dispatch stay fast.
+# Settings forms and schema adapters are cold; clipboard code,
+# theme rendering and shortcut dispatch stay fast.
 set(SNOW_SHOT_RELEASE_SIZE_SETTINGS_SOURCES
     src/presentation/components/screenrecordingsettingsdialog.cpp
     src/presentation/components/settingscustomwidget.cpp
