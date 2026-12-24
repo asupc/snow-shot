@@ -338,8 +338,6 @@ QStringList clipboardFileIconMimeTypes(const QMimeData& mimeData) {
 }
 
 std::optional<quint64> publishImageClipboard(QClipboard* clipboard, const QByteArray& png,
-                                             const QByteArray& placement,
-                                             const QByteArray& appearance,
                                              const QString& filePath) {
     if (clipboard == nullptr || png.isEmpty())
         return std::nullopt;
@@ -353,20 +351,10 @@ std::optional<quint64> publishImageClipboard(QClipboard* clipboard, const QByteA
         NSPasteboard* board = NSPasteboard.generalPasteboard;
         NSMutableArray<NSPasteboardType>* types =
             [NSMutableArray arrayWithObjects:NSPasteboardTypePNG, NSPasteboardTypeTIFF, nil];
-        if (!placement.isEmpty())
-            [types addObject:@"com.snowshot.screenshot-placement"];
-        if (!appearance.isEmpty())
-            [types addObject:@"com.snowshot.screenshot-appearance"];
         if (!filePath.isEmpty())
             [types addObject:NSPasteboardTypeFileURL];
         owner->native->revision = [board declareTypes:types owner:owner->native];
         published = [board setData:png.toNSData() forType:NSPasteboardTypePNG];
-        if (published && !placement.isEmpty())
-            published = [board setData:placement.toNSData()
-                               forType:@"com.snowshot.screenshot-placement"];
-        if (published && !appearance.isEmpty())
-            published = [board setData:appearance.toNSData()
-                               forType:@"com.snowshot.screenshot-appearance"];
         if (published && !filePath.isEmpty())
             published = [board
                 setString:QUrl::fromLocalFile(filePath).toString(QUrl::FullyEncoded).toNSString()
@@ -384,3 +372,9 @@ std::optional<quint64> publishImageClipboard(QClipboard* clipboard, const QByteA
     return published ? std::optional(revision) : std::nullopt;
 }
 } // namespace snow_shot::platform::macos
+
+quint64 screenshotClipboardRevision() {
+    @autoreleasepool {
+        return static_cast<quint64>(NSPasteboard.generalPasteboard.changeCount);
+    }
+}

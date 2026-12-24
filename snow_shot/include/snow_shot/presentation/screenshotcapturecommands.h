@@ -28,42 +28,18 @@ struct ScreenshotCaptureCommand {
 
 // Decide before capture acquisition so mouse release, toolbar preparation and dispatch
 // all use the same follow-up, even when preferences change during selection.
-inline bool captureCommandExportsSelection(ScreenshotController::CaptureAction action,
-                                           QStringView ocrFollowUp, bool quickOcr) {
+inline bool captureCommandExportsSelection(ScreenshotController::CaptureAction action) {
     using Action = ScreenshotController::CaptureAction;
     switch (action) {
-    case Action::Pin:
     case Action::Copy:
     case Action::QuickSave:
-    case Action::RecognizeTextAndCopy:
         return true;
-    case Action::RecognizeText:
-        return ocrFollowUp == u"copy_text_and_end_screenshot" ||
-               (quickOcr && ocrFollowUp == u"quick_copy_text_and_end_screenshot");
     default:
         return false;
     }
 }
 
 inline constexpr ScreenshotCaptureCommand screenshotCaptureCommands[] = {
-    {ScreenshotController::CaptureAction::Pin,
-     QLatin1StringView("pin_to_screen"),
-     QLatin1StringView("pin-to-screen"),
-     &ScreenshotToolbarCommandSink::pinSelectionToScreen,
-     {},
-     true},
-    {ScreenshotController::CaptureAction::PinWindow,
-     QLatin1StringView("pin_window_to_screen"),
-     QLatin1StringView("pin-window-to-screen"),
-     &ScreenshotToolbarCommandSink::pinWindowSelectionToScreen,
-     {},
-     true},
-    {ScreenshotController::CaptureAction::RecognizeText, QLatin1StringView("text_recognition"),
-     QLatin1StringView("text-recognition"), &ScreenshotToolbarCommandSink::setOcrTool,
-     ScreenshotActiveTool::Ocr},
-    {ScreenshotController::CaptureAction::RecognizeTextAndCopy,
-     QLatin1StringView("text_recognition_copy"), QLatin1StringView("text-recognition"),
-     &ScreenshotToolbarCommandSink::recognizeTextAndCopy, ScreenshotActiveTool::Ocr},
     {ScreenshotController::CaptureAction::RecognizeQr, QLatin1StringView("qr_code_recognition"),
      QLatin1StringView("barcode-recognition"), &ScreenshotToolbarCommandSink::setQrTool,
      ScreenshotActiveTool::Qr},

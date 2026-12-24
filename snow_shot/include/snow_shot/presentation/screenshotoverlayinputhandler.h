@@ -136,7 +136,6 @@ struct ScreenshotOverlayInputActions {
     std::function<void(int minDx, int minDy, int maxDx, int maxDy)> adjustSelectionFromToolbar =
         [](int, int, int, int) {};
     std::function<bool()> regionOperationAvailable = [] { return true; };
-    std::function<bool(const QKeyEvent&)> recognitionCopyInputAllowed = {};
 };
 
 struct ScreenshotOverlayInputHandlerContext {

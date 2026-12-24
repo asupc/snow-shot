@@ -28,8 +28,6 @@ constexpr int FIRST_REGISTRATION_ID = 0x2200;
 constexpr int LAST_REGISTRATION_ID = 0xBFFF;
 constexpr std::array ALL_ACTIONS = {
     GlobalShortcutAction::Screenshot,
-    GlobalShortcutAction::ScreenshotPinToScreen,
-    GlobalShortcutAction::ScreenshotOcr,
     GlobalShortcutAction::ScreenshotCopy,
     GlobalShortcutAction::ScreenshotFullScreen,
     GlobalShortcutAction::ScreenshotFocusedWindow,
@@ -37,21 +35,13 @@ constexpr std::array ALL_ACTIONS = {
     GlobalShortcutAction::ScreenRecordCopy,
     GlobalShortcutAction::OpenScreenRecordingFolder,
     GlobalShortcutAction::OpenSettings,
-    GlobalShortcutAction::PinClipboardContent,
-    GlobalShortcutAction::PinSelectedFiles,
-    GlobalShortcutAction::RestoreLastClosedWindows,
     GlobalShortcutAction::ToggleGlobalShortcuts,
     GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
-    GlobalShortcutAction::OpenPinToScreenManagement,
     GlobalShortcutAction::GlobalCanvas,
-    GlobalShortcutAction::SwitchWindowGroup,
     GlobalShortcutAction::ScreenshotSave,
     GlobalShortcutAction::ScreenshotQuickSave,
-    GlobalShortcutAction::HideShowAllWindows,
-    GlobalShortcutAction::ScreenshotOcrCopy,
     GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
     GlobalShortcutAction::ScreenshotScrolling,
-    GlobalShortcutAction::ScreenshotPinWindowToScreen,
 };
 
 std::size_t actionIndex(GlobalShortcutAction action) {
@@ -136,10 +126,6 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
     switch (action) {
     case GlobalShortcutAction::Screenshot:
         return settings.screenshot();
-    case GlobalShortcutAction::ScreenshotPinToScreen:
-        return settings.screenshotPinToScreen();
-    case GlobalShortcutAction::ScreenshotOcr:
-        return settings.screenshotOcr();
     case GlobalShortcutAction::ScreenshotCopy:
         return settings.screenshotCopy();
     case GlobalShortcutAction::ScreenshotFullScreen:
@@ -154,36 +140,20 @@ shortcuts::ShortcutBindingList persistedShortcuts(const storage::ShortcutSetting
         return settings.openScreenRecordingFolder();
     case GlobalShortcutAction::OpenSettings:
         return settings.openSettings();
-    case GlobalShortcutAction::PinClipboardContent:
-        return settings.pinClipboardContent();
-    case GlobalShortcutAction::PinSelectedFiles:
-        return settings.pinSelectedFiles();
-    case GlobalShortcutAction::RestoreLastClosedWindows:
-        return settings.restoreLastClosedWindows();
     case GlobalShortcutAction::ToggleGlobalShortcuts:
         return settings.toggleGlobalShortcuts();
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.toggleDisableOnFocusedFullscreenWindow();
-    case GlobalShortcutAction::OpenPinToScreenManagement:
-        return settings.openPinToScreenManagement();
     case GlobalShortcutAction::GlobalCanvas:
         return settings.globalCanvas();
-    case GlobalShortcutAction::SwitchWindowGroup:
-        return settings.switchWindowGroup();
     case GlobalShortcutAction::ScreenshotSave:
         return settings.screenshotSave();
     case GlobalShortcutAction::ScreenshotQuickSave:
         return settings.screenshotQuickSave();
-    case GlobalShortcutAction::HideShowAllWindows:
-        return settings.hideShowAllWindows();
-    case GlobalShortcutAction::ScreenshotOcrCopy:
-        return settings.screenshotOcrCopy();
     case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
         return settings.toggleWindowUnderCursorAlwaysOnTop();
     case GlobalShortcutAction::ScreenshotScrolling:
         return settings.screenshotScrolling();
-    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
-        return settings.screenshotPinWindowToScreen();
     }
     return {};
 }
@@ -193,10 +163,6 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
     switch (action) {
     case GlobalShortcutAction::Screenshot:
         return settings.setScreenshot(bindings);
-    case GlobalShortcutAction::ScreenshotPinToScreen:
-        return settings.setScreenshotPinToScreen(bindings);
-    case GlobalShortcutAction::ScreenshotOcr:
-        return settings.setScreenshotOcr(bindings);
     case GlobalShortcutAction::ScreenshotCopy:
         return settings.setScreenshotCopy(bindings);
     case GlobalShortcutAction::ScreenshotFullScreen:
@@ -211,36 +177,20 @@ bool persistShortcuts(const storage::ShortcutSettings& settings, GlobalShortcutA
         return settings.setOpenScreenRecordingFolder(bindings);
     case GlobalShortcutAction::OpenSettings:
         return settings.setOpenSettings(bindings);
-    case GlobalShortcutAction::PinClipboardContent:
-        return settings.setPinClipboardContent(bindings);
-    case GlobalShortcutAction::PinSelectedFiles:
-        return settings.setPinSelectedFiles(bindings);
-    case GlobalShortcutAction::RestoreLastClosedWindows:
-        return settings.setRestoreLastClosedWindows(bindings);
     case GlobalShortcutAction::ToggleGlobalShortcuts:
         return settings.setToggleGlobalShortcuts(bindings);
     case GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow:
         return settings.setToggleDisableOnFocusedFullscreenWindow(bindings);
-    case GlobalShortcutAction::OpenPinToScreenManagement:
-        return settings.setOpenPinToScreenManagement(bindings);
     case GlobalShortcutAction::GlobalCanvas:
         return settings.setGlobalCanvas(bindings);
-    case GlobalShortcutAction::SwitchWindowGroup:
-        return settings.setSwitchWindowGroup(bindings);
     case GlobalShortcutAction::ScreenshotSave:
         return settings.setScreenshotSave(bindings);
     case GlobalShortcutAction::ScreenshotQuickSave:
         return settings.setScreenshotQuickSave(bindings);
-    case GlobalShortcutAction::HideShowAllWindows:
-        return settings.setHideShowAllWindows(bindings);
-    case GlobalShortcutAction::ScreenshotOcrCopy:
-        return settings.setScreenshotOcrCopy(bindings);
     case GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop:
         return settings.setToggleWindowUnderCursorAlwaysOnTop(bindings);
     case GlobalShortcutAction::ScreenshotScrolling:
         return settings.setScreenshotScrolling(bindings);
-    case GlobalShortcutAction::ScreenshotPinWindowToScreen:
-        return settings.setScreenshotPinWindowToScreen(bindings);
     }
     return false;
 }

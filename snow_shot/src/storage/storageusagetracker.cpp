@@ -5,7 +5,6 @@
 #include "snow_shot/storage/storageusagetracker.h"
 
 #include "snow_shot/storage/storagelogging.h"
-#include "pinnedwindowstorageconstants_p.h"
 
 #include <QDir>
 #include <QFile>
@@ -20,9 +19,6 @@
 
 namespace snow_shot::storage {
 namespace {
-// Keep in sync with the directory names used by the owning repositories and
-// services: pinnedwindowrepository.cpp and the OCR asset cache root.
-constexpr auto kAssetDirectoryName = "assets";
 
 QString cleanDirectory(const QString& path) {
     return path.isEmpty() ? QString() : QDir::cleanPath(path);
@@ -252,11 +248,7 @@ AppStorageUsage StorageUsageTracker::scanNow() {
             }
             bytes = std::max<qint64>(0, bytes);
         }
-        if (name == QLatin1String(pinned_window_storage::kDirectoryName)) {
-            scanned.pinnedWindowBytes += bytes;
-        } else if (name == QLatin1String(kAssetDirectoryName)) {
-            scanned.ocrAssetBytes += bytes;
-        } else if (name == QLatin1String("logs")) {
+        if (name == QLatin1String("logs")) {
             scanned.diagnosticsBytes += bytes;
         } else {
             scanned.otherBytes += bytes;

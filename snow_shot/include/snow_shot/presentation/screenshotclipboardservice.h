@@ -2,8 +2,6 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTCLIPBOARDSERVICE_H
 
 #include "snow_shot/presentation/screenshotimagerowsource.h"
-#include "snow_shot/presentation/screenshotclipboardplacement.h"
-#include "snow_shot/presentation/screenshotclipboardappearance.h"
 #include "snow_shot/presentation/screenshotimagefileservice.h"
 
 #include <QByteArray>
@@ -16,6 +14,8 @@
 #include <functional>
 #include <memory>
 #include <utility>
+
+[[nodiscard]] quint64 screenshotClipboardRevision();
 
 class QClipboard;
 class QMimeData;
@@ -39,12 +39,6 @@ class ScreenshotClipboardPayload final {
     [[nodiscard]] const QByteArray& pngBytes() const {
         return m_pngBytes;
     }
-    [[nodiscard]] const QByteArray& appearanceBytes() const {
-        return m_appearanceBytes;
-    }
-    [[nodiscard]] const QByteArray& placementBytes() const {
-        return m_placementBytes;
-    }
     [[nodiscard]] const QString& filePath() const {
         return m_filePath;
     }
@@ -59,13 +53,9 @@ class ScreenshotClipboardPayload final {
 #if defined(Q_OS_WIN) || defined(_WIN32)
     void* m_dibHandle = nullptr;
     void* m_pngHandle = nullptr;
-    void* m_placementHandle = nullptr;
-    void* m_appearanceHandle = nullptr;
     void* m_fileHandle = nullptr;
 #endif
     QByteArray m_pngBytes;
-    QByteArray m_placementBytes;
-    QByteArray m_appearanceBytes;
     QString m_filePath;
     std::function<void()> m_filePublished;
 };
@@ -151,19 +141,13 @@ class ScreenshotClipboardService final {
 
     // Callers snapshot image export settings before scheduling asynchronous preparation.
     [[nodiscard]] static ScreenshotClipboardPayload
-    prepare(const ScreenshotImageRowSource& source, ScreenshotImageEncodingOptions encoding = {},
-            std::optional<ScreenshotClipboardPlacement> placement = {},
-            std::optional<ScreenshotClipboardAppearance> appearance = {});
+    prepare(const ScreenshotImageRowSource& source, ScreenshotImageEncodingOptions encoding = {});
     [[nodiscard]] static ScreenshotClipboardPayload
-    prepareImage(const QImage& image, ScreenshotImageEncodingOptions encoding = {},
-                 std::optional<ScreenshotClipboardPlacement> placement = {},
-                 std::optional<ScreenshotClipboardAppearance> appearance = {});
+    prepareImage(const QImage& image, ScreenshotImageEncodingOptions encoding = {});
     // The supplied PNG must encode the same sRGB pixels as the source, using the
     // requested export settings. This only prepares native clipboard representations.
     [[nodiscard]] static ScreenshotClipboardPayload
-    prepareEncoded(const ScreenshotImageRowSource& source, const QByteArray& png,
-                   std::optional<ScreenshotClipboardPlacement> placement = {},
-                   std::optional<ScreenshotClipboardAppearance> appearance = {});
+    prepareEncoded(const ScreenshotImageRowSource& source, const QByteArray& png);
     // Duplicate native ownership for simultaneous consumers without producing image rows again.
     [[nodiscard]] static ScreenshotClipboardPayload
     clonePrepared(const ScreenshotClipboardPayload& payload);

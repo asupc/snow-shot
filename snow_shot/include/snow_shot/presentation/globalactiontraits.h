@@ -6,7 +6,7 @@
 #include <array>
 
 namespace snow_shot::presentation {
-enum class GlobalActionFamily { Screenshot, PinToScreen, ScreenRecording };
+enum class GlobalActionFamily { Screenshot, ScreenRecording };
 enum class InitialActionPermission { None, ScreenRecording, Accessibility };
 
 struct GlobalActionTraits {
@@ -25,10 +25,6 @@ inline constexpr auto globalActionTraitsCatalog = [] {
     return std::array{
         GlobalActionTraits{A::Screenshot, "global_shortcuts/screenshot", F::Screenshot,
                            P::ScreenRecording},
-        GlobalActionTraits{A::ScreenshotPinToScreen, "global_shortcuts/screenshot_fixed",
-                           F::PinToScreen, P::ScreenRecording},
-        GlobalActionTraits{A::ScreenshotOcr, "global_shortcuts/screenshot_ocr", F::Screenshot,
-                           P::ScreenRecording},
         GlobalActionTraits{A::ScreenshotCopy, "global_shortcuts/screenshot_copy", F::Screenshot,
                            P::ScreenRecording},
         GlobalActionTraits{A::ScreenshotFullScreen, "global_shortcuts/screenshot_full_screen",
@@ -44,46 +40,27 @@ inline constexpr auto globalActionTraitsCatalog = [] {
                            {},
                            P::None},
         GlobalActionTraits{A::OpenSettings, "global_shortcuts/open_settings", {}, P::None},
-        GlobalActionTraits{A::PinClipboardContent, "global_shortcuts/pin_clipboard_content",
-                           F::PinToScreen, P::None},
-        GlobalActionTraits{A::PinSelectedFiles, "global_shortcuts/pin_selected_files",
-                           F::PinToScreen, P::None},
-        GlobalActionTraits{A::RestoreLastClosedWindows,
-                           "global_shortcuts/restore_last_closed_windows", F::PinToScreen, P::None},
         GlobalActionTraits{
             A::ToggleGlobalShortcuts, "global_shortcuts/toggle_global_hotkeys", {}, P::None},
         GlobalActionTraits{A::ToggleDisableOnFocusedFullscreenWindow,
                            "global_shortcuts/toggle_disable_on_focused_fullscreen_window",
                            {},
                            P::None},
-        GlobalActionTraits{A::OpenPinToScreenManagement,
-                           "global_shortcuts/open_pin_to_screen_management",
-                           {},
-                           P::None},
         GlobalActionTraits{A::GlobalCanvas, "global_shortcuts/global_canvas", {}, P::None},
-        GlobalActionTraits{
-            A::SwitchWindowGroup, "global_shortcuts/switch_window_group", {}, P::None},
         GlobalActionTraits{A::ScreenshotSave, "global_shortcuts/screenshot_save", F::Screenshot,
                            P::ScreenRecording},
         GlobalActionTraits{A::ScreenshotQuickSave, "global_shortcuts/screenshot_quick_save",
-                           F::Screenshot, P::ScreenRecording},
-        GlobalActionTraits{A::HideShowAllWindows, "global_shortcuts/hide_show_all_windows",
-                           F::PinToScreen, P::None},
-        GlobalActionTraits{A::ScreenshotOcrCopy, "global_shortcuts/screenshot_ocr_copy",
                            F::Screenshot, P::ScreenRecording},
         GlobalActionTraits{A::ToggleWindowUnderCursorAlwaysOnTop,
                            "global_shortcuts/toggle_window_under_cursor_always_on_top",
                            {},
                            P::None},
         GlobalActionTraits{A::ScreenshotScrolling, "global_shortcuts/screenshot_scrolling",
-                           F::Screenshot, P::ScreenRecording},
-        GlobalActionTraits{A::ScreenshotPinWindowToScreen,
-                           "global_shortcuts/screenshot_pin_window_to_screen", F::PinToScreen,
-                           P::ScreenRecording}};
+                           F::Screenshot, P::ScreenRecording}};
 }();
 
 static_assert(globalActionTraitsCatalog.size() ==
-              static_cast<std::size_t>(GlobalShortcutAction::ScreenshotPinWindowToScreen) + 1);
+              static_cast<std::size_t>(GlobalShortcutAction::ScreenshotScrolling) + 1);
 static_assert([] {
     for (std::size_t index = 0; index < globalActionTraitsCatalog.size(); ++index)
         if (static_cast<std::size_t>(globalActionTraitsCatalog[index].action) != index)
@@ -105,10 +82,6 @@ static_assert([] {
     using Action = GlobalShortcutAction;
 #ifndef Q_OS_WIN
     if (action == Action::ToggleWindowUnderCursorAlwaysOnTop)
-        return false;
-#endif
-#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
-    if (action == Action::ScreenshotPinWindowToScreen)
         return false;
 #endif
     return globalActionTraits(action) != nullptr;

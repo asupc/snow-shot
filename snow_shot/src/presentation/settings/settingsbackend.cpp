@@ -162,12 +162,11 @@ bool resetAvailableConfigurationValues(QMap<QString, QJsonValue> values) {
 }
 
 QString localShortcutKey(SettingsLocalShortcutScope scope, const QString& shortcutId) {
-    const QString prefix =
-        scope == SettingsLocalShortcutScope::Screenshot ? QStringLiteral("screenshot_shortcuts/")
-        : scope == SettingsLocalShortcutScope::Drawing  ? QStringLiteral("drawing_shortcuts/")
-        : scope == SettingsLocalShortcutScope::ScreenRecording
-            ? QStringLiteral("screen_recording_shortcuts/")
-            : QStringLiteral("pin_to_screen_shortcuts/");
+    const QString prefix = scope == SettingsLocalShortcutScope::Screenshot
+                               ? QStringLiteral("screenshot_shortcuts/")
+                           : scope == SettingsLocalShortcutScope::Drawing
+                               ? QStringLiteral("drawing_shortcuts/")
+                               : QStringLiteral("screen_recording_shortcuts/");
     return prefix + shortcutId;
 }
 
@@ -354,8 +353,6 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
     switch (binding) {
     case SettingsSelectBinding::FullscreenWindowFilter:
         return storage::GlobalShortcutSettings().fullscreenWindowFilter();
-    case SettingsSelectBinding::PinTextFont:
-        return storage::PinToScreenSettings().textFontFamily();
     case SettingsSelectBinding::Theme:
         return themeModeValue(styles::ThemeManager::instance().themeMode());
     case SettingsSelectBinding::SkinDisplayMode:
@@ -376,31 +373,12 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
         return storage::ScreenshotSettings().windowElementApi();
     case SettingsSelectBinding::SelectionTransitionAnimation:
         return static_cast<int>(storage::ScreenshotUiSettings().selectionTransitionAnimation());
-    case SettingsSelectBinding::OcrFillStyle:
-        return storage::ApplicationStorage::instance()
-            .configuration()
-            .value(QStringLiteral("text_recognition/fill_style"))
-            .toString();
-    case SettingsSelectBinding::OcrDefaultFormatting:
-        return storage::TextRecognitionSettings().defaultFormatting();
-    case SettingsSelectBinding::OcrDefaultPunctuation:
-        return storage::TextRecognitionSettings().defaultPunctuation();
     case SettingsSelectBinding::ColorPickerDisplayMode:
         return storage::ScreenshotUiSettings().colorPickerDisplayMode();
-    case SettingsSelectBinding::ScreenshotOcrAction:
-        return storage::ScreenshotSettings().autoExecuteAfterTextRecognition();
     case SettingsSelectBinding::ScreenshotSelectionResizeMode:
         return storage::ScreenshotSettings().selectionResizeMode();
     case SettingsSelectBinding::ScreenshotHiDpiImageScaling:
         return storage::ScreenshotSettings().hiDpiImageScaling();
-    case SettingsSelectBinding::PinDuplicateContentAction:
-        return storage::PinToScreenSettings().duplicateContentAction();
-    case SettingsSelectBinding::PinImageScalingEffect:
-        return storage::PinToScreenSettings().imageScalingEffect();
-    case SettingsSelectBinding::PinTextSelectionOnRecognitionResults:
-        return storage::PinToScreenSettings().textSelectionOnRecognitionResults();
-    case SettingsSelectBinding::PinMouseWheelZoomMode:
-        return storage::PinToScreenSettings().mouseWheelZoomMode();
 
     case SettingsSelectBinding::ScreenshotPdfPageSize:
         return storage::ScreenshotSettings().pdfPageSize();
@@ -417,19 +395,6 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
 QVector<SettingsRuntimeOption>
 BuiltInSettingsBackend::dynamicSelectOptions(SettingsSelectBinding binding) const {
     QVector<SettingsRuntimeOption> result;
-    if (binding == SettingsSelectBinding::PinTextFont) {
-        QStringList families = applicationFontFamilies();
-        const QString saved = selectValue(binding).toString();
-        if (!saved.isEmpty() && !families.contains(saved)) {
-            families.append(saved);
-            families.sort(Qt::CaseInsensitive);
-        }
-        result.reserve(families.size());
-        for (const QString& family : families) {
-            result.push_back({family, family});
-        }
-        return result;
-    }
     if (binding != SettingsSelectBinding::Language) {
         return result;
     }
@@ -452,8 +417,6 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
         return storage::InterfaceSettings().setToolbarSkinPosition(value.toString());
     case SettingsSelectBinding::TrayMenuSkinPosition:
         return storage::InterfaceSettings().setTrayMenuSkinPosition(value.toString());
-    case SettingsSelectBinding::PinTextFont:
-        return storage::PinToScreenSettings().setTextFontFamily(value.toString());
     case SettingsSelectBinding::Theme: {
         const auto requested = themeModeForValue(value);
         styles::ThemeManager::instance().setThemeMode(requested);
@@ -480,30 +443,12 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
                storage::ScreenshotUiSettings().setSelectionTransitionAnimation(
                    static_cast<SelectionTransitionAnimation>(normalized.value.toInt()));
     }
-    case SettingsSelectBinding::OcrFillStyle:
-        return storage::ApplicationStorage::instance().configuration().setValue(
-            QStringLiteral("text_recognition/fill_style"), value.toString());
-    case SettingsSelectBinding::OcrDefaultFormatting:
-        return storage::TextRecognitionSettings().setDefaultFormatting(value.toString());
-    case SettingsSelectBinding::OcrDefaultPunctuation:
-        return storage::TextRecognitionSettings().setDefaultPunctuation(value.toString());
     case SettingsSelectBinding::ColorPickerDisplayMode:
         return storage::ScreenshotUiSettings().setColorPickerDisplayMode(value.toString());
-    case SettingsSelectBinding::ScreenshotOcrAction:
-        return storage::ScreenshotSettings().setAutoExecuteAfterTextRecognition(value.toString());
     case SettingsSelectBinding::ScreenshotSelectionResizeMode:
         return storage::ScreenshotSettings().setSelectionResizeMode(value.toString());
     case SettingsSelectBinding::ScreenshotHiDpiImageScaling:
         return storage::ScreenshotSettings().setHiDpiImageScaling(value.toString());
-    case SettingsSelectBinding::PinDuplicateContentAction:
-        return storage::PinToScreenSettings().setDuplicateContentAction(value.toString());
-    case SettingsSelectBinding::PinImageScalingEffect:
-        return storage::PinToScreenSettings().setImageScalingEffect(value.toString());
-    case SettingsSelectBinding::PinTextSelectionOnRecognitionResults:
-        return storage::PinToScreenSettings().setTextSelectionOnRecognitionResults(
-            value.toString());
-    case SettingsSelectBinding::PinMouseWheelZoomMode:
-        return storage::PinToScreenSettings().setMouseWheelZoomMode(value.toString());
 
     case SettingsSelectBinding::ScreenshotPdfPageSize:
         return storage::ScreenshotSettings().setPdfPageSize(value.toString());
@@ -551,38 +496,8 @@ bool BuiltInSettingsBackend::switchValue(SettingsSwitchBinding binding) const {
         return storage::ScreenshotSettings().restoreOriginalScreenColors();
     case SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard:
         return storage::ScreenshotSettings().copyImageFileToClipboard();
-    case SettingsSwitchBinding::ScreenshotKeepAnnotationsEditableAfterPinningToScreen:
-        return storage::ScreenshotSettings().keepAnnotationsEditableAfterPinningToScreen();
     case SettingsSwitchBinding::ScreenshotShowSaveResult:
         return storage::ScreenshotSettings().showSaveResult();
-    case SettingsSwitchBinding::SaveRecognitionResultAsImage:
-        return storage::TextRecognitionSettings().saveRecognitionResultAsImage();
-    case SettingsSwitchBinding::ShowOriginalImagePreview:
-        return storage::TextRecognitionSettings().showOriginalImagePreview();
-    case SettingsSwitchBinding::ShowTextHighlighting:
-        return storage::TextRecognitionSettings().showTextHighlighting();
-    case SettingsSwitchBinding::PinAutomaticTextRecognition:
-        return storage::PinToScreenSettings().automaticTextRecognition();
-    case SettingsSwitchBinding::PinRectangularTextSelectionWhenDisplayed:
-        return storage::PinToScreenSettings().rectangularTextSelectionWhenDisplayed();
-    case SettingsSwitchBinding::PinQuickAnnotationForSelectedText:
-        return storage::PinToScreenSettings().quickAnnotationForSelectedText();
-    case SettingsSwitchBinding::PinAutoResizeWindow:
-        return storage::PinToScreenSettings().autoResizeWindow();
-    case SettingsSwitchBinding::PinShowWindowButtons:
-        return storage::PinToScreenSettings().showWindowButtons();
-    case SettingsSwitchBinding::PinShakeWindowToHideOthers:
-        return storage::PinToScreenSettings().shakeWindowToHideOthers();
-    case SettingsSwitchBinding::PinShowBorderByDefault:
-        return storage::PinToScreenSettings().showBorderByDefault();
-    case SettingsSwitchBinding::PinShowShadowByDefault:
-        return storage::PinToScreenSettings().showShadowByDefault();
-    case SettingsSwitchBinding::PinExitAnnotationModeBeforeClosing:
-        return storage::PinToScreenSettings().exitAnnotationModeBeforeClosing();
-    case SettingsSwitchBinding::PinConfirmBeforeClosingWindow:
-        return storage::PinToScreenSettings().confirmBeforeClosingWindow();
-    case SettingsSwitchBinding::PinConfirmBeforeDestroyingWindow:
-        return storage::PinToScreenSettings().confirmBeforeDestroyingWindow();
     case SettingsSwitchBinding::LoopAnimatedImages:
         return storage::RecordingSettings().loopAnimatedImages();
     case SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen:
@@ -638,9 +553,6 @@ QString BuiltInSettingsBackend::switchHint(SettingsSwitchBinding binding) const 
     return {};
 }
 bool BuiltInSettingsBackend::switchEnabled(SettingsSwitchBinding binding) const {
-    if (binding == SettingsSwitchBinding::PinQuickAnnotationForSelectedText)
-        return storage::PinToScreenSettings().textSelectionOnRecognitionResults() ==
-               QStringLiteral("always");
     if (binding == SettingsSwitchBinding::ScreenshotShowSaveResult)
         return storage::ScreenshotSettings().saveAsFileDialog() == QStringLiteral("snow_shot");
     if (app::distribution::isStoreManaged() && binding == SettingsSwitchBinding::AutoStartAtBoot) {
@@ -704,9 +616,6 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     if (binding == SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard) {
         return storage::ScreenshotSettings().setCopyImageFileToClipboard(value);
     }
-    if (binding == SettingsSwitchBinding::ScreenshotKeepAnnotationsEditableAfterPinningToScreen) {
-        return storage::ScreenshotSettings().setKeepAnnotationsEditableAfterPinningToScreen(value);
-    }
     if (binding == SettingsSwitchBinding::DrawingAutomaticallySelectNewlyCreatedElements) {
         return storage::DrawingSettings().setAutomaticallySelectNewlyCreatedElements(value);
     }
@@ -721,49 +630,6 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     }
     if (binding == SettingsSwitchBinding::DrawingAlwaysShowFirstToolbarGroupButton) {
         return storage::DrawingSettings().setAlwaysShowFirstToolbarGroupButton(value);
-    }
-    if (binding == SettingsSwitchBinding::SaveRecognitionResultAsImage) {
-        return storage::TextRecognitionSettings().setSaveRecognitionResultAsImage(value);
-    }
-    if (binding == SettingsSwitchBinding::ShowOriginalImagePreview) {
-        return storage::TextRecognitionSettings().setShowOriginalImagePreview(value);
-    }
-    if (binding == SettingsSwitchBinding::ShowTextHighlighting) {
-        return storage::TextRecognitionSettings().setShowTextHighlighting(value);
-    }
-    if (binding == SettingsSwitchBinding::PinAutomaticTextRecognition) {
-        return storage::PinToScreenSettings().setAutomaticTextRecognition(value);
-    }
-    if (binding == SettingsSwitchBinding::PinRectangularTextSelectionWhenDisplayed) {
-        return storage::PinToScreenSettings().setRectangularTextSelectionWhenDisplayed(value);
-    }
-    if (binding == SettingsSwitchBinding::PinQuickAnnotationForSelectedText) {
-        return switchEnabled(binding) &&
-               storage::PinToScreenSettings().setQuickAnnotationForSelectedText(value);
-    }
-    if (binding == SettingsSwitchBinding::PinAutoResizeWindow) {
-        return storage::PinToScreenSettings().setAutoResizeWindow(value);
-    }
-    if (binding == SettingsSwitchBinding::PinShowWindowButtons) {
-        return storage::PinToScreenSettings().setShowWindowButtons(value);
-    }
-    if (binding == SettingsSwitchBinding::PinShakeWindowToHideOthers) {
-        return storage::PinToScreenSettings().setShakeWindowToHideOthers(value);
-    }
-    if (binding == SettingsSwitchBinding::PinShowBorderByDefault) {
-        return storage::PinToScreenSettings().setShowBorderByDefault(value);
-    }
-    if (binding == SettingsSwitchBinding::PinShowShadowByDefault) {
-        return storage::PinToScreenSettings().setShowShadowByDefault(value);
-    }
-    if (binding == SettingsSwitchBinding::PinExitAnnotationModeBeforeClosing) {
-        return storage::PinToScreenSettings().setExitAnnotationModeBeforeClosing(value);
-    }
-    if (binding == SettingsSwitchBinding::PinConfirmBeforeClosingWindow) {
-        return storage::PinToScreenSettings().setConfirmBeforeClosingWindow(value);
-    }
-    if (binding == SettingsSwitchBinding::PinConfirmBeforeDestroyingWindow) {
-        return storage::PinToScreenSettings().setConfirmBeforeDestroyingWindow(value);
     }
     if (binding == SettingsSwitchBinding::LoopAnimatedImages) {
         return storage::RecordingSettings().setLoopAnimatedImages(value);
@@ -794,21 +660,6 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
     case SettingsSwitchBinding::ScreenshotRestoreOriginalScreenColors:
     case SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard:
     case SettingsSwitchBinding::ScreenshotShowSaveResult:
-    case SettingsSwitchBinding::ScreenshotKeepAnnotationsEditableAfterPinningToScreen:
-    case SettingsSwitchBinding::SaveRecognitionResultAsImage:
-    case SettingsSwitchBinding::ShowOriginalImagePreview:
-    case SettingsSwitchBinding::ShowTextHighlighting:
-    case SettingsSwitchBinding::PinAutomaticTextRecognition:
-    case SettingsSwitchBinding::PinRectangularTextSelectionWhenDisplayed:
-    case SettingsSwitchBinding::PinQuickAnnotationForSelectedText:
-    case SettingsSwitchBinding::PinAutoResizeWindow:
-    case SettingsSwitchBinding::PinShowWindowButtons:
-    case SettingsSwitchBinding::PinShakeWindowToHideOthers:
-    case SettingsSwitchBinding::PinShowBorderByDefault:
-    case SettingsSwitchBinding::PinShowShadowByDefault:
-    case SettingsSwitchBinding::PinExitAnnotationModeBeforeClosing:
-    case SettingsSwitchBinding::PinConfirmBeforeClosingWindow:
-    case SettingsSwitchBinding::PinConfirmBeforeDestroyingWindow:
     case SettingsSwitchBinding::LoopAnimatedImages:
     case SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen:
     case SettingsSwitchBinding::AutoStartAtBoot:
@@ -823,31 +674,13 @@ bool BuiltInSettingsBackend::applySwitchValue(SettingsSwitchBinding binding, boo
 }
 
 int BuiltInSettingsBackend::integerValue(SettingsIntegerBinding binding) const {
-    switch (binding) {
-    case SettingsIntegerBinding::PinTextMaximumWidth:
-        return storage::PinToScreenSettings().textMaximumWidth();
-    case SettingsIntegerBinding::PinTextFontSize:
-        return storage::PinToScreenSettings().textFontSize();
-    }
+    Q_UNUSED(binding);
     return 0;
 }
 
 bool BuiltInSettingsBackend::applyIntegerValue(SettingsIntegerBinding binding, int value) {
-    switch (binding) {
-    case SettingsIntegerBinding::PinTextMaximumWidth:
-    case SettingsIntegerBinding::PinTextFontSize: {
-        const auto* field = builtInSettingsRegistry().fieldForInteger(binding);
-        const auto* schema =
-            field ? storage::ConfigurationSchema::entry(field->configurationKey) : nullptr;
-        if (!schema || !schema->integerRange || value < schema->integerRange->minimum ||
-            value > schema->integerRange->maximum)
-            return false;
-        const storage::PinToScreenSettings settings;
-        return binding == SettingsIntegerBinding::PinTextMaximumWidth
-                   ? settings.setTextMaximumWidth(value)
-                   : settings.setTextFontSize(value);
-    }
-    }
+    Q_UNUSED(binding);
+    Q_UNUSED(value);
     return false;
 }
 
@@ -868,8 +701,6 @@ QVariantList BuiltInSettingsBackend::multiSelectValue(SettingsMultiSelectBinding
         return QVariant(storage::ScreenshotSettings().cursorScenarios()).toList();
     } else if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return QVariant(storage::ScreenshotSettings().shutterSoundTargets()).toList();
-    } else if (binding == SettingsMultiSelectBinding::PinIgnoredExportImageProcessing) {
-        return QVariant(storage::PinToScreenSettings().ignoredExportImageProcessing()).toList();
     }
     return values;
 }
@@ -894,9 +725,6 @@ bool BuiltInSettingsBackend::applyMultiSelectValue(SettingsMultiSelectBinding bi
     if (binding == SettingsMultiSelectBinding::ScreenshotShutterSoundNotification) {
         return storage::ScreenshotSettings().setShutterSoundTargets(tools);
     }
-    if (binding == SettingsMultiSelectBinding::PinIgnoredExportImageProcessing) {
-        return storage::PinToScreenSettings().setIgnoredExportImageProcessing(tools);
-    }
     return false;
 }
 
@@ -912,12 +740,6 @@ int BuiltInSettingsBackend::sliderValue(SettingsSliderBinding binding) const {
         return storage::ScreenshotUiSettings().shortcutHintOpacity();
     case SettingsSliderBinding::ScreenshotImageQuality:
         return storage::ScreenshotSettings().imageQuality();
-    case SettingsSliderBinding::PinBorderWidth:
-        return storage::PinToScreenSettings().borderWidth();
-    case SettingsSliderBinding::PinMouseWheelOpacityStep:
-        return storage::PinToScreenSettings().mouseWheelOpacityStep();
-    case SettingsSliderBinding::PinMouseWheelZoomStep:
-        return storage::PinToScreenSettings().mouseWheelZoomStep();
     }
     return 0;
 }
@@ -934,12 +756,6 @@ bool BuiltInSettingsBackend::applySliderValue(SettingsSliderBinding binding, int
         return storage::ScreenshotUiSettings().setShortcutHintOpacity(value);
     case SettingsSliderBinding::ScreenshotImageQuality:
         return storage::ScreenshotSettings().setImageQuality(value);
-    case SettingsSliderBinding::PinBorderWidth:
-        return storage::PinToScreenSettings().setBorderWidth(value);
-    case SettingsSliderBinding::PinMouseWheelOpacityStep:
-        return storage::PinToScreenSettings().setMouseWheelOpacityStep(value);
-    case SettingsSliderBinding::PinMouseWheelZoomStep:
-        return storage::PinToScreenSettings().setMouseWheelZoomStep(value);
     }
     return false;
 }
@@ -975,14 +791,6 @@ bool BuiltInSettingsBackend::applyColorPaletteValue(SettingsColorPaletteBinding 
 QColor BuiltInSettingsBackend::colorValue(SettingsColorBinding binding) const {
     const storage::ScreenshotUiSettings screenshot;
     switch (binding) {
-    case SettingsColorBinding::PinTextColor: {
-        const QColor color = storage::PinToScreenSettings().textColor();
-        return color.isValid() ? color : QApplication::palette().color(QPalette::Text);
-    }
-    case SettingsColorBinding::PinTextBackgroundColor: {
-        const QColor color = storage::PinToScreenSettings().textBackgroundColor();
-        return color.isValid() ? color : QApplication::palette().color(QPalette::Base);
-    }
     case SettingsColorBinding::ThemePrimaryColor:
         return storage::InterfaceSettings().themePrimaryColor();
     case SettingsColorBinding::SelectionBorderColor:
@@ -999,18 +807,6 @@ QColor BuiltInSettingsBackend::colorValue(SettingsColorBinding binding) const {
         return screenshot.monitorCenterGuideLineColor();
     case SettingsColorBinding::ColorPickerCenterGuideLineColor:
         return screenshot.colorPickerCenterGuideLineColor();
-    case SettingsColorBinding::PinBorderColor:
-        return storage::PinToScreenSettings().borderColor();
-    case SettingsColorBinding::PinBorderActiveColor:
-        return storage::PinToScreenSettings().borderActiveColor();
-    case SettingsColorBinding::PinLockedBorderColor:
-        return storage::PinToScreenSettings().lockedBorderColor();
-    case SettingsColorBinding::PinShadowColor:
-        return storage::PinToScreenSettings().shadowColor();
-    case SettingsColorBinding::PinShadowActiveColor:
-        return storage::PinToScreenSettings().shadowActiveColor();
-    case SettingsColorBinding::PinLockedShadowColor:
-        return storage::PinToScreenSettings().lockedShadowColor();
     }
     return {};
 }
@@ -1018,10 +814,6 @@ QColor BuiltInSettingsBackend::colorValue(SettingsColorBinding binding) const {
 bool BuiltInSettingsBackend::applyColorValue(SettingsColorBinding binding, const QColor& value) {
     const storage::ScreenshotUiSettings screenshot;
     switch (binding) {
-    case SettingsColorBinding::PinTextColor:
-        return storage::PinToScreenSettings().setTextColor(value);
-    case SettingsColorBinding::PinTextBackgroundColor:
-        return storage::PinToScreenSettings().setTextBackgroundColor(value);
     case SettingsColorBinding::ThemePrimaryColor:
         return styles::ThemeManager::instance().setThemePrimaryColor(value);
     case SettingsColorBinding::SelectionBorderColor:
@@ -1038,18 +830,6 @@ bool BuiltInSettingsBackend::applyColorValue(SettingsColorBinding binding, const
         return screenshot.setMonitorCenterGuideLineColor(value);
     case SettingsColorBinding::ColorPickerCenterGuideLineColor:
         return screenshot.setColorPickerCenterGuideLineColor(value);
-    case SettingsColorBinding::PinBorderColor:
-        return storage::PinToScreenSettings().setBorderColor(value);
-    case SettingsColorBinding::PinBorderActiveColor:
-        return storage::PinToScreenSettings().setBorderActiveColor(value);
-    case SettingsColorBinding::PinLockedBorderColor:
-        return storage::PinToScreenSettings().setLockedBorderColor(value);
-    case SettingsColorBinding::PinShadowColor:
-        return storage::PinToScreenSettings().setShadowColor(value);
-    case SettingsColorBinding::PinShadowActiveColor:
-        return storage::PinToScreenSettings().setShadowActiveColor(value);
-    case SettingsColorBinding::PinLockedShadowColor:
-        return storage::PinToScreenSettings().setLockedShadowColor(value);
     }
     return false;
 }
@@ -1233,10 +1013,7 @@ BuiltInSettingsBackend::localShortcuts(SettingsLocalShortcutScope scope,
     if (scope == SettingsLocalShortcutScope::Drawing) {
         return storage::DrawingShortcutSettings().shortcuts(shortcutId);
     }
-    if (scope == SettingsLocalShortcutScope::ScreenRecording) {
-        return storage::ScreenRecordingShortcutSettings().shortcuts(shortcutId);
-    }
-    return storage::PinToScreenShortcutSettings().shortcuts(shortcutId);
+    return storage::ScreenRecordingShortcutSettings().shortcuts(shortcutId);
 }
 
 GlobalShortcutValidationResult
@@ -1268,12 +1045,8 @@ BuiltInSettingsBackend::validateLocalShortcut(SettingsLocalShortcutScope scope,
     const auto snapshot = configuration.snapshot();
     if (!storage::localShortcutChangesValid(
             snapshot, {{key, shortcuts::shortcutBindingsToJson({canonical})}}, true)) {
-        const bool pinnedReserved =
-            scope == SettingsLocalShortcutScope::PinToScreen &&
-            storage::PinToScreenShortcutSettings::isReservedShortcut(canonical);
         return {canonical.portableText, false, GlobalShortcutFailureReason::AlreadyInUse, canonical,
-                pinnedReserved ? QString()
-                               : storage::localShortcutConflictKey(snapshot, key, canonical)};
+                storage::localShortcutConflictKey(snapshot, key, canonical)};
     }
     return {canonical.portableText, true, GlobalShortcutFailureReason::None, canonical};
 }
@@ -1294,10 +1067,7 @@ bool BuiltInSettingsBackend::applyLocalShortcuts(SettingsLocalShortcutScope scop
     if (scope == SettingsLocalShortcutScope::Drawing) {
         return storage::DrawingShortcutSettings().setShortcuts(shortcutId, shortcuts);
     }
-    if (scope == SettingsLocalShortcutScope::ScreenRecording) {
-        return storage::ScreenRecordingShortcutSettings().setShortcuts(shortcutId, shortcuts);
-    }
-    return storage::PinToScreenShortcutSettings().setShortcuts(shortcutId, shortcuts);
+    return storage::ScreenRecordingShortcutSettings().setShortcuts(shortcutId, shortcuts);
 }
 
 quint64 BuiltInSettingsBackend::suspendGlobalShortcuts() {
@@ -1615,7 +1385,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
     case SettingsSectionReset::ScreenshotCaptureBehavior:
     case SettingsSectionReset::ScreenshotCaptureCompatibility:
     case SettingsSectionReset::ScreenRecordingAnimation:
-    case SettingsSectionReset::PinToScreenToolbar:
     case SettingsSectionReset::ScreenshotActionToolbar:
         return resetValues(sectionDefaults(reset));
     case SettingsSectionReset::ScreenshotCapture: {
@@ -1649,7 +1418,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
     case SettingsSectionReset::ScreenshotOtherShortcuts:
     case SettingsSectionReset::DrawingShortcuts:
     case SettingsSectionReset::ScreenRecordingShortcuts:
-    case SettingsSectionReset::PinToScreenShortcuts:
         return storage::setLocalShortcutValuesAtomic(sectionDefaults(reset),
                                                      storage::ConfigurationWriteOrigin::Reset);
     case SettingsSectionReset::Skin: {
@@ -1667,12 +1435,9 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
         return resetValues(defaults);
     }
     case SettingsSectionReset::ScreenshotShortcuts:
-        return resetKeys({"global_shortcuts/screenshot", "global_shortcuts/screenshot_fixed",
-                          "global_shortcuts/screenshot_ocr", "global_shortcuts/screenshot_ocr_copy",
-                          "global_shortcuts/screenshot_scrolling",
+        return resetKeys({"global_shortcuts/screenshot", "global_shortcuts/screenshot_scrolling",
                           "global_shortcuts/screenshot_copy", "global_shortcuts/screenshot_save",
                           "global_shortcuts/screenshot_quick_save",
-                          "global_shortcuts/screenshot_pin_window_to_screen",
                           "global_shortcuts/screenshot_full_screen",
                           "global_shortcuts/screenshot_focused_window"});
     case SettingsSectionReset::OtherShortcuts:
@@ -1680,13 +1445,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                           "global_shortcuts/toggle_window_under_cursor_always_on_top",
                           "global_shortcuts/toggle_global_hotkeys",
                           "global_shortcuts/toggle_disable_on_focused_fullscreen_window"});
-    case SettingsSectionReset::GlobalPinToScreenShortcuts:
-        return resetKeys({"global_shortcuts/pin_clipboard_content",
-                          "global_shortcuts/restore_last_closed_windows",
-                          "global_shortcuts/hide_show_all_windows",
-                          "global_shortcuts/pin_selected_files",
-                          "global_shortcuts/switch_window_group",
-                          "global_shortcuts/open_pin_to_screen_management"});
     case SettingsSectionReset::GeneralSettings:
         return resetKeys({"interface/theme_mode", "interface/theme_primary_color"});
     case SettingsSectionReset::Language:
@@ -1699,9 +1457,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                            .toString()),
                    storage::ConfigurationWriteOrigin::Reset) &&
                resetAvailableConfigurationValues({
-                   {QStringLiteral("screenshot/keep_annotations_editable_after_pinning_to_screen"),
-                    storage::ConfigurationSchema::defaultValue(QStringLiteral(
-                        "screenshot/keep_annotations_editable_after_pinning_to_screen"))},
                    {QStringLiteral("screenshot/shutter_sound_notification"),
                     storage::ConfigurationSchema::defaultValue(
                         QStringLiteral("screenshot/shutter_sound_notification"))},
@@ -1714,9 +1469,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                    {QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"),
                     storage::ConfigurationSchema::defaultValue(
                         QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"))},
-                   {QStringLiteral("screenshot/auto_execute_after_text_recognition"),
-                    storage::ConfigurationSchema::defaultValue(
-                        QStringLiteral("screenshot/auto_execute_after_text_recognition"))},
                    {QStringLiteral("screenshot/quick_selection_modification"),
                     storage::ConfigurationSchema::defaultValue(
                         QStringLiteral("screenshot/quick_selection_modification"))},
@@ -1772,30 +1524,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
              storage::ConfigurationSchema::defaultValue(
                  QStringLiteral("screenshot_ui/show_edit_selection_toolbar"))},
         });
-    case SettingsSectionReset::TextRecognitionBehavior:
-        return resetValues({
-            {QStringLiteral("text_recognition/show_original_image_preview"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/show_original_image_preview"))},
-            {QStringLiteral("text_recognition/save_recognition_result_as_image"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/save_recognition_result_as_image"))},
-            {QStringLiteral("text_recognition/default_formatting"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/default_formatting"))},
-            {QStringLiteral("text_recognition/default_punctuation"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/default_punctuation"))},
-        });
-    case SettingsSectionReset::TextRecognitionInterfaceSettings:
-        return resetValues({
-            {QStringLiteral("text_recognition/fill_style"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/fill_style"))},
-            {QStringLiteral("text_recognition/show_text_highlighting"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("text_recognition/show_text_highlighting"))},
-        });
     case SettingsSectionReset::DrawingToolbar:
         return resetValues({
             {QStringLiteral("screenshot_toolbar/layout"),
@@ -1836,87 +1564,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                      QStringLiteral("drawing/always_show_first_toolbar_group_button"))},
             },
             storage::ConfigurationWriteOrigin::Reset);
-    case SettingsSectionReset::PinTextStyle:
-    case SettingsSectionReset::PinImageRendering:
-        return resetValues(sectionDefaults(reset));
-    case SettingsSectionReset::PinToScreen:
-        return resetValues({
-            {QStringLiteral("pin_to_screen/border_width"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/border_width"))},
-            {QStringLiteral("pin_to_screen/show_border_by_default"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/show_border_by_default"))},
-            {QStringLiteral("pin_to_screen/show_shadow_by_default"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/show_shadow_by_default"))},
-            {QStringLiteral("pin_to_screen/shadow_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/shadow_color"))},
-            {QStringLiteral("pin_to_screen/shadow_active_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/shadow_active_color"))},
-            {QStringLiteral("pin_to_screen/locked_shadow_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/locked_shadow_color"))},
-            {QStringLiteral("pin_to_screen/border_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/border_color"))},
-            {QStringLiteral("pin_to_screen/border_active_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/border_active_color"))},
-            {QStringLiteral("pin_to_screen/locked_border_color"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/locked_border_color"))},
-        });
-    case SettingsSectionReset::PinToScreenBehavior:
-        return resetValues({
-            {QStringLiteral("pin_to_screen/shake_window_to_hide_others"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/shake_window_to_hide_others"))},
-            {QStringLiteral("pin_to_screen/mouse_wheel_opacity_step"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/mouse_wheel_opacity_step"))},
-            {QStringLiteral("pin_to_screen/mouse_wheel_zoom_step"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/mouse_wheel_zoom_step"))},
-            {QStringLiteral("pin_to_screen/exit_annotation_mode_before_closing"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/exit_annotation_mode_before_closing"))},
-            {QStringLiteral("pin_to_screen/confirm_before_closing_window"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/confirm_before_closing_window"))},
-            {QStringLiteral("pin_to_screen/confirm_before_destroying_window"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/confirm_before_destroying_window"))},
-            {QStringLiteral("pin_to_screen/show_window_buttons"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/show_window_buttons"))},
-            {QStringLiteral("pin_to_screen/duplicate_content_action"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/duplicate_content_action"))},
-            {QStringLiteral("pin_to_screen/mouse_wheel_zoom_mode"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/mouse_wheel_zoom_mode"))},
-            {QStringLiteral("pin_to_screen/text_selection_on_recognition_results"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/text_selection_on_recognition_results"))},
-            {QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/rectangular_text_selection_when_displayed"))},
-            {QStringLiteral("pin_to_screen/automatic_text_recognition"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/automatic_text_recognition"))},
-            {QStringLiteral("pin_to_screen/quick_annotation_for_selected_text"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/quick_annotation_for_selected_text"))},
-            {QStringLiteral("pin_to_screen/auto_resize_window"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/auto_resize_window"))},
-            {QStringLiteral("pin_to_screen/ignore_image_processing_on_export"),
-             storage::ConfigurationSchema::defaultValue(
-                 QStringLiteral("pin_to_screen/ignore_image_processing_on_export"))},
-        });
     case SettingsSectionReset::GlobalShortcuts:
         return resetAvailableConfigurationValues(sectionDefaults(reset));
     case SettingsSectionReset::SystemGeneral: {

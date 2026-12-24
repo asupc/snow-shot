@@ -5,7 +5,6 @@
 #include "snow_shot/app/edition.h"
 #include <QTimer>
 
-#include "snow_shot/storage/pinnedwindowrepository.h"
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/storagelogging.h"
 #include "snow_shot/storage/storageusagetracker.h"
@@ -155,9 +154,6 @@ struct ApplicationStorage::DirectoryChange {
 };
 
 ApplicationStorage::ApplicationStorage(QObject* parent) : QObject(parent) {
-    m_pinnedPreviewPool.setMaxThreadCount(2);
-    m_pinnedFullImagePool.setMaxThreadCount(1);
-    m_pinnedMaintenancePool.setMaxThreadCount(1);
     qRegisterMetaType<AppStorageUsage>();
     qRegisterMetaType<StorageStatus>();
     connect(&diagnostics::DiagnosticsService::instance(),
@@ -307,14 +303,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
     }
     ++m_storageGeneration;
     m_usageTracker.reset();
-    m_pinnedWindows.reset();
-    m_pinnedChangeQueued.store(false);
-    {
-        std::lock_guard lock(m_pinnedMaintenanceMutex);
-        m_pinnedMaintenancePending = false;
-        m_pinnedMaintenanceRunning = false;
-    }
-    m_lastPinnedNotifiedRevision = 0;
     m_configuration.reset();
     m_isolateAuxiliaryStorage = options.isolateAuxiliaryStorage;
     const auto selection = resolveDirectory(options);
@@ -343,55 +331,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
         m_status.effectiveMode = StorageMode::FutureVersionReadOnly;
     }
 
-    m_pinnedWindows = std::make_unique<PinnedWindowRepository>(
-        effectiveDirectory, m_status.writeAvailable, options.debounceMilliseconds);
-    m_pinnedWindows->setChangedCallback([this]() {
-        if (m_pinnedChangeQueued.exchange(true))
-            return;
-        QMetaObject::invokeMethod(
-            this, snow_shot::runtime::trackRuntimeWork([this]() {
-                m_pinnedChangeQueued.store(false);
-                if (m_status.directoryChanging || !m_initialized || !m_pinnedWindows)
-                    return;
-                const bool recordsChanged =
-                    m_pinnedWindows->revision() != m_lastPinnedNotifiedRevision;
-                const auto error = m_pinnedWindows->lastError();
-                if (m_status.lastPinnedError != error) {
-                    m_status.lastPinnedError = error;
-                    emitStatusChanged();
-                }
-                if (recordsChanged) {
-                    m_lastPinnedNotifiedRevision = m_pinnedWindows->revision();
-                    emit pinnedWindowsChanged();
-                }
-            }),
-            Qt::QueuedConnection);
-    });
-    static_cast<void>(m_pinnedWindows->setPolicy(pinnedWindowPolicy(), false));
-    m_pinnedWindows->setCompressionLevel(
-        m_configuration->value(QStringLiteral("pinned_history/compression_level")).toString());
-    m_retentionCleanupTimer = std::make_unique<QTimer>(this);
-    m_retentionCleanupTimer->setInterval(std::chrono::seconds{360});
-    connect(m_retentionCleanupTimer.get(), &QTimer::timeout, this,
-            [this] { requestPinnedWindowRetentionCleanup(false); });
-    m_retentionCleanupTimer->start();
-    connect(
-        m_configuration.get(), &ConfigurationStore::valueChanged, this,
-        [this](const QString& key, const QJsonValue&) {
-            if (key.startsWith(QStringLiteral("pinned_history/")) && m_pinnedWindows) {
-                if (key == QStringLiteral("pinned_history/compression_level")) {
-                    m_pinnedWindows->setCompressionLevel(
-                        m_configuration->value(QStringLiteral("pinned_history/compression_level"))
-                            .toString());
-                    return;
-                }
-                const auto requestedPolicy = pinnedWindowPolicy();
-                if (m_pinnedWindows->policy() != requestedPolicy) {
-                    static_cast<void>(m_pinnedWindows->setPolicy(requestedPolicy, false));
-                    requestPinnedWindowRetentionCleanup();
-                }
-            }
-        });
     createUsageTracker();
     m_initialized = true;
 
@@ -421,7 +360,6 @@ StorageResult ApplicationStorage::initialize(const StorageInitializationOptions&
     qCInfo(storageLog) << "Storage initialized at" << effectiveDirectory
                        << "write available:" << m_status.writeAvailable;
     emitStatusChanged();
-    requestPinnedWindowRetentionCleanup();
     if (effectiveDirectory.isEmpty()) {
         return StorageResult::failure(m_status.fallbackReason);
     }
@@ -473,7 +411,7 @@ StorageCheckpointResult ApplicationStorage::checkpoint() {
         m_configuration == nullptr) {
         const auto unavailable =
             StorageResult::failure(QStringLiteral("Application storage is not initialized"));
-        return {unavailable, unavailable};
+        return {unavailable};
     }
     m_checkpointInProgress = true;
     auto clearCheckpoint = qScopeGuard([this] { m_checkpointInProgress = false; });
@@ -484,18 +422,9 @@ StorageCheckpointResult ApplicationStorage::checkpoint() {
         m_status.effectiveDirectory != snapshotRoot) {
         const auto unavailable =
             StorageResult::failure(QStringLiteral("Application storage is not initialized"));
-        return {unavailable, unavailable};
+        return {unavailable};
     }
-    StorageCheckpointResult checkpoint{StorageResult::ok(), StorageResult::ok()};
-    if (m_pinnedWindows != nullptr) {
-        checkpoint.pinnedWindows = m_pinnedWindows->flush();
-        const auto error = checkpoint.pinnedWindows.success ? m_pinnedWindows->lastError()
-                                                            : checkpoint.pinnedWindows.error;
-        if (m_status.lastPinnedError != error) {
-            m_status.lastPinnedError = error;
-            emitStatusChanged();
-        }
-    }
+    StorageCheckpointResult checkpoint{StorageResult::ok()};
     if (m_usageTracker != nullptr) {
         m_usageTracker->drain();
         m_status.appUsage = m_usageTracker->usage();
@@ -530,29 +459,13 @@ void ApplicationStorage::releaseApplicationResources() {
 }
 
 void ApplicationStorage::drainRuntimeWork() {
-    // Periodic admission ends with storage, while repositories remain available to consumers.
-    // An active timer must not survive until this singleton's post-application destruction.
-    m_retentionCleanupTimer.reset();
     waitForDirectoryChange();
     if (!m_initialized) {
         return;
     }
-    m_pinnedPreviewPool.clear();
-    m_pinnedFullImagePool.clear();
-    m_pinnedPreviewPool.waitForDone();
-    m_pinnedFullImagePool.waitForDone();
-    m_pinnedMaintenancePool.waitForDone();
-    {
-        std::lock_guard lock(m_pinnedMaintenanceMutex);
-        m_pinnedMaintenancePending = false;
-        m_pinnedMaintenanceRunning = false;
-    }
     if (m_configuration != nullptr) {
         static_cast<void>(m_configuration->flushNow());
         m_status.lastConfigurationError = m_configuration->lastError();
-    }
-    if (m_pinnedWindows != nullptr) {
-        static_cast<void>(m_pinnedWindows->flush());
     }
     if (m_usageTracker != nullptr) {
         m_usageTracker->drain();
@@ -564,11 +477,6 @@ void ApplicationStorage::drainRuntimeWork() {
 ConfigurationStore& ApplicationStorage::configuration() {
     Q_ASSERT(m_configuration != nullptr);
     return *m_configuration;
-}
-
-PinnedWindowRepository& ApplicationStorage::pinnedWindows() {
-    Q_ASSERT(m_pinnedWindows != nullptr);
-    return *m_pinnedWindows;
 }
 
 StorageStatus ApplicationStorage::status() const {
@@ -619,84 +527,6 @@ ApplicationStorage::requestSmartSelectionModeAsync(SmartSelectionMode mode,
         return readyFuture(StorageResult::failure(m_configuration->lastError()));
     }
     return readyFuture(StorageResult::ok());
-}
-
-PinnedWindowPolicy ApplicationStorage::pinnedWindowPolicy() const {
-    if (!m_configuration)
-        return {};
-    PinnedWindowPolicy policy;
-    policy.retentionDays =
-        m_configuration->value(QStringLiteral("pinned_history/retention_days")).toInt(7);
-    policy.maxEntries =
-        m_configuration->value(QStringLiteral("pinned_history/max_entries")).toInt(100);
-    policy.maxDiskMiB =
-        m_configuration->value(QStringLiteral("pinned_history/max_disk_mib")).toInt(1024);
-    policy.keepPermanently =
-        m_configuration->value(QStringLiteral("pinned_history/keep_permanently")).toBool(false);
-    policy.enabled = m_configuration->value(QStringLiteral("pinned_history/enabled")).toBool(true);
-    return policy;
-}
-
-bool ApplicationStorage::requestPinnedWindowPolicy(const PinnedWindowPolicy& policy) {
-    if (directoryChangeBlocksWork() || !m_initialized || !m_status.writeAvailable ||
-        !policy.isValid())
-        return false;
-    m_status.pinnedPolicyUpdating = true;
-    emitStatusChanged();
-    const auto result = m_configuration->setValues(
-        {{QStringLiteral("pinned_history/enabled"), policy.enabled},
-         {QStringLiteral("pinned_history/keep_permanently"), policy.keepPermanently},
-         {QStringLiteral("pinned_history/retention_days"), policy.retentionDays},
-         {QStringLiteral("pinned_history/max_entries"), policy.maxEntries},
-         {QStringLiteral("pinned_history/max_disk_mib"), policy.maxDiskMiB}});
-    m_status.pinnedPolicyUpdating = false;
-    m_status.lastPinnedError = result ? QString() : m_configuration->lastError();
-    emitStatusChanged();
-    return result;
-}
-
-bool ApplicationStorage::requestPinnedWindowClear() {
-    if (directoryChangeBlocksWork() || !m_initialized || !m_status.writeAvailable)
-        return false;
-    m_status.pinnedClearing = true;
-    emitStatusChanged();
-    const auto result = m_pinnedWindows->clearClosed();
-    m_status.pinnedClearing = false;
-    m_status.lastPinnedError = result.error;
-    emitStatusChanged();
-    return result.success;
-}
-
-void ApplicationStorage::requestPinnedWindowRetentionCleanup(bool restartsQuiet) {
-    if (directoryChangeBlocksWork() || !m_initialized || !m_pinnedWindows)
-        return;
-    // Preserve requests that arrive during a sweep, including late source commits.
-    {
-        std::lock_guard lock(m_pinnedMaintenanceMutex);
-        m_pinnedMaintenancePending = true;
-        if (m_pinnedMaintenanceRunning) {
-            if (restartsQuiet)
-                snow_shot::runtime::RuntimeActivityTracker::shared().markActivity();
-            return;
-        }
-        m_pinnedMaintenanceRunning = true;
-    }
-    auto* repository = m_pinnedWindows.get();
-    m_pinnedMaintenancePool.start(snow_shot::runtime::trackRuntimeWork(
-        [this, repository]() {
-            for (;;) {
-                {
-                    std::lock_guard lock(m_pinnedMaintenanceMutex);
-                    if (!m_pinnedMaintenancePending) {
-                        m_pinnedMaintenanceRunning = false;
-                        return;
-                    }
-                    m_pinnedMaintenancePending = false;
-                }
-                static_cast<void>(repository->enforcePolicy());
-            }
-        },
-        restartsQuiet));
 }
 
 void ApplicationStorage::requestStorageUsageRefresh() {
@@ -795,8 +625,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
 #else
     const auto storageAvailable = [this] {
         return m_initialized && m_status.writeAvailable && !m_status.directoryChanging &&
-               !m_status.cacheClearing && !m_status.pinnedClearing &&
-               !m_status.pinnedPolicyUpdating;
+               !m_status.cacheClearing;
     };
     if (m_preparingDirectoryChange || m_finishingDirectoryChange || m_checkpointInProgress ||
         !storageAvailable())
@@ -871,15 +700,9 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             StorageDirectoryChangeResult outcome;
             if (m_drainForDirectoryChange)
                 m_drainForDirectoryChange();
-            m_pinnedPreviewPool.waitForDone();
-            m_pinnedFullImagePool.waitForDone();
-            m_pinnedMaintenancePool.waitForDone();
-            m_pinnedWindows->suspendWrites(true);
             if (m_usageTracker)
                 m_usageTracker->drain();
-            auto flush = m_configuration->flushNow();
-            if (flush.success)
-                flush = m_pinnedWindows->flush();
+            const auto flush = m_configuration->flushNow();
             if (!flush.success)
                 return StorageDirectoryChangeResult{false, flush.error, {}};
             auto& diagnostics = diagnostics::DiagnosticsService::instance();
@@ -892,22 +715,15 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
                 diagnostics.shutdown();
                 loggingPaused = true;
             }
-            std::unique_ptr<PinnedWindowRepository> prepared;
-            bool exchanged = false;
             StorageDirectoryChangeOptions options;
             options.source = before.effectiveDirectory;
             options.destination = destination;
             options.paths = before.paths;
             options.migrate = migrate;
-            QSet<QString> expectedPins;
-            for (const auto& pin : m_pinnedWindows->summaries()) {
-                if (migrate || !pin.ignored)
-                    expectedPins.insert(pin.id);
-            }
             // The native handler keeps writing to its process-lifetime database even
             // while the log writer is stopped. Never copy or remove that live database.
-            options.includePath = [expectedPins, migrate, source = before.effectiveDirectory,
-                                   captureDatabase, fixedDiagnostics](const QString& path) {
+            options.includePath = [source = before.effectiveDirectory, captureDatabase,
+                                   fixedDiagnostics](const QString& path) {
                 if (fixedDiagnostics && (path == u"logs" || path.startsWith(u"logs/")))
                     return false;
                 const QString absolute = QDir::cleanPath(QDir(source).filePath(path));
@@ -915,11 +731,8 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
                     (absolute.compare(captureDatabase, Qt::CaseInsensitive) == 0 ||
                      absolute.startsWith(captureDatabase + u'/', Qt::CaseInsensitive)))
                     return false;
-                const QString prefix = QStringLiteral("pinned_windows_v2/pins/");
-                return migrate || !path.startsWith(prefix) ||
-                       expectedPins.contains(path.mid(prefix.size()).section(u'/', 0, 0));
+                return true;
             };
-            options.preparedFiles = {QStringLiteral("pinned_windows_v2/index.json")};
             options.progress = [this, mailbox = active->progress](const auto& progress) {
                 if (!mailbox->publish(progress))
                     return;
@@ -930,40 +743,13 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
                                           }),
                                           Qt::QueuedConnection);
             };
-            options.prepare = [&](const QString& root) {
-                prepared = std::make_unique<PinnedWindowRepository>(root, true, 60000);
-                if (!prepared->lastError().isEmpty())
-                    return StorageResult::failure(prepared->lastError());
-                if (!migrate) {
-                    const auto cleared = prepared->clearClosed();
-                    if (!cleared.success)
-                        return cleared;
-                }
-                QSet<QString> actualPins;
-                for (const auto& pin : prepared->summaries())
-                    actualPins.insert(pin.id);
-                if (actualPins != expectedPins)
-                    return StorageResult::failure(
-                        tr("Some pinned windows could not be prepared in the new directory"));
-                return prepared->flush();
-            };
             options.activate = [&](const QString& root) {
-                m_pinnedWindows->exchangeStorage(*prepared);
-                exchanged = true;
                 m_configuration->relocate(root);
                 return StorageResult::ok();
             };
-            options.rollback = [&] {
-                m_configuration->relocate(before.effectiveDirectory);
-                if (exchanged) {
-                    m_pinnedWindows->exchangeStorage(*prepared);
-                    exchanged = false;
-                }
-                prepared.reset();
-            };
+            options.rollback = [&] { m_configuration->relocate(before.effectiveDirectory); };
             outcome = changeStorageDirectory(options);
             active->outcome = outcome;
-            prepared.reset();
             resumeLogging();
             return *active->outcome;
         } catch (...) {
@@ -1041,12 +827,10 @@ void ApplicationStorage::finishDirectoryChange() {
         m_status.fallbackReason.clear();
     }
     m_configuration->suspendWrites(false);
-    m_pinnedWindows->suspendWrites(false);
     if (m_resumeAfterDirectoryChange)
         m_resumeAfterDirectoryChange(m_status.effectiveDirectory);
     m_usageTracker.reset();
     createUsageTracker();
-    emit pinnedWindowsChanged();
     emitStatusChanged();
     refreshStorageUsage();
     if (finalProgress)

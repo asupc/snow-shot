@@ -34,9 +34,6 @@ inline constexpr bool qrRecognition = SNOW_SHOT_ENABLE_QR_RECOGNITION != 0;
 [[nodiscard]] inline QString portableMarkerName() {
     return isMini ? QStringLiteral("__mini_data_directory") : QStringLiteral("__data_directory");
 }
-[[nodiscard]] inline QString updaterName() {
-    return productId() + QStringLiteral("-updater");
-}
 [[nodiscard]] inline QString bundleId() {
     return QStringLiteral("com.snowshot.") + applicationName();
 }

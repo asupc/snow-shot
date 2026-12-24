@@ -1,6 +1,5 @@
 {
   "core": [
-    "AboutPageWidget",
     "ApplicationRestart",
     "CanvasStatusReadout",
     "ConfirmationSkipButton",
@@ -25,7 +24,6 @@
     "LoginItemService",
     "MainWindowSkin",
     "PermissionGuide",
-    "PinnedToolbarEditorSettingsWidget",
     "RecordingToolbarEditorSettingsWidget",
     "ScreenshotToolbarEditorSettingsWidget",
     "SettingsBackend",
@@ -54,7 +52,6 @@
     "snow_shot::presentation::DirectCaptureController"
   ],
   "annotation": [
-    "ScreenshotQuickTextAnnotationToolbar",
     "snow_shot::presentation::GlobalCanvasController",
     "ScreenshotToolPalette",
     "SerialNumberToolbar"
@@ -66,7 +63,6 @@
     "ScreenshotPdfExport",
     "ScreenshotPrintService",
     "ScreenshotAirDropService",
-    "ScreenshotRecognitionFileExport",
     "ScreenshotSaveAsFileDialog",
     "ScreenshotSavePreviewCanvas"
   ],
@@ -85,29 +81,7 @@
     "ScreenRecordingToolbarWindow"
   ],
   "recognition": [
-    "OcrTextOptions",
     "ScreenshotOcrController",
-    "ScreenshotOriginalImagePreviewWindow",
-    "ScreenshotRecognitionWindow",
-    "ScreenshotRecognitionSessionController"
-  ],
-  "history": [
-    "HistoryBatchExport",
-    "HistoryFileLocation",
-    "HistoryView",
-    "PinnedColorSwatch",
-    "PinnedWindowManagementPageWidget",
-    "LiveWindowSource",
-    "ScreenshotPinnedWindow",
-    "WindowGroupSwitcher",
-    "snow_shot::presentation::PinnedWindowGroupManager",
-    "snow_shot::presentation::PinnedWindowSelectionController",
-    "snow_shot::presentation::WindowGroupSwitcherController"
-  ],
-  "updates": [
-    "UpdateErrors",
-    "UpdateProgress",
-    "UpdateService",
-    "snow_shot::update::UpdateService"
+    "ScreenshotRecognitionWindow"
   ]
 }

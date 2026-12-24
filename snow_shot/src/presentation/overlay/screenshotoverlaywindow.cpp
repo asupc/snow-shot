@@ -43,7 +43,6 @@
 namespace {
 constexpr int kScrollingThumbnailGap = 8;
 constexpr int kScrollingThumbnailMargin = 8;
-constexpr auto kHistoryLoadingMessageKey = "screenshot-history-loading";
 constexpr qsizetype kBackingStorePreparationSliceBytes = 1024 * 1024;
 // A conservative stride also covers platforms with larger (for example, 16 KiB) pages.
 constexpr qsizetype kBackingStorePreparationPageBytes = 4096;
@@ -324,42 +323,6 @@ void ScreenshotOverlayWindow::setScreenshotSelectionBorderVisible(bool visible) 
 
 bool ScreenshotOverlayWindow::screenshotSelectionBorderVisible() const {
     return m_screenshotRenderer == nullptr || m_screenshotRenderer->selectionBorderVisible();
-}
-
-void ScreenshotOverlayWindow::setScreenshotOcrBackground(
-    std::shared_ptr<ScreenshotOcrPresentation> presentation) {
-    if (m_screenshotRenderer != nullptr) {
-        m_screenshotRenderer->setOcrPresentation(
-            std::move(presentation), ScreenshotCanvasRenderer::OcrPresentationMode::BackgroundOnly);
-    }
-}
-
-void ScreenshotOverlayWindow::setScreenshotOcrFilteredImage(QImage image,
-                                                            const QRectF& canvasRect) {
-    if (m_screenshotRenderer != nullptr) {
-        m_screenshotRenderer->setOcrFilteredImage(std::move(image), canvasRect);
-    }
-}
-
-void ScreenshotOverlayWindow::setScreenshotOcrVisible(bool visible) {
-    if (m_screenshotRenderer != nullptr) {
-        m_screenshotRenderer->setOcrVisible(visible);
-    }
-}
-
-void ScreenshotOverlayWindow::clearScreenshotOcrBackground() {
-    if (m_screenshotRenderer != nullptr) {
-        m_screenshotRenderer->clearOcrPresentation();
-    }
-}
-
-void ScreenshotOverlayWindow::setHistoryLoadingVisible(bool visible) {
-    const QString key = QString::fromLatin1(kHistoryLoadingMessageKey);
-    if (!visible) {
-        ScreenshotMessageService::destroyFor(this, key);
-        return;
-    }
-    ScreenshotMessageService::loadingFor(this, key, tr("Loading screenshot history"));
 }
 
 void ScreenshotOverlayWindow::resetScreenshotRendering() {

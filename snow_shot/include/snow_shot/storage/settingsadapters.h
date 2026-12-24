@@ -26,20 +26,6 @@ namespace snow_shot::storage {
 class ConfigurationStore;
 enum class ConfigurationWriteOrigin;
 
-class TextRecognitionSettings final {
-  public:
-    [[nodiscard]] bool saveRecognitionResultAsImage() const;
-    bool setSaveRecognitionResultAsImage(bool enabled) const;
-    [[nodiscard]] bool showOriginalImagePreview() const;
-    bool setShowOriginalImagePreview(bool enabled) const;
-    [[nodiscard]] bool showTextHighlighting() const;
-    bool setShowTextHighlighting(bool enabled) const;
-    [[nodiscard]] QString defaultFormatting() const;
-    bool setDefaultFormatting(const QString& value) const;
-    [[nodiscard]] QString defaultPunctuation() const;
-    bool setDefaultPunctuation(const QString& value) const;
-};
-
 struct ScreenshotSavePathShortcut {
     QString name;
     QString path;
@@ -62,7 +48,6 @@ struct ScreenshotToolbarLayout {
 };
 
 enum class ScreenshotToolbarLayoutKind {
-    PinnedActionTools,
     DrawingTools,
     ActionTools,
     RecordingActionTools,
@@ -80,8 +65,6 @@ class ScreenshotColorPresetSettings final {
     [[nodiscard]] QVector<QColor> highlightColors() const;
     bool setHighlightColors(const QVector<QColor>& colors) const;
 };
-
-enum class PinnedWindowViewMode { List, Grid };
 
 class InterfaceSettings final {
   public:
@@ -113,10 +96,6 @@ class InterfaceSettings final {
     bool setSkinMaskOpacity(int opacity) const;
     [[nodiscard]] bool sidebarCollapsed() const;
     bool setSidebarCollapsed(bool collapsed) const;
-    [[nodiscard]] int pinnedWindowManagementPageSize() const;
-    bool setPinnedWindowManagementPageSize(int pageSize) const;
-    [[nodiscard]] PinnedWindowViewMode pinnedWindowManagementViewMode() const;
-    bool setPinnedWindowManagementViewMode(PinnedWindowViewMode mode) const;
 };
 
 class WindowMemorySettings final {
@@ -129,13 +108,6 @@ class ShortcutSettings final {
   public:
     [[nodiscard]] shortcuts::ShortcutBindingList screenshot() const;
     bool setScreenshot(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotPinToScreen() const;
-    bool setScreenshotPinToScreen(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotOcr() const;
-    bool setScreenshotOcr(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotOcrCopy() const;
-    bool setScreenshotOcrCopy(const shortcuts::ShortcutBindingList& bindings) const;
-
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotScrolling() const;
     bool setScreenshotScrolling(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotCopy() const;
@@ -144,8 +116,6 @@ class ShortcutSettings final {
     bool setScreenshotSave(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotQuickSave() const;
     bool setScreenshotQuickSave(const shortcuts::ShortcutBindingList& bindings) const;
-    shortcuts::ShortcutBindingList screenshotPinWindowToScreen() const;
-    bool setScreenshotPinWindowToScreen(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotFullScreen() const;
     bool setScreenshotFullScreen(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList screenshotFocusedWindow() const;
@@ -156,22 +126,10 @@ class ShortcutSettings final {
     bool setScreenRecordCopy(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList openScreenRecordingFolder() const;
     bool setOpenScreenRecordingFolder(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList switchWindowGroup() const;
-    bool setSwitchWindowGroup(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList globalCanvas() const;
     bool setGlobalCanvas(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList openPinToScreenManagement() const;
-    bool setOpenPinToScreenManagement(const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingList openSettings() const;
     bool setOpenSettings(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList pinClipboardContent() const;
-    bool setPinClipboardContent(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList pinSelectedFiles() const;
-    bool setPinSelectedFiles(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList restoreLastClosedWindows() const;
-    bool setRestoreLastClosedWindows(const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList hideShowAllWindows() const;
-    bool setHideShowAllWindows(const shortcuts::ShortcutBindingList& bindings) const;
 
     [[nodiscard]] shortcuts::ShortcutBindingList toggleWindowUnderCursorAlwaysOnTop() const;
     bool
@@ -220,10 +178,6 @@ class ScreenshotSettings final {
     bool setApiMode(const QString& mode) const;
     [[nodiscard]] QString windowElementApi() const;
     bool setWindowElementApi(const QString& api) const;
-    [[nodiscard]] QString autoExecuteAfterTextRecognition() const;
-    bool setAutoExecuteAfterTextRecognition(const QString& action) const;
-    [[nodiscard]] bool copyAfterRecognitionPromptShown() const;
-    bool markCopyAfterRecognitionPromptShown() const;
     [[nodiscard]] QString doubleClickAction() const;
     bool setDoubleClickAction(const QString& action) const;
     [[nodiscard]] QString middleMouseButtonAction() const;
@@ -241,8 +195,6 @@ class ScreenshotSettings final {
     bool setExportTasks(ExportTrigger trigger, ExportTasks tasks) const;
     [[nodiscard]] bool copyImageFileToClipboard() const;
     bool setCopyImageFileToClipboard(bool enabled) const;
-    [[nodiscard]] bool keepAnnotationsEditableAfterPinningToScreen() const;
-    bool setKeepAnnotationsEditableAfterPinningToScreen(bool enabled) const;
     [[nodiscard]] QString imageSaveDirectory() const;
     bool setImageSaveDirectory(const QString& directory) const;
     [[nodiscard]] QString lastManualSaveDirectory() const;
@@ -363,18 +315,6 @@ class DrawingShortcutSettings final {
     bool setShortcuts(const QString& toolId, const shortcuts::ShortcutBindingList& bindings) const;
     [[nodiscard]] shortcuts::ShortcutBindingMap allShortcuts() const;
     bool setAllShortcutsAtomic(const shortcuts::ShortcutBindingMap& shortcutsByTool) const;
-};
-
-class PinToScreenShortcutSettings final {
-  public:
-    [[nodiscard]] static bool isReservedShortcut(const shortcuts::ShortcutBinding& shortcut);
-    [[nodiscard]] static bool actionsMayConflict(const QString& first, const QString& second);
-    [[nodiscard]] shortcuts::ShortcutBindingList screenshotShortcuts(const QString& actionId) const;
-    [[nodiscard]] shortcuts::ShortcutBindingList shortcuts(const QString& actionId) const;
-    bool setShortcuts(const QString& actionId,
-                      const shortcuts::ShortcutBindingList& bindings) const;
-    [[nodiscard]] shortcuts::ShortcutBindingMap allShortcuts() const;
-    bool setAllShortcutsAtomic(const shortcuts::ShortcutBindingMap& shortcutsByAction) const;
 };
 
 class RecordingAreaHistorySettings final {
@@ -594,78 +534,6 @@ class DrawTemplateSettings final {
     bool setTemplates(const QVector<DrawTemplate>& templates) const;
     bool appendTemplate(const DrawTemplate& drawTemplate) const;
     bool removeTemplate(qsizetype index, const QJsonObject& expected) const;
-};
-
-class PinToScreenSettings final {
-  public:
-    [[nodiscard]] int textMaximumWidth() const;
-    bool setTextMaximumWidth(int value) const;
-    [[nodiscard]] QString textFontFamily() const;
-    bool setTextFontFamily(const QString& value) const;
-    [[nodiscard]] int textFontSize() const;
-    bool setTextFontSize(int value) const;
-    // Invalid colors represent the system palette until customized.
-    [[nodiscard]] QColor textColor() const;
-    bool setTextColor(const QColor& value) const;
-    [[nodiscard]] QColor textBackgroundColor() const;
-    bool setTextBackgroundColor(const QColor& value) const;
-    [[nodiscard]] QString imageScalingEffect() const;
-    bool setImageScalingEffect(const QString& value) const;
-    [[nodiscard]] Qt::TransformationMode imageUpscalingMode() const;
-    [[nodiscard]] bool showBorderByDefault() const;
-    bool setShowBorderByDefault(bool enabled) const;
-    [[nodiscard]] int borderWidth() const;
-    bool setBorderWidth(int value) const;
-    [[nodiscard]] bool showShadowByDefault() const;
-    bool setShowShadowByDefault(bool enabled) const;
-    [[nodiscard]] bool showWindowButtons() const;
-    bool setShowWindowButtons(bool enabled) const;
-    [[nodiscard]] bool shakeWindowToHideOthers() const;
-    bool setShakeWindowToHideOthers(bool enabled) const;
-    [[nodiscard]] bool exitAnnotationModeBeforeClosing() const;
-    bool setExitAnnotationModeBeforeClosing(bool enabled) const;
-    [[nodiscard]] bool confirmBeforeClosingWindow() const;
-    bool setConfirmBeforeClosingWindow(bool enabled) const;
-    [[nodiscard]] bool confirmBeforeDestroyingWindow() const;
-    bool setConfirmBeforeDestroyingWindow(bool enabled) const;
-    [[nodiscard]] QString doubleClickAction() const;
-    bool setDoubleClickAction(const QString& action) const;
-    [[nodiscard]] QString middleMouseButtonAction() const;
-    bool setMiddleMouseButtonAction(const QString& action) const;
-    [[nodiscard]] QColor borderColor() const;
-    bool setBorderColor(const QColor& color) const;
-    [[nodiscard]] QColor borderActiveColor() const;
-    [[nodiscard]] QColor lockedBorderColor() const;
-    bool setLockedBorderColor(const QColor& color) const;
-    bool setBorderActiveColor(const QColor& color) const;
-    [[nodiscard]] QColor shadowColor() const;
-    bool setShadowColor(const QColor& color) const;
-    [[nodiscard]] QColor shadowActiveColor() const;
-    bool setShadowActiveColor(const QColor& color) const;
-    [[nodiscard]] QColor lockedShadowColor() const;
-    bool setLockedShadowColor(const QColor& color) const;
-    [[nodiscard]] QString mouseWheelZoomMode() const;
-    bool setMouseWheelZoomMode(const QString& mode) const;
-    [[nodiscard]] int mouseWheelOpacityStep() const;
-    bool setMouseWheelOpacityStep(int value) const;
-    [[nodiscard]] int mouseWheelZoomStep() const;
-    bool setMouseWheelZoomStep(int value) const;
-    [[nodiscard]] QString duplicateContentAction() const;
-    bool setDuplicateContentAction(const QString& value) const;
-    [[nodiscard]] QString textSelectionOnRecognitionResults() const;
-    [[nodiscard]] bool setTextSelectionOnRecognitionResults(const QString& mode) const;
-    [[nodiscard]] bool rectangularTextSelectionWhenDisplayed() const;
-    bool setRectangularTextSelectionWhenDisplayed(bool enabled) const;
-    [[nodiscard]] bool rectangularTextSelectionPromptShown() const;
-    bool markRectangularTextSelectionPromptShown() const;
-    [[nodiscard]] bool quickAnnotationForSelectedText() const;
-    bool setQuickAnnotationForSelectedText(bool enabled) const;
-    [[nodiscard]] bool automaticTextRecognition() const;
-    bool setAutomaticTextRecognition(bool enabled) const;
-    [[nodiscard]] bool autoResizeWindow() const;
-    bool setAutoResizeWindow(bool enabled) const;
-    [[nodiscard]] QStringList ignoredExportImageProcessing() const;
-    bool setIgnoredExportImageProcessing(const QStringList& options) const;
 };
 
 class TraySettings final {

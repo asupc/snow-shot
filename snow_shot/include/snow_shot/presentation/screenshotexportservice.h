@@ -23,7 +23,6 @@ struct ScreenshotExportServiceContext {
 
 class ScreenshotExportService final : public ScreenshotSelectionImageComposerPort {
   public:
-    using PinnedSelectionRender = std::function<ScreenshotPinnedSelectionResultHandle()>;
     using SelectionImageLoader = std::function<bool(QObject*, ImageCallback)>;
 
     explicit ScreenshotExportService(ScreenshotExportServiceContext context);
@@ -47,22 +46,6 @@ class ScreenshotExportService final : public ScreenshotSelectionImageComposerPor
                                                              const ScreenshotResultStyle& style,
                                                              ScreenshotLayoutCompaction compaction,
                                                              qreal scale = 1.0);
-    [[nodiscard]] std::optional<ScreenshotPinnedSelectionRequest>
-    preparePinnedSelection(const QRect& selection, const ScreenshotResultStyle& style,
-                           ScreenshotLayoutCompaction compaction = {}) const override;
-    // Editable pins retain original canvas coordinates and never compact the layout.
-    [[nodiscard]] std::optional<ScreenshotPinnedSelectionRequest>
-    prepareEditablePinnedSelection(const QRect& selection,
-                                   const ScreenshotResultStyle& style) const;
-    // Freeze render input while the capture is available. The callable schedules it once.
-    [[nodiscard]] PinnedSelectionRender
-    freezePinnedSelection(const ScreenshotPinnedSelectionRequest& request) const;
-    [[nodiscard]] std::optional<ScreenshotClipboardPlacement>
-    prepareClipboardPlacement(const QRect& selection, const ScreenshotResultStyle& style,
-                              ScreenshotLayoutCompaction compaction = {}) const;
-    [[nodiscard]] bool schedulePinnedSelection(ScreenshotPinnedSelectionRequest request,
-                                               QObject* receiver,
-                                               PinRequestCallback callback) override;
 
   private:
     ScreenshotExportServiceContext m_context;

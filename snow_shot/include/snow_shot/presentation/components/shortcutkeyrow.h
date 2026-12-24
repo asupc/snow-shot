@@ -38,7 +38,6 @@ struct ShortcutKeyRowConfig {
         GlobalShortcut,
         ScreenshotShortcut,
         DrawingShortcut,
-        PinnedWindowShortcut,
         RecordingShortcut,
     };
 

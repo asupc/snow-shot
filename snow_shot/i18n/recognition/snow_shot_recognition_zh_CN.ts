@@ -2,33 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_CN" sourcelanguage="en_US">
     <context>
-        <name>OcrTextOptions</name>
-        <message>
-            <source>Full-width</source>
-            <translation>全角</translation>
-        </message>
-        <message>
-            <source>Half-width</source>
-            <translation>半角</translation>
-        </message>
-        <message>
-            <source>Keep line breaks</source>
-            <translation>保留换行</translation>
-        </message>
-        <message>
-            <source>None</source>
-            <translation>无</translation>
-        </message>
-        <message>
-            <source>Remove line breaks</source>
-            <translation>移除换行</translation>
-        </message>
-        <message>
-            <source>Smart typesetting</source>
-            <translation>智能排版</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotOcrController</name>
         <message>
             <source>Barcode recognition components are missing or damaged</source>
@@ -37,6 +10,18 @@
         <message>
             <source>Barcode recognition failed</source>
             <translation>条码识别失败</translation>
+        </message>
+        <message>
+            <source>Barcode recognition service is unavailable</source>
+            <translation>条码识别服务不可用</translation>
+        </message>
+        <message>
+            <source>No barcode was recognized</source>
+            <translation>未识别到条码</translation>
+        </message>
+        <message>
+            <source>Recognizing barcode</source>
+            <translation>正在识别条码</translation>
         </message>
         <message>
             <source>Select an area to recognize</source>
@@ -73,181 +58,6 @@
         <message>
             <source>Update Snow Shot to use this text recognition model</source>
             <translation>请更新 Snow Shot 以使用此文字识别模型</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotRecognitionSessionController</name>
-        <message>
-            <source>Barcode recognition failed</source>
-            <translation>条码识别失败</translation>
-        </message>
-        <message>
-            <source>Barcode recognition request could not be prepared</source>
-            <translation>无法准备条码识别请求</translation>
-        </message>
-        <message>
-            <source>Barcode recognition service is unavailable</source>
-            <translation>条码识别服务不可用</translation>
-        </message>
-        <message>
-            <source>Converting to HTML</source>
-            <translation>正在转换为 HTML</translation>
-        </message>
-        <message>
-            <source>Converting to Markdown</source>
-            <translation>正在转换为 Markdown</translation>
-        </message>
-        <message>
-            <source>Could not render the translation image</source>
-            <translation>无法渲染翻译图片</translation>
-        </message>
-        <message>
-            <source>Could not save the text recognition model</source>
-            <translation>无法保存文字识别模型</translation>
-        </message>
-        <message>
-            <source>Document recognition service is unavailable</source>
-            <translation>文档识别服务不可用</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition failed</source>
-            <translation>LaTeX 识别失败</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition is unavailable for screenshots larger than 4K</source>
-            <translation>超过 4K 的截图无法使用 LaTeX 识别</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition request could not be prepared</source>
-            <translation>无法准备 LaTeX 识别请求</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition service is unavailable</source>
-            <translation>LaTeX 识别服务不可用</translation>
-        </message>
-        <message>
-            <source>Model configuration changed. Retry to use the updated settings</source>
-            <translation>模型配置已更改。请重试以使用更新后的设置</translation>
-        </message>
-        <message>
-            <source>No barcode was recognized</source>
-            <translation>未识别到条码</translation>
-        </message>
-        <message>
-            <source>No table cells were recognized</source>
-            <translation>未识别到表格单元格</translation>
-        </message>
-        <message>
-            <source>Paragraph grouping is unavailable. Using the original OCR lines</source>
-            <translation>段落分组不可用，将使用原始 OCR 文本行</translation>
-        </message>
-        <message>
-            <source>Preparing text recognition components</source>
-            <translation>正在准备文本识别组件</translation>
-        </message>
-        <message>
-            <source>Preparing text recognition components (%1%)</source>
-            <translation>正在准备文本识别组件（%1%）</translation>
-        </message>
-        <message>
-            <source>Preparing text to copy…</source>
-            <translation>正在准备要复制的文本…</translation>
-        </message>
-        <message>
-            <source>Recognition service changed. Retry to use the updated settings</source>
-            <translation>识别服务已更改。请重试以使用更新后的设置</translation>
-        </message>
-        <message>
-            <source>Recognizing LaTeX formula</source>
-            <translation>正在识别 LaTeX 公式</translation>
-        </message>
-        <message>
-            <source>Recognizing barcode</source>
-            <translation>正在识别条码</translation>
-        </message>
-        <message>
-            <source>Recognizing document</source>
-            <translation>正在识别文档</translation>
-        </message>
-        <message>
-            <source>Recognizing table</source>
-            <translation>正在识别表格</translation>
-        </message>
-        <message>
-            <source>Recognizing text</source>
-            <translation>正在识别文本</translation>
-        </message>
-        <message>
-            <source>Snow Shot's visual understanding model is unavailable. Choose another model or retry</source>
-            <translation>Snow Shot 的视觉理解模型不可用。请选择其他模型或重试</translation>
-        </message>
-        <message>
-            <source>Some text could not be translated</source>
-            <translation>部分文字未能翻译</translation>
-        </message>
-        <message>
-            <source>Some text could not be translated: %1</source>
-            <translation>部分文字未能翻译：%1</translation>
-        </message>
-        <message>
-            <source>Table recognition failed</source>
-            <translation>表格识别失败</translation>
-        </message>
-        <message>
-            <source>Table recognition is unavailable for screenshots larger than 4K</source>
-            <translation>超过 4K 的截图无法使用表格识别</translation>
-        </message>
-        <message>
-            <source>Table recognition request could not be prepared</source>
-            <translation>无法准备表格识别请求</translation>
-        </message>
-        <message>
-            <source>Table recognition service is unavailable</source>
-            <translation>表格识别服务不可用</translation>
-        </message>
-        <message>
-            <source>Text recognition failed</source>
-            <translation>文本识别失败</translation>
-        </message>
-        <message>
-            <source>Text recognition is unavailable for screenshots larger than 4K</source>
-            <translation>超过 4K 的截图无法进行文本识别</translation>
-        </message>
-        <message>
-            <source>Text recognition request could not be prepared</source>
-            <translation>无法准备文本识别请求</translation>
-        </message>
-        <message>
-            <source>The document file could not be opened</source>
-            <translation>无法打开文档文件</translation>
-        </message>
-        <message>
-            <source>The selected recognition model is unavailable. Choose another model or retry</source>
-            <translation>所选识别模型不可用。请选择其他模型或重试</translation>
-        </message>
-        <message>
-            <source>Translating text</source>
-            <translation>正在翻译文本</translation>
-        </message>
-        <message>
-            <source>Translation failed</source>
-            <translation>翻译失败</translation>
-        </message>
-        <message>
-            <source>Translation service is unavailable</source>
-            <translation>翻译服务不可用</translation>
-        </message>
-        <message>
-            <source>Unable to copy translation results</source>
-            <translation>无法复制翻译结果</translation>
-        </message>
-        <message>
-            <source>Unable to load Snow Shot vision models</source>
-            <translation>无法加载 Snow Shot 视觉模型</translation>
-        </message>
-        <message>
-            <source>Unable to read the selected screenshot</source>
-            <translation>无法读取所选屏幕截图</translation>
         </message>
     </context>
     <context>

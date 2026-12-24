@@ -1,7 +1,6 @@
 #include "snow_shot/presentation/screenshottoolbarpresentationstatefactory.h"
 
 #include "snow_shot/presentation/screenshotinteractionstate.h"
-#include "snow_shot/presentation/screenshotocrrecognitionservice.h"
 #include "snow_shot/presentation/screenshotselectionmodel.h"
 
 ScreenshotToolbarPresentationState
@@ -13,8 +12,6 @@ makeScreenshotToolbarPresentationState(const ScreenshotInteractionState& interac
     state.editing = interaction.editing();
     state.selectionPixels = viewport.pixels;
     state.selectionCanvas = viewport.canvas;
-    state.ocrAvailable = state.selectionPixels.isEmpty() ||
-                         screenshotOcrImageWithinPixelLimit(state.selectionPixels.size());
     if (interaction.usesRectangularViewport()) {
         state.selectionEditable = false;
         state.selectionResizable = false;

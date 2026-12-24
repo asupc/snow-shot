@@ -1,6 +1,5 @@
 #include "snow_shot/presentation/screenshotselectioncomposition.h"
 #include "screenshotclipboardperfinstrumentation.h"
-#include "../pinned/screenshotpintoperfinstrumentation.h"
 
 #include <QColorSpace>
 
@@ -26,7 +25,6 @@ QImage renderScreenshotSelection(SnowCanvasRuntime* runtime, const QRect& select
     QImage content;
     {
         SNOW_SHOT_CLIPBOARD_PERF_SCOPE("export.render_canvas");
-        SNOW_SHOT_PIN_PERF_SCOPE("export.render_canvas");
         if (!runtime) {
             // Moving tiles changes annotation coordinates, so the caller must
             // flatten the document when compaction actually moves content.
@@ -56,7 +54,6 @@ QImage renderScreenshotSelection(SnowCanvasRuntime* runtime, const QRect& select
     content.setColorSpace(QColorSpace::SRgb);
     SNOW_SHOT_CLIPBOARD_PERF_COUNTER("export.rendered_bytes", content.sizeInBytes());
     SNOW_SHOT_CLIPBOARD_PERF_SCOPE("export.compose_result");
-    SNOW_SHOT_PIN_PERF_SCOPE("export.compose_result");
     QImage result = composeScreenshotSelectionWithBackground(content, sources, selection, pixelSize,
                                                              outputStyle, plan);
     if (result.isNull()) {

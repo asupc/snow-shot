@@ -2,33 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="zh_TW" sourcelanguage="en_US">
     <context>
-        <name>OcrTextOptions</name>
-        <message>
-            <source>Full-width</source>
-            <translation>全形</translation>
-        </message>
-        <message>
-            <source>Half-width</source>
-            <translation>半形</translation>
-        </message>
-        <message>
-            <source>Keep line breaks</source>
-            <translation>保留換行</translation>
-        </message>
-        <message>
-            <source>None</source>
-            <translation>無</translation>
-        </message>
-        <message>
-            <source>Remove line breaks</source>
-            <translation>移除換行</translation>
-        </message>
-        <message>
-            <source>Smart typesetting</source>
-            <translation>智慧排版</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotOcrController</name>
         <message>
             <source>Barcode recognition components are missing or damaged</source>
@@ -37,6 +10,18 @@
         <message>
             <source>Barcode recognition failed</source>
             <translation>條碼辨識失敗</translation>
+        </message>
+        <message>
+            <source>Barcode recognition service is unavailable</source>
+            <translation>條碼辨識服務無法使用</translation>
+        </message>
+        <message>
+            <source>No barcode was recognized</source>
+            <translation>未辨識到條碼</translation>
+        </message>
+        <message>
+            <source>Recognizing barcode</source>
+            <translation>正在辨識條碼</translation>
         </message>
         <message>
             <source>Select an area to recognize</source>
@@ -73,181 +58,6 @@
         <message>
             <source>Update Snow Shot to use this text recognition model</source>
             <translation>請更新 Snow Shot 以使用此文字辨識模型</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotRecognitionSessionController</name>
-        <message>
-            <source>Barcode recognition failed</source>
-            <translation>條碼辨識失敗</translation>
-        </message>
-        <message>
-            <source>Barcode recognition request could not be prepared</source>
-            <translation>無法準備條碼辨識請求</translation>
-        </message>
-        <message>
-            <source>Barcode recognition service is unavailable</source>
-            <translation>條碼辨識服務無法使用</translation>
-        </message>
-        <message>
-            <source>Converting to HTML</source>
-            <translation>正在轉換為 HTML</translation>
-        </message>
-        <message>
-            <source>Converting to Markdown</source>
-            <translation>正在轉換為 Markdown</translation>
-        </message>
-        <message>
-            <source>Could not render the translation image</source>
-            <translation>無法算繪翻譯圖片</translation>
-        </message>
-        <message>
-            <source>Could not save the text recognition model</source>
-            <translation>無法儲存文字辨識模型</translation>
-        </message>
-        <message>
-            <source>Document recognition service is unavailable</source>
-            <translation>文件辨識服務無法使用</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition failed</source>
-            <translation>LaTeX 辨識失敗</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition is unavailable for screenshots larger than 4K</source>
-            <translation>大於 4K 的截圖無法使用 LaTeX 辨識</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition request could not be prepared</source>
-            <translation>無法準備 LaTeX 辨識請求</translation>
-        </message>
-        <message>
-            <source>LaTeX recognition service is unavailable</source>
-            <translation>LaTeX 辨識服務無法使用</translation>
-        </message>
-        <message>
-            <source>Model configuration changed. Retry to use the updated settings</source>
-            <translation>模型設定已變更。請重試以使用更新後的設定</translation>
-        </message>
-        <message>
-            <source>No barcode was recognized</source>
-            <translation>未辨識到條碼</translation>
-        </message>
-        <message>
-            <source>No table cells were recognized</source>
-            <translation>未辨識到表格儲存格</translation>
-        </message>
-        <message>
-            <source>Paragraph grouping is unavailable. Using the original OCR lines</source>
-            <translation>段落分組無法使用，將使用原始 OCR 文字行</translation>
-        </message>
-        <message>
-            <source>Preparing text recognition components</source>
-            <translation>正在準備文字辨識元件</translation>
-        </message>
-        <message>
-            <source>Preparing text recognition components (%1%)</source>
-            <translation>正在準備文字辨識元件（%1%）</translation>
-        </message>
-        <message>
-            <source>Preparing text to copy…</source>
-            <translation>正在準備要複製的文字…</translation>
-        </message>
-        <message>
-            <source>Recognition service changed. Retry to use the updated settings</source>
-            <translation>辨識服務已變更。請重試以使用更新後的設定</translation>
-        </message>
-        <message>
-            <source>Recognizing LaTeX formula</source>
-            <translation>正在辨識 LaTeX 公式</translation>
-        </message>
-        <message>
-            <source>Recognizing barcode</source>
-            <translation>正在辨識條碼</translation>
-        </message>
-        <message>
-            <source>Recognizing document</source>
-            <translation>正在辨識文件</translation>
-        </message>
-        <message>
-            <source>Recognizing table</source>
-            <translation>正在辨識表格</translation>
-        </message>
-        <message>
-            <source>Recognizing text</source>
-            <translation>正在辨識文字</translation>
-        </message>
-        <message>
-            <source>Snow Shot's visual understanding model is unavailable. Choose another model or retry</source>
-            <translation>Snow Shot 的視覺理解模型無法使用。請選擇其他模型或重試</translation>
-        </message>
-        <message>
-            <source>Some text could not be translated</source>
-            <translation>部分文字未能翻譯</translation>
-        </message>
-        <message>
-            <source>Some text could not be translated: %1</source>
-            <translation>部分文字未能翻譯：%1</translation>
-        </message>
-        <message>
-            <source>Table recognition failed</source>
-            <translation>表格辨識失敗</translation>
-        </message>
-        <message>
-            <source>Table recognition is unavailable for screenshots larger than 4K</source>
-            <translation>大於 4K 的截圖無法使用表格辨識</translation>
-        </message>
-        <message>
-            <source>Table recognition request could not be prepared</source>
-            <translation>無法準備表格辨識請求</translation>
-        </message>
-        <message>
-            <source>Table recognition service is unavailable</source>
-            <translation>表格辨識服務無法使用</translation>
-        </message>
-        <message>
-            <source>Text recognition failed</source>
-            <translation>文字辨識失敗</translation>
-        </message>
-        <message>
-            <source>Text recognition is unavailable for screenshots larger than 4K</source>
-            <translation>超過 4K 的截圖無法進行文字辨識</translation>
-        </message>
-        <message>
-            <source>Text recognition request could not be prepared</source>
-            <translation>無法準備文字辨識請求</translation>
-        </message>
-        <message>
-            <source>The document file could not be opened</source>
-            <translation>無法開啟文件檔案</translation>
-        </message>
-        <message>
-            <source>The selected recognition model is unavailable. Choose another model or retry</source>
-            <translation>所選辨識模型無法使用。請選擇其他模型或重試</translation>
-        </message>
-        <message>
-            <source>Translating text</source>
-            <translation>正在翻譯文字</translation>
-        </message>
-        <message>
-            <source>Translation failed</source>
-            <translation>翻譯失敗</translation>
-        </message>
-        <message>
-            <source>Translation service is unavailable</source>
-            <translation>翻譯服務無法使用</translation>
-        </message>
-        <message>
-            <source>Unable to copy translation results</source>
-            <translation>無法複製翻譯結果</translation>
-        </message>
-        <message>
-            <source>Unable to load Snow Shot vision models</source>
-            <translation>無法載入 Snow Shot 視覺模型</translation>
-        </message>
-        <message>
-            <source>Unable to read the selected screenshot</source>
-            <translation>無法讀取選取的螢幕截圖</translation>
         </message>
     </context>
     <context>

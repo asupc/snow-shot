@@ -1,7 +1,6 @@
 #ifndef SNOW_SHOT_PRESENTATION_SCREENSHOTINTERACTIONSTATE_H
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTINTERACTIONSTATE_H
 
-#include "snow_shot/presentation/screenshotrecognitionmode.h"
 #include "snow_shot/presentation/screenshotselectiongeometry.h"
 #include "snow_shot/presentation/screenshotselectioneffectgeometry.h"
 
@@ -31,7 +30,6 @@ enum class ScreenshotActiveTool {
     Watermark,
     Text,
     SequenceNumber,
-    Ocr,
     Qr,
     BrushFilter,
     Spotlight,
@@ -46,20 +44,8 @@ enum class ScreenshotActiveTool {
     SmartEraser,
 };
 
-[[nodiscard]] constexpr std::optional<ScreenshotRecognitionMode>
-recognitionModeForTool(ScreenshotActiveTool tool) {
-    switch (tool) {
-    case ScreenshotActiveTool::Ocr:
-        return ScreenshotRecognitionMode::Text;
-    case ScreenshotActiveTool::Qr:
-        return ScreenshotRecognitionMode::Qr;
-    default:
-        return std::nullopt;
-    }
-}
-
 [[nodiscard]] constexpr bool isScreenshotRecognitionTool(ScreenshotActiveTool tool) {
-    return recognitionModeForTool(tool).has_value();
+    return tool == ScreenshotActiveTool::Qr;
 }
 
 enum class ScreenshotCaptureMode {
@@ -133,7 +119,6 @@ class ScreenshotInteractionState final {
     void enterOverlayVisible(bool selectorReady);
     void setMoveTool(bool hasSelection, bool selectorReady);
     void setCanvasTool(ScreenshotActiveTool tool);
-    void setOcrTool();
     void setQrTool();
     void confirmSelection();
     void enterScrollingCapture();

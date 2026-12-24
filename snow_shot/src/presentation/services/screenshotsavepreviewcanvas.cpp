@@ -162,7 +162,7 @@ void ScreenshotSavePreviewCanvas::requestDetails() {
     qint64 workingBytes = std::max(
         original.isEmpty() ? 0 : screenshot_export_memory::previewWorkingBytes(m_sourcePixels),
         output.isEmpty() ? 0 : screenshot_export_memory::previewWorkingBytes(m_outputPixels));
-    if (!screenshot_pinned_render::addBytes(workingBytes, qint64{16} * 1024 * 1024))
+    if (!screenshot_export_memory::addBytes(workingBytes, qint64{16} * 1024 * 1024))
         workingBytes = std::numeric_limits<qint64>::max();
     m_detailJob = ScreenshotExportCoordinator::shared().submit(
         this, ScreenshotExportCoordinator::Priority::Foreground,

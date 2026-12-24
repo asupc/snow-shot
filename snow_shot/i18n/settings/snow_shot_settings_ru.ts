@@ -244,41 +244,6 @@
         </message>
     </context>
     <context>
-        <name>PinnedToolbarEditorSettingsWidget</name>
-        <message>
-            <source>Confirm edit</source>
-            <translation>Подтвердить изменение</translation>
-        </message>
-        <message>
-            <source>Copy to clipboard</source>
-            <translation>Копировать в буфер обмена</translation>
-        </message>
-        <message>
-            <source>Drag tools here to hide them from the pinned toolbar</source>
-            <translation>Перетащите инструменты сюда, чтобы скрыть их на панели закреплённых изображений</translation>
-        </message>
-        <message>
-            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row. Separator component occupies its own position</source>
-            <translation>Перетащите инструмент рядом с другим, чтобы создать позицию, или выше него, чтобы объединить в стек. Нижний инструмент остаётся в основном ряду панели. Компонент-разделитель занимает отдельную позицию</translation>
-        </message>
-        <message>
-            <source>Hidden pinned toolbar tools</source>
-            <translation>Скрытые инструменты панели закреплённых изображений</translation>
-        </message>
-        <message>
-            <source>Hidden tools</source>
-            <translation>Скрытые инструменты</translation>
-        </message>
-        <message>
-            <source>No hidden tools</source>
-            <translation>Скрытых инструментов нет</translation>
-        </message>
-        <message>
-            <source>Pin to screen toolbar preview</source>
-            <translation>Предпросмотр панели закрепления на экране</translation>
-        </message>
-    </context>
-    <context>
         <name>RecordingToolbarEditorSettingsWidget</name>
         <message>
             <source>Close recording</source>
@@ -5253,8 +5218,8 @@ Unavailable: %2</source>
             <translation>Размер истории скриншотов</translation>
         </message>
         <message>
-            <source>Settings and open pinned windows will be copied to %1. Screenshot and closed pinned history will stay in the old directory. Continue?</source>
-            <translation>Настройки и открытые закреплённые окна будут скопированы в %1. История скриншотов и закрытых закреплённых окон останется в старом каталоге. Продолжить?</translation>
+            <source>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</source>
+            <translation>Настройки будут скопированы в %1. Остальные данные приложения останутся в старом каталоге. Продолжить?</translation>
         </message>
         <message>
             <source>Storage directory</source>

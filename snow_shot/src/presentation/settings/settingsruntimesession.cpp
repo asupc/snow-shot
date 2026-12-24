@@ -20,8 +20,6 @@ SettingsCustomRenderer toolbarRenderer(storage::ScreenshotToolbarLayoutKind kind
         return SettingsCustomRenderer::DrawingToolbarEditor;
     case storage::ScreenshotToolbarLayoutKind::ActionTools:
         return SettingsCustomRenderer::ScreenshotToolbarEditor;
-    case storage::ScreenshotToolbarLayoutKind::PinnedActionTools:
-        return SettingsCustomRenderer::PinnedToolbarEditor;
     case storage::ScreenshotToolbarLayoutKind::RecordingActionTools:
         return SettingsCustomRenderer::RecordingToolbarEditor;
     }
@@ -67,9 +65,6 @@ bool sameStorageStatus(const storage::StorageStatus& first, const storage::Stora
            first.configurationCompatibility == second.configurationCompatibility &&
            first.readAvailable == second.readAvailable &&
            first.writeAvailable == second.writeAvailable && first.appUsage == second.appUsage &&
-           first.pinnedPolicyUpdating == second.pinnedPolicyUpdating &&
-           first.pinnedClearing == second.pinnedClearing &&
-           first.lastPinnedError == second.lastPinnedError &&
            first.cacheClearing == second.cacheClearing &&
            first.lastConfigurationError == second.lastConfigurationError &&
            first.diagnostics == second.diagnostics;
@@ -906,9 +901,6 @@ QVariant SettingsRuntimeSession::readValue(const SettingsFieldDescriptor& descri
                 case SettingsCustomRenderer::DrawingToolbarEditor:
                     return QVariant::fromValue(m_backend.toolbarLayout(
                         storage::ScreenshotToolbarLayoutKind::DrawingTools));
-                case SettingsCustomRenderer::PinnedToolbarEditor:
-                    return QVariant::fromValue(m_backend.toolbarLayout(
-                        storage::ScreenshotToolbarLayoutKind::PinnedActionTools));
                 case SettingsCustomRenderer::RecordingToolbarEditor:
                     return QVariant::fromValue(m_backend.toolbarLayout(
                         storage::ScreenshotToolbarLayoutKind::RecordingActionTools));
@@ -969,11 +961,6 @@ bool SettingsRuntimeSession::writeValue(const SettingsFieldDescriptor& descripto
                 case SettingsCustomRenderer::PermissionAccessibility:
                 case SettingsCustomRenderer::PermissionMicrophone:
                     return false;
-                case SettingsCustomRenderer::PinnedToolbarEditor:
-                    return value.canConvert<storage::ScreenshotToolbarLayout>() &&
-                           m_backend.applyToolbarLayout(
-                               storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                               value.value<storage::ScreenshotToolbarLayout>());
                 case SettingsCustomRenderer::RecordingToolbarEditor:
                     return value.canConvert<storage::ScreenshotToolbarLayout>() &&
                            m_backend.applyToolbarLayout(
@@ -1049,7 +1036,6 @@ bool SettingsRuntimeSession::valuesEqual(const SettingsFieldDescriptor& descript
         const auto& custom = std::get<SettingsCustomDefinition>(descriptor.definition->payload);
         if (custom.renderer == SettingsCustomRenderer::DrawingToolbarEditor ||
             custom.renderer == SettingsCustomRenderer::ScreenshotToolbarEditor ||
-            custom.renderer == SettingsCustomRenderer::PinnedToolbarEditor ||
             custom.renderer == SettingsCustomRenderer::RecordingToolbarEditor) {
             return first.value<storage::ScreenshotToolbarLayout>() ==
                    second.value<storage::ScreenshotToolbarLayout>();
@@ -1153,26 +1139,11 @@ void SettingsRuntimeSession::updateState(const QString& fieldId, const SettingsF
 SESSION_DELEGATE_SELECT(selectValue, SettingsSelectBinding, descriptorForSelect)
 
 void SettingsRuntimeSession::requestFontOptions() {
-    if (m_fontOptionsLoaded) {
-        return;
-    }
     m_fontOptionsLoaded = true;
-    m_fontOptions = m_backend.dynamicSelectOptions(SettingsSelectBinding::PinTextFont);
-    if (const auto* descriptor = descriptorForSelect(SettingsSelectBinding::PinTextFont))
-        refreshOptions(*descriptor);
 }
 
 QVector<SettingsRuntimeOption>
 SettingsRuntimeSession::dynamicSelectOptions(SettingsSelectBinding binding) const {
-    if (binding == SettingsSelectBinding::PinTextFont) {
-        auto options = m_fontOptions;
-        const QString saved = selectValue(binding).toString();
-        if (!saved.isEmpty() &&
-            std::none_of(options.cbegin(), options.cend(),
-                         [&saved](const auto& option) { return option.value == saved; }))
-            options.push_back({saved, saved});
-        return options;
-    }
     return m_backend.dynamicSelectOptions(binding);
 }
 

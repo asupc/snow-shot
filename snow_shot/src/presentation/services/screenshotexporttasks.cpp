@@ -87,9 +87,9 @@ ScreenshotExportTasks ScreenshotExportTasks::capture(Trigger trigger,
     const auto allowed = snow_shot::storage::exportTaskRow(trigger).allowed & ~excluded;
     if (allowed)
         result.selected = settings.exportTasks(trigger, type) & allowed;
-    result.clipboardFile = (result.selected.testFlag(Task::CopyImage) ||
-                            trigger == Trigger::ScreenshotCopy || trigger == Trigger::PinnedCopy) &&
-                           settings.copyImageFileToClipboard();
+    result.clipboardFile =
+        (result.selected.testFlag(Task::CopyImage) || trigger == Trigger::ScreenshotCopy) &&
+        settings.copyImageFileToClipboard();
     if (result.selected.testFlag(Task::AutoSave))
         result.directory = settings.imageSaveDirectory();
     if (result.clipboardFile || result.selected.testFlag(Task::AutoSave)) {
@@ -128,8 +128,7 @@ void ScreenshotExportTasks::run(QObject* owner, Artifact image,
                            .arg(result.error));
         };
         // An image-and-file copy already produced the requested bytes.
-        if (file.available() && trigger != Trigger::ScreenshotAirDrop &&
-            trigger != Trigger::PinnedAirDrop)
+        if (file.available() && trigger != Trigger::ScreenshotAirDrop)
             saveEncodedExport(owner, file, *this, saved);
         else if (!image || !image->requestAutomaticSaveToConfiguredDirectory(
                                owner, directory, options.format, options.filenameFormat,
@@ -153,6 +152,4 @@ void ScreenshotExportTasks::run(QObject* owner, Artifact image,
                     report(result.errorString());
             }));
     }
-    if (guard && selected.testFlag(Task::Pin) && pin && (pinSource || image))
-        pin(pinSource ? pinSource : std::move(image));
 }

@@ -84,9 +84,6 @@ enum class Icon {
     Separator,
     BarcodeRecognition,
     RecordScreen,
-    PinToScreen,
-    PinWindowToScreen,
-    TextRecognition,
     ScrollingScreenshot,
     Print,
     AirDrop,
@@ -94,7 +91,6 @@ enum class Icon {
     QuickSave,
     Cancel,
     Copy,
-    Confirm,
     RecordingStart,
     RecordingPause,
     RecordingDuration,
@@ -205,15 +201,6 @@ struct EditorDescriptor {
             {"record-screen", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Record screen"),
              Icon::RecordScreen},
-            {"pin-to-screen", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Pin to screen"),
-             Icon::PinToScreen},
-            {"pin-window-to-screen", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Pin window to screen"),
-             Icon::PinWindowToScreen},
-            {"text-recognition", "ScreenshotToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Text recognition"),
-             Icon::TextRecognition},
             {"scrolling-screenshot", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Scrolling screenshot"),
              Icon::ScrollingScreenshot},
@@ -227,11 +214,9 @@ struct EditorDescriptor {
             {"save-as-file", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Save as file"),
              Icon::SaveAsFile},
-            {"copy", "PinnedToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Copy to clipboard"),
+            {"copy", "ScreenshotToolbarEditorSettingsWidget",
+             QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Copy to clipboard"),
              Icon::Copy},
-            {"confirm", "PinnedToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Confirm edit"), Icon::Confirm},
             {"cancel", "ScreenshotToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Cancel screenshot"),
              Icon::Cancel},
@@ -325,33 +310,8 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
     if (kind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools) {
         return recordingDescriptors();
     }
-    if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
-        QVector<EditorDescriptor> result;
-        for (const auto& descriptor : actionDescriptors()) {
-            const QString id = QString::fromLatin1(descriptor.id);
-            if (id == QStringLiteral("barcode-recognition") ||
-                id == QStringLiteral("text-recognition") || id == QStringLiteral("save-as-file") ||
-                id == QStringLiteral("quick-save") || id == QStringLiteral("print") ||
-                id == QStringLiteral("airdrop") || id == QStringLiteral("copy") ||
-                id == QStringLiteral("confirm")) {
-                result.push_back(descriptor);
-            }
-        }
-        result.push_back(
-            {"confirm-separator", "DrawingToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Separator component"),
-             Icon::Separator});
-        result.push_back(
-            {"separator", "DrawingToolbarEditorSettingsWidget",
-             QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Separator component"),
-             Icon::Separator});
-        return result;
-    }
     if (kind == storage::ScreenshotToolbarLayoutKind::ActionTools) {
         auto result = actionDescriptors();
-        result.removeIf([](const EditorDescriptor& descriptor) {
-            return QLatin1String(descriptor.id) == QLatin1String("confirm");
-        });
         result.push_back(
             {"separator", "DrawingToolbarEditorSettingsWidget",
              QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Separator component"),
@@ -392,10 +352,8 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
 
 [[nodiscard]] inline QVector<QStringList> editionActionPositions(QVector<QStringList> positions) {
     for (QStringList& position : positions) {
-        position.removeIf([](const QString& id) {
-            return !app::editionActionToolAvailable(id) ||
-                   (app::edition::isMini && id == QStringLiteral("text-recognition"));
-        });
+        position.removeIf(
+            [](const QString& id) { return !app::editionActionToolAvailable(id); });
     }
     positions.removeIf([](const QStringList& position) { return position.isEmpty(); });
     return positions;
@@ -405,8 +363,6 @@ editorDescriptors(storage::ScreenshotToolbarLayoutKind kind) {
     return editionActionPositions({
         {QStringLiteral("barcode-recognition")},
         {QStringLiteral("record-screen")},
-        {QStringLiteral("pin-window-to-screen"), QStringLiteral("pin-to-screen")},
-        {QStringLiteral("text-recognition")},
         {QStringLiteral("scrolling-screenshot")},
         {QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
          QStringLiteral("save-as-file")},
@@ -425,18 +381,6 @@ defaultPositions(storage::ScreenshotToolbarLayoutKind kind) {
             positions.push_back({QString::fromLatin1(descriptor.id)});
         }
         return positions;
-    }
-    if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
-        return editionActionPositions({
-            {QStringLiteral("barcode-recognition")},
-            {QStringLiteral("text-recognition")},
-            {QStringLiteral("separator")},
-            {QStringLiteral("airdrop"), QStringLiteral("print"), QStringLiteral("quick-save"),
-             QStringLiteral("save-as-file")},
-            {QStringLiteral("copy")},
-            {QStringLiteral("confirm-separator")},
-            {QStringLiteral("confirm")},
-        });
     }
     return kind == storage::ScreenshotToolbarLayoutKind::ActionTools ? actionDefaultPositions()
                                                                      : defaultPositions();
@@ -501,13 +445,7 @@ normalizedLayout(const storage::ScreenshotToolbarLayout& input, const QStringLis
         }
     }
 
-    if (legacyDefaults && app::edition::isMini &&
-        known.contains(QStringLiteral("text-recognition")) &&
-        !positioned.contains(QStringLiteral("text-recognition")) &&
-        !hidden.contains(QStringLiteral("text-recognition"))) {
-        result.hidden.push_back(QStringLiteral("text-recognition"));
-        hidden.insert(QStringLiteral("text-recognition"));
-    }
+    Q_UNUSED(legacyDefaults);
 
     if (known.contains(QStringLiteral("quick-save")) &&
         !positioned.contains(QStringLiteral("quick-save")) &&
@@ -542,23 +480,6 @@ normalizedLayout(const storage::ScreenshotToolbarLayout& input, const QStringLis
             hidden.contains(QStringLiteral("save-as-file"))) {
             result.hidden.push_back(QStringLiteral("print"));
             hidden.insert(QStringLiteral("print"));
-        }
-    }
-    if (known.contains(QStringLiteral("pin-window-to-screen")) &&
-        !positioned.contains(QStringLiteral("pin-window-to-screen")) &&
-        !hidden.contains(QStringLiteral("pin-window-to-screen"))) {
-        for (QStringList& position : result.positions) {
-            const qsizetype pin = position.indexOf(QStringLiteral("pin-to-screen"));
-            if (pin >= 0) {
-                position.insert(pin, QStringLiteral("pin-window-to-screen"));
-                positioned.insert(QStringLiteral("pin-window-to-screen"));
-                break;
-            }
-        }
-        if (!positioned.contains(QStringLiteral("pin-window-to-screen")) &&
-            hidden.contains(QStringLiteral("pin-to-screen"))) {
-            result.hidden.push_back(QStringLiteral("pin-window-to-screen"));
-            hidden.insert(QStringLiteral("pin-window-to-screen"));
         }
     }
     if (known.contains(QStringLiteral("airdrop")) &&
@@ -855,20 +776,12 @@ moveItemToHidden(const storage::ScreenshotToolbarLayout& input,
         return adqt::icons::antd::outlined::Qrcode();
     case Icon::RecordScreen:
         return custom::RecordScreen();
-    case Icon::PinToScreen:
-        return custom::PinToScreen();
-    case Icon::PinWindowToScreen:
-        return custom::PinWindowToScreen();
-    case Icon::TextRecognition:
-        return custom::TextRecognition();
     case Icon::ScrollingScreenshot:
         return custom::ScrollingScreenshot();
     case Icon::QuickSave:
         return custom::QuickSave();
     case Icon::Copy:
         return adqt::icons::antd::outlined::Copy();
-    case Icon::Confirm:
-        return adqt::icons::antd::outlined::Check();
     case Icon::Cancel:
         return adqt::icons::antd::outlined::Close();
     case Icon::AirDrop:

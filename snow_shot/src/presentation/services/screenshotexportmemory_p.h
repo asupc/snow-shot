@@ -2,21 +2,40 @@
 #pragma once
 
 #include "snowimageqtcodec.h"
-#include "screenshotpinnedrenderbytes_p.h"
 #include "snow_shot/presentation/screenshotimagefileservice.h"
+
+#include <QSize>
 
 #include <algorithm>
 #include <limits>
+#include <optional>
 
 namespace screenshot_export_memory {
+inline bool addBytes(qint64& total, qint64 bytes) {
+    if (bytes < 0 || total > std::numeric_limits<qint64>::max() - bytes)
+        return false;
+    total += bytes;
+    return true;
+}
+
+// QImage scanlines are aligned to four bytes, including Alpha8 masks.
+inline std::optional<qint64> rasterBytes(QSize size, int depth = 32) {
+    if (size.isEmpty() || depth <= 0 ||
+        qint64(size.width()) > (std::numeric_limits<qint64>::max() - 31) / depth)
+        return std::nullopt;
+    const qint64 stride = ((qint64(size.width()) * depth + 31) / 32) * 4;
+    if (stride > std::numeric_limits<qint64>::max() / size.height())
+        return std::nullopt;
+    return stride * size.height();
+}
+
 inline qint64 clipboardWorkingBytes(QSize size, qint64 pngBytes) {
 #if defined(Q_OS_WIN) || defined(_WIN32)
-    const auto raster = screenshot_pinned_render::rasterBytes(size);
+    const auto raster = rasterBytes(size);
     if (!raster)
         return std::numeric_limits<qint64>::max();
     qint64 bytes = *raster; // DIB storage, including alpha when present.
-    if (!screenshot_pinned_render::addBytes(bytes, pngBytes) ||
-        !screenshot_pinned_render::addBytes(bytes, 2 * 1024 * 1024))
+    if (!addBytes(bytes, pngBytes) || !addBytes(bytes, 2 * 1024 * 1024))
         return std::numeric_limits<qint64>::max();
     return bytes;
 #else
@@ -31,7 +50,7 @@ inline qint64 encodingWorkingBytes(QSize size, ScreenshotImageFileFormat format,
                                    bool clipboard = false) {
     if (format == ScreenshotImageFileFormat::Pdf)
         return qint64{96} * 1024 * 1024; // Bounded tile band, masks, JPEG/Flate and row cache.
-    const auto raster = screenshot_pinned_render::rasterBytes(size);
+    const auto raster = rasterBytes(size);
     const auto codec = snow_shot::image_codec::encodeWorkingBytes(
         size, ScreenshotImageFileService::snowImageFormat(format),
         ScreenshotImageFileService::encodeOptions(format, encoding));
@@ -41,13 +60,11 @@ inline qint64 encodingWorkingBytes(QSize size, ScreenshotImageFileFormat format,
     // Allow compression overhead and QByteArray growth. File encodings spill at outputLimit;
     // canonical clipboard PNGs have no spill destination and must account for the full output.
     qint64 encoded = *raster;
-    if (!screenshot_pinned_render::addBytes(encoded, *raster / 8 + 64 * 1024))
+    if (!addBytes(encoded, *raster / 8 + 64 * 1024))
         return std::numeric_limits<qint64>::max();
     const qint64 retained = std::min(encoded, outputLimit);
-    if (!screenshot_pinned_render::addBytes(bytes, retained) ||
-        !screenshot_pinned_render::addBytes(bytes, retained) ||
-        (clipboard &&
-         !screenshot_pinned_render::addBytes(bytes, clipboardWorkingBytes(size, encoded))))
+    if (!addBytes(bytes, retained) || !addBytes(bytes, retained) ||
+        (clipboard && !addBytes(bytes, clipboardWorkingBytes(size, encoded))))
         return std::numeric_limits<qint64>::max();
     return bytes;
 }
@@ -60,24 +77,22 @@ inline qint64 resizedEncodingWorkingBytes(QSize sourceSize, QSize outputSize,
     if (sourceSize == outputSize)
         return bytes;
     const auto resize = snow_shot::image_codec::resizeResources(sourceSize, outputSize);
-    const auto raster = screenshot_pinned_render::rasterBytes(outputSize);
-    if (!resize || !raster || !screenshot_pinned_render::addBytes(bytes, resize->retainedBytes) ||
-        !screenshot_pinned_render::addBytes(bytes, resize->scratchBytes) ||
-        (!pixelsPrepared && *raster <= qint64{64} * 1024 * 1024 &&
-         !screenshot_pinned_render::addBytes(bytes, *raster)))
+    const auto raster = rasterBytes(outputSize);
+    if (!resize || !raster || !addBytes(bytes, resize->retainedBytes) ||
+        !addBytes(bytes, resize->scratchBytes) ||
+        (!pixelsPrepared && *raster <= qint64{64} * 1024 * 1024 && !addBytes(bytes, *raster)))
         return std::numeric_limits<qint64>::max();
     return bytes;
 }
 
 inline qint64 previewWorkingBytes(QSize sourceSize) {
-    const auto raster = screenshot_pinned_render::rasterBytes(sourceSize);
+    const auto raster = rasterBytes(sourceSize);
     if (!raster)
         return std::numeric_limits<qint64>::max();
     // A native decoded frame can coexist with the bounded 16 MiB display raster, row conversion,
     // and decoder scratch. Row-backed sources use less, but do not declare that until preparation.
     qint64 bytes = *raster;
-    if (!screenshot_pinned_render::addBytes(bytes, *raster) ||
-        !screenshot_pinned_render::addBytes(bytes, qint64{64} * 1024 * 1024))
+    if (!addBytes(bytes, *raster) || !addBytes(bytes, qint64{64} * 1024 * 1024))
         return std::numeric_limits<qint64>::max();
     return bytes;
 }

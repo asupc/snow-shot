@@ -1,7 +1,6 @@
 #include "snow_shot/presentation/screenshotcaptureworkflow.h"
 
 #include "screenshotcaptureperfinstrumentation.h"
-#include "../pinned/screenshotpintoperfinstrumentation.h"
 #include "snow_shot/presentation/screenshotcapturedisplaymodelreconciler.h"
 #include "snow_shot/presentation/screenshotcapturestate.h"
 #include "snow_shot/presentation/screenshotdisplaysession.h"
@@ -196,7 +195,6 @@ void ScreenshotCaptureWorkflow::cancelCapture(ScreenshotCaptureFocusDisposition 
 
 void ScreenshotCaptureWorkflow::finishCaptureForExport(ScreenshotCaptureFocusDisposition focus,
                                                        std::optional<quint64> deferredGeneration) {
-    SNOW_SHOT_PIN_PERF_SCOPE("cleanup.cancel_capture_for_export");
     endCapture(ScreenshotCaptureEndReason::Export, focus, deferredGeneration);
 }
 
@@ -216,7 +214,6 @@ void ScreenshotCaptureWorkflow::endCapture(ScreenshotCaptureEndReason reason,
 
     if (deferredGeneration) {
         SNOW_SHOT_CAPTURE_PERF_MILESTONE("workflow.export_cancel_requested");
-        SNOW_SHOT_PIN_PERF_MILESTONE("cleanup.export_cancel_started");
     } else {
         SNOW_SHOT_CAPTURE_PERF_MILESTONE("workflow.cancel_requested");
         SNOW_SHOT_CAPTURE_PERF_FINISH(false);
@@ -228,25 +225,14 @@ void ScreenshotCaptureWorkflow::endCapture(ScreenshotCaptureEndReason reason,
         m_context.captureEnding(focus);
     m_context.presentation.endInteractions();
     completeRecapture(false);
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.hide_overlays_immediately");
-        m_context.runtime.hideOverlayWindowsImmediately(m_context.displaySession);
-    }
-    SNOW_SHOT_PIN_PERF_MILESTONE("controller.presentation_hidden");
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.cancel_active_capture");
-        m_context.runtime.cancelActiveCapture();
-    }
+    m_context.runtime.hideOverlayWindowsImmediately(m_context.displaySession);
+    m_context.runtime.cancelActiveCapture();
     if (m_context.captureTerminated) {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.capture_terminated");
         m_context.captureTerminated(reason);
     }
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.finish_capture_session");
-        resetCaptureModels();
-        m_context.displaySession.minimalMode = false;
-        m_context.runtime.releaseColorPicker();
-    }
+    resetCaptureModels();
+    m_context.displaySession.minimalMode = false;
+    m_context.runtime.releaseColorPicker();
     if (reason == ScreenshotCaptureEndReason::Shutdown ||
         m_state.sessionState == ScreenshotSessionState::Shutdown) {
         destroyRuntime();
@@ -294,19 +280,9 @@ void ScreenshotCaptureWorkflow::initializeResources(NextUse next) {
 void ScreenshotCaptureWorkflow::releaseCaptureResources(NextUse next) {
     m_state.sessionState = ScreenshotSessionState::Releasing;
     m_deferredExportGeneration.reset();
-    bool canvasReady;
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.release_selector_cache");
-        m_context.runtime.releaseSelectorCache();
-    }
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.reset_canvas_runtime");
-        canvasReady = resetCanvasRuntimeState();
-    }
-    {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.release_overlays");
-        m_context.runtime.releaseCaptureResources(m_context.displaySession);
-    }
+    m_context.runtime.releaseSelectorCache();
+    const bool canvasReady = resetCanvasRuntimeState();
+    m_context.runtime.releaseCaptureResources(m_context.displaySession);
     m_context.displaySession.cursorAvailable = false;
     m_context.displaySession.cursorVisible = false;
     m_context.geometry.clear();
@@ -347,7 +323,6 @@ void ScreenshotCaptureWorkflow::completeDeferredExportCleanup(quint64 generation
         return;
     }
     if (m_state.sessionState == ScreenshotSessionState::IdlePendingExport) {
-        SNOW_SHOT_PIN_PERF_SCOPE("cleanup.deferred_export_cleanup");
         releaseCaptureResources(NextUse::Idle);
     }
 }
@@ -825,7 +800,6 @@ void ScreenshotCaptureWorkflow::handleLayoutRefreshed(quint64 refreshId, bool ok
 }
 
 void ScreenshotCaptureWorkflow::prewarmOverlayPool() {
-    SNOW_SHOT_PIN_PERF_SCOPE("cleanup.prewarm_overlay_pool");
     const int screenCount = std::max(1, QGuiApplication::instance() != nullptr
                                             ? static_cast<int>(QGuiApplication::screens().size())
                                             : 0);

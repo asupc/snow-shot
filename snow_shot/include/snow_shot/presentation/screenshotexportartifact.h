@@ -9,8 +9,6 @@
 #include "snow_shot/presentation/screenshotimagerowsource.h"
 #include "snow_shot/presentation/screenshotimagefileservice.h"
 #include "snow_shot/presentation/screenshotresultcompositor.h"
-#include "snow_shot/presentation/screenshottextannotationrenderer.h"
-#include "snow_shot/presentation/screenshotrecognitionimage.h"
 #include "snow_shot/storage/preparedpngimage.h"
 
 #include <QImage>
@@ -23,61 +21,6 @@
 
 class ScreenshotScrollingSnapshot;
 class ScreenshotExportArtifact;
-struct ScreenshotRecognitionImageSnapshot;
-
-struct ScreenshotPinnedViewportExportSource final {
-    QByteArray documentSession;
-    QImage backgroundImage;
-    QRectF backgroundCanvasRect;
-    QSize contentPixelSize;
-    ScreenshotResultStyle resultStyle;
-    SnowCanvasSmartEraseSnapshot smartErase;
-    qreal outputOpacity = 1.0;
-    std::optional<ScreenshotClipboardPlacement> clipboardPlacement = std::nullopt;
-    std::optional<ScreenshotClipboardAppearance> clipboardAppearance = std::nullopt;
-    // Original sampling context may extend beyond the visible background image.
-    // When canvas axes differ, supply document-space donors for filters and magnifiers.
-    // Ordinary shapes can paint directly over the projected background.
-    QList<SnowCanvasBaseImageSource> samplingSources = {};
-    // Optional output clip in export canvas coordinates.
-    std::optional<QRectF> visibleCanvasRect = std::nullopt;
-    ScreenshotTextAnnotationRenderSnapshot textAnnotations = {};
-    std::optional<ScreenshotRecognitionImageSnapshot> recognitionOverlay = std::nullopt;
-    QImage presentationImage = {};
-    QRectF presentationCanvasRect = {};
-    // Runs on the export worker if the display background is still being prepared.
-    std::function<bool(ScreenshotRecognitionImageSnapshot&, const QImage&,
-                       const std::function<bool()>&)>
-        prepareRecognitionOverlay = {};
-    // Drawing objects remain in displayed pin coordinates when orientation is omitted.
-    QTransform documentToCanvas = {};
-    Qt::TransformationMode upscalingMode = Qt::SmoothTransformation;
-};
-
-// A styled crop retains the full composition domain and its original pixel phase.
-// Admission and rendering must use this same plan, including intermediate rasters.
-struct ScreenshotPinnedViewportRenderPlan final {
-    QRectF renderCanvasRect;
-    QSize renderPixelSize;
-    ScreenshotResultLayout resultLayout;
-    QRect outputPixelRect;
-    bool cropAfterRender = false;
-    bool composeVisibleOnly = false;
-    std::optional<QRect> contentPixelRect;
-    qint64 workingBytes = 0;
-
-    [[nodiscard]] QSize outputSize() const {
-        return outputPixelRect.size();
-    }
-};
-
-[[nodiscard]] std::optional<ScreenshotPinnedViewportRenderPlan>
-screenshotPinnedViewportRenderPlan(const ScreenshotPinnedViewportExportSource& source);
-
-// Render the immutable source on the calling export worker, without scheduling or retaining it.
-[[nodiscard]] QImage
-renderScreenshotPinnedViewport(const ScreenshotPinnedViewportExportSource& source,
-                               const std::function<bool()>& cancelled = {});
 
 struct ScreenshotExportImageResult final {
     QImage image;
@@ -119,11 +62,6 @@ class ScreenshotExportSource final {
         std::function<bool(QObject*, std::function<void(ScreenshotExportImageResult)>)>;
     using RowSourceCallback = std::function<void(ScreenshotImageRowSource, QString)>;
     using RowSourceLoader = std::function<bool(QObject*, RowSourceCallback)>;
-    // GUI-only placement for a flattened image, independent of the export raster scale.
-    struct ImagePinPlacement {
-        QPointer<QScreen> screen;
-        ScreenshotPinnedImageFit fit;
-    };
     // These synchronous callbacks run on export workers. Captured sources/row readers must
     // own their immutable inputs and remain valid until execution actually retires, including
     // after cancellation. They must not access GUI objects or artifact/cache request APIs.
@@ -134,44 +72,26 @@ class ScreenshotExportSource final {
 
     ScreenshotExportSource() = default;
 
-    [[nodiscard]] static ScreenshotExportSource
-    fromImage(QImage image, std::optional<ScreenshotClipboardPlacement> placement = {},
-              std::optional<ScreenshotClipboardAppearance> appearance = {});
+    [[nodiscard]] static ScreenshotExportSource fromImage(QImage image);
     // Derive an independent output from shared prepared rows, retaining the original artifact.
-    // Cancelling the derived output does not cancel the original pin or its history subscribers.
     [[nodiscard]] static ScreenshotExportSource
     fromArtifact(std::shared_ptr<ScreenshotExportArtifact> artifact);
     // The image limit applies only to requests that materialize the scaled rows.
-    [[nodiscard]] static ScreenshotExportSource
-    fromRowSourceLoader(RowSourceLoader loader, qint64 maximumImagePixels,
-                        std::optional<ImagePinPlacement> pinPlacement = {});
-    [[nodiscard]] static ScreenshotExportSource
-    fromRecognitionImage(ScreenshotRecognitionImageSnapshot snapshot);
+    [[nodiscard]] static ScreenshotExportSource fromRowSourceLoader(RowSourceLoader loader,
+                                                                    qint64 maximumImagePixels);
     [[nodiscard]] static ScreenshotExportSource
     fromScrollingSnapshot(ScreenshotScrollingSnapshot snapshot);
-    [[nodiscard]] static ScreenshotExportSource
-    fromPinnedViewport(ScreenshotPinnedViewportExportSource source);
-    [[nodiscard]] static ScreenshotExportSource
-    fromImageLoader(ImageLoader loader, std::optional<ScreenshotClipboardPlacement> placement = {},
-                    std::optional<ScreenshotClipboardAppearance> appearance = {});
+    [[nodiscard]] static ScreenshotExportSource fromImageLoader(ImageLoader loader);
     // Acquire asynchronously without a worker, then admit and prepare the delivered pixels.
     [[nodiscard]] static ScreenshotExportSource
     fromDeferredImage(ImageLoader loader, ImagePreparation preparation,
-                      std::function<qint64(QSize)> workingBytes,
-                      std::optional<ScreenshotClipboardPlacement> placement = {},
-                      std::optional<ScreenshotClipboardAppearance> appearance = {});
+                      std::function<qint64(QSize)> workingBytes);
     [[nodiscard]] static ScreenshotExportSource
     fromDeferredImageResult(ImageResultLoader loader, ImagePreparation preparation,
-                            std::function<qint64(QSize)> workingBytes,
-                            std::optional<ScreenshotClipboardPlacement> placement = {},
-                            std::optional<ScreenshotClipboardAppearance> appearance = {});
+                            std::function<qint64(QSize)> workingBytes);
     [[nodiscard]] static ScreenshotExportSource
-    fromProducer(ImageProducer producer, RowSourceFactory rowSourceFactory = {},
-                 std::optional<ScreenshotClipboardPlacement> placement = {},
-                 std::optional<ScreenshotClipboardAppearance> appearance = {});
+    fromProducer(ImageProducer producer, RowSourceFactory rowSourceFactory = {});
 
-    // GUI-thread pinned snapshots only. The key identifies immutable pixels across commands;
-    // it excludes placement/publication metadata. Change it whenever any exported pixel changes.
     void setEncodingCacheKey(QByteArray key) {
         m_encodingCacheKey = std::move(key);
     }
@@ -196,9 +116,6 @@ class ScreenshotExportSource final {
     RowSourceFactory m_rowSourceFactory;
     RowSourceLoader m_rowSourceLoader;
     std::optional<qint64> m_maximumImagePixels;
-    std::optional<ImagePinPlacement> m_imagePinPlacement;
-    std::optional<ScreenshotClipboardPlacement> m_clipboardPlacement;
-    std::optional<ScreenshotClipboardAppearance> m_clipboardAppearance;
     qint64 m_renderingBytes = 0;
     QByteArray m_encodingCacheKey;
     qreal m_outputScale = 1.0;
@@ -272,10 +189,6 @@ class ScreenshotExportArtifact final : public QObject {
                                             ClipboardCallback callback,
                                             ScreenshotPdfOptions pdf = {},
                                             QDateTime requestedAt = {});
-    [[nodiscard]] std::optional<ScreenshotExportSource::ImagePinPlacement>
-    imagePinPlacement() const;
-    [[nodiscard]] std::optional<ScreenshotClipboardPlacement> clipboardPlacement() const;
-    [[nodiscard]] std::optional<ScreenshotClipboardAppearance> clipboardAppearance() const;
     struct PreparedFileWriter {
         qint64 workingBytes = 0;
         std::function<ScreenshotImageFileSaveResult(const QString& path, const QString& fileName,

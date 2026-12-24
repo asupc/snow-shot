@@ -124,6 +124,10 @@ void removedFeatureSettingsAreAbsent() {
         QStringLiteral("silent_execution/"),
         QStringLiteral("updates/"),
         QStringLiteral("network/"),
+        QStringLiteral("text_recognition/"),
+        QStringLiteral("pin_to_screen/"),
+        QStringLiteral("pin_to_screen_shortcuts/"),
+        QStringLiteral("pinned_history/"),
     };
     static const QStringList removedKeys{
         QStringLiteral("interface/app_font"),
@@ -172,15 +176,11 @@ void removedFeatureSettingsAreAbsent() {
     for (const auto& key :
          {QStringLiteral("screenshot/image_quality"),
           QStringLiteral("screenshot/auto_recognize_qr_code"),
-          QStringLiteral("text_recognition/save_recognition_result_as_image"),
-          QStringLiteral("text_recognition/show_original_image_preview"),
-          QStringLiteral("text_recognition/default_formatting"),
-          QStringLiteral("text_recognition/default_punctuation"),
           QStringLiteral("screen_recording/enable_microphone"),
           QStringLiteral("screen_recording/enable_system_audio"),
           QStringLiteral("screen_recording/loop_animated_images"),
           QStringLiteral("screen_recording/output_format"), QStringLiteral("interface/skin_path"),
-          QStringLiteral("interface/skin_opacity"), QStringLiteral("pinned_history/enabled"),
+          QStringLiteral("interface/skin_opacity"),
           QStringLiteral("tray/enabled"), QStringLiteral("system/auto_start_at_boot")}) {
         if (key == QStringLiteral("screenshot/auto_recognize_qr_code") &&
             !snow_shot::app::edition::qrRecognition) {
@@ -189,7 +189,7 @@ void removedFeatureSettingsAreAbsent() {
             continue;
         }
         require(ConfigurationSchema::contains(key),
-                "basic screenshot, OCR, recording, skin, pinned-window, tray, and startup settings "
+                "basic screenshot, recording, skin, tray, and startup settings "
                 "must remain available");
     }
 }
@@ -243,14 +243,13 @@ void settingsPersistAndRejectInvalidValues() {
     const auto path = directory.filePath(QStringLiteral("snow-shot.json"));
     const auto opacity = QStringLiteral("interface/skin_opacity");
     const auto skinPosition = QStringLiteral("interface/skin_position");
-    const auto retention = QStringLiteral("pinned_history/retention_days");
     const auto imageQuality = QStringLiteral("screenshot/image_quality");
     const auto loop = QStringLiteral("screen_recording/loop_animated_images");
 
     ConfigurationStore store(path, true, true);
     require(store.setValue(opacity, 55) &&
                 store.setValue(skinPosition, QStringLiteral("top_left")) &&
-                store.setValue(retention, 14) && store.setValue(imageQuality, 85) &&
+                store.setValue(imageQuality, 85) &&
                 store.setValue(loop, false),
             "basic preferences must be writable and normalized");
     require(!store.setValue(opacity, 101) && store.value(opacity).toInt() == 55,
@@ -262,19 +261,18 @@ void settingsPersistAndRejectInvalidValues() {
     const ConfigurationStore reopened(path, true, false);
     require(reopened.value(opacity).toInt() == 55 &&
                 reopened.value(skinPosition) == QStringLiteral("top_left") &&
-                reopened.value(retention).toInt() == 14 &&
                 reopened.value(imageQuality).toInt() == 85 && reopened.value(loop) == false,
             "basic preferences must survive a restart");
 
-    const auto* retentionEntry = ConfigurationSchema::entry(retention);
-    require(retentionEntry && retentionEntry->integerRange,
-            "pinned-window retention must expose its integer range");
-    const auto& range = *retentionEntry->integerRange;
-    require(ConfigurationSchema::normalize(retention, range.minimum).valid &&
-                ConfigurationSchema::normalize(retention, range.maximum).valid &&
-                !ConfigurationSchema::normalize(retention, range.minimum - 1).valid &&
-                !ConfigurationSchema::normalize(retention, range.maximum + 1).valid,
-            "pinned-window retention must enforce its documented range");
+    const auto* qualityEntry = ConfigurationSchema::entry(imageQuality);
+    require(qualityEntry && qualityEntry->integerRange,
+            "image quality must expose its integer range");
+    const auto& range = *qualityEntry->integerRange;
+    require(ConfigurationSchema::normalize(imageQuality, range.minimum).valid &&
+                ConfigurationSchema::normalize(imageQuality, range.maximum).valid &&
+                !ConfigurationSchema::normalize(imageQuality, range.minimum - 1).valid &&
+                !ConfigurationSchema::normalize(imageQuality, range.maximum + 1).valid,
+            "image quality must enforce its documented range");
 }
 
 void nativeDefaultsRemainIntact(const QString& movies, const QString& pictures) {
@@ -283,10 +281,6 @@ void nativeDefaultsRemainIntact(const QString& movies, const QString& pictures) 
                 ConfigurationSchema::defaultValue(
                     QStringLiteral("screenshot/image_save_directory")) == pictures,
             "directory factories must preserve eager native defaults");
-    require(ConfigurationSchema::defaultValue(
-                QStringLiteral("pin_to_screen/automatic_text_recognition")) ==
-                QJsonValue(!snow_shot::app::edition::isMini),
-            "edition-specific OCR defaults must remain intact");
     require(ConfigurationSchema::defaultValue(QStringLiteral("system/auto_start_at_boot")) ==
                     true &&
                 ConfigurationSchema::defaultValue(QStringLiteral(
@@ -325,11 +319,13 @@ void exportTaskSchemaMatchesRegistry() {
 void toolbarLayoutsExcludeRemovedTools() {
     static const QStringList removedToolIds{
         QStringLiteral("text-translation"),  QStringLiteral("latex-recognition"),
-        QStringLiteral("table-recognition"), QStringLiteral("stitch-images"),
-        QStringLiteral("split-images"),      QStringLiteral("edit-images"),
-        QStringLiteral("compress-images"),   QStringLiteral("screenshot-delay"),
-        QStringLiteral("upload-to-cloud"),   QStringLiteral("mcp"),
-        QStringLiteral("image-editing"),     QStringLiteral("image-compression")};
+        QStringLiteral("table-recognition"), QStringLiteral("text-recognition"),
+        QStringLiteral("pin-to-screen"),     QStringLiteral("pin-window-to-screen"),
+        QStringLiteral("stitch-images"),     QStringLiteral("split-images"),
+        QStringLiteral("edit-images"),       QStringLiteral("compress-images"),
+        QStringLiteral("screenshot-delay"),  QStringLiteral("upload-to-cloud"),
+        QStringLiteral("mcp"),               QStringLiteral("image-editing"),
+        QStringLiteral("image-compression")};
     const auto containsRemovedTool = [&](const QJsonValue& value) {
         const auto text = QString::fromUtf8(QJsonDocument(QJsonArray{value}).toJson());
         return std::any_of(removedToolIds.cbegin(), removedToolIds.cend(),
@@ -337,7 +333,6 @@ void toolbarLayoutsExcludeRemovedTools() {
     };
 
     const QStringList layoutKeys{QStringLiteral("screenshot_toolbar/layout"),
-                                 QStringLiteral("pin_to_screen/action_tools_layout"),
                                  QStringLiteral("screenshot_toolbar/action_tools_layout"),
                                  QStringLiteral("screen_recording/action_tools_layout")};
     for (const auto& key : layoutKeys) {

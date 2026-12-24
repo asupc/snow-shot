@@ -2,7 +2,6 @@
 #define SNOW_SHOT_PRESENTATION_SCREENSHOTTOOLPALETTE_H
 
 #include "snow_shot/presentation/screenshotselectiondisplayunit.h"
-#include "snow_shot/presentation/screenshotrecognitiontoolbarstate.h"
 #include "icon_core.h"
 #include "widgets/control_scale.h"
 #include "snow_draw_qt/snow_canvas_style_edit.h"
@@ -92,7 +91,6 @@ class ScreenshotToolPalette final : public QWidget,
         Watermark,
         Text,
         SequenceNumber,
-        Ocr,
         Qr,
         ScrollingScreenshot,
         BrushFilter,
@@ -238,7 +236,6 @@ class ScreenshotToolPalette final : public QWidget,
     enum class ActionFamily {
         Move,
         Selection,
-        TextRecognition,
         ScrollingRecognition,
     };
 
@@ -250,10 +247,9 @@ class ScreenshotToolPalette final : public QWidget,
 
     enum Action {
         NoActions = 0,
-        PinAction = 1 << 0,
-        CancelAction = 1 << 1,
-        CopyAction = 1 << 2,
-        ConfirmAction = 1 << 3,
+        CancelAction = 1 << 0,
+        CopyAction = 1 << 1,
+        ConfirmAction = 1 << 2,
     };
     Q_DECLARE_FLAGS(Actions, Action)
 
@@ -286,8 +282,6 @@ class ScreenshotToolPalette final : public QWidget,
         bool showWatermarkTool = false;
         bool showTextTool = false;
         bool showSequenceNumberTool = false;
-        bool showOcrTool = false;
-        bool showCopyAfterRecognition = false;
         bool showQrTool = false;
         bool showScrollingScreenshotTool = false;
         bool showGlobalCanvasActions = false;
@@ -504,13 +498,7 @@ class ScreenshotToolPalette final : public QWidget,
     [[nodiscard]] bool recordingKeyboardVisible() const;
     [[nodiscard]] bool recordingCursorVisible() const;
     void resetRecognitionState();
-    void setOcrEnabled(bool enabled);
     void setQrEnabled(bool enabled);
-    void setRecognitionProgress(const ScreenshotRecognitionProgress& progress);
-    void setShowOriginalImage(bool show);
-    void setOriginalImageToggleEnabled(bool enabled);
-    void setRecognitionTextState(const ScreenshotRecognitionTextState& state);
-    void setCopyAfterRecognitionState(Qt::CheckState state);
     [[nodiscard]] bool ensureActionFamily(ActionFamily family);
     [[nodiscard]] bool ensureStyleFamily(Tool tool);
 
@@ -587,15 +575,7 @@ class ScreenshotToolPalette final : public QWidget,
     void watermarkActivated();
     void textRequested();
     void sequenceNumberRequested();
-    void ocrRequested();
     void qrRequested();
-    void showOriginalImageRequested(bool show);
-    void textEditRequested();
-    void copyAfterRecognitionClicked(bool checked);
-    void textResetRequested();
-    void textSettingsRequested();
-    void textFormattingRequested(const QString& value);
-    void textPunctuationRequested(const QString& value);
     void scrollingScreenshotRequested();
     void printRequested();
     void airDropRequested();
@@ -614,8 +594,6 @@ class ScreenshotToolPalette final : public QWidget,
     void sequenceNumberDecrementRequested();
     void sequenceNumberIncrementRequested();
     void sequenceNumberCreateTextRequested();
-    void pinRequested();
-    void pinWindowRequested();
     void cancelRequested();
     void copyRequested();
     void confirmRequested();
@@ -728,8 +706,6 @@ class ScreenshotToolPalette final : public QWidget,
     void openCreateDrawTemplateModal();
     void openDeleteDrawTemplateModal(int index);
     void retranslateDrawTemplateUi();
-    void createShowOriginalImageButton();
-    void createTextRecognitionActionFamily();
     void createScrollingRecognitionActionFamily();
     void updateActionCheckboxMetrics();
     void createStyleFamily(Tool tool);
@@ -794,8 +770,6 @@ class ScreenshotToolPalette final : public QWidget,
     void refreshRecordingOptionRadio(adqt::widgets::AdRadio* radio, const QString& label);
     void refreshRecordingHighlightSwatch();
     void selectDynamicEntryTool(Tool tool);
-    void refreshRecognitionProgress();
-    void refreshTextEditingControls();
     void updateToolbarGeometry();
     void updateStyleToolbarGeometryOnly();
     void commitLayout();
@@ -818,7 +792,6 @@ class ScreenshotToolPalette final : public QWidget,
     void updateSelectionActionAvailability(bool hasSelection, quint32 selectedElementCount,
                                            bool opacityAvailable);
     void updateHistoryActionAvailability();
-    void updateTextRecognitionBusy();
     void updateScrollingRecognitionButtons();
     void updateScrollingAutoScrollDirection();
     void updateSelectionOpacityIcon();
@@ -1024,18 +997,7 @@ class ScreenshotToolPalette final : public QWidget,
     adqt::widgets::AdButton* m_watermarkButton = nullptr;
     adqt::widgets::AdButton* m_textButton = nullptr;
     adqt::widgets::AdButton* m_sequenceNumberButton = nullptr;
-    adqt::widgets::AdButton* m_ocrButton = nullptr;
     adqt::widgets::AdButton* m_qrButton = nullptr;
-    bool m_originalImageToggleEnabled = true;
-    adqt::widgets::AdButton* m_showOriginalImageButton = nullptr;
-    QSpacerItem* m_showOriginalImageSpacing = nullptr;
-    adqt::widgets::AdButton* m_textEditButton = nullptr;
-    adqt::widgets::AdCheckbox* m_copyAfterRecognitionCheckbox = nullptr;
-    QSpacerItem* m_copyAfterRecognitionSpacer = nullptr;
-    adqt::widgets::AdButton* m_textResetButton = nullptr;
-    adqt::widgets::AdButton* m_textSettingsButton = nullptr;
-    adqt::widgets::AdSelect* m_textFormattingSelect = nullptr;
-    adqt::widgets::AdSelect* m_textPunctuationSelect = nullptr;
     adqt::widgets::AdButton* m_scrollingScreenshotButton = nullptr;
     adqt::widgets::AdButton* m_printButton = nullptr;
     adqt::widgets::AdButton* m_airDropButton = nullptr;
@@ -1139,8 +1101,6 @@ class ScreenshotToolPalette final : public QWidget,
     QLabel* m_recordMouseTrailIcon = nullptr;
     QLabel* m_recordMouseClickIcon = nullptr;
     QLabel* m_recordDurationLabel = nullptr;
-    adqt::widgets::AdButton* m_pinButton = nullptr;
-    adqt::widgets::AdButton* m_pinWindowButton = nullptr;
     adqt::widgets::AdButton* m_cancelButton = nullptr;
     adqt::widgets::AdButton* m_copyButton = nullptr;
     adqt::widgets::AdButton* m_confirmButton = nullptr;
@@ -1166,7 +1126,6 @@ class ScreenshotToolPalette final : public QWidget,
     QVector<QWidget*> m_selectionAlignControls;
     QVector<QWidget*> m_selectionDistributeControls;
     QVector<QSpacerItem*> m_selectionActionSpacers;
-    QVector<QSpacerItem*> m_textActionSpacers;
     std::optional<Tool> m_activeTool;
     Tool m_lastHighlightTool = Tool::BrushHighlight;
     Tool m_lastFilterTool = Tool::BrushFilter;
@@ -1247,20 +1206,7 @@ class ScreenshotToolPalette final : public QWidget,
     bool m_qrCodeVisible = true;
     QString m_qrCodeError;
     adqt::widgets::AdButton* m_showQrCodeButton = nullptr;
-    bool m_ocrEnabled = true;
     bool m_qrEnabled = true;
-    Qt::CheckState m_copyAfterRecognitionState = Qt::Unchecked;
-
-    // Only capture-scoped state belongs here. Provider capabilities and user choices
-    // outlive a capture and are refreshed independently by the host.
-    struct RecognitionState {
-        ScreenshotRecognitionProgress progress;
-        ScreenshotRecognitionTextState text;
-        bool showOriginalImage = false;
-
-        [[nodiscard]] bool operator==(const RecognitionState&) const = default;
-    };
-    RecognitionState m_recognition;
     qint64 m_recordingDurationMilliseconds = 0;
     bool m_replayingMaterializedState = false;
     bool m_releasingSecondaryResources = false;

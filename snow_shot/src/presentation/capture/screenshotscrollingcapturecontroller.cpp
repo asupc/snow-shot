@@ -30,7 +30,6 @@
 #include "screenshotscrollingdiagnostics.h"
 #include <QElapsedTimer>
 #include "windowcaptureexclusion.h"
-#include "../pinned/screenshotpintoperfinstrumentation.h"
 
 #include <QCoreApplication>
 #include <QLoggingCategory>
@@ -595,7 +594,6 @@ struct ScreenshotScrollingCaptureController::Impl {
             std::move(cancelled));
         if (cachedSnapshot.isValid() && cachedSnapshotGeneration == generation &&
             cachedSnapshotTop == trim.top && cachedSnapshotBottom == trim.bottom) {
-            SNOW_SHOT_PIN_PERF_COUNTER("scrolling.snapshot_cache_hit", 1);
             QTimer::singleShot(
                 0, &owner, [cached = cachedSnapshot, completion = std::move(completion)]() mutable {
                     completion(std::move(cached));

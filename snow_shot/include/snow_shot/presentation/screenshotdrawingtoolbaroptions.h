@@ -5,7 +5,7 @@
 namespace snow_shot::presentation {
 inline ScreenshotToolPalette::Options
 screenshotDrawingToolbarOptions(storage::ScreenshotToolbarLayoutKind actionLayoutKind =
-                                    storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
+                                    storage::ScreenshotToolbarLayoutKind::ActionTools) {
     ScreenshotToolPalette::Options options;
     options.showDragHandle = true;
     options.showHistoryActions = true;
@@ -28,7 +28,6 @@ screenshotDrawingToolbarOptions(storage::ScreenshotToolbarLayoutKind actionLayou
     options.showWatermarkTool = true;
     options.showTextTool = true;
     options.showSequenceNumberTool = true;
-    options.showOcrTool = true;
     options.showQrTool = true;
     options.toolbarLayout = snow_shot::storage::ScreenshotToolbarSettings().layout(
         snow_shot::storage::ScreenshotToolbarLayoutKind::DrawingTools);

@@ -31,7 +31,5 @@ struct ScreenshotExportTasks {
     snow_shot::storage::ScreenshotExportContext exportContext;
     bool clipboardFile = false;
     ScreenshotClipboardService::PublicationId clipboardPublication = 0;
-    Artifact pinSource;
-    std::function<void(Artifact)> pin;
     std::function<void(QString)> reportError;
 };

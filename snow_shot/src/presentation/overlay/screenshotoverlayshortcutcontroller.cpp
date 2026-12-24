@@ -59,14 +59,6 @@ ShortcutManager::Binding fixedBinding(QString id,
 QString shortcutForGlobalAction(snow_shot::presentation::GlobalShortcutAction action) {
     using Action = snow_shot::presentation::GlobalShortcutAction;
     switch (action) {
-    case Action::ScreenshotPinToScreen:
-        return QStringLiteral("pin_to_screen");
-    case Action::ScreenshotPinWindowToScreen:
-        return QStringLiteral("pin_window_to_screen");
-    case Action::ScreenshotOcr:
-        return QStringLiteral("text_recognition");
-    case Action::ScreenshotOcrCopy:
-        return QStringLiteral("text_recognition_copy");
     case Action::ScreenshotScrolling:
         return QStringLiteral("scrolling_screenshot");
     case Action::ScreenshotCopy:
@@ -112,17 +104,13 @@ struct ScreenshotOverlayShortcutController::Impl {
         }
     }
 
-    [[nodiscard]] bool canActivateToolbarShortcut(const QString& actionId = {},
-                                                  const QKeyEvent* event = nullptr) const {
-        const bool copyFromRecognition = actionId == QStringLiteral("text_recognition_copy") &&
-                                         recognitionTool(interaction.activeTool());
+    [[nodiscard]] bool canActivateToolbarShortcut(const QString& = {},
+                                                  const QKeyEvent* = nullptr) const {
         return !shortcutManager.inputSuspended() && !interaction.inactive() &&
                !inputHandler.effectDragActive() && !inputHandler.regionOperationActive() &&
-               (copyFromRecognition && event && actions.recognitionCopyInputAllowed
-                    ? actions.recognitionCopyInputAllowed(*event)
-                    : actions.localShortcutInputAllowed()) &&
+               actions.localShortcutInputAllowed() &&
                (interaction.selecting() ? inputHandler.canPrepareSelectionForToolbarShortcut()
-                                        : actions.mainToolbarVisible() || copyFromRecognition);
+                                        : actions.mainToolbarVisible());
     }
 
     bool activateToolbarShortcut(const QString& id, bool drawing, const QKeyEvent* event = nullptr,
@@ -262,14 +250,10 @@ struct ScreenshotOverlayShortcutController::Impl {
             QStringLiteral("toggle_guides"),
             QStringLiteral("qr_code_recognition"),
             QStringLiteral("video_recording"),
-            QStringLiteral("text_recognition"),
-            QStringLiteral("text_recognition_copy"),
             QStringLiteral("scrolling_screenshot"),
             QStringLiteral("quick_save"),
             QStringLiteral("print"),
             QStringLiteral("save_as_file"),
-            QStringLiteral("pin_to_screen"),
-            QStringLiteral("pin_window_to_screen"),
             QStringLiteral("cancel_screenshot"),
             QStringLiteral("copy_to_clipboard"),
         };

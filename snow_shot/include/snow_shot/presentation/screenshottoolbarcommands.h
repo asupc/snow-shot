@@ -63,18 +63,7 @@ class ScreenshotToolbarCommandSink {
     virtual void previewSpotlightFromToolbar(const SnowCanvasSpotlightConfig&) {}
     virtual void setFilterStyleFromToolbar(const SnowCanvasFilterStyle& style,
                                            quint32 properties) = 0;
-    virtual void setOcrTool() = 0;
-    virtual void recognizeTextAndCopy() {}
-    virtual void enableCopyAfterRecognitionFromToolbar() {}
     virtual void setQrTool() {}
-    virtual void setShowOriginalImage(bool) {}
-    virtual void beginTextEditing() {}
-    virtual void toggleTextEditing() {
-        beginTextEditing();
-    }
-    virtual void resetTextEditing() {}
-    virtual void applyTextFormatting(const QString&) {}
-    virtual void applyTextPunctuation(const QString&) {}
     virtual void startScrollingScreenshot() = 0;
     virtual void setScrollingScreenshotRecognitionMode(ScreenshotScrollingRecognitionMode) {}
     virtual void setScrollingScreenshotAutoScroll(bool) {}
@@ -83,8 +72,6 @@ class ScreenshotToolbarCommandSink {
     virtual void beginScrollingSelectionMove(ScreenshotScrollingRecognitionMode, QPointF) {}
     virtual void updateScrollingSelectionMove(QPointF) {}
     virtual void endScrollingSelectionMove() {}
-    virtual void pinSelectionToScreen() = 0;
-    virtual void pinWindowSelectionToScreen() {}
     virtual void printSelection() {}
     virtual void airDropSelection() {}
     virtual void saveSelectionToFile() {}

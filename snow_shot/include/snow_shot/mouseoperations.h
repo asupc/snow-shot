@@ -6,47 +6,14 @@
 #include <Qt>
 
 namespace snow_shot::mouse {
-enum class Category { Screenshot, Pinned };
+enum class Category { Screenshot };
 enum class Kind { None, Click, DoubleClick, Wheel, Drag };
 enum class Action {
     ShotCopy,
     ShotSave,
     ShotQuickSave,
-    ShotPin,
-    ShotOcr,
-    ShotOcrCopy,
     ShotCancel,
     Back,
-    Zoom,
-    FineZoom,
-    Opacity,
-    FineOpacity,
-    Copy,
-    CopyClose,
-    CopyText,
-    Save,
-    ResetZoom,
-    Thumbnail,
-    HideAtTop,
-    Recognition,
-    Close,
-    Destroy,
-    Menu,
-    Annotation,
-    ClickThrough,
-    Lock,
-    ShowAllWindows,
-    HideOtherWindows,
-    CloseOtherWindows,
-    CloseAllWindows,
-    MultiSelect,
-    Crop,
-    PanCrop,
-    ApplyCrop,
-    CancelCrop,
-    Move,
-    ForceMove,
-    Export,
     Count
 };
 struct Binding {

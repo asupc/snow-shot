@@ -5,7 +5,6 @@
 #include "snowimageqtcodec.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include "snow_shot/presentation/shortcutdisplaytext.h"
-#include "snow_shot/presentation/pinnedwindowgroupmanager.h"
 #include "snow_shot/presentation/mainwindowskincontroller.h"
 #include "snow_shot/storage/applicationstorage.h"
 
@@ -114,7 +113,7 @@ QIcon withShortcutsDisabledBadge(const QIcon& base, bool templateIcon) {
 
 // QSystemTrayIcon only reports that some balloon was clicked. macOS uses a native
 // notification payload instead, because multiple delivered notifications coexist.
-enum class BalloonKind { None, Capture, Warning, Update, RecordingExport };
+enum class BalloonKind { None, Capture, Warning, RecordingExport };
 
 class TrayImageCache final {
   public:
@@ -392,14 +391,9 @@ class TrayMenuSkinBinding final : public QObject {
 
 class SystemTrayController::Impl {
   public:
-    Impl(SystemTrayController& owner, const settings::TrayCommandManifest& sourceManifest,
-         PinnedWindowGroupManager* groupManager)
+    Impl(SystemTrayController& owner, const settings::TrayCommandManifest& sourceManifest)
         : q(owner), trayIcon(new QSystemTrayIcon(&owner)), manifest(sourceManifest),
-          groups(manifest.groups), groupManager(groupManager) {
-        if (this->groupManager == nullptr) {
-            ownedGroupManager = std::make_unique<PinnedWindowGroupManager>();
-            this->groupManager = ownedGroupManager.get();
-        }
+          groups(manifest.groups) {
         q.setObjectName(QStringLiteral("systemTrayController"));
         trayIcon->setObjectName(QStringLiteral("snowShotSystemTrayIcon"));
         trayIcon->setToolTip(app::edition::isMini ? app::edition::productName()
@@ -444,8 +438,6 @@ class SystemTrayController::Impl {
 #endif
                 if (reason == QSystemTrayIcon::Trigger) {
                     emit q.screenshotRequested();
-                } else if (reason == QSystemTrayIcon::MiddleClick) {
-                    emit q.quickActionRequested(GlobalShortcutAction::ScreenshotPinToScreen);
                 } else if (reason == QSystemTrayIcon::Context) {
                     if (menu && menu->isPopupVisible())
                         return;
@@ -472,7 +464,6 @@ class SystemTrayController::Impl {
                                  updateIcon();
                              }
                          });
-        connectGroupManagerSignals();
     }
 
     ~Impl() {
@@ -505,9 +496,7 @@ class SystemTrayController::Impl {
         if (!enabled)
             return;
 #endif
-        if (kind == BalloonKind::Update) {
-            emit q.openAboutRequested();
-        } else if (kind == BalloonKind::RecordingExport) {
+        if (kind == BalloonKind::RecordingExport) {
             const QString path = filePath;
             emit q.openRecordingFileRequested(path);
         }
@@ -530,9 +519,8 @@ class SystemTrayController::Impl {
         }
 #endif
         using Action = platform::SystemNotificationAction;
-        const Action action = kind == BalloonKind::Update            ? Action::OpenAbout
-                              : kind == BalloonKind::RecordingExport ? Action::OpenRecording
-                                                                     : Action::None;
+        const Action action =
+            kind == BalloonKind::RecordingExport ? Action::OpenRecording : Action::None;
         const auto severity =
             icon == QSystemTrayIcon::Critical  ? platform::SystemNotificationSeverity::Error
             : icon == QSystemTrayIcon::Warning ? platform::SystemNotificationSeverity::Warning
@@ -542,7 +530,6 @@ class SystemTrayController::Impl {
 
     void buildMenu() {
         separatorsBeforeGroup.resize(groups.size());
-        QString windowGroupingOptionId;
         for (int groupIndex = 0; groupIndex < groups.size(); ++groupIndex) {
             const settings::SettingsTrayMenuGroupDefinition& group = groups.at(groupIndex);
             if (groupIndex > 0) {
@@ -551,12 +538,6 @@ class SystemTrayController::Impl {
                 separatorsBeforeGroup[groupIndex] = separator;
             }
             for (const settings::SettingsTrayMenuOptionDefinition& option : group.options) {
-                if (option.kind == settings::SettingsTrayMenuOptionKind::WindowGrouping) {
-                    // The window group submenu created below stands in for this
-                    // option, so it must not spawn a second menu action.
-                    windowGroupingOptionId = option.id;
-                    continue;
-                }
                 const adqt::icons::IconRef icon =
                     option.iconFactory ? option.iconFactory() : adqt::icons::IconRef{};
                 QAction* action = menu->addItem(QString(), icon);
@@ -591,115 +572,9 @@ class SystemTrayController::Impl {
                     QObject::connect(action, &QAction::triggered, &q,
                                      &SystemTrayController::exitRequested);
                     break;
-                case settings::SettingsTrayMenuOptionKind::WindowGrouping:
-                    break;
                 }
             }
         }
-        QAction* showMainWindow = actions.value(QStringLiteral("tray.show-main-window"));
-        groupMenuAction = menu->addLazySubMenu(
-            QString(),
-            [this](auto* popup) {
-                groupMenu = popup;
-                popup->setObjectName(QStringLiteral("systemTrayWindowGroupMenu"));
-                popup->setMinimumWidth(300);
-                new TrayMenuSkinBinding(popup);
-                rebuildGroupMenu();
-            },
-            custom_outlined_icons::Group());
-        groupMenuAction->setObjectName(QStringLiteral("systemTrayWindowGroupAction"));
-        if (!windowGroupingOptionId.isEmpty()) {
-            groupMenuAction->setData(windowGroupingOptionId);
-            actions.insert(windowGroupingOptionId, groupMenuAction);
-        }
-        if (showMainWindow != nullptr)
-            menu->insertAction(showMainWindow, groupMenuAction);
-        updateGroupMenuTitle();
-    }
-
-    void updateGroupMenuTitle() {
-        if (groupMenuAction)
-            groupMenuAction->setText(
-                QCoreApplication::translate("SystemTrayController", "Window group: %1")
-                    .arg(groupManager->displayName(groupManager->activeGroupId())));
-    }
-
-    void requestGroupMenuRefresh() {
-        updateGroupMenuTitle();
-        if (groupMenu && groupMenu->isPopupVisible() && !groupMenu->isRetiring())
-            rebuildGroupMenu();
-    }
-
-    void rebuildGroupMenu() {
-        if (groupMenu == nullptr || groupManager == nullptr) {
-            return;
-        }
-        groupMenu->clear();
-        updateGroupMenuTitle();
-        const auto currentGroups = groupManager->displaySnapshot();
-        bool hasDeletableEmptyGroups = false;
-        for (const auto& group : currentGroups) {
-            const auto counts = group.counts;
-            hasDeletableEmptyGroups =
-                hasDeletableEmptyGroups ||
-                (group.id != QStringLiteral("default") && counts.nonIgnored == 0);
-            QAction* action = groupMenu->addItem(group.name);
-            groupMenu->setActionBadge(
-                action, QStringLiteral("%1/%2").arg(counts.nonIgnored).arg(counts.total));
-            action->setObjectName(QStringLiteral("systemTrayGroupAction-%1").arg(group.id));
-            action->setData(group.id);
-            action->setCheckable(true);
-            action->setChecked(group.id == groupManager->activeGroupId());
-            QObject::connect(action, &QAction::triggered, &q,
-                             [this, id = group.id]() { groupManager->setActiveGroup(id); });
-        }
-        groupMenu->addSeparator();
-        QAction* newGroup =
-            groupMenu->addItem(QCoreApplication::translate("SystemTrayController", "New group"),
-                               outlined_icons::FolderAdd());
-        newGroup->setObjectName(QStringLiteral("systemTrayNewGroupAction"));
-        QObject::connect(newGroup, &QAction::triggered, &q,
-                         [this]() { groupManager->openCreateGroupModal(nullptr); });
-        QAction* deleteEmpty = groupMenu->addItem(
-            QCoreApplication::translate("SystemTrayController", "Delete empty groups"),
-            outlined_icons::Clear());
-        deleteEmpty->setObjectName(QStringLiteral("systemTrayDeleteEmptyGroupsAction"));
-        deleteEmpty->setEnabled(hasDeletableEmptyGroups);
-        QObject::connect(deleteEmpty, &QAction::triggered, &q,
-                         [this]() { groupManager->openDeleteEmptyGroupsConfirmation(nullptr); });
-
-        auto* deleteSpecified = groupMenu->addLazySubMenu(
-            QCoreApplication::translate("SystemTrayController", "Delete specified group"),
-            [this](auto* popup) {
-                popup->setObjectName(QStringLiteral("systemTrayDeleteSpecifiedGroupMenu"));
-                popup->setMinimumWidth(300);
-                new TrayMenuSkinBinding(popup);
-                for (const auto& group : groupManager->displaySnapshot()) {
-                    const auto counts = group.counts;
-                    QAction* action = popup->addItem(group.name);
-                    popup->setActionBadge(
-                        action, QStringLiteral("%1/%2").arg(counts.nonIgnored).arg(counts.total));
-                    action->setObjectName(
-                        QStringLiteral("systemTrayDeleteSpecifiedGroupAction-%1").arg(group.id));
-                    action->setData(group.id);
-                    QObject::connect(action, &QAction::triggered, &q, [this, id = group.id]() {
-                        groupManager->openDeleteSpecifiedGroupConfirmation(id, nullptr);
-                    });
-                }
-            },
-            custom_outlined_icons::Delete());
-        deleteSpecified->setObjectName(QStringLiteral("systemTrayDeleteSpecifiedGroupAction"));
-    }
-
-    void connectGroupManagerSignals() {
-        if (groupManager == nullptr) {
-            return;
-        }
-        QObject::disconnect(groupManager, nullptr, &q, nullptr);
-        QObject::connect(groupManager, &PinnedWindowGroupManager::groupsChanged, &q,
-                         [this]() { requestGroupMenuRefresh(); });
-        QObject::connect(groupManager, &PinnedWindowGroupManager::activeGroupChanged, &q,
-                         [this](const QString&) { requestGroupMenuRefresh(); });
     }
 
     void retranslateUi() {
@@ -723,7 +598,6 @@ class SystemTrayController::Impl {
                 }
             }
         }
-        requestGroupMenuRefresh();
     }
 
     void updateIcon() {
@@ -776,10 +650,6 @@ class SystemTrayController::Impl {
     std::unique_ptr<SystemNotificationController> notificationDelivery;
     settings::TrayCommandManifest manifest;
     QVector<settings::SettingsTrayMenuGroupDefinition> groups;
-    std::unique_ptr<PinnedWindowGroupManager> ownedGroupManager;
-    PinnedWindowGroupManager* groupManager = nullptr;
-    QPointer<adqt::widgets::AdContextMenu> groupMenu;
-    QPointer<QAction> groupMenuAction;
     QHash<QString, QPointer<QAction>> actions;
     QHash<GlobalShortcutAction, shortcuts::ShortcutBindingList> shortcutBindings;
     QHash<GlobalShortcutAction, QPointer<QAction>> checkableQuickActions;
@@ -801,19 +671,11 @@ class SystemTrayController::Impl {
 };
 
 SystemTrayController::SystemTrayController(QObject* parent)
-    : SystemTrayController(settings::builtInTrayCommandManifest(), nullptr, parent) {}
+    : SystemTrayController(settings::builtInTrayCommandManifest(), parent) {}
 
 SystemTrayController::SystemTrayController(const settings::TrayCommandManifest& manifest,
                                            QObject* parent)
-    : SystemTrayController(manifest, nullptr, parent) {}
-
-SystemTrayController::SystemTrayController(const settings::TrayCommandManifest& manifest,
-                                           std::nullptr_t)
-    : SystemTrayController(manifest, static_cast<QObject*>(nullptr)) {}
-
-SystemTrayController::SystemTrayController(const settings::TrayCommandManifest& manifest,
-                                           PinnedWindowGroupManager* groupManager, QObject* parent)
-    : QObject(parent), m_impl(std::make_unique<Impl>(*this, manifest, groupManager)) {}
+    : QObject(parent), m_impl(std::make_unique<Impl>(*this, manifest)) {}
 
 SystemTrayController::~SystemTrayController() = default;
 
@@ -821,22 +683,6 @@ adqt::widgets::AdContextMenu* SystemTrayController::createContextMenu() {
     if (m_impl->menu && m_impl->menu->isPopupVisible())
         return m_impl->menu;
     return m_impl->createMenu();
-}
-
-void SystemTrayController::setGroupManager(PinnedWindowGroupManager* groupManager) {
-    if (groupManager == nullptr) {
-        return;
-    }
-    if (m_impl->groupManager == groupManager) {
-        return;
-    }
-    if (m_impl->groupManager != nullptr) {
-        QObject::disconnect(m_impl->groupManager, nullptr, this, nullptr);
-    }
-    m_impl->ownedGroupManager.reset();
-    m_impl->groupManager = groupManager;
-    m_impl->connectGroupManagerSignals();
-    m_impl->requestGroupMenuRefresh();
 }
 
 void SystemTrayController::show() {
@@ -862,10 +708,6 @@ void SystemTrayController::showCaptureMessage(const QString& message, bool warni
 
 void SystemTrayController::showWarningMessage(const QString& title, const QString& message) {
     m_impl->showBalloon(title, message, QSystemTrayIcon::Warning, BalloonKind::Warning);
-}
-
-void SystemTrayController::showUpdateMessage(const QString& message) {
-    m_impl->showBalloon(tr("Update"), message, QSystemTrayIcon::Information, BalloonKind::Update);
 }
 
 void SystemTrayController::showRecordingExportMessage(const QString& path) {

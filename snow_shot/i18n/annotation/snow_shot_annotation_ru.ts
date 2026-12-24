@@ -2,29 +2,6 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ru" sourcelanguage="en_US">
     <context>
-        <name>ScreenshotQuickTextAnnotationToolbar</name>
-        <message>
-            <source>Copy text</source>
-            <translation>Копировать текст</translation>
-        </message>
-        <message>
-            <source>Highlight</source>
-            <translation>Выделение цветом</translation>
-        </message>
-        <message>
-            <source>Strikethrough</source>
-            <translation>Зачёркнутый</translation>
-        </message>
-        <message>
-            <source>Underline</source>
-            <translation>Подчёркнутый</translation>
-        </message>
-        <message>
-            <source>Wavy underline</source>
-            <translation>Волнистое подчёркивание</translation>
-        </message>
-    </context>
-    <context>
         <name>ScreenshotToolPalette</name>
         <message>
             <source>%1 (unavailable)</source>

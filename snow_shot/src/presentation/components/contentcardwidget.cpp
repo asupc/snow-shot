@@ -2,9 +2,7 @@
 
 #include "snow_shot/app/editionfeatures.h"
 
-#include "snow_shot/presentation/components/aboutpagewidget.h"
 #include "snow_shot/presentation/components/settingspagewidget.h"
-#include "snow_shot/presentation/components/pinnedwindowmanagementpagewidget.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 #include "snow_shot/presentation/styles/mainwindowcomponenttoken.h"
@@ -100,7 +98,6 @@ void ContentCardWidget::navigateTo(
         }
         m_activePage = routeWidget;
         m_activePageId = resolved.pageId;
-        updatePinnedBatchExportActions();
         m_stack->addWidget(routeWidget);
         m_stack->setCurrentWidget(routeWidget);
     }
@@ -122,54 +119,27 @@ void ContentCardWidget::navigateTo(
     emit locationChanged(m_currentLocation);
 }
 
-void ContentCardWidget::trackPinnedBatchExport(QObject& session) {
-    m_pinnedBatchExport = &session;
-    connect(&session, &QObject::destroyed, this,
-            &ContentCardWidget::updatePinnedBatchExportActions);
-    updatePinnedBatchExportActions();
-}
-
-void ContentCardWidget::updatePinnedBatchExportActions() {
-    if (auto* pinnedPage = qobject_cast<PinnedWindowManagementPageWidget*>(m_activePage.data())) {
-        pinnedPage->setBatchExportBusy(!m_pinnedBatchExport.isNull());
-    }
-}
-
 QWidget* ContentCardWidget::createPage(
     const snow_shot::presentation::settings::SettingsPageDefinition& definition) {
-    QWidget* page = nullptr;
-    if (definition.kind ==
-        snow_shot::presentation::settings::SettingsPageKind::PinnedWindowManagement) {
-        auto* pinnedPage = new PinnedWindowManagementPageWidget(m_stack);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::imageDragRequested, this,
-                &ContentCardWidget::imageDragRequested);
-        connect(pinnedPage, &PinnedWindowManagementPageWidget::batchExportRequested, this,
-                &ContentCardWidget::pinnedWindowBatchExportRequested);
-        page = pinnedPage;
-    } else if (definition.kind == snow_shot::presentation::settings::SettingsPageKind::About) {
-        page = new AboutPageWidget(m_stack);
-    } else {
-        auto* settingsPage =
-            new SettingsPageWidget(m_registry, definition.id, m_runtimeSession, m_stack);
-        QPointer<SettingsPageWidget> pageGuard(settingsPage);
-        connect(settingsPage, &SettingsPageWidget::commandRequested, this,
-                &ContentCardWidget::handleCommand);
-        connect(settingsPage, &SettingsPageWidget::visibleSectionChanged, this,
-                [this, pageGuard](const QString& sectionId) {
-                    if (pageGuard == nullptr || sectionId.isEmpty() || m_stack == nullptr ||
-                        m_activePage != pageGuard || m_stack->currentWidget() != pageGuard ||
-                        m_currentLocation.pageId != pageGuard->pageId() ||
-                        (m_currentLocation.sectionId == sectionId &&
-                         m_currentLocation.itemId.isEmpty())) {
-                        return;
-                    }
-                    m_currentLocation.sectionId = sectionId;
-                    m_currentLocation.itemId.clear();
-                    emit locationChanged(m_currentLocation);
-                });
-        page = settingsPage;
-    }
-    return page;
+    auto* settingsPage =
+        new SettingsPageWidget(m_registry, definition.id, m_runtimeSession, m_stack);
+    QPointer<SettingsPageWidget> pageGuard(settingsPage);
+    connect(settingsPage, &SettingsPageWidget::commandRequested, this,
+            &ContentCardWidget::handleCommand);
+    connect(settingsPage, &SettingsPageWidget::visibleSectionChanged, this,
+            [this, pageGuard](const QString& sectionId) {
+                if (pageGuard == nullptr || sectionId.isEmpty() || m_stack == nullptr ||
+                    m_activePage != pageGuard || m_stack->currentWidget() != pageGuard ||
+                    m_currentLocation.pageId != pageGuard->pageId() ||
+                    (m_currentLocation.sectionId == sectionId &&
+                     m_currentLocation.itemId.isEmpty())) {
+                    return;
+                }
+                m_currentLocation.sectionId = sectionId;
+                m_currentLocation.itemId.clear();
+                emit locationChanged(m_currentLocation);
+            });
+    return settingsPage;
 }
 
 void ContentCardWidget::destroyActivePage() {
@@ -231,21 +201,11 @@ void ContentCardWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     m_colorScheme = scheme;
     updateBackgroundBrush();
-    // Generated settings pages subscribe to the theme themselves, including when
-    // used outside this card. Do not deliver a second full-page theme pass.
-    if (auto* pinnedPage = dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
-        pinnedPage != nullptr) {
-        pinnedPage->applyTheme(scheme);
-    }
     update();
 }
 
 void ContentCardWidget::retranslateUi() {
     // SettingsPageWidget handles its own LanguageChange event.
-    if (auto* pinnedPage = dynamic_cast<PinnedWindowManagementPageWidget*>(m_activePage.data());
-        pinnedPage != nullptr) {
-        pinnedPage->retranslateUi();
-    }
     emit sectionListChanged();
 }
 

@@ -19,19 +19,12 @@ class AdContextMenu;
 }
 
 namespace snow_shot::presentation {
-class PinnedWindowGroupManager;
 class SystemTrayController final : public QObject {
     Q_OBJECT
 
   public:
     explicit SystemTrayController(QObject* parent = nullptr);
     SystemTrayController(const settings::TrayCommandManifest& manifest, QObject* parent = nullptr);
-    // Keep the historical `(manifest, nullptr)` construction unambiguous now
-    // that the manager-injection overload also accepts a nullable pointer.
-    SystemTrayController(const settings::TrayCommandManifest& manifest, std::nullptr_t parent);
-    SystemTrayController(const settings::TrayCommandManifest& manifest,
-                         PinnedWindowGroupManager* groupManager, QObject* parent = nullptr);
-    void setGroupManager(PinnedWindowGroupManager* groupManager);
     // Creates a fresh popup session; the menu retires itself after hiding.
     adqt::widgets::AdContextMenu* createContextMenu();
     ~SystemTrayController() override;
@@ -40,7 +33,6 @@ class SystemTrayController final : public QObject {
     void hide();
     void showCaptureMessage(const QString& message, bool warning);
     void showWarningMessage(const QString& title, const QString& message);
-    void showUpdateMessage(const QString& message);
     void showRecordingExportMessage(const QString& path);
     void setEnabled(bool enabled);
     [[nodiscard]] bool isEnabled() const;
@@ -66,7 +58,6 @@ class SystemTrayController final : public QObject {
     void showMainWindowRequested();
     void restartRequested();
     void openFunctionSettingsRequested();
-    void openAboutRequested();
     void openRecordingFileRequested(const QString& path);
     void quickActionRequested(snow_shot::presentation::GlobalShortcutAction action);
     void exitRequested();

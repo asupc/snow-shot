@@ -29,7 +29,6 @@ struct ScreenshotToolbarPresentationState {
     bool intelligentSelecting = false;
     bool selectionDragging = false;
     bool editing = false;
-    bool ocrAvailable = true;
     bool selectionEditable = true;
     bool selectionResizable = true;
     bool cornerRadiusApplicable = true;

@@ -9,7 +9,6 @@
 #include "snow_shot/presentation/screenshotscrollingtypes.h"
 #include "snow_shot/presentation/screenshotselectioneffectgeometry.h"
 #include "snow_shot/presentation/screenshotselectionshadowrenderer.h"
-#include "snow_shot/presentation/screenshottextannotationrenderer.h"
 
 #include <QColor>
 #include <QCache>
@@ -32,9 +31,6 @@
 
 class SnowCanvasWidget;
 class SnowCanvasRegionFilterScratch;
-class ScreenshotOcrPresentation;
-class ScreenshotOcrTextLayer;
-struct ScreenshotOcrTextPosition;
 
 struct ScreenshotSelectionVisualState {
     enum class Presentation { Editable, CaptureViewport, CaptureBorderOnly };
@@ -135,20 +131,11 @@ ScreenshotGuideLineRenderDiagnostics guideLineRenderDiagnosticsForCurrentThread(
 void resetGuideLineRenderDiagnosticsForCurrentThread();
 #endif
 
-void paintScreenshotOcrFilteredImage(QPainter& painter, const QImage& image,
-                                     const QRectF& targetRect, const QRegion& exposedRegion,
-                                     bool smooth);
-
 class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
   public:
     enum class RenderMode {
         Standard,
         ScrollingCapture,
-        PinnedResult,
-    };
-    enum class OcrPresentationMode {
-        BackgroundOnly,
-        BackgroundAndText,
     };
 
     explicit ScreenshotCanvasRenderer(SnowCanvasWidget& canvas);
@@ -160,11 +147,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     // Sampling can use captures outside this overlay's background viewport.
     void setImageSource(ScreenshotImageSource source, const QRectF& damage = {},
                         const ScreenshotImageSource& samplingSource = {});
-    // Pinned animation bypasses canvas reconstruction and annotation caches.
-    void setPinnedAnimationFrame(const QImage& image, const QRectF& canvasRect);
-    // Live pixels retain their capture orientation. The canvas rectangle is the
-    // displayed extent after imageTransform; painting applies it without a new raster.
-    void setPinnedLiveFrame(ScreenshotImageSource source, const QTransform& imageTransform = {});
     [[nodiscard]] ScreenshotImageSource imageSourceSnapshot() const {
         return m_imageSource;
     }
@@ -173,13 +155,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     void clearScrollingResultPreview();
     [[nodiscard]] bool hasScrollingResultPreview() const;
     void setImageViewportPhysicalSize(const QSize& size);
-    // View-space bounds of a pinned window's content, excluding its permanent shadow margin.
-    // Fractional coordinates are intentional: 16 Windows device pixels need not be integral dp.
-    void setPinnedViewportRect(const QRectF& rect);
-    void setPinnedContentClip(std::optional<QRectF> rect);
-    // The image already includes the selection mask, border and shadow.
-    void setPinnedResultSurface(const QRectF& surfaceCanvasRect);
-    void setPinnedImageUpscalingMode(Qt::TransformationMode mode);
     qsizetype selectionOutlineCacheBytes() const {
         return m_outlineCache.bytes();
     }
@@ -196,11 +171,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     qsizetype selectionBorderCacheBytes() const {
         return m_borderCache.retainedBytes();
     }
-    void setPinnedCheckerboardEnabled(bool enabled);
-    [[nodiscard]] bool pinnedCheckerboardEnabled() const {
-        return m_pinnedCheckerboardEnabled;
-    }
-    void setPinnedBackgroundColor(const QColor& color);
     void setMaskVisible(bool visible);
     void setSelectionBorderColor(const QColor& color);
     void setMaskColor(const QColor& color);
@@ -220,25 +190,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     void setSelectionToolbarHovered(bool hovered);
     void setSelectionBorderVisible(bool visible);
     void clearSelection();
-    void setOcrPresentation(std::shared_ptr<ScreenshotOcrPresentation> presentation,
-                            OcrPresentationMode mode = OcrPresentationMode::BackgroundAndText);
-    // Suppress rendering without discarding the latest presentation or filtered image.
-    void setOcrVisible(bool visible);
-    void setTextAnnotations(ScreenshotTextAnnotationRenderSnapshot snapshot);
-    // Presentation suppression never removes the exportable annotation snapshot.
-    void setTextAnnotationsVisible(bool visible);
-    void setOcrFilteredImage(QImage image, const QRectF& canvasRect);
-    void clearOcrFilteredImage();
-    [[nodiscard]] QImage ocrFilteredImage() const {
-        return m_ocrFilteredImage;
-    }
-    [[nodiscard]] QRectF ocrFilteredCanvasRect() const {
-        return m_ocrFilteredCanvasRect;
-    }
-    [[nodiscard]] ScreenshotOcrTextPosition ocrTextPositionAt(const QPointF& canvasPosition,
-                                                              bool useClosestLine = false) const;
-    void updateOcrSelection();
-    void clearOcrPresentation();
     void reset();
     void clearRenderState() override;
 
@@ -262,9 +213,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     // True when the next paint will Source-fill or blit screenshot content over
     // every pixel of widgetRect, so a parent translucent clear is redundant.
     [[nodiscard]] bool coversWidgetRect(const QRect& widgetRect) const override;
-#if defined(SNOW_SHOT_BENCH_INTERNALS)
-    [[nodiscard]] quint64 ocrGeometrySynchronizationCountForTesting() const;
-#endif
 
     void renderBeforeCanvas(QPainter& painter, const SnowCanvasRenderContext& context) override;
     void renderOriginalBackground(QPainter& painter,
@@ -337,9 +285,7 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
                               const QRectF& bounds);
     void paintBackground(QPainter& painter, const SnowCanvasRenderContext& context,
                          bool originalOnly);
-    [[nodiscard]] QRectF pinnedViewportForContext(const SnowCanvasRenderContext& context) const;
     SelectionViewGeometry& selectionViewGeometry(const SnowCanvasRenderContext& context);
-    [[nodiscard]] ScreenshotOcrTextLayer* ensureOcrTextLayer();
     // Keep offscreen pixels until the canvas has accounted for sampling dependencies.
     [[nodiscard]] QRegion canvasImageDamageRegion(const QRectF& canvasRect) const;
 
@@ -350,8 +296,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     std::uint64_t m_originalBackgroundRevision = 0;
     ScreenshotImageSource m_imageSource;
     ScreenshotImageSource m_samplingImageSource;
-    bool m_pinnedLiveFrames = false;
-    QTransform m_pinnedLiveTransform;
     QList<SnowCanvasBaseImageSource> m_baseImageSources;
     // Source opacity is checked once per image, independently of moving selection damage.
     QList<QRectF> m_opaqueImageCanvasRects;
@@ -365,11 +309,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     QRectF m_scrollingResultPreviewCanvasRect;
     ScreenshotScrollingCropGuides m_scrollingCropGuides;
     QSize m_imageViewportPhysicalSize;
-    std::optional<QRectF> m_pinnedViewportRect;
-    std::optional<QRectF> m_pinnedContentClip;
-    QRectF m_pinnedSurfaceCanvasRect;
-    Qt::TransformationMode m_pinnedImageUpscalingMode = Qt::SmoothTransformation;
-    QColor m_pinnedBackgroundColor;
     PathRasterCache m_outlineCache;
     PathRasterCache m_maskCache;
     ScreenshotSelectionBorderCache m_borderCache;
@@ -384,7 +323,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     QPainterPath m_selectionBackgroundCachePath;
     QPainterPath m_selectionBackgroundDevicePath;
     QHash<QPoint, bool> m_selectionBackgroundInteriorTiles;
-    bool m_pinnedCheckerboardEnabled = false;
     ScreenshotSelectionVisualState m_selectionState;
     SelectionViewGeometry m_selectionViewGeometry;
     RenderMode m_renderMode = RenderMode::Standard;
@@ -398,17 +336,6 @@ class ScreenshotCanvasRenderer final : public SnowCanvasCustomRenderer {
     QColor m_selectionGridGuideColor = Qt::transparent;
     QColor m_monitorCenterGuideLineColor = QColor(0, 0, 0, 0);
     bool m_guideLinesVisible = false;
-    bool m_ocrVisible = true;
-    ScreenshotTextAnnotationRenderSnapshot m_textAnnotations;
-    ScreenshotTextAnnotationPaintCache m_textAnnotationPaintCache;
-    bool m_textAnnotationsVisible = true;
-    std::shared_ptr<ScreenshotOcrPresentation> m_ocrPresentation;
-    QImage m_ocrFilteredImage;
-    QRectF m_ocrFilteredCanvasRect;
-    QColor m_ocrBackgroundColor;
-    OcrPresentationMode m_ocrPresentationMode = OcrPresentationMode::BackgroundAndText;
-    // The canvas owns this widget through QObject parenting.
-    QPointer<ScreenshotOcrTextLayer> m_ocrTextLayer;
 };
 
 #endif // SNOW_SHOT_PRESENTATION_SCREENSHOTCANVASRENDERER_H

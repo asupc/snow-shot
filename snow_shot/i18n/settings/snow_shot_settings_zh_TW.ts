@@ -244,41 +244,6 @@
         </message>
     </context>
     <context>
-        <name>PinnedToolbarEditorSettingsWidget</name>
-        <message>
-            <source>Confirm edit</source>
-            <translation>確認編輯</translation>
-        </message>
-        <message>
-            <source>Copy to clipboard</source>
-            <translation>複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>Drag tools here to hide them from the pinned toolbar</source>
-            <translation>將工具拖曳到此處，即可在固定到螢幕工具列中隱藏</translation>
-        </message>
-        <message>
-            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row. Separator component occupies its own position</source>
-            <translation>將工具拖到旁邊以建立位置，拖到上方以堆疊。最下方的工具顯示在主工具列中。分隔元件單獨佔據一個位置</translation>
-        </message>
-        <message>
-            <source>Hidden pinned toolbar tools</source>
-            <translation>隱藏的固定到螢幕工具列工具</translation>
-        </message>
-        <message>
-            <source>Hidden tools</source>
-            <translation>隱藏的工具</translation>
-        </message>
-        <message>
-            <source>No hidden tools</source>
-            <translation>沒有隱藏的工具</translation>
-        </message>
-        <message>
-            <source>Pin to screen toolbar preview</source>
-            <translation>固定到螢幕工具列預覽</translation>
-        </message>
-    </context>
-    <context>
         <name>RecordingToolbarEditorSettingsWidget</name>
         <message>
             <source>Close recording</source>
@@ -5253,8 +5218,8 @@ Unavailable: %2</source>
             <translation>截圖歷史磁碟用量</translation>
         </message>
         <message>
-            <source>Settings and open pinned windows will be copied to %1. Screenshot and closed pinned history will stay in the old directory. Continue?</source>
-            <translation>設定與已開啟的固定到螢幕視窗將複製至 %1。截圖歷史與已關閉的固定到螢幕視窗歷史將保留在舊目錄中。是否繼續？</translation>
+            <source>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</source>
+            <translation>設定將複製至 %1。其他應用程式資料將保留在舊目錄中。是否繼續？</translation>
         </message>
         <message>
             <source>Storage directory</source>

@@ -11,25 +11,19 @@ enum class StorageCacheKind {
 };
 
 // App-wide on-disk usage snapshot covering every location the app owns: the
-// app data directory (pinned windows, OCR assets, remaining files) plus the
-// recording-temp cache directory.
+// app data directory plus the recording-temp cache directory.
 struct AppStorageUsage {
-    qint64 pinnedWindowBytes = 0;
-    qint64 ocrAssetBytes = 0;
     qint64 recordingTempBytes = 0;
     qint64 otherBytes = 0;
     qint64 diagnosticsBytes = 0;
     bool scanning = false;
 
     [[nodiscard]] qint64 totalBytes() const {
-        return pinnedWindowBytes + ocrAssetBytes + recordingTempBytes + otherBytes +
-               diagnosticsBytes;
+        return recordingTempBytes + otherBytes + diagnosticsBytes;
     }
 
     friend bool operator==(const AppStorageUsage& first, const AppStorageUsage& second) {
-        return first.pinnedWindowBytes == second.pinnedWindowBytes &&
-               first.ocrAssetBytes == second.ocrAssetBytes &&
-               first.recordingTempBytes == second.recordingTempBytes &&
+        return first.recordingTempBytes == second.recordingTempBytes &&
                first.otherBytes == second.otherBytes &&
                first.diagnosticsBytes == second.diagnosticsBytes &&
                first.scanning == second.scanning;

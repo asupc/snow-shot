@@ -39,8 +39,6 @@ paletteToolForActiveTool(ScreenshotActiveTool tool) {
             return descriptor.paletteTool;
     }
     switch (tool) {
-    case ScreenshotActiveTool::Ocr:
-        return ScreenshotToolPalette::Tool::Ocr;
     case ScreenshotActiveTool::Qr:
         return ScreenshotToolPalette::Tool::Qr;
     default:

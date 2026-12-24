@@ -21,7 +21,6 @@ class ThemeManager : public QObject {
 
     [[nodiscard]] ThemeMode themeMode() const;
     [[nodiscard]] ThemeColorScheme themeColorScheme() const;
-    [[nodiscard]] QJsonObject updateProgressAppearance() const;
 
   public slots:
     void setThemeStyleConfig(const ThemeStyleConfig& config);

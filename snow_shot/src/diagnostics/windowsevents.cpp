@@ -204,8 +204,6 @@ QJsonObject normalizeEvent(const QString& xml, const QString& appDirectory, bool
     QString role;
     if (name == app::edition::executableName())
         role = QStringLiteral("application");
-    else if (name == app::edition::updaterName())
-        role = QStringLiteral("updater");
     else if (name == u"crashpad_handler.exe") {
         if (fullPath == name && wer)
             needsReportMatch = true;
@@ -213,12 +211,7 @@ QJsonObject normalizeEvent(const QString& xml, const QString& appDirectory, bool
             return {};
         role = QStringLiteral("crashpad_handler");
     } else {
-        static const QRegularExpression runtime(
-            QStringLiteral(R"(\Asnow-ocr-process-\d+\.\d+\.\d+-windows-(x64|arm64)\.exe\z)"));
-        if (name == u"snow-ocr-process.exe" || runtime.match(name).hasMatch())
-            role = QStringLiteral("ocr");
-        else
-            return {};
+        return {};
     }
 
     QJsonObject result{{QStringLiteral("provider"), provider},

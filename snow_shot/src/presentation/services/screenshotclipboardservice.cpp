@@ -71,18 +71,12 @@ class FileObservingMimeData : public QMimeData {
 // representation when a reader requests it. Decoded pixels belong to that reader.
 class PngClipboardMimeData final : public FileObservingMimeData {
   public:
-    PngClipboardMimeData(QByteArray png, QByteArray placement, QByteArray appearance,
-                         const QString& filePath, std::shared_ptr<std::atomic_bool> fileUrlRead)
+    PngClipboardMimeData(QByteArray png, const QString& filePath,
+                         std::shared_ptr<std::atomic_bool> fileUrlRead)
         : FileObservingMimeData(std::move(fileUrlRead)) {
 #ifdef Q_OS_MACOS
         snow_shot::platform::macos::initializeImageClipboardConverter();
 #endif
-        ensureScreenshotClipboardPlacementMimeSupport();
-        ensureScreenshotClipboardAppearanceMimeSupport();
-        if (!appearance.isEmpty())
-            setData(screenshotClipboardAppearanceNativeMimeType(), std::move(appearance));
-        if (!placement.isEmpty())
-            setData(screenshotClipboardPlacementNativeMimeType(), std::move(placement));
         setData(QStringLiteral("image/png"), std::move(png));
         if (!filePath.isEmpty())
             setUrls({QUrl::fromLocalFile(filePath)});
@@ -194,17 +188,14 @@ ClipboardPublishAttempt publishQtMimeData(QPointer<QClipboard> clipboard, QMimeD
 
 #ifndef Q_OS_WIN
 ClipboardPublishAttempt
-publishPngClipboard(QClipboard* clipboard, const QByteArray& png, const QByteArray& placement,
-                    const QByteArray& appearance, const QString& filePath,
+publishPngClipboard(QClipboard* clipboard, const QByteArray& png, const QString& filePath,
                     [[maybe_unused]] ScreenshotClipboardService::PublicationId id) {
 #ifdef Q_OS_MACOS
     if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
-        ensureScreenshotClipboardPlacementMimeSupport();
-        ensureScreenshotClipboardAppearanceMimeSupport();
         if (!ScreenshotClipboardService::publicationCurrent(id))
             return {ScreenshotClipboardCommitFailure::None, 0, true};
-        const auto revision = snow_shot::platform::macos::publishImageClipboard(
-            clipboard, png, placement, appearance, filePath);
+        const auto revision =
+            snow_shot::platform::macos::publishImageClipboard(clipboard, png, filePath);
         if (!revision)
             return {ScreenshotClipboardCommitFailure::PublishFailed};
         return {ScreenshotClipboardCommitFailure::None, 0,
@@ -213,9 +204,8 @@ publishPngClipboard(QClipboard* clipboard, const QByteArray& png, const QByteArr
 #endif
     const auto fileUrlRead =
         filePath.isEmpty() ? nullptr : std::make_shared<std::atomic_bool>(false);
-    return publishQtMimeData(
-        clipboard, new PngClipboardMimeData(png, placement, appearance, filePath, fileUrlRead),
-        ScreenshotClipboardCommitFailure::PublishFailed, fileUrlRead.get());
+    return publishQtMimeData(clipboard, new PngClipboardMimeData(png, filePath, fileUrlRead),
+                             ScreenshotClipboardCommitFailure::PublishFailed, fileUrlRead.get());
 }
 #endif
 
@@ -600,7 +590,6 @@ ClipboardPublishAttempt publishClipboardFormats(std::span<const NativeClipboardF
 }
 
 ClipboardPublishAttempt publishClipboardPayload(void** pngHandle, void** dibHandle,
-                                                void** placementHandle, void** appearanceHandle,
                                                 void** fileHandle,
                                                 ScreenshotClipboardService::PublicationId id) {
     if (*pngHandle == nullptr || *dibHandle == nullptr)
@@ -608,12 +597,6 @@ ClipboardPublishAttempt publishClipboardPayload(void** pngHandle, void** dibHand
     const std::array formats{
         NativeClipboardFormat{RegisterClipboardFormatW(L"PNG"), pngHandle},
         NativeClipboardFormat{CF_DIB, dibHandle},
-        NativeClipboardFormat{
-            *placementHandle ? RegisterClipboardFormatW(L"SnowShotScreenshotPlacement") : 0,
-            placementHandle},
-        NativeClipboardFormat{
-            *appearanceHandle ? RegisterClipboardFormatW(L"SnowShotScreenshotAppearance") : 0,
-            appearanceHandle},
         NativeClipboardFormat{CF_HDROP, fileHandle}};
     return publishClipboardFormats(formats, id);
 }
@@ -649,9 +632,7 @@ class NativeClipboardData {
     bool m_valid = true;
 };
 
-std::shared_ptr<NativeClipboardData> prepareClipboardFiles(const QList<QUrl>& urls,
-                                                           const QByteArray& placement,
-                                                           const QByteArray& appearance) {
+std::shared_ptr<NativeClipboardData> prepareClipboardFiles(const QList<QUrl>& urls) {
     auto payload = std::make_shared<NativeClipboardData>();
     const auto data = snow_shot::presentation::clipboard_detail::encodeWindowsClipboardFiles(urls);
     if (!data.isValid())
@@ -660,10 +641,6 @@ std::shared_ptr<NativeClipboardData> prepareClipboardFiles(const QList<QUrl>& ur
     payload->add(RegisterClipboardFormatW(L"UniformResourceLocatorW"), data.wideUrl);
     payload->add(RegisterClipboardFormatW(L"UniformResourceLocator"), data.url);
     payload->add(RegisterClipboardFormatW(L"Preferred DropEffect"), data.preferredDropEffect);
-    if (!placement.isEmpty())
-        payload->add(RegisterClipboardFormatW(L"SnowShotScreenshotPlacement"), placement);
-    if (!appearance.isEmpty())
-        payload->add(RegisterClipboardFormatW(L"SnowShotScreenshotAppearance"), appearance);
     return payload;
 }
 
@@ -690,15 +667,13 @@ QByteArray windowsClipboardHtml(const QString& html) {
 }
 
 std::shared_ptr<NativeClipboardData> prepareNativeMimeData(const QMimeData& mime) {
-    const auto placement = screenshotClipboardPlacementNativeMimeType();
-    const auto appearance = screenshotClipboardAppearanceNativeMimeType();
     std::shared_ptr<NativeClipboardData> payload;
     if (mime.hasUrls()) {
         const auto urls = mime.urls();
         if (urls.isEmpty() || !std::all_of(urls.cbegin(), urls.cend(),
                                            [](const QUrl& url) { return url.isLocalFile(); }))
             return {};
-        payload = prepareClipboardFiles(urls, mime.data(placement), mime.data(appearance));
+        payload = prepareClipboardFiles(urls);
         if (!payload)
             return std::make_shared<NativeClipboardData>(); // Invalid local-file payload.
     } else {
@@ -707,8 +682,7 @@ std::shared_ptr<NativeClipboardData> prepareNativeMimeData(const QMimeData& mime
         payload = std::make_shared<NativeClipboardData>();
     }
     for (const auto& format : mime.formats()) {
-        if (mime.hasUrls() && (format == QStringLiteral("text/uri-list") || format == placement ||
-                               format == appearance))
+        if (mime.hasUrls() && format == QStringLiteral("text/uri-list"))
             continue;
         if (format == QStringLiteral("text/plain")) {
             auto text = mime.text();
@@ -730,6 +704,16 @@ std::shared_ptr<NativeClipboardData> prepareNativeMimeData(const QMimeData& mime
     return payload;
 }
 } // namespace
+#endif
+
+#if defined(Q_OS_WIN) || defined(_WIN32)
+quint64 screenshotClipboardRevision() {
+    return GetClipboardSequenceNumber();
+}
+#elif !defined(Q_OS_MACOS)
+quint64 screenshotClipboardRevision() {
+    return 0;
+}
 #endif
 
 bool ScreenshotClipboardService::claimPublication(PublicationId id) {
@@ -883,21 +867,13 @@ void ScreenshotClipboardPayload::reset() noexcept {
         GlobalFree(static_cast<HGLOBAL>(m_dibHandle));
     if (m_pngHandle != nullptr)
         GlobalFree(static_cast<HGLOBAL>(m_pngHandle));
-    if (m_placementHandle != nullptr)
-        GlobalFree(static_cast<HGLOBAL>(m_placementHandle));
     m_dibHandle = nullptr;
     m_pngHandle = nullptr;
-    if (m_appearanceHandle != nullptr)
-        GlobalFree(static_cast<HGLOBAL>(m_appearanceHandle));
-    m_placementHandle = nullptr;
-    m_appearanceHandle = nullptr;
     if (m_fileHandle != nullptr)
         GlobalFree(static_cast<HGLOBAL>(m_fileHandle));
     m_fileHandle = nullptr;
 #endif
     m_pngBytes.clear();
-    m_placementBytes.clear();
-    m_appearanceBytes.clear();
     m_filePath.clear();
     m_filePublished = {};
 }
@@ -920,13 +896,9 @@ ScreenshotClipboardPayload::operator=(ScreenshotClipboardPayload&& other) noexce
 #if defined(Q_OS_WIN) || defined(_WIN32)
     m_dibHandle = std::exchange(other.m_dibHandle, nullptr);
     m_pngHandle = std::exchange(other.m_pngHandle, nullptr);
-    m_placementHandle = std::exchange(other.m_placementHandle, nullptr);
-    m_appearanceHandle = std::exchange(other.m_appearanceHandle, nullptr);
     m_fileHandle = std::exchange(other.m_fileHandle, nullptr);
 #endif
     m_pngBytes = std::move(other.m_pngBytes);
-    m_placementBytes = std::move(other.m_placementBytes);
-    m_appearanceBytes = std::move(other.m_appearanceBytes);
     m_filePath = std::move(other.m_filePath);
     m_filePublished = std::exchange(other.m_filePublished, {});
     return *this;
@@ -935,8 +907,6 @@ ScreenshotClipboardPayload::operator=(ScreenshotClipboardPayload&& other) noexce
 bool ScreenshotClipboardPayload::isValid() const {
 #if defined(Q_OS_WIN) || defined(_WIN32)
     return m_dibHandle != nullptr && m_pngHandle != nullptr && !m_pngBytes.isEmpty() &&
-           (m_placementBytes.isEmpty() || m_placementHandle != nullptr) &&
-           (m_appearanceBytes.isEmpty() || m_appearanceHandle != nullptr) &&
            (m_filePath.isEmpty() || m_fileHandle != nullptr);
 #else
     return !m_pngBytes.isEmpty();
@@ -945,9 +915,7 @@ bool ScreenshotClipboardPayload::isValid() const {
 
 ScreenshotClipboardPayload
 ScreenshotClipboardService::prepare(const ScreenshotImageRowSource& source,
-                                    ScreenshotImageEncodingOptions encoding,
-                                    std::optional<ScreenshotClipboardPlacement> placement,
-                                    std::optional<ScreenshotClipboardAppearance> appearance) {
+                                    ScreenshotImageEncodingOptions encoding) {
     SNOW_SHOT_CLIPBOARD_PERF_SCOPE("clipboard.prepare_total");
     if (!source.isValid() || (source.cancellationRequested && source.cancellationRequested()))
         return {};
@@ -978,24 +946,12 @@ ScreenshotClipboardService::prepare(const ScreenshotImageRowSource& source,
     SNOW_SHOT_CLIPBOARD_PERF_COUNTER("clipboard.png_encoded", 1);
     ScreenshotClipboardPayload payload;
     payload.m_pngBytes = std::move(png);
-    if (placement) {
-        placement->rasterSize = source.size;
-        payload.m_placementBytes = encodeScreenshotClipboardPlacement(*placement);
-    }
-    if (appearance) {
-        appearance->rasterSize = source.size;
-        payload.m_appearanceBytes = encodeScreenshotClipboardAppearance(*appearance);
-    }
 #if defined(Q_OS_WIN) || defined(_WIN32)
     payload.m_dibHandle = dib.finish();
     // Retain successfully encoded bytes even if native allocation fails. Concurrent PNG
     // consumers can still use their encoding; the clipboard payload reports invalid ownership.
     if (payload.m_dibHandle) {
         payload.m_pngHandle = copyToGlobal(payload.m_pngBytes);
-        if (!payload.m_placementBytes.isEmpty())
-            payload.m_placementHandle = copyToGlobal(payload.m_placementBytes);
-        if (!payload.m_appearanceBytes.isEmpty())
-            payload.m_appearanceHandle = copyToGlobal(payload.m_appearanceBytes);
     }
 #endif
     if (source.cancellationRequested && source.cancellationRequested())
@@ -1009,17 +965,11 @@ ScreenshotClipboardService::clonePrepared(const ScreenshotClipboardPayload& sour
         return {};
     ScreenshotClipboardPayload result;
     result.m_pngBytes = source.m_pngBytes;
-    result.m_placementBytes = source.m_placementBytes;
-    result.m_appearanceBytes = source.m_appearanceBytes;
     result.m_filePath = source.m_filePath;
     result.m_filePublished = source.m_filePublished;
 #if defined(Q_OS_WIN) || defined(_WIN32)
     result.m_dibHandle = cloneGlobal(static_cast<HGLOBAL>(source.m_dibHandle));
     result.m_pngHandle = copyToGlobal(result.m_pngBytes);
-    if (!result.m_placementBytes.isEmpty())
-        result.m_placementHandle = copyToGlobal(result.m_placementBytes);
-    if (!result.m_appearanceBytes.isEmpty())
-        result.m_appearanceHandle = copyToGlobal(result.m_appearanceBytes);
     if (source.m_fileHandle)
         result.m_fileHandle = cloneGlobal(static_cast<HGLOBAL>(source.m_fileHandle));
 #endif
@@ -1052,34 +1002,21 @@ ScreenshotClipboardPayload ScreenshotClipboardService::withFile(ScreenshotClipbo
     return payload;
 }
 
-ScreenshotClipboardPayload ScreenshotClipboardService::prepareEncoded(
-    const ScreenshotImageRowSource& source, const QByteArray& png,
-    std::optional<ScreenshotClipboardPlacement> placement,
-    std::optional<ScreenshotClipboardAppearance> appearance) {
+ScreenshotClipboardPayload
+ScreenshotClipboardService::prepareEncoded(const ScreenshotImageRowSource& source,
+                                           const QByteArray& png) {
     SNOW_SHOT_CLIPBOARD_PERF_SCOPE("clipboard.prepare_native");
     if (!source.isValid() || png.isEmpty() ||
         (source.cancellationRequested && source.cancellationRequested())) {
         return {};
     }
     ScreenshotClipboardPayload payload;
-    if (placement) {
-        placement->rasterSize = source.size;
-        payload.m_placementBytes = encodeScreenshotClipboardPlacement(*placement);
-    }
-    if (appearance) {
-        appearance->rasterSize = source.size;
-        payload.m_appearanceBytes = encodeScreenshotClipboardAppearance(*appearance);
-    }
     payload.m_pngBytes = png;
 #if defined(Q_OS_WIN) || defined(_WIN32)
     payload.m_dibHandle = prepareDib(source);
     if (payload.m_dibHandle == nullptr)
         return {};
     payload.m_pngHandle = copyToGlobal(payload.m_pngBytes);
-    if (!payload.m_placementBytes.isEmpty())
-        payload.m_placementHandle = copyToGlobal(payload.m_placementBytes);
-    if (!payload.m_appearanceBytes.isEmpty())
-        payload.m_appearanceHandle = copyToGlobal(payload.m_appearanceBytes);
 #endif
     if (source.cancellationRequested && source.cancellationRequested())
         return {};
@@ -1088,11 +1025,8 @@ ScreenshotClipboardPayload ScreenshotClipboardService::prepareEncoded(
 
 ScreenshotClipboardPayload
 ScreenshotClipboardService::prepareImage(const QImage& image,
-                                         ScreenshotImageEncodingOptions encoding,
-                                         std::optional<ScreenshotClipboardPlacement> placement,
-                                         std::optional<ScreenshotClipboardAppearance> appearance) {
-    return prepare(snow_shot::image_codec::srgbRowSource(image), encoding, std::move(placement),
-                   std::move(appearance));
+                                         ScreenshotImageEncodingOptions encoding) {
+    return prepare(snow_shot::image_codec::srgbRowSource(image), encoding);
 }
 
 ScreenshotClipboardCommitHandle
@@ -1123,10 +1057,9 @@ ScreenshotClipboardService::commit(QClipboard* clipboard, QObject* receiver,
         }
         if (!sharedPayload->isValid())
             return ClipboardPublishAttempt{ScreenshotClipboardCommitFailure::InvalidPayload, 0};
-        const auto result = publishClipboardPayload(
-            &sharedPayload->m_pngHandle, &sharedPayload->m_dibHandle,
-            &sharedPayload->m_placementHandle, &sharedPayload->m_appearanceHandle,
-            &sharedPayload->m_fileHandle, publicationId);
+        const auto result =
+            publishClipboardPayload(&sharedPayload->m_pngHandle, &sharedPayload->m_dibHandle,
+                                    &sharedPayload->m_fileHandle, publicationId);
         if (result.transferred)
             sharedPayload->confirmFilePublication();
         return result;
@@ -1144,9 +1077,8 @@ ScreenshotClipboardService::commit(QClipboard* clipboard, QObject* receiver,
         if (!sharedPayload->isValid()) {
             return ClipboardPublishAttempt{ScreenshotClipboardCommitFailure::InvalidPayload, 0};
         }
-        const auto result = publishPngClipboard(
-            guardedClipboard, sharedPayload->m_pngBytes, sharedPayload->m_placementBytes,
-            sharedPayload->m_appearanceBytes, sharedPayload->m_filePath, publicationId);
+        const auto result = publishPngClipboard(guardedClipboard, sharedPayload->m_pngBytes,
+                                                sharedPayload->m_filePath, publicationId);
         if (result.transferred)
             sharedPayload->confirmFilePublication();
         sharedPayload->reset();
@@ -1195,19 +1127,12 @@ ScreenshotClipboardCommitHandle ScreenshotClipboardService::startMimeCommit(
     auto state = std::make_shared<ScreenshotClipboardCommitState>();
     const auto* mimeData = mime.get();
     auto holder = std::make_shared<std::unique_ptr<QMimeData>>(std::move(mime));
-    const auto placementFormat = screenshotClipboardPlacementNativeMimeType();
-    const auto appearanceFormat = screenshotClipboardAppearanceNativeMimeType();
     const auto formats = mimeData->formats();
-    const bool fileOnly = mimeData->hasUrls() &&
-                          std::all_of(formats.begin(), formats.end(),
-                                      [&placementFormat, &appearanceFormat](const QString& format) {
-                                          return format == QStringLiteral("text/uri-list") ||
-                                                 format == placementFormat ||
-                                                 format == appearanceFormat;
-                                      });
+    const bool fileOnly =
+        mimeData->hasUrls() &&
+        std::all_of(formats.begin(), formats.end(),
+                    [](const QString& format) { return format == QStringLiteral("text/uri-list"); });
     const QList<QUrl> fileUrls = fileOnly ? mimeData->urls() : QList<QUrl>{};
-    const QByteArray placementBytes = fileOnly ? mimeData->data(placementFormat) : QByteArray{};
-    const QByteArray appearanceBytes = fileOnly ? mimeData->data(appearanceFormat) : QByteArray{};
     ClipboardCommitOperation::Attempt nativePublication;
 #if defined(Q_OS_WIN) || defined(_WIN32)
     if (QGuiApplication::platformName() == QStringLiteral("windows")) {
@@ -1223,8 +1148,7 @@ ScreenshotClipboardCommitHandle ScreenshotClipboardService::startMimeCommit(
     // Reading a lazy MIME object or releasing it after native conversion can run user code.
     if (!guardedReceiver)
         return {};
-    auto attempt = [guardedClipboard, holder, publicationId, fileUrls, placementFormat,
-                    placementBytes, appearanceFormat, appearanceBytes,
+    auto attempt = [guardedClipboard, holder, publicationId, fileUrls,
                     filesTransferred = std::move(filesTransferred),
                     nativePublication = std::move(nativePublication)]() {
         if (!claimPublication(publicationId)) {
@@ -1249,10 +1173,6 @@ ScreenshotClipboardCommitHandle ScreenshotClipboardService::startMimeCommit(
                 filesTransferred ? std::make_shared<std::atomic_bool>(false) : nullptr;
             auto* attemptMime = new FileObservingMimeData(fileUrlRead);
             attemptMime->setUrls(fileUrls);
-            if (!placementBytes.isEmpty())
-                attemptMime->setData(placementFormat, placementBytes);
-            if (!appearanceBytes.isEmpty())
-                attemptMime->setData(appearanceFormat, appearanceBytes);
             return confirmFileTransfer(publishQtMimeData(guardedClipboard, attemptMime,
                                                          ScreenshotClipboardCommitFailure::Busy,
                                                          fileUrlRead.get()));
@@ -1286,16 +1206,14 @@ bool ScreenshotClipboardService::publish(QClipboard* clipboard,
         return false;
 #if defined(Q_OS_WIN) || defined(_WIN32)
     Q_UNUSED(clipboard);
-    const auto result = publishClipboardPayload(
-        &payload.m_pngHandle, &payload.m_dibHandle, &payload.m_placementHandle,
-        &payload.m_appearanceHandle, &payload.m_fileHandle, id);
+    const auto result =
+        publishClipboardPayload(&payload.m_pngHandle, &payload.m_dibHandle, &payload.m_fileHandle, id);
 #else
     if (clipboard == nullptr || !payload.isValid()) {
         qWarning("Screenshot clipboard is unavailable");
         return false;
     }
-    const auto result = publishPngClipboard(clipboard, payload.m_pngBytes, payload.m_placementBytes,
-                                            payload.m_appearanceBytes, payload.m_filePath, id);
+    const auto result = publishPngClipboard(clipboard, payload.m_pngBytes, payload.m_filePath, id);
 #endif
     if (result.transferred)
         payload.confirmFilePublication();

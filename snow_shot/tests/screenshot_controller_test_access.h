@@ -51,10 +51,6 @@ class ScreenshotControllerTestAccess {
   public:
     static void setManualSaveDialog(ScreenshotController& controller,
                                     std::function<QString(const QString&, QString*)> choose);
-    static void publishSaveHistory(ScreenshotController& controller,
-                                   std::shared_ptr<ScreenshotExportArtifact> artifact);
-    static void publishRecognitionPayload(ScreenshotController& controller,
-                                          std::unique_ptr<QMimeData> mime);
     static void setShutterSoundPlayer(ScreenshotController& controller, std::function<void()> play);
     static void prepareSelection(ScreenshotController& controller, QImage image,
                                  const ScreenshotSelectionParams& selection,
@@ -76,9 +72,6 @@ class ScreenshotControllerTestAccess {
                                            ScreenshotController::CaptureAction action,
                                            ScreenshotController::CaptureOrigin origin);
     [[nodiscard]] static bool exportActive(const ScreenshotController& controller);
-    [[nodiscard]] static bool imageEditingHandoffPending(const ScreenshotController& controller);
-    [[nodiscard]] static bool clipboardFormulaPending(const ScreenshotController& controller);
-    [[nodiscard]] static quint64 clipboardPinGeneration(const ScreenshotController& controller);
     static void setDisplayScale(ScreenshotController& controller, qreal scale);
     static void setCursorPatch(ScreenshotController& controller, QImage patch, QPoint position);
     static void prepareRecaptureInput(ScreenshotController& controller, QWidget& hiddenWindow,
@@ -102,7 +95,6 @@ class ScreenshotControllerTestAccess {
     scrollingCapturePausedForExport(const ScreenshotController& controller);
     [[nodiscard]] static bool
     scrollingCapturePausedForExport(const ScreenshotScrollingCaptureController& controller);
-    static ScreenshotHistoryService& history(ScreenshotController& controller);
     static ScreenshotToolbarCommandSink& commands(ScreenshotController& controller);
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     static void setQrRecognition(ScreenshotController& controller,

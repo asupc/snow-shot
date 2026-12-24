@@ -133,7 +133,7 @@ ScreenshotImageRowSource withCancellation(const ScreenshotImageRowSource& source
 // cache allocation/admission is optional; large outputs keep the bounded streaming path.
 std::optional<ScreenshotImageRowSource> cachedScaledOutputRows(const ScreenshotImageRowSource& rows,
                                                                QSize size) {
-    const auto bytes = screenshot_pinned_render::rasterBytes(size);
+    const auto bytes = screenshot_export_memory::rasterBytes(size);
     const auto working = snow_shot::image_codec::resizeWorkingBytes(rows.size, size);
     if (!bytes || !working || *bytes > kMaximumScaledOutputCacheBytes)
         return std::nullopt;
@@ -149,7 +149,7 @@ std::optional<ScreenshotImageRowSource> cachedScaledOutputRows(const ScreenshotI
         if (!storage->reservation)
             return std::nullopt;
         qint64 scratchBytes = *working;
-        if (!screenshot_pinned_render::addBytes(scratchBytes, kOutputReaderCacheBytes))
+        if (!screenshot_export_memory::addBytes(scratchBytes, kOutputReaderCacheBytes))
             return std::nullopt;
         scratch = rows.reserveResources(0, scratchBytes, &error);
         if (!scratch)
@@ -194,7 +194,7 @@ ScreenshotImageRowSource scaledOutputRows(ScreenshotImageRowSource rows, QSize s
     if (rows.reserveResources) {
         QString error;
         qint64 retained = resources->retainedBytes;
-        if (!screenshot_pinned_render::addBytes(retained, kOutputReaderCacheBytes))
+        if (!screenshot_export_memory::addBytes(retained, kOutputReaderCacheBytes))
             return {};
         owner = rows.reserveResources(retained, resources->scratchBytes, &error);
         if (!owner)
@@ -264,31 +264,23 @@ void ScreenshotExportSource::prepareOutputScale() {
         qint64 bytes = working ? working(size) : 0;
         const QSize output = screenshotHiDpiImageSize(size, scale);
         const auto resize = snow_shot::image_codec::resizeWorkingBytes(size, output);
-        const auto raster = screenshot_pinned_render::rasterBytes(output);
-        if (!resize || !raster || !screenshot_pinned_render::addBytes(bytes, *resize) ||
-            !screenshot_pinned_render::addBytes(bytes, *raster) ||
-            !screenshot_pinned_render::addBytes(bytes, kOutputReaderCacheBytes))
+        const auto raster = screenshot_export_memory::rasterBytes(output);
+        if (!resize || !raster || !screenshot_export_memory::addBytes(bytes, *resize) ||
+            !screenshot_export_memory::addBytes(bytes, *raster) ||
+            !screenshot_export_memory::addBytes(bytes, kOutputReaderCacheBytes))
             return std::numeric_limits<qint64>::max();
         return bytes;
     };
 }
 
-ScreenshotExportSource
-ScreenshotExportSource::fromImage(QImage image,
-                                  std::optional<ScreenshotClipboardPlacement> placement,
-                                  std::optional<ScreenshotClipboardAppearance> appearance) {
-    if (placement)
-        placement->rasterSize = image.size();
+ScreenshotExportSource ScreenshotExportSource::fromImage(QImage image) {
     // The artifact acquires its image once and caches the prepared output. Move the input out
     // so a scaled export does not retain the original raster for the artifact's lifetime.
-    auto source = fromImageLoader(
+    return fromImageLoader(
         [image = std::move(image)](QObject*, std::function<void(QImage)> complete) mutable {
             complete(std::exchange(image, {}));
             return true;
         });
-    source.m_clipboardPlacement = std::move(placement);
-    source.m_clipboardAppearance = std::move(appearance);
-    return source;
 }
 
 ScreenshotExportSource
@@ -296,38 +288,27 @@ ScreenshotExportSource::fromArtifact(std::shared_ptr<ScreenshotExportArtifact> a
     if (!artifact || !artifact->isValid() || artifact->isCancelled())
         return {};
     ScreenshotExportSource source;
-    source.m_clipboardPlacement = artifact->clipboardPlacement();
-    source.m_clipboardAppearance = artifact->clipboardAppearance();
-    source.m_imagePinPlacement = artifact->imagePinPlacement();
     source.m_rowSourceLoader = [artifact = std::move(artifact)](QObject* receiver, auto complete) {
         return artifact->requestRowSource(receiver, std::move(complete));
     };
     return source;
 }
 
-ScreenshotExportSource
-ScreenshotExportSource::fromRowSourceLoader(RowSourceLoader loader, qint64 maximumImagePixels,
-                                            std::optional<ImagePinPlacement> pinPlacement) {
+ScreenshotExportSource ScreenshotExportSource::fromRowSourceLoader(RowSourceLoader loader,
+                                                                   qint64 maximumImagePixels) {
     ScreenshotExportSource source;
     source.m_rowSourceLoader = std::move(loader);
     source.m_maximumImagePixels = maximumImagePixels;
-    source.m_imagePinPlacement = std::move(pinPlacement);
     return source;
 }
 
-ScreenshotExportSource
-ScreenshotExportSource::fromImageLoader(ImageLoader loader,
-                                        std::optional<ScreenshotClipboardPlacement> placement,
-                                        std::optional<ScreenshotClipboardAppearance> appearance) {
-    return fromDeferredImage(std::move(loader), {}, {}, std::move(placement),
-                             std::move(appearance));
+ScreenshotExportSource ScreenshotExportSource::fromImageLoader(ImageLoader loader) {
+    return fromDeferredImage(std::move(loader), {}, {});
 }
 
 ScreenshotExportSource
 ScreenshotExportSource::fromDeferredImage(ImageLoader loader, ImagePreparation preparation,
-                                          std::function<qint64(QSize)> workingBytes,
-                                          std::optional<ScreenshotClipboardPlacement> placement,
-                                          std::optional<ScreenshotClipboardAppearance> appearance) {
+                                          std::function<qint64(QSize)> workingBytes) {
     ImageResultLoader loadResult;
     if (loader) {
         loadResult = [loader = std::move(loader)](QObject* receiver, auto complete) {
@@ -337,33 +318,25 @@ ScreenshotExportSource::fromDeferredImage(ImageLoader loader, ImagePreparation p
         };
     }
     return fromDeferredImageResult(std::move(loadResult), std::move(preparation),
-                                   std::move(workingBytes), std::move(placement),
-                                   std::move(appearance));
+                                   std::move(workingBytes));
 }
 
-ScreenshotExportSource ScreenshotExportSource::fromDeferredImageResult(
-    ImageResultLoader loader, ImagePreparation preparation,
-    std::function<qint64(QSize)> workingBytes,
-    std::optional<ScreenshotClipboardPlacement> placement,
-    std::optional<ScreenshotClipboardAppearance> appearance) {
+ScreenshotExportSource
+ScreenshotExportSource::fromDeferredImageResult(ImageResultLoader loader,
+                                                ImagePreparation preparation,
+                                                std::function<qint64(QSize)> workingBytes) {
     ScreenshotExportSource source;
     source.m_imageLoader = std::move(loader);
-    source.m_clipboardPlacement = std::move(placement);
-    source.m_clipboardAppearance = std::move(appearance);
     source.m_loadedImagePreparation = std::move(preparation);
     source.m_loadedImageWorkingBytes = std::move(workingBytes);
     return source;
 }
 
-ScreenshotExportSource
-ScreenshotExportSource::fromProducer(ImageProducer producer, RowSourceFactory rowSourceFactory,
-                                     std::optional<ScreenshotClipboardPlacement> placement,
-                                     std::optional<ScreenshotClipboardAppearance> appearance) {
+ScreenshotExportSource ScreenshotExportSource::fromProducer(ImageProducer producer,
+                                                            RowSourceFactory rowSourceFactory) {
     ScreenshotExportSource source;
     source.m_imageProducer = std::move(producer);
     source.m_rowSourceFactory = std::move(rowSourceFactory);
-    source.m_clipboardPlacement = std::move(placement);
-    source.m_clipboardAppearance = std::move(appearance);
     return source;
 }
 
@@ -839,13 +812,13 @@ void ScreenshotExportArtifact::prepareScaledRowSource(ScreenshotImageRowSource s
         return;
     }
     const auto resize = snow_shot::image_codec::resizeResources(source.size, size);
-    const auto raster = screenshot_pinned_render::rasterBytes(size);
+    const auto raster = screenshot_export_memory::rasterBytes(size);
     qint64 workingBytes = kOutputReaderCacheBytes;
     if (!resize || !raster ||
-        !screenshot_pinned_render::addBytes(workingBytes, resize->retainedBytes) ||
-        !screenshot_pinned_render::addBytes(workingBytes, resize->scratchBytes) ||
+        !screenshot_export_memory::addBytes(workingBytes, resize->retainedBytes) ||
+        !screenshot_export_memory::addBytes(workingBytes, resize->scratchBytes) ||
         (*raster <= kMaximumScaledOutputCacheBytes &&
-         !screenshot_pinned_render::addBytes(workingBytes, *raster))) {
+         !screenshot_export_memory::addBytes(workingBytes, *raster))) {
         completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
                                                           "Image source unavailable"));
         return;
@@ -983,7 +956,7 @@ void ScreenshotExportArtifact::startImage() {
                 }
                 // Materialize the scaled rows only. The native scrolling canvas may be much
                 // larger, and rebuilding it would repeat the resize already used by encoders.
-                const auto bytes = screenshot_pinned_render::rasterBytes(rows.size);
+                const auto bytes = screenshot_export_memory::rasterBytes(rows.size);
                 auto job = ScreenshotExportCoordinator::shared().submit(
                     guarded, ScreenshotExportCoordinator::Priority::Foreground,
                     [rows](const ScreenshotExportCancellation& cancellation) {
@@ -1312,8 +1285,6 @@ void ScreenshotExportArtifact::startPngFromRows(int compressionLevel,
                    : ScreenshotExportCoordinator::Priority::Background,
         [source = std::move(source), encoded, subscribers, clipboardSubscribers, clipboard,
          observed = m_impl->encodingStarted, compression = m_impl->compressionLevel,
-         placement = m_impl->source.m_clipboardPlacement,
-         appearance = m_impl->source.m_clipboardAppearance,
          compressionLevel](const ScreenshotExportCancellation& cancellation) {
             // Subscriber callbacks own any consumer output leases. Keep them
             // alive until the encoder unwinds, even after artifact cancellation.
@@ -1330,7 +1301,7 @@ void ScreenshotExportArtifact::startPngFromRows(int compressionLevel,
                 source, [&cancellation] { return cancellation.isCancellationRequested(); });
             if (clipboard) {
                 *clipboard = ScreenshotClipboardService::prepare(
-                    rows, ScreenshotImageEncodingOptions{100, compression}, placement, appearance);
+                    rows, ScreenshotImageEncodingOptions{100, compression});
                 if (!clipboard->pngBytes().isEmpty()) {
                     auto png = snow_shot::storage::PreparedPngImage::fromBytes(
                         rows.size, std::make_shared<const QByteArray>(clipboard->pngBytes()));
@@ -1516,36 +1487,6 @@ void ScreenshotExportArtifact::completePng(int compressionLevel,
     }
 }
 
-std::optional<ScreenshotExportSource::ImagePinPlacement>
-ScreenshotExportArtifact::imagePinPlacement() const {
-    assertOwnerThread();
-    return m_impl->source.m_imagePinPlacement;
-}
-
-std::optional<ScreenshotClipboardPlacement> ScreenshotExportArtifact::clipboardPlacement() const {
-    assertOwnerThread();
-    QMutexLocker lock(&m_impl->mutex);
-    auto placement = m_impl->source.m_clipboardPlacement;
-    if (placement && m_impl->rowSource.isValid())
-        placement->rasterSize = m_impl->rowSource.size;
-    else if (placement && !m_impl->image.isNull())
-        placement->rasterSize = m_impl->image.size();
-    return placement;
-}
-
-std::optional<ScreenshotClipboardAppearance> ScreenshotExportArtifact::clipboardAppearance() const {
-    assertOwnerThread();
-    if (!m_impl)
-        return {};
-    QMutexLocker lock(&m_impl->mutex);
-    auto appearance = m_impl->source.m_clipboardAppearance;
-    if (appearance && m_impl->rowSource.isValid())
-        appearance->rasterSize = m_impl->rowSource.size;
-    else if (appearance && !m_impl->image.isNull())
-        appearance->rasterSize = m_impl->image.size();
-    return appearance;
-}
-
 bool ScreenshotExportArtifact::requestClipboard(QObject* receiver, ClipboardCallback callback) {
     assertOwnerThread();
     if (receiver == nullptr || !callback || isCancelled())
@@ -1650,14 +1591,11 @@ bool ScreenshotExportArtifact::prepareClipboard(QObject* receiver, QByteArray ca
             screenshot_export_memory::clipboardWorkingBytes(source.size, canonicalPng.size());
         ScreenshotExportJobHandle job = ScreenshotExportCoordinator::shared().submit(
             receiver, ScreenshotExportCoordinator::Priority::Foreground,
-            [source = std::move(source), canonicalPng, payload,
-             placement = guardedArtifact->m_impl->source.m_clipboardPlacement,
-             appearance = guardedArtifact->m_impl->source.m_clipboardAppearance](
-                const ScreenshotExportCancellation& cancellation) mutable {
+            [source = std::move(source), canonicalPng,
+             payload](const ScreenshotExportCancellation& cancellation) mutable {
                 ScreenshotImageRowSource rows = withCancellation(
                     source, [&cancellation] { return cancellation.isCancellationRequested(); });
-                *payload = ScreenshotClipboardService::prepareEncoded(rows, canonicalPng, placement,
-                                                                      appearance);
+                *payload = ScreenshotClipboardService::prepareEncoded(rows, canonicalPng);
                 return payload->isValid() ? ScreenshotExportTaskResult{}
                                           : ScreenshotExportTaskResult::failure(
                                                 cancellation.isCancellationRequested()

@@ -18,12 +18,6 @@ constexpr int kSelectionToolbarGap = 4;
 [[nodiscard]] bool hasValidSelection(const QRect& selection) {
     return selection.width() >= 1 && selection.height() >= 1;
 }
-
-void updateOcrAvailability(ScreenshotOverlayCoordinator& overlayCoordinator, bool available) {
-    if (ScreenshotToolbarWindow* toolbar = overlayCoordinator.toolbar()) {
-        toolbar->setRecognitionEnabled(available);
-    }
-}
 } // namespace
 
 ScreenshotToolbarPresenter::ScreenshotToolbarPresenter(
@@ -45,7 +39,6 @@ void ScreenshotToolbarPresenter::hideMainToolbar() {
 
 void ScreenshotToolbarPresenter::showToolbar(const ScreenshotToolbarPresentationState& state) {
     m_overlayCoordinator.ensureToolbar();
-    updateOcrAvailability(m_overlayCoordinator, state.ocrAvailable);
     updateSelectionToolbarState(state);
     moveToolbar(state);
     m_overlayCoordinator.showToolbar();
@@ -57,7 +50,6 @@ void ScreenshotToolbarPresenter::hideSelectionToolbar() {
 
 void ScreenshotToolbarPresenter::showSelectionToolbar(
     const ScreenshotToolbarPresentationState& state) {
-    updateOcrAvailability(m_overlayCoordinator, state.ocrAvailable);
     if (!hasValidSelection(state.selectionPixels) || state.inactive) {
         hideSelectionToolbar();
         return;
@@ -95,7 +87,6 @@ void ScreenshotToolbarPresenter::updateSelectionToolbarState(
         toolbar->setLayoutCompactionState(state.layoutCompaction, state.layoutCompactionAvailable,
                                           display && display->canvasUsesPoints);
     }
-    updateOcrAvailability(m_overlayCoordinator, state.ocrAvailable);
     if (m_overlayCoordinator.selectionToolbarHidden()) {
         return;
     }

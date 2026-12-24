@@ -562,9 +562,7 @@ class SettingsPageWidget::Impl {
                                 ? ShortcutKeyRowConfig::ValidationScope::ScreenshotShortcut
                             : payload.scope == settings::SettingsLocalShortcutScope::Drawing
                                 ? ShortcutKeyRowConfig::ValidationScope::DrawingShortcut
-                            : payload.scope == settings::SettingsLocalShortcutScope::ScreenRecording
-                                ? ShortcutKeyRowConfig::ValidationScope::RecordingShortcut
-                                : ShortcutKeyRowConfig::ValidationScope::PinnedWindowShortcut;
+                                : ShortcutKeyRowConfig::ValidationScope::RecordingShortcut;
                         config.allowModifierOnlyAlt =
                             payload.scope == settings::SettingsLocalShortcutScope::Screenshot &&
                             payload.shortcutId == QStringLiteral("toggle_guides");
@@ -658,9 +656,7 @@ class SettingsPageWidget::Impl {
                             payload.renderer ==
                                 settings::SettingsCustomRenderer::ScreenshotToolbarEditor ||
                             payload.renderer ==
-                                settings::SettingsCustomRenderer::RecordingToolbarEditor ||
-                            payload.renderer ==
-                                settings::SettingsCustomRenderer::PinnedToolbarEditor) {
+                                settings::SettingsCustomRenderer::RecordingToolbarEditor) {
                             runtime.anchor = new QWidget(list);
                             runtime.anchor->setObjectName(settings::generatedObjectName(
                                 QStringLiteral("settings-item"), definition.id));

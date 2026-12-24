@@ -2,7 +2,7 @@
 #include <QGuiApplication>
 #include <QWidget>
 #ifdef Q_OS_WIN
-#include "../../platform/windows/pinnedwindownative.h"
+#include <windows.h>
 #endif
 
 namespace snow_shot::presentation {
@@ -20,7 +20,34 @@ NSWindowCollectionBehavior globalCanvasCollectionBehavior(NSWindowCollectionBeha
 
 bool setGlobalCanvasInputTransparent(QWidget* window, bool transparent) {
 #ifdef Q_OS_WIN
-    return screenshot_pinned_window_native::setInputTransparent(window->winId(), transparent);
+    if (QGuiApplication::platformName() != QStringLiteral("windows")) {
+        return true;
+    }
+    const HWND hwnd = reinterpret_cast<HWND>(window->winId());
+    if (hwnd == nullptr) {
+        return false;
+    }
+    SetLastError(ERROR_SUCCESS);
+    const LONG_PTR currentStyle = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    if (currentStyle == 0 && GetLastError() != ERROR_SUCCESS) {
+        return false;
+    }
+    constexpr LONG_PTR passThroughStyles = WS_EX_TRANSPARENT | WS_EX_NOACTIVATE;
+    const LONG_PTR requestedStyle =
+        transparent ? currentStyle | passThroughStyles : currentStyle & ~passThroughStyles;
+    if (requestedStyle != currentStyle) {
+        SetLastError(ERROR_SUCCESS);
+        const LONG_PTR previousStyle = SetWindowLongPtr(hwnd, GWL_EXSTYLE, requestedStyle);
+        if (previousStyle == 0 && GetLastError() != ERROR_SUCCESS) {
+            return false;
+        }
+    }
+    if (SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                     SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) ==
+        FALSE) {
+        return false;
+    }
+    return true;
 #elif defined(Q_OS_MACOS)
     if (QGuiApplication::platformName() == QStringLiteral("cocoa")) {
         NSView* view = reinterpret_cast<NSView*>(window->winId());

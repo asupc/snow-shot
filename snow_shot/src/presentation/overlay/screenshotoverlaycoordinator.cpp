@@ -9,7 +9,6 @@
 #include "snow_shot/presentation/screenshotoverlayeventsink.h"
 #include "snow_shot/presentation/screenshotoverlaywindow.h"
 #include "snow_draw_qt/snow_canvas_widget.h"
-#include "../pinned/screenshotpintoperfinstrumentation.h"
 
 #include <QGuiApplication>
 #include <QScreen>
@@ -134,7 +133,6 @@ void ScreenshotOverlayCoordinator::hideOverlayWindowsImmediately(
     // Cocoa must detach its compositor frame before hiding. The renderer and
     // backing store can wait until the export no longer needs them.
     m_uiHost.hideForCaptureEnd();
-    SNOW_SHOT_PIN_PERF_MILESTONE("overlay.toolbar_hidden");
     displaySession.forEachOverlay([](qsizetype, ScreenshotOverlayWindow* overlay) {
         if (overlay == nullptr) {
             return;
@@ -144,7 +142,6 @@ void ScreenshotOverlayCoordinator::hideOverlayWindowsImmediately(
         }
         overlay->hideForCaptureEnd();
     });
-    SNOW_SHOT_PIN_PERF_MILESTONE("overlay.overlays_hidden");
 }
 
 void ScreenshotOverlayCoordinator::releaseCaptureResources(

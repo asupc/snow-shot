@@ -265,19 +265,12 @@ class DirectCaptureController::Impl {
         result.requestedAt = QDateTime::currentDateTime();
         auto tasks = ScreenshotExportTasks::capture(storage::ExportTrigger::ScreenshotCopy, {},
                                                     result.screenshotType());
-        if (tasks.selected.testFlag(storage::ExportTask::Pin))
-            result.output = DirectCaptureOutput::Image;
         prepareCapture(result, settings);
         result.exportDirectory = tasks.directory;
         result.filenameFormat = tasks.options.filenameFormat;
         if (tasks.selected) {
             tasks.reportError = [this](QString error) { emit owner.operationFailed(error, true); };
-            result.afterCopy = [this, tasks](const DirectCaptureFrame& frame) mutable {
-                if (tasks.selected.testFlag(storage::ExportTask::Pin)) {
-                    tasks.pin = [this, image = frame.image, bounds = frame.logicalBounds](auto) {
-                        emit owner.pinRequested(image, bounds);
-                    };
-                }
+            result.afterCopy = [this, tasks](const DirectCaptureFrame&) mutable {
                 tasks.exportContext = artifact->exportContext();
                 tasks.run(&owner, artifact, clipboardFile);
             };

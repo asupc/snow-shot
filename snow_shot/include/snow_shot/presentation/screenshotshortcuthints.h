@@ -340,7 +340,6 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
     if (context.activeTool != ScreenshotActiveTool::Eraser &&
         context.activeTool != ScreenshotActiveTool::RectangleEraser &&
         context.activeTool != ScreenshotActiveTool::BrushEraser &&
-        context.activeTool != ScreenshotActiveTool::Ocr &&
         context.activeTool != ScreenshotActiveTool::Qr &&
         context.activeTool != ScreenshotActiveTool::Move &&
         context.activeTool != ScreenshotActiveTool::Spotlight &&
@@ -469,7 +468,6 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
         append(drawStraightLine);
         break;
     case ScreenshotActiveTool::Eraser:
-    case ScreenshotActiveTool::Ocr:
     case ScreenshotActiveTool::Qr:
     case ScreenshotActiveTool::Spotlight:
     case ScreenshotActiveTool::Watermark:

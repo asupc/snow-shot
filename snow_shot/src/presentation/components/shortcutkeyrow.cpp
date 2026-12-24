@@ -152,13 +152,6 @@ shortcutValidationMessage(const snow_shot::presentation::GlobalShortcutValidatio
                    : QObject::tr("%1 cannot be used as an annotation shortcut, try another key")
                          .arg(displayShortcut);
     }
-    if (validationScope == ShortcutKeyRowConfig::ValidationScope::PinnedWindowShortcut) {
-        return displayShortcut.isEmpty()
-                   ? QObject::tr(
-                         "This key cannot be used as a pinned window shortcut, try another key")
-                   : QObject::tr("%1 cannot be used as a pinned window shortcut, try another key")
-                         .arg(displayShortcut);
-    }
     if (validationScope == ShortcutKeyRowConfig::ValidationScope::RecordingShortcut) {
         return displayShortcut.isEmpty()
                    ? QObject::tr("This key cannot be used as a recording shortcut, try another key")
@@ -191,8 +184,6 @@ class ShortcutConfigInfoButton final : public adqt::widgets::AdButton {
             m_info->setAccessibleName(QObject::tr("Invalid screenshot shortcut"));
         } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::DrawingShortcut) {
             m_info->setAccessibleName(QObject::tr("Invalid annotation shortcut"));
-        } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::PinnedWindowShortcut) {
-            m_info->setAccessibleName(QObject::tr("Invalid pinned window shortcut"));
         } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::RecordingShortcut) {
             m_info->setAccessibleName(QObject::tr("Invalid recording shortcut"));
         } else {

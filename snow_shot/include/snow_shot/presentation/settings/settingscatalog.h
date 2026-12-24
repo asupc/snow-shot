@@ -63,20 +63,11 @@ enum class SettingsSelectSource {
 enum class SettingsSelectBinding {
     Theme,
     Language,
-    PinTextFont,
     ScreenshotApiMode,
     WindowElementApi,
     SmartSelection,
     SelectionTransitionAnimation,
-    OcrFillStyle,
-    OcrDefaultFormatting,
-    OcrDefaultPunctuation,
     ColorPickerDisplayMode,
-    ScreenshotOcrAction,
-    PinMouseWheelZoomMode,
-    PinTextSelectionOnRecognitionResults,
-    PinDuplicateContentAction,
-    PinImageScalingEffect,
     ScreenshotImageFormat,
     ScreenshotCompressionLevel,
     ScreenshotPdfPageSize,
@@ -110,22 +101,7 @@ enum class SettingsSwitchBinding {
     ScreenshotAutoRecognizeQrCode,
     ScreenshotRestoreOriginalScreenColors,
     ScreenshotCopyImageFileToClipboard,
-    ScreenshotKeepAnnotationsEditableAfterPinningToScreen,
     ScreenshotShowSaveResult,
-    SaveRecognitionResultAsImage,
-    ShowOriginalImagePreview,
-    ShowTextHighlighting,
-    PinAutomaticTextRecognition,
-    PinRectangularTextSelectionWhenDisplayed,
-    PinQuickAnnotationForSelectedText,
-    PinAutoResizeWindow,
-    PinShowWindowButtons,
-    PinShakeWindowToHideOthers,
-    PinShowBorderByDefault,
-    PinShowShadowByDefault,
-    PinExitAnnotationModeBeforeClosing,
-    PinConfirmBeforeClosingWindow,
-    PinConfirmBeforeDestroyingWindow,
     LoopAnimatedImages,
     DisableShortcutsOnFocusedFullscreen,
     AutoStartAtBoot,
@@ -141,8 +117,7 @@ struct SettingsSwitchDefinition {
 };
 
 enum class SettingsIntegerBinding {
-    PinTextMaximumWidth,
-    PinTextFontSize,
+    None,
 };
 
 enum class SettingsMultiSelectBinding {
@@ -150,7 +125,6 @@ enum class SettingsMultiSelectBinding {
     DrawingQuickSelectionDisabledTools,
     ScreenshotShowCursor,
     ScreenshotShutterSoundNotification,
-    PinIgnoredExportImageProcessing,
     FirstExportTask,
     LastExportTask = static_cast<int>(FirstExportTask) +
         static_cast<int>(storage::exportTaskRows.size()) - 1,
@@ -178,7 +152,7 @@ struct SettingsMultiSelectDefinition {
 };
 
 struct SettingsIntegerDefinition {
-    SettingsIntegerBinding binding = SettingsIntegerBinding::PinTextMaximumWidth;
+    SettingsIntegerBinding binding = SettingsIntegerBinding::None;
     TranslatableText suffix;
 };
 
@@ -188,9 +162,6 @@ enum class SettingsSliderBinding {
     SkinOpacity,
     SkinBlurLevel,
     SkinMaskOpacity,
-    PinMouseWheelOpacityStep,
-    PinMouseWheelZoomStep,
-    PinBorderWidth,
 };
 
 struct SettingsSliderDefinition {
@@ -199,8 +170,6 @@ struct SettingsSliderDefinition {
 };
 
 enum class SettingsColorBinding {
-    PinTextColor,
-    PinTextBackgroundColor,
     ThemePrimaryColor,
     SelectionBorderColor,
     SelectionMaskColor,
@@ -209,12 +178,6 @@ enum class SettingsColorBinding {
     SelectionGridGuideLineColor,
     MonitorCenterGuideLineColor,
     ColorPickerCenterGuideLineColor,
-    PinBorderColor,
-    PinBorderActiveColor,
-    PinLockedBorderColor,
-    PinShadowColor,
-    PinShadowActiveColor,
-    PinLockedShadowColor,
 };
 
 struct SettingsColorDefinition {
@@ -308,7 +271,6 @@ struct ShortcutToolPresentation {
 enum class SettingsLocalShortcutScope {
     Screenshot,
     Drawing,
-    PinToScreen,
     ScreenRecording,
 };
 
@@ -368,7 +330,6 @@ enum class SettingsCustomRenderer {
     DrawingToolbarEditor,
     ScreenshotToolbarEditor,
     RecordingToolbarEditor,
-    PinnedToolbarEditor,
 };
 
 struct SettingsCustomDefinition {
@@ -380,7 +341,6 @@ enum class SettingsTrayMenuOptionKind {
     ShowMainWindow,
     RestartApp,
     Exit,
-    WindowGrouping,
 };
 
 struct SettingsTrayMenuOptionDefinition {
@@ -429,26 +389,18 @@ enum class SettingsSectionReset {
     None,
     ScreenshotShortcuts,
     OtherShortcuts,
-    GlobalPinToScreenShortcuts,
     GeneralSettings,
     Skin,
     ScreenshotSettings,
     ScreenshotOutput,
     ExportTasks,
     ScreenshotInterfaceSettings,
-    TextRecognitionInterfaceSettings,
-    TextRecognitionBehavior,
     DrawingToolbar,
     DrawingQuickSelection,
     ScreenshotEditorShortcuts,
     ScreenshotOtherShortcuts,
     DrawingShortcuts,
-    PinToScreenShortcuts,
     ScreenRecordingShortcuts,
-    PinToScreen,
-    PinToScreenBehavior,
-    PinTextStyle,
-    PinImageRendering,
     Tray,
     ScreenRecordingOutput,
     GlobalShortcuts,
@@ -458,7 +410,6 @@ enum class SettingsSectionReset {
     ScreenshotCaptureCompatibility,
     ScreenRecordingAnimation,
     Language,
-    PinToScreenToolbar,
     ScreenshotActionToolbar,
     ScreenRecordingActionToolbar,
 };
@@ -481,8 +432,6 @@ struct SettingsSectionDefinition {
 
 enum class SettingsPageKind {
     GeneratedSettings,
-    PinnedWindowManagement,
-    About,
 };
 
 // Links share the canonical destination instead of duplicating controls or state.

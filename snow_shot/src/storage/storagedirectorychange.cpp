@@ -93,10 +93,6 @@ struct Entry {
     QByteArray hash;
 };
 QString category(const QString& path) {
-    if (path.startsWith(u"pinned_windows_v2/"))
-        return QStringLiteral("pinned");
-    if (path.startsWith(u"assets/"))
-        return QStringLiteral("ocr");
     if (path.startsWith(u"logs/"))
         return QStringLiteral("logs");
     return QStringLiteral("other");
@@ -120,8 +116,7 @@ bool isExecutableStorageRoot(const StorageDirectoryPaths& paths, const QString& 
 bool isManagedExecutableStorageEntry(const QFileInfo& entry) {
     const QString name = entry.fileName();
     if (entry.isDir()) {
-        return name.compare(u"pinned_windows_v2", Qt::CaseInsensitive) == 0 ||
-               name.compare(u"logs", Qt::CaseInsensitive) == 0;
+        return name.compare(u"logs", Qt::CaseInsensitive) == 0;
     }
     return name.compare(u"config.json", Qt::CaseInsensitive) == 0 ||
            (name.startsWith(u"config.json.corrupt.", Qt::CaseInsensitive) &&
@@ -154,7 +149,7 @@ StorageResult inventory(const StorageDirectoryChangeOptions& options, const QStr
         if (relative.isEmpty()) {
             if (retainAtSource(options, child))
                 continue;
-            if (!options.migrate && name != u"config.json" && name != u"pinned_windows_v2")
+            if (!options.migrate && name != u"config.json")
                 continue;
         }
         if (options.includePath && !options.includePath(name))

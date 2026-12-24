@@ -278,10 +278,6 @@ void MainWindow::buildUi() {
     connect(m_contentCard, &ContentCardWidget::closeWindowRequested, this, &QWidget::close);
     connect(m_contentCard, &ContentCardWidget::quickActionRequested, this,
             &MainWindow::quickActionRequested);
-    connect(m_contentCard, &ContentCardWidget::imageDragRequested, this,
-            &MainWindow::imageDragRequested);
-    connect(m_contentCard, &ContentCardWidget::pinnedWindowBatchExportRequested, this,
-            &MainWindow::pinnedWindowBatchExportRequested);
     m_contentCard->setCurrentRoute(m_sidebar->currentRoute());
     m_contentHeader->setSections(m_contentCard->currentSections());
     m_contentHeader->setCurrentSection(m_contentCard->currentLocation().sectionId);
@@ -394,25 +390,6 @@ void MainWindow::showGeneralSettings() {
     }
 
     showAndActivate();
-}
-
-void MainWindow::showAbout() {
-    showAndActivate();
-    if (m_contentCard != nullptr) {
-        m_contentCard->navigateTo({QStringLiteral("about"), {}, {}});
-    }
-}
-
-void MainWindow::showPinToScreenManagement() {
-    showAndActivate();
-    if (m_contentCard != nullptr) {
-        m_contentCard->navigateTo({QStringLiteral("pin-to-screen-management"), {}, {}});
-    }
-}
-
-void MainWindow::trackPinnedBatchExport(QObject& session) {
-    if (m_contentCard)
-        m_contentCard->trackPinnedBatchExport(session);
 }
 
 void MainWindow::showAndActivate() {

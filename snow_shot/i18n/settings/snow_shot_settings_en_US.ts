@@ -244,41 +244,6 @@
         </message>
     </context>
     <context>
-        <name>PinnedToolbarEditorSettingsWidget</name>
-        <message>
-            <source>Confirm edit</source>
-            <translation>Confirm edit</translation>
-        </message>
-        <message>
-            <source>Copy to clipboard</source>
-            <translation>Copy to clipboard</translation>
-        </message>
-        <message>
-            <source>Drag tools here to hide them from the pinned toolbar</source>
-            <translation>Drag tools here to hide them from the pinned toolbar</translation>
-        </message>
-        <message>
-            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row. Separator component occupies its own position</source>
-            <translation>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row. Separator component occupies its own position</translation>
-        </message>
-        <message>
-            <source>Hidden pinned toolbar tools</source>
-            <translation>Hidden pinned toolbar tools</translation>
-        </message>
-        <message>
-            <source>Hidden tools</source>
-            <translation>Hidden tools</translation>
-        </message>
-        <message>
-            <source>No hidden tools</source>
-            <translation>No hidden tools</translation>
-        </message>
-        <message>
-            <source>Pin to screen toolbar preview</source>
-            <translation>Pin to screen toolbar preview</translation>
-        </message>
-    </context>
-    <context>
         <name>RecordingToolbarEditorSettingsWidget</name>
         <message>
             <source>Close recording</source>
@@ -5253,8 +5218,8 @@ Unavailable: %2</translation>
             <translation>Screenshot history disk usage</translation>
         </message>
         <message>
-            <source>Settings and open pinned windows will be copied to %1. Screenshot and closed pinned history will stay in the old directory. Continue?</source>
-            <translation>Settings and open pinned windows will be copied to %1. Screenshot and closed pinned history will stay in the old directory. Continue?</translation>
+            <source>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</source>
+            <translation>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</translation>
         </message>
         <message>
             <source>Storage directory</source>

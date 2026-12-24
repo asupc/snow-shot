@@ -45,27 +45,15 @@ ScreenshotToolPalette::Options screenshotToolbarOptions() {
     options.showWatermarkTool = true;
     options.showTextTool = true;
     options.showSequenceNumberTool = true;
-    options.showOcrTool = true;
-    options.showCopyAfterRecognition = true;
     options.showQrTool = true;
     options.showScreenRecordButton = true;
     options.showScrollingScreenshotTool = true;
     options.showSaveButton = true;
     options.showAirDropButton = true;
     options.separatorBeforeShape = true;
-    options.actions = ScreenshotToolPalette::PinAction | ScreenshotToolPalette::CancelAction |
-                      ScreenshotToolPalette::CopyAction;
+    options.actions = ScreenshotToolPalette::CancelAction | ScreenshotToolPalette::CopyAction;
     options.styleDefaults = snow_shot::presentation::screenshotCanvasStyleDefaults();
     return options;
-}
-
-Qt::CheckState copyAfterRecognitionState() {
-    const auto action = snow_shot::storage::ScreenshotSettings().autoExecuteAfterTextRecognition();
-    if (action == QStringLiteral("copy_text_and_end_screenshot"))
-        return Qt::Checked;
-    if (action == QStringLiteral("quick_copy_text_and_end_screenshot"))
-        return Qt::PartiallyChecked;
-    return Qt::Unchecked;
 }
 } // namespace
 ScreenshotToolbarWindow::ScreenshotToolbarWindow(ScreenshotToolbarCommandSink& commands,
@@ -87,10 +75,7 @@ ScreenshotToolbarWindow::ScreenshotToolbarWindow(ScreenshotToolbarCommandSink& c
     auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
     connect(&configuration, &snow_shot::storage::ConfigurationStore::valueChanged, this,
             [this](const QString& key, const QJsonValue& value) {
-                if (key == QStringLiteral("screenshot/auto_execute_after_text_recognition")) {
-                    if (auto* toolPalette = palette())
-                        toolPalette->setCopyAfterRecognitionState(copyAfterRecognitionState());
-                } else if (key == QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot")) {
+                if (key == QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot")) {
                     if (auto* toolPalette = palette())
                         toolPalette->setScrollingCaptureInterface(value.toBool());
                 } else if (key == QStringLiteral("screenshot_ui/selection_display_unit")) {
@@ -154,7 +139,6 @@ void ScreenshotToolbarWindow::initializePalette() {
 
     toolPalette->setMoveOptionsToolbarVisible(
         snow_shot::storage::ScreenshotUiSettings().showEditSelectionToolbar());
-    toolPalette->setCopyAfterRecognitionState(copyAfterRecognitionState());
     resetForNewCapture();
     // Pooled toolbars receive current settings alongside the canvases at capture start.
     // A lazily constructed toolbar missed that refresh.
@@ -230,42 +214,14 @@ void ScreenshotToolbarWindow::connectToolCommands(ScreenshotToolPalette& toolPal
     };
     bindTool(&Palette::moveRequested, &Sink::setMoveTool);
     bindTool(&Palette::scrollingScreenshotRequested, &Sink::startScrollingScreenshot);
-    bindTool(&Palette::ocrRequested, &Sink::setOcrTool);
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     bindTool(&Palette::qrRequested, &Sink::setQrTool);
 #endif
-    connect(&toolPalette, &ScreenshotToolPalette::showOriginalImageRequested, this,
-            [this](bool show) { m_commands.setShowOriginalImage(show); });
-    connect(&toolPalette, &ScreenshotToolPalette::textEditRequested, this,
-            [this]() { m_commands.toggleTextEditing(); });
-    connect(&toolPalette, &Palette::copyAfterRecognitionClicked, this,
-            [this, &toolPalette](bool checked) {
-                if (checked) {
-                    // Preserve the saved state, including shortcut-only, until confirmation.
-                    toolPalette.setCopyAfterRecognitionState(copyAfterRecognitionState());
-                    m_commands.enableCopyAfterRecognitionFromToolbar();
-                    return;
-                }
-                const snow_shot::storage::ScreenshotSettings settings;
-                if (!settings.setAutoExecuteAfterTextRecognition(QStringLiteral("no_action")))
-                    toolPalette.setCopyAfterRecognitionState(copyAfterRecognitionState());
-            });
-    connect(&toolPalette, &ScreenshotToolPalette::textResetRequested, this,
-            [this]() { m_commands.resetTextEditing(); });
-    connect(&toolPalette, &ScreenshotToolPalette::textFormattingRequested, this,
-            [this](const QString& value) { m_commands.applyTextFormatting(value); });
-    connect(&toolPalette, &ScreenshotToolPalette::textPunctuationRequested, this,
-            [this](const QString& value) { m_commands.applyTextPunctuation(value); });
 }
 
 void ScreenshotToolbarWindow::connectActionCommands(ScreenshotToolPalette& toolPalette) {
     connect(&toolPalette, &ScreenshotToolPalette::screenRecordRequested, this,
             [this]() { m_commands.invoke(&ScreenshotToolbarCommandSink::startScreenRecording); });
-    connect(&toolPalette, &ScreenshotToolPalette::pinRequested, this,
-            [this]() { m_commands.invoke(&ScreenshotToolbarCommandSink::pinSelectionToScreen); });
-    connect(&toolPalette, &ScreenshotToolPalette::pinWindowRequested, this, [this]() {
-        m_commands.invoke(&ScreenshotToolbarCommandSink::pinWindowSelectionToScreen);
-    });
     connect(&toolPalette, &ScreenshotToolPalette::quickSaveRequested, this,
             [this]() { m_commands.invoke(&ScreenshotToolbarCommandSink::quickSaveSelection); });
     connect(&toolPalette, &ScreenshotToolPalette::airDropRequested, this,
@@ -544,7 +500,6 @@ void ScreenshotToolbarWindow::setSpotlightConfig(const SnowCanvasSpotlightConfig
 
 void ScreenshotToolbarWindow::setRecognitionEnabled(bool enabled) {
     if (auto* tools = palette()) {
-        tools->setOcrEnabled(enabled);
         tools->setQrEnabled(enabled);
     }
 }

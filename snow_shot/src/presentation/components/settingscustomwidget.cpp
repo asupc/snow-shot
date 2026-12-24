@@ -110,19 +110,6 @@ constexpr int kDropIndicatorThickness = 3;
     QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Hidden screenshot toolbar tools"),
 };
 
-[[maybe_unused]] constexpr const char* kPinnedEditorTranslations[] = {
-    QT_TRANSLATE_NOOP(
-        "PinnedToolbarEditorSettingsWidget",
-        "Drop beside a tool to create a position. Drop above a tool to stack it. The bottom "
-        "tool stays on the main toolbar row. Separator component occupies its own position"),
-    QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Pin to screen toolbar preview"),
-    QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Hidden tools"),
-    QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget",
-                      "Drag tools here to hide them from the pinned toolbar"),
-    QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "No hidden tools"),
-    QT_TRANSLATE_NOOP("PinnedToolbarEditorSettingsWidget", "Hidden pinned toolbar tools"),
-};
-
 [[maybe_unused]] constexpr const char* kRecordingEditorTranslations[] = {
     QT_TRANSLATE_NOOP(
         "RecordingToolbarEditorSettingsWidget",
@@ -485,10 +472,6 @@ struct ToolbarEditorSettingsWidget::Private {
                                    : QStringLiteral("settings-screenshot-toolbar");
         translationContext = drawing ? "DrawingToolbarEditorSettingsWidget"
                                      : "ScreenshotToolbarEditorSettingsWidget";
-        if (layoutKind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools) {
-            objectNamePrefix = QStringLiteral("settings-pinned-toolbar");
-            translationContext = "PinnedToolbarEditorSettingsWidget";
-        }
         if (layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools) {
             objectNamePrefix = QStringLiteral("settings-recording-toolbar");
             translationContext = "RecordingToolbarEditorSettingsWidget";
@@ -722,8 +705,7 @@ struct ToolbarEditorSettingsWidget::Private {
                     ? "Drop beside a tool to create a position. Drop above a tool to stack it. The "
                       "bottom tool stays on the main toolbar row. Recording duration and separator "
                       "component occupy their own positions"
-                : layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools ||
-                        layoutKind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools
+                : layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
                     ? "Drop beside a tool to create a position. Drop above a tool to stack it. The "
                       "bottom tool stays on the main toolbar row. Separator component occupies its "
                       "own position"
@@ -732,24 +714,18 @@ struct ToolbarEditorSettingsWidget::Private {
             .previewName = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
                     ? "Annotation toolbar preview"
-                : layoutKind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools
-                    ? "Pin to screen toolbar preview"
                 : layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
                     ? "Recording toolbar preview"
                     : "Screenshot toolbar preview"),
             .hiddenTitle = translated("Hidden tools"),
             .hiddenDescription = translated(
-                layoutKind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools
-                    ? "Drag tools here to hide them from the pinned toolbar"
-                : layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
+                layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
                     ? "Drag tools here to hide them from the recording toolbar"
                     : "Drag tools here to hide them from the screenshot toolbar"),
             .emptyText = translated("No hidden tools"),
             .hiddenZoneName = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
                     ? "Hidden annotation toolbar tools"
-                : layoutKind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools
-                    ? "Hidden pinned toolbar tools"
                 : layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
                     ? "Hidden recording toolbar tools"
                     : "Hidden screenshot toolbar tools"),
@@ -821,10 +797,6 @@ SettingsCustomWidget* createSettingsCustomWidget(
     case SettingsCustomRenderer::DrawingToolbarEditor:
         return new ToolbarEditorSettingsWidget(
             renderer, storage::ScreenshotToolbarLayoutKind::DrawingTools, runtimeSession, parent);
-    case SettingsCustomRenderer::PinnedToolbarEditor:
-        return new ToolbarEditorSettingsWidget(
-            renderer, storage::ScreenshotToolbarLayoutKind::PinnedActionTools, runtimeSession,
-            parent);
     case SettingsCustomRenderer::ScreenshotToolbarEditor:
         return new ToolbarEditorSettingsWidget(
             renderer, storage::ScreenshotToolbarLayoutKind::ActionTools, runtimeSession, parent);

@@ -2,7 +2,6 @@
 #include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/screenshotcanvastoolmapping.h"
 #include "snow_shot/presentation/screenshotcanvastools.h"
-#include "snow_shot/presentation/screenshotrecognitiontoolbarstate.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "test_require.h"
@@ -98,13 +97,11 @@ void paletteExposesRetainedToolsAndRemovedToolsAbsent() {
     options.showWatermarkTool = true;
     options.showTextTool = true;
     options.showSequenceNumberTool = true;
-    options.showOcrTool = true;
     options.showQrTool = true;
     options.showScrollingScreenshotTool = true;
     options.showSaveButton = true;
     options.showScreenRecordButton = true;
     options.showHistoryActions = true;
-    options.actions = ScreenshotToolPalette::PinAction;
     options.enableStyleToolbar = false;
 
     ScreenshotToolPalette palette(options);
@@ -131,24 +128,20 @@ void paletteExposesRetainedToolsAndRemovedToolsAbsent() {
          {"screenshotTextTranslationButton", "screenshotTableRecognitionButton",
           "screenshotTableRecognitionOptionButton", "screenshotTableQrButton",
           "screenshotMarkdownButton", "screenshotHtmlButton", "screenshotLatexButton",
-          "screenshotCloudUploadButton"}) {
+          "screenshotCloudUploadButton", "screenshotPinToScreenButton",
+          "screenshotOcrTextEditButton"}) {
         require(palette.findChild<QWidget*>(QString::fromLatin1(removedObject)) == nullptr,
                 "removed tools must not leave toolbar controls behind");
     }
 
-    auto* ocr = qobject_cast<adqt::widgets::AdButton*>(
-        widgetWithTooltip(palette, QStringLiteral("Text recognition")));
     auto* scrolling = palette.findChild<adqt::widgets::AdButton*>(
         QStringLiteral("screenshotScrollingScreenshotButton"));
     auto* save =
         palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotSaveAsFileButton"));
-    auto* pin =
-        palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotPinToScreenButton"));
     auto* undo =
         palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotUndoButton"));
-    require(ocr != nullptr && scrolling != nullptr && save != nullptr && pin != nullptr &&
-                undo != nullptr,
-            "retained OCR, scrolling, save, pin, and history tools must be present");
+    require(scrolling != nullptr && save != nullptr && undo != nullptr,
+            "retained scrolling, save, and history tools must be present");
     if (snow_shot::app::edition::qrRecognition) {
         require(palette.findChild<adqt::widgets::AdButton*>(
                     QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
@@ -156,82 +149,6 @@ void paletteExposesRetainedToolsAndRemovedToolsAbsent() {
     }
     require(widgetWithTooltip(palette, QStringLiteral("Record screen")) != nullptr,
             "screen recording entry point must remain available");
-}
-
-void ocrToolbarStateAndActions() {
-    ScreenshotToolPalette::Options options;
-    options.showSelectTool = true;
-    options.showOcrTool = true;
-    options.showCopyAfterRecognition = true;
-    options.showHistoryActions = true;
-    ScreenshotToolPalette palette(options);
-    palette.show();
-    palette.prepareForDisplay();
-    QCoreApplication::processEvents();
-
-    auto* ocrButton = qobject_cast<adqt::widgets::AdButton*>(
-        widgetWithTooltip(palette, QStringLiteral("Text recognition")));
-    require(ocrButton != nullptr, "OCR toolbar control must be present");
-    require(ocrButton->busyIndicatorPresentation() ==
-                adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface,
-            "OCR animation must use an isolated presentation surface");
-    int ocrRequests = 0;
-    QObject::connect(&palette, &ScreenshotToolPalette::ocrRequested,
-                     [&ocrRequests]() { ++ocrRequests; });
-    ocrButton->click();
-    require(ocrRequests == 1, "OCR toolbar control must remain callable");
-    palette.setRecognitionProgress({.ocr = true});
-    require(ocrButton->busy(), "OCR toolbar control must show recognition progress");
-    palette.setRecognitionProgress({});
-    require(!ocrButton->busy(), "OCR toolbar control must clear recognition progress");
-
-    palette.setActiveTool(ScreenshotToolPalette::Tool::Ocr);
-    QCoreApplication::processEvents();
-    auto* edit =
-        palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotOcrTextEditButton"));
-    auto* reset =
-        palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotOcrTextResetButton"));
-    auto* formatting = palette.findChild<adqt::widgets::AdSelect*>(
-        QStringLiteral("screenshotOcrTextFormattingSelect"));
-    auto* punctuation = palette.findChild<adqt::widgets::AdSelect*>(
-        QStringLiteral("screenshotOcrTextPunctuationSelect"));
-    auto* copyAfter = palette.findChild<adqt::widgets::AdCheckbox*>(
-        QStringLiteral("screenshotOcrCopyAfterRecognition"));
-    require(edit != nullptr && reset != nullptr && formatting != nullptr &&
-                punctuation != nullptr && copyAfter != nullptr,
-            "OCR text toolbar controls must be materialized");
-
-    int editRequests = 0;
-    int resetRequests = 0;
-    QObject::connect(&palette, &ScreenshotToolPalette::textEditRequested,
-                     [&editRequests]() { ++editRequests; });
-    QObject::connect(&palette, &ScreenshotToolPalette::textResetRequested,
-                     [&resetRequests]() { ++resetRequests; });
-    palette.setRecognitionTextState(
-        {.available = true, .mode = ScreenshotRecognitionTextState::Mode::Editing});
-    edit->click();
-    reset->click();
-    require(editRequests == 1 && resetRequests == 1,
-            "OCR text toolbar actions must emit their host requests");
-
-    palette.setRecognitionTextState({});
-    require(!edit->isEnabled() && !reset->isEnabled() && !formatting->isEnabled() &&
-                !punctuation->isEnabled(),
-            "unavailable OCR results disable text editing controls");
-    palette.setRecognitionTextState(
-        {.available = true, .mode = ScreenshotRecognitionTextState::Mode::Preview});
-    require(edit->isEnabled() && !reset->isEnabled() && formatting->isEnabled() &&
-                punctuation->isEnabled(),
-            "preview OCR results enable transform controls without reset");
-    palette.setRecognitionTextState(
-        {.available = true, .mode = ScreenshotRecognitionTextState::Mode::Editing});
-    require(edit->isEnabled() && reset->isEnabled(), "editing OCR results enable reset");
-    palette.setCopyAfterRecognitionState(Qt::Checked);
-    require(copyAfter->isChecked() && !copyAfter->isTristate(),
-            "copy-after-recognition state must reach the toolbar checkbox");
-    palette.setCopyAfterRecognitionState(Qt::PartiallyChecked);
-    require(copyAfter->checkState() == Qt::PartiallyChecked && copyAfter->isTristate(),
-            "mixed copy-after-recognition state must render as tristate");
 }
 
 void recordingToolbarStateAndControls() {
@@ -320,30 +237,30 @@ void languageChangeRetranslatesToolbar() {
             "English must be active before retranslation checks");
     ScreenshotToolPalette::Options options;
     options.showDragHandle = true;
-    options.showOcrTool = true;
+    options.showSaveButton = true;
     ScreenshotToolPalette palette(options);
     palette.show();
     palette.prepareForDisplay();
     QCoreApplication::processEvents();
-    auto* ocrButton = qobject_cast<adqt::widgets::AdButton*>(
-        widgetWithTooltip(palette, QStringLiteral("Text recognition")));
+    auto* saveButton =
+        palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotSaveAsFileButton"));
     auto* dragHandle = palette.findChild<QWidget*>(QStringLiteral("screenshotToolbarDragHandle"));
-    require(ocrButton != nullptr && dragHandle != nullptr,
+    require(saveButton != nullptr && dragHandle != nullptr,
             "translation fixture controls must be present");
-    const QString englishOcr = ocrButton->accessibleName();
+    const QString englishSave = saveButton->accessibleName();
     const QString englishDrag = dragHandle->toolTip();
-    require(!englishOcr.isEmpty() && !englishDrag.isEmpty(),
+    require(!englishSave.isEmpty() && !englishDrag.isEmpty(),
             "toolbar controls must expose accessible labels");
 
     require(language.setLanguage(QStringLiteral("zh_CN")), "Chinese toolbar language must load");
     QCoreApplication::processEvents();
-    require(ocrButton->accessibleName() != englishOcr && ocrButton->toolTip() != englishOcr &&
-                dragHandle->toolTip() != englishDrag && !ocrButton->accessibleName().isEmpty(),
+    require(saveButton->accessibleName() != englishSave && saveButton->toolTip() != englishSave &&
+                dragHandle->toolTip() != englishDrag && !saveButton->accessibleName().isEmpty(),
             "language change must retranslate toolbar controls in place");
 
     require(language.setLanguage(QStringLiteral("en_US")), "restore English toolbar language");
     QCoreApplication::processEvents();
-    require(ocrButton->accessibleName() == englishOcr && dragHandle->toolTip() == englishDrag,
+    require(saveButton->accessibleName() == englishSave && dragHandle->toolTip() == englishDrag,
             "restoring English must restore original toolbar labels");
 }
 
@@ -357,7 +274,6 @@ void runBracketStyleBindingTests();
 void runScreenshotSequenceNumberRestartTests();
 void runScreenshotStylePersistenceFailureTest();
 void runWatermarkPersistenceTests();
-void runScreenshotQuickTextAnnotationToolbarTests();
 
 int main(int argc, char** argv) try {
     QApplication application(argc, argv);
@@ -377,10 +293,6 @@ int main(int argc, char** argv) try {
                 .success,
             "failed to initialize isolated toolbar test storage");
 
-    if (application.arguments().contains(QStringLiteral("--quick-text-annotation-only"))) {
-        runScreenshotQuickTextAnnotationToolbarTests();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--sync-tool-colors-only"))) {
         runSyncToolColorTests();
         return 0;
@@ -414,10 +326,6 @@ int main(int argc, char** argv) try {
         canvasToolBindingsRespectCapabilitiesAndLifetime();
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--ocr-toolbar-only"))) {
-        ocrToolbarStateAndActions();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--recording-controls-only"))) {
         recordingToolbarStateAndControls();
         return 0;
@@ -429,7 +337,6 @@ int main(int argc, char** argv) try {
 
     canvasToolBindingsRespectCapabilitiesAndLifetime();
     paletteExposesRetainedToolsAndRemovedToolsAbsent();
-    ocrToolbarStateAndActions();
     recordingToolbarStateAndControls();
     languageChangeRetranslatesToolbar();
     return 0;

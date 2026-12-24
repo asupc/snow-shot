@@ -29,17 +29,6 @@ constexpr ExportTaskOption options[] = {
      QT_TRANSLATE_NOOP("SettingsCatalog", "Auto-save (Focused window)")},
     {ExportTask::AutoSave, Type::CurrentMonitor, u"auto_save.current_monitor",
      QT_TRANSLATE_NOOP("SettingsCatalog", "Auto-save (Current monitor)")},
-    {ExportTask::Pin, Type::All, u"pin_to_screen",
-     QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen")},
-    {ExportTask::Pin, Type::Normal, u"pin_to_screen.normal",
-     QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen (Normal)")},
-    {ExportTask::Pin, Type::Scrolling, u"pin_to_screen.scrolling",
-     QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen (Scrolling screenshot)")},
-    {ExportTask::Pin, Type::FocusedWindow, u"pin_to_screen.focused_window",
-     QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen (Focused window)")},
-    {ExportTask::Pin, Type::CurrentMonitor, u"pin_to_screen.current_monitor",
-     QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen (Current monitor)")},
-    {ExportTask::Close, Type::All, u"close", QT_TRANSLATE_NOOP("SettingsCatalog", "Close")},
 };
 
 bool supportsType(ExportTrigger trigger, ScreenshotType type) {
@@ -47,7 +36,6 @@ bool supportsType(ExportTrigger trigger, ScreenshotType type) {
         return true;
     switch (trigger) {
     case ExportTrigger::ScreenshotSave:
-    case ExportTrigger::ScreenshotPin:
     case ExportTrigger::ScreenshotPrint:
     case ExportTrigger::ScreenshotAirDrop:
         return type == Type::Normal || type == Type::Scrolling;

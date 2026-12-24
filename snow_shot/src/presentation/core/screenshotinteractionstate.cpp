@@ -83,10 +83,6 @@ void ScreenshotInteractionState::setCanvasTool(ScreenshotActiveTool tool) {
     m_dragging = false;
 }
 
-void ScreenshotInteractionState::setOcrTool() {
-    setCanvasTool(ScreenshotActiveTool::Ocr);
-}
-
 void ScreenshotInteractionState::setQrTool() {
     setCanvasTool(ScreenshotActiveTool::Qr);
 }

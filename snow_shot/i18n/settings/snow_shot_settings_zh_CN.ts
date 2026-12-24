@@ -244,41 +244,6 @@
         </message>
     </context>
     <context>
-        <name>PinnedToolbarEditorSettingsWidget</name>
-        <message>
-            <source>Confirm edit</source>
-            <translation>确认编辑</translation>
-        </message>
-        <message>
-            <source>Copy to clipboard</source>
-            <translation>复制到剪贴板</translation>
-        </message>
-        <message>
-            <source>Drag tools here to hide them from the pinned toolbar</source>
-            <translation>将工具拖到此处，即可在固定到屏幕工具栏中隐藏</translation>
-        </message>
-        <message>
-            <source>Drop beside a tool to create a position. Drop above a tool to stack it. The bottom tool stays on the main toolbar row. Separator component occupies its own position</source>
-            <translation>将工具拖到旁边以创建位置，拖到上方以堆叠。最下方的工具显示在主工具栏中。分隔组件单独占据一个位置</translation>
-        </message>
-        <message>
-            <source>Hidden pinned toolbar tools</source>
-            <translation>隐藏的固定到屏幕工具栏工具</translation>
-        </message>
-        <message>
-            <source>Hidden tools</source>
-            <translation>隐藏的工具</translation>
-        </message>
-        <message>
-            <source>No hidden tools</source>
-            <translation>没有隐藏的工具</translation>
-        </message>
-        <message>
-            <source>Pin to screen toolbar preview</source>
-            <translation>固定到屏幕工具栏预览</translation>
-        </message>
-    </context>
-    <context>
         <name>RecordingToolbarEditorSettingsWidget</name>
         <message>
             <source>Close recording</source>
@@ -5253,8 +5218,8 @@ Unavailable: %2</source>
             <translation>截图历史磁盘用量</translation>
         </message>
         <message>
-            <source>Settings and open pinned windows will be copied to %1. Screenshot and closed pinned history will stay in the old directory. Continue?</source>
-            <translation>设置和已打开的固定到屏幕窗口将复制至 %1。截图历史和已关闭的固定到屏幕窗口历史将保留在旧目录中。是否继续？</translation>
+            <source>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</source>
+            <translation>设置将复制至 %1。其他应用数据将保留在旧目录中。是否继续？</translation>
         </message>
         <message>
             <source>Storage directory</source>
