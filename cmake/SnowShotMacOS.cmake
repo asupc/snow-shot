@@ -144,59 +144,23 @@ install(PROGRAMS "${SNOW_CRASHPAD_HANDLER}"
 
 # Archive UUID-matched symbols outside the app bundle for offline symbolication.
 find_program(SNOW_DSYMUTIL dsymutil REQUIRED)
-if(TARGET snow_ocr_process)
-    configure_file("${CMAKE_CURRENT_LIST_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in"
-        "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in" @ONLY)
-    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols-$<CONFIG>.cmake"
-        INPUT "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in")
-    add_custom_target(snow-shot-diagnostics-symbols
-        COMMAND "${CMAKE_COMMAND}" -P
-            "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols-$<CONFIG>.cmake"
-        DEPENDS snow_shot snow_ocr_process
-        VERBATIM)
-endif()
+configure_file("${CMAKE_CURRENT_LIST_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in" @ONLY)
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols-$<CONFIG>.cmake"
+    INPUT "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols.cmake.in")
+add_custom_target(snow-shot-diagnostics-symbols
+    COMMAND "${CMAKE_COMMAND}" -P
+        "${CMAKE_CURRENT_BINARY_DIR}/GenerateSnowShotDiagnosticsSymbols-$<CONFIG>.cmake"
+    DEPENDS snow_shot
+    VERBATIM)
 target_compile_options(snow_shot PRIVATE -g)
-foreach(_snow_diagnostics_target snow_shot_diagnostics snow_shot_crash_bridge snow_ocr_diagnostics_bridge)
+foreach(_snow_diagnostics_target snow_shot_diagnostics snow_shot_crash_bridge)
     if(TARGET ${_snow_diagnostics_target})
         target_compile_options(${_snow_diagnostics_target} PRIVATE -g)
     endif()
 endforeach()
 
-set(SNOW_MACOS_OCR_ASSETS_ENABLED OFF)
-if(CMAKE_OSX_ARCHITECTURES STREQUAL "x86_64")
-    set(SNOW_MACOS_OCR_ARCH x64)
-else()
-    set(SNOW_MACOS_OCR_ARCH arm64)
-endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-set(SNOW_MACOS_OCR_TOOL "${CMAKE_CURRENT_LIST_DIR}/../scripts/snow-shot-macos-ocr.py")
-set(SNOW_MACOS_OCR_MANIFEST "${CMAKE_CURRENT_LIST_DIR}/../snow_shot/packaging/snow-shot-ocr-asset-manifest.json")
-if(CMAKE_OSX_ARCHITECTURES MATCHES "^(arm64|x86_64)$" AND TARGET snow_ocr_process)
-    set(SNOW_MACOS_OCR_ASSETS_ENABLED ON)
-    set(_snow_macos_ocr_runtime_arguments)
-    if(NOT SNOW_SHOT_RELEASE_STATIC)
-        list(APPEND _snow_macos_ocr_runtime_arguments --library-dir "${SNOW_FFMPEG_ROOT}/lib")
-    endif()
-    foreach(_host IN ITEMS snow_shot snow-shot-ocr-recognition-service-tests)
-        if(TARGET ${_host})
-            # Always check the content hashes: Cargo can rebuild the worker without
-            # relinking its Qt host. A host POST_BUILD hook would miss that update.
-            add_custom_target(${_host}-ocr-assets
-                COMMAND "${Python3_EXECUTABLE}" "${SNOW_MACOS_OCR_TOOL}" stage
-                    --arch "${SNOW_MACOS_OCR_ARCH}"
-                    --manifest "${SNOW_MACOS_OCR_MANIFEST}"
-                    --runtime-dir "$<TARGET_FILE_DIR:${_host}>"
-                    --worker "$<TARGET_FILE:snow_ocr_process>"
-                    ${_snow_macos_ocr_runtime_arguments}
-                DEPENDS snow_ocr_process
-                    "${SNOW_MACOS_OCR_TOOL}" "${SNOW_MACOS_OCR_MANIFEST}"
-                VERBATIM)
-            add_dependencies(${_host} ${_host}-ocr-assets)
-        endif()
-    endforeach()
-    install(DIRECTORY "$<TARGET_FILE_DIR:snow_shot>/assets/ocr"
-        DESTINATION "snow_shot.app/Contents/MacOS/assets" COMPONENT SnowShot)
-endif()
 
 if(NOT SNOW_SHOT_QT_STATIC)
     include("${CMAKE_CURRENT_LIST_DIR}/SnowQt.cmake")
@@ -268,9 +232,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/SnowRustLicenses.cmake")
 snow_install_rust_licenses(
     COMPONENT SnowShot
     DESTINATION "snow_shot.app/Contents/Resources/snow-shot/licenses/third-party/cargo"
-    TARGETS snow_shot_full_rust_ffi_bundle snow_selected_text_c snow_ocr_process)
-# Full includes its default model; Mini supplies its own runtime-only policy.
-set(SNOW_MACOS_OCR_RUNTIME_ONLY OFF)
+    TARGETS snow_shot_full_rust_ffi_bundle snow_selected_text_c)
 configure_file("${CMAKE_CURRENT_LIST_DIR}/DeploySnowShotMacOS.cmake.in"
     "${CMAKE_CURRENT_BINARY_DIR}/DeploySnowShotMacOS.cmake" @ONLY)
 install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/DeploySnowShotMacOS.cmake" COMPONENT SnowShot)

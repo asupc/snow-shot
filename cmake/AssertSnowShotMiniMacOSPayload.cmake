@@ -11,7 +11,7 @@ foreach(_mini_area IN ITEMS MacOS Resources)
     endif()
 endforeach()
 if(SNOW_SHOT_MINI_STATIC)
-    set(_mini_expected_binaries snow_shot_mini snow-ocr-process crashpad_handler)
+    set(_mini_expected_binaries snow_shot_mini crashpad_handler)
     file(GLOB _mini_runtime_entries RELATIVE "${_mini_runtime}" "${_mini_runtime}/*")
     set(_mini_binaries)
     foreach(_mini_entry IN LISTS _mini_runtime_entries)
@@ -33,28 +33,14 @@ if(SNOW_SHOT_MINI_STATIC)
     endif()
 endif()
 
-set(_mini_expected_assets ocr ocr/asset-manifest.json)
-set(_mini_assets "${SNOW_SHOT_MINI_APP}/Contents/Resources/assets")
-file(GLOB_RECURSE _mini_actual_assets LIST_DIRECTORIES TRUE RELATIVE "${_mini_assets}"
-    "${_mini_assets}/*")
-list(SORT _mini_expected_assets)
-list(SORT _mini_actual_assets)
-if(NOT _mini_actual_assets STREQUAL _mini_expected_assets)
-    message(FATAL_ERROR "Mini macOS contains unexpected or missing assets: ${_mini_actual_assets}")
-endif()
-# Bundle metadata and license trees are the only resources outside OCR.
-# Inspect directories too, so unused model or Full resource folders cannot be
-# carried forward by a reused staging directory even when they are empty.
+set(_mini_expected_assets)
 set(_mini_resources "${SNOW_SHOT_MINI_APP}/Contents/Resources")
-set(_mini_allowed_resources assets snow-shot.icns Assets.car
+set(_mini_allowed_resources snow-shot.icns Assets.car
     en.lproj en.lproj/InfoPlist.strings
     zh-Hans.lproj zh-Hans.lproj/InfoPlist.strings
     zh-Hant.lproj zh-Hant.lproj/InfoPlist.strings
     ru.lproj ru.lproj/InfoPlist.strings
     snow-shot-mini snow-shot-mini/licenses)
-foreach(_mini_asset IN LISTS _mini_expected_assets)
-    list(APPEND _mini_allowed_resources "assets/${_mini_asset}")
-endforeach()
 if(NOT SNOW_SHOT_MINI_STATIC)
     # macdeployqt can generate this configuration for its deployed Qt plugins.
     list(APPEND _mini_allowed_resources qt.conf)

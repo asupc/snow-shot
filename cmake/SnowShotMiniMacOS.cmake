@@ -35,18 +35,6 @@ if(NOT SNOW_MACOS_CODESIGN_IDENTITY STREQUAL "-")
         COMMAND "${CMAKE_COMMAND}" -E rm -f "$<TARGET_FILE:snow_shot_mini>.snow-signing"
         VERBATIM)
 endif()
-add_custom_target(snow_shot_mini-ocr-assets
-    COMMAND "${Python3_EXECUTABLE}" "${SNOW_MACOS_OCR_TOOL}" stage
-        --arch "${SNOW_MACOS_OCR_ARCH}"
-        --manifest "${SNOW_MACOS_OCR_MANIFEST}"
-        --runtime-dir "$<TARGET_FILE_DIR:snow_shot_mini>"
-        --worker "$<TARGET_FILE:snow_ocr_process>" --runtime-only
-        ${_snow_macos_ocr_runtime_arguments}
-    DEPENDS snow_ocr_process VERBATIM)
-add_dependencies(snow_shot_mini snow_shot_mini-ocr-assets)
-install(PROGRAMS "$<TARGET_FILE:snow_ocr_process>" DESTINATION "${_mini_bindir}" COMPONENT SnowShotMini)
-install(DIRECTORY "$<TARGET_FILE_DIR:snow_shot_mini>/assets/ocr"
-    DESTINATION "${_mini_bindir}/assets" COMPONENT SnowShotMini PATTERN models EXCLUDE)
 if(NOT SNOW_SHOT_QT_STATIC)
     install(FILES "$<TARGET_FILE:Qt6::QOffscreenIntegrationPlugin>"
         DESTINATION "snow_shot_mini.app/Contents/PlugIns/platforms" COMPONENT SnowShotMini)
@@ -62,12 +50,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/SnowRustLicenses.cmake")
 snow_install_rust_licenses(
     COMPONENT SnowShotMini
     DESTINATION "snow_shot_mini.app/Contents/Resources/snow-shot-mini/licenses/third-party/cargo"
-    TARGETS snow_shot_rust_ffi_bundle snow_ocr_process)
+    TARGETS snow_shot_rust_ffi_bundle)
 file(READ "${CMAKE_CURRENT_LIST_DIR}/DeploySnowShotMacOS.cmake.in" _mini_deploy)
-string(REPLACE "@SNOW_MACOS_OCR_RUNTIME_ONLY@" "ON" _mini_deploy "${_mini_deploy}")
 string(REPLACE "snow_shot.app" "snow_shot_mini.app" _mini_deploy "${_mini_deploy}")
-string(REPLACE "snow-shot-updater" "snow-shot-mini-updater" _mini_deploy "${_mini_deploy}")
-string(REPLACE "macos-ocr-verification.json" "macos-mini-ocr-verification.json" _mini_deploy "${_mini_deploy}")
 string(APPEND _mini_deploy [==[
 set(SNOW_SHOT_MINI_APP "${_app}")
 set(SNOW_SHOT_MINI_STATIC @SNOW_SHOT_RELEASE_STATIC@)

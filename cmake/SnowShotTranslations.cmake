@@ -39,7 +39,7 @@ if(SNOW_APPS_BUILD_SNOW_SHOT_MINI)
             "${_snow_shot_mini_merged_dir}/snow_shot_${_locale}.ts")
     endforeach()
     set(_snow_shot_mini_catalog_arguments)
-    foreach(_context IN ITEMS ScreenshotQrController ScreenshotRecognitionFileExport)
+    foreach(_context IN ITEMS ScreenshotQrController)
         list(APPEND _snow_shot_mini_catalog_arguments --exclude-context "${_context}")
     endforeach()
     execute_process(

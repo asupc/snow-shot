@@ -10,7 +10,7 @@ target_compile_definitions(snow_shot_edition_full INTERFACE
 set(_snow_mini_libraries
     snow_shot_storage snow_shot_main_window_skin snow_shot_settings_catalog snow_shot_settings_search
     snow_shot_settings snow_shot_login_item
-    snow_shot_permissions snow_shot_updates
+    snow_shot_permissions
     snow_shot_diagnostics snow_shot_crash_bridge snow_shot_print snow_shot_airdrop snow_shot_export_scheduling
     snow_shot_export_tasks)
 
@@ -137,22 +137,6 @@ if(WIN32)
     set(SNOW_SHOT_EXECUTABLE_NAME snow_shot)
 endif()
 
-function(_snow_add_mini_helpers)
-    # Cargo features and build-script identity change these executables. Separate
-    # output roots avoid races and accidentally staging the other edition.
-    set(SNOW_RUST_CARGO_TARGET_DIR "${CMAKE_BINARY_DIR}/cargo-mini")
-    if(NOT APPLE)
-        snow_add_rust_executable(snow-shot-mini-updater-binary
-            PACKAGE snow-shot-updater MANIFEST_DIR "${_snow_shot_updater_manifest_dir}"
-            OUTPUT_NAME snow-shot-updater PRODUCTION_PROFILE release-size
-            FEATURES mini ${SNOW_UPDATER_CRASH_FEATURE} REPRODUCIBLE SIZE_OPTIMIZED
-            ENVIRONMENT ${_snow_shot_updater_environment})
-        if(TARGET snow_ocr_diagnostics_bridge)
-            add_dependencies(snow-shot-mini-updater-binary_build snow_ocr_diagnostics_bridge)
-        endif()
-    endif()
-endfunction()
-_snow_add_mini_helpers()
 if(WIN32)
     set(_mini_bindir bin)
     set(_mini_libdir lib)
@@ -164,20 +148,6 @@ else()
 endif()
 install(TARGETS snow_shot_mini BUNDLE DESTINATION . COMPONENT SnowShotMini
     RUNTIME DESTINATION "${_mini_bindir}" COMPONENT SnowShotMini)
-foreach(_helper IN ITEMS snow-shot-mini-updater-binary)
-    if(TARGET ${_helper})
-        set(_name snow-shot-mini-updater)
-        if(WIN32)
-            string(APPEND _name .exe)
-        endif()
-        add_dependencies(snow_shot_mini ${_helper}_build)
-        add_custom_command(TARGET snow_shot_mini POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${_helper}>"
-                "$<TARGET_FILE_DIR:snow_shot_mini>/${_name}" VERBATIM)
-        install(PROGRAMS "$<TARGET_FILE:${_helper}>" DESTINATION "${_mini_bindir}"
-            RENAME "${_name}" COMPONENT SnowShotMini)
-    endif()
-endforeach()
 if(APPLE)
     add_custom_command(TARGET snow_shot_mini POST_BUILD
         COMMAND "${CMAKE_COMMAND}"
@@ -215,15 +185,6 @@ endif()
 if(WIN32)
     if(NOT SNOW_SHOT_IMAGE_CODEC_BACKEND_STATIC)
         _snow_shot_stage_image_runtime(snow_shot_mini)
-    endif()
-    if(EXISTS "${SNOW_SHOT_OCR_ASSET_MANIFEST}")
-        add_custom_command(TARGET snow_shot_mini POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:snow_shot_mini>/assets/ocr"
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${SNOW_SHOT_OCR_ASSET_MANIFEST}"
-                "$<TARGET_FILE_DIR:snow_shot_mini>/assets/ocr/asset-manifest.json" VERBATIM)
-        install(FILES "${SNOW_SHOT_OCR_ASSET_MANIFEST}"
-            DESTINATION "${_mini_bindir}/assets/ocr" RENAME asset-manifest.json COMPONENT SnowShotMini)
     endif()
     if(NOT SNOW_SHOT_RELEASE_STATIC)
         add_custom_command(TARGET snow_shot_mini POST_BUILD
@@ -307,8 +268,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     snow_shot_set_source_dependency_edition(snow-shot-mini-settings-reset-tests mini)
     target_include_directories(snow-shot-mini-settings-reset-tests PRIVATE include)
     target_link_libraries(snow-shot-mini-settings-reset-tests PRIVATE
-        snow_shot_settings_mini snow_shot_edition_mini snow_shot_image_codec
-        snow_shot_clipboard_placement Qt6::Widgets)
+        snow_shot_settings_mini snow_shot_edition_mini snow_shot_image_codec Qt6::Widgets)
     if(APPLE)
         target_link_libraries(snow-shot-mini-settings-reset-tests PRIVATE snow_shot_macos_clipboard)
     endif()
@@ -327,63 +287,18 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
-    # The Mini regression also restores legacy pins and exercises palette
-    # controls, so use the complete pinned-window fixture rather than only the
-    # recognition-session sources.
-    get_target_property(_mini_test_sources snow-shot-pinned-window-tests SOURCES)
-    list(FILTER _mini_test_sources EXCLUDE REGEX "(^tests/|/qrc_[^/]+\\.cpp$)")
-    snow_shot_mini_filter_sources(_mini_test_sources ${_mini_test_sources})
-    add_executable(snow-shot-mini-recognition-tests ${_mini_test_sources}
-        tests/mini_recognition_tests.cpp)
-    _snow_mini_copy_build_properties(snow-shot-pinned-window-tests
-        snow-shot-mini-recognition-tests)
-    target_link_libraries(snow-shot-mini-recognition-tests PRIVATE snow_shot_edition_mini)
-    snow_shot_add_translations(snow-shot-mini-recognition-tests MINI)
-    snow_shot_import_offscreen_platform(snow-shot-mini-recognition-tests)
-
-    get_target_property(_branding_sources snow-shot-about-page-tests SOURCES)
-    list(REMOVE_ITEM _branding_sources tests/about_page_tests.cpp)
-    foreach(_edition IN ITEMS full mini)
-        set(_suffix "")
-        set(_branding_qm_directory "${CMAKE_CURRENT_BINARY_DIR}")
-        set(_branding_translation_target snow_shot_release_translations)
-        if(_edition STREQUAL mini)
-            set(_suffix _mini)
-            set(_branding_qm_directory "${_snow_shot_mini_qm_dir}")
-            set(_branding_translation_target snow_shot_mini_release_translations)
-        endif()
-        add_executable(snow-shot-${_edition}-branding-tests ${_branding_sources}
-            tests/mini_branding_tests.cpp)
-        snow_shot_set_source_dependency_edition(snow-shot-${_edition}-branding-tests ${_edition})
-        target_include_directories(snow-shot-${_edition}-branding-tests PRIVATE include)
-        target_compile_definitions(snow-shot-${_edition}-branding-tests PRIVATE
-            SNOW_SHOT_TEST_TRANSLATIONS_DIR="${_branding_qm_directory}")
-        target_link_libraries(snow-shot-${_edition}-branding-tests PRIVATE
-            snow_shot_edition_${_edition} snow_shot_settings${_suffix}
-            snow_shot_updates${_suffix} snow_shot_image_codec snow_shot_clipboard_placement Qt6::Widgets)
-        if(APPLE)
-            target_link_libraries(snow-shot-${_edition}-branding-tests PRIVATE
-                snow_shot_macos_clipboard "-framework AppKit")
-        endif()
-        snow_shot_import_offscreen_platform(snow-shot-${_edition}-branding-tests)
-        add_dependencies(snow-shot-${_edition}-branding-tests ${_branding_translation_target})
-    endforeach()
-    foreach(_test IN ITEMS snow-shot-mini-edition-tests snow-shot-mini-recognition-tests
-            snow-shot-mini-settings-reset-tests snow-shot-mini-local-shortcut-reset-tests
-            snow-shot-mini-branding-tests)
+    foreach(_test IN ITEMS snow-shot-mini-edition-tests
+            snow-shot-mini-settings-reset-tests snow-shot-mini-local-shortcut-reset-tests)
         snow_shot_assert_mini_build_contract(${_test})
     endforeach()
-    foreach(_test IN ITEMS snow-shot-mini-edition-tests snow-shot-mini-recognition-tests
-            snow-shot-mini-settings-reset-tests
-            snow-shot-full-branding-tests snow-shot-mini-branding-tests)
+    foreach(_test IN ITEMS snow-shot-mini-edition-tests
+            snow-shot-mini-settings-reset-tests)
         add_test(NAME ${_test} COMMAND ${_test})
         set_tests_properties(${_test} PROPERTIES LABELS unit TIMEOUT 60
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     endforeach()
     snow_shot_offscreen_qpa_environment(_mini_qpa_environment)
-    set_tests_properties(snow-shot-mini-recognition-tests
-        snow-shot-mini-settings-reset-tests
-        snow-shot-full-branding-tests snow-shot-mini-branding-tests PROPERTIES
+    set_tests_properties(snow-shot-mini-settings-reset-tests PROPERTIES
         ENVIRONMENT "${_mini_qpa_environment}")
 endif()
 

@@ -224,17 +224,3 @@ set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS
     "Push \"$INSTDIR\"\nCall SnowShotEnsureInstallationClosed")
 # OwnedCleanup guards before deletion; a second check after deletion is too late.
 set(CPACK_NSIS_EXTRA_UNINSTALL_COMMANDS "")
-
-string(APPEND CPACK_NSIS_EXTRA_INSTALL_COMMANDS [=[
-  StrCmp $SnowShotPreviousRoot "" snowStartupMigrated
-  StrCmp $SnowShotPreviousRoot $INSTDIR snowStartupMigrated
-  ClearErrors
-  ExecWait '"$INSTDIR\bin\snow-shot-updater.exe" --migrate-startup --previous "$SnowShotPreviousRoot" --target "$INSTDIR"' $0
-  IfErrors snowStartupMigrationFailed
-  StrCmp $0 0 snowStartupMigrated
-snowStartupMigrationFailed:
-  MessageBox MB_OK|MB_ICONSTOP "$(SnowShotStartupCleanupFailed)" /SD IDOK
-  SetErrorLevel 13
-  Abort
-snowStartupMigrated:
-]=])

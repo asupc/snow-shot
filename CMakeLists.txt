@@ -52,7 +52,7 @@ set(SNOW_SHOT_PRODUCT_NAME "Snow Shot")
 set(SNOW_SHOT_EXECUTABLE_NAME "snow_shot")
 set(SNOW_SHOT_VENDOR "Snow Apps")
 set(SNOW_SHOT_DESCRIPTION
-    "A screenshot utility for capturing, annotating, pinning, and recognizing screen content.")
+    "A screenshot utility for capturing, annotating, and recording screen content.")
 set(SNOW_SHOT_HOMEPAGE_URL "https://snowshot.top")
 set(SNOW_SHOT_SUPPORT_EMAIL "chao@mgchao.top")
 set(SNOW_SHOT_COPYRIGHT "Copyright (C) 2025-2026 mg-chao")
@@ -93,7 +93,7 @@ if(SNOW_APPS_BUILD_SNOW_SHOT_MINI AND APPLE AND NOT CMAKE_OSX_ARCHITECTURES STRE
 endif()
 option(SNOW_APPS_BUILD_TESTS "Build tests for all enabled projects." ON)
 option(SNOW_SHOT_BUILD_RUNTIME_TESTS
-    "Build focused OCR and crash diagnostics tests without unrelated test targets." OFF)
+    "Build focused crash diagnostics tests without unrelated test targets." OFF)
 option(SNOW_APPS_BUILD_BENCHMARKS "Build opt-in benchmark targets." OFF)
 option(SNOW_SHOT_SCROLLING_PERF_DETAIL "Compile detailed scrolling C++ and Rust timings." OFF)
 option(SNOW_APPS_STRICT_COMPILE "Enable strict warnings for all projects." ON)
@@ -324,7 +324,7 @@ function(_snow_apply_test_labels directory)
             list(APPEND _snow_test_labels interactive e2e)
         elseif(_snow_test MATCHES "benchmark|performance")
             list(APPEND _snow_test_labels benchmark)
-        elseif(_snow_test MATCHES "pinned-window|context-menu|toolbar|tooltip|recognition-window")
+        elseif(_snow_test MATCHES "context-menu|toolbar|tooltip|recognition-window")
             get_property(_snow_test_portable TEST "${_snow_test}" DIRECTORY "${directory}"
                 PROPERTY SNOW_TEST_CROSS_PLATFORM)
             if(NOT _snow_test_portable)
@@ -396,7 +396,6 @@ endif()
 if(NOT TARGET snow-benchmarks)
     add_custom_target(snow-benchmarks)
     foreach(_snow_benchmark IN ITEMS
-        snow-shot-history-performance-benchmark
         snow-shot-direct-recording-performance-benchmark
         snow-shot-realtime-recording-performance-benchmark
         snow-shot-selection-render-benchmark
@@ -420,8 +419,7 @@ if(WIN32)
         -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-rust.ps1")
 else()
     set(_snow_format_command bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-cpp-format.sh")
-    set(_snow_lint_command bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-rust.sh"
-        snow-ocr-process)
+    set(_snow_lint_command bash "${CMAKE_CURRENT_SOURCE_DIR}/scripts/check-rust.sh")
 endif()
 if(NOT TARGET snow-format)
     add_custom_target(snow-format COMMAND ${_snow_format_command} USES_TERMINAL)
