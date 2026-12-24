@@ -162,6 +162,33 @@ Write-Host "Deploying Snow Shot portable files into $installDirectory..."
 if (-not (Test-Path -LiteralPath $installDirectory -PathType Container)) {
     New-Item -ItemType Directory -Force -Path $installDirectory | Out-Null
 }
+
+# 结束安装目录下正在运行的进程（含 crashpad_handler），避免占用 exe/dll 导致覆盖失败。
+$installRoot = [System.IO.Path]::GetFullPath($installDirectory).TrimEnd('\') + '\'
+for ($attempt = 0; $attempt -lt 5; $attempt++) {
+    $running = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+        try {
+            $_.Path -and ([System.IO.Path]::GetFullPath($_.Path).StartsWith(
+                $installRoot, [System.StringComparison]::OrdinalIgnoreCase))
+        }
+        catch {
+            $false
+        }
+    })
+    if ($running.Count -eq 0) {
+        break
+    }
+    # 先结束主程序，避免其退出过程中重新拉起或持有 handler 句柄。
+    $ordered = @($running | Sort-Object { $_.ProcessName -ne 'snow_shot' })
+    Write-Host "Stopping running processes from ${installDirectory}: $($ordered.Id -join ', ')"
+    foreach ($process in $ordered) {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($process in $ordered) {
+        Wait-Process -Id $process.Id -Timeout 10 -ErrorAction SilentlyContinue
+    }
+}
+
 foreach ($item in Get-ChildItem -LiteralPath $portableBinDirectory -Force) {
     if ($preservedNames -contains $item.Name) {
         Write-Host "  Skipped $($item.Name) (configuration or runtime data)."
@@ -181,3 +208,6 @@ foreach ($item in Get-ChildItem -LiteralPath $portableBinDirectory -Force) {
     Write-Host "  Deployed $($item.Name)."
 }
 Write-Host "Snow Shot deployed to: $installDirectory"
+$installedExecutable = Join-Path $installDirectory "snow_shot.exe"
+Write-Host "Starting Snow Shot: $installedExecutable"
+Start-Process -FilePath $installedExecutable -WorkingDirectory $installDirectory
