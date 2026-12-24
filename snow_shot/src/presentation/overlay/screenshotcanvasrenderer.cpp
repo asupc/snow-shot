@@ -9,6 +9,7 @@
 
 #include "snow_draw_qt/snow_canvas_widget.h"
 #include "theme/theme_manager.h"
+#include "widgets/checkerboard.h"
 
 #include <QApplication>
 #include <QBrush>

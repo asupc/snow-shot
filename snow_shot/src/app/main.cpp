@@ -358,7 +358,7 @@ int main(int argc, char* argv[]) {
     const auto processArguments =
         applicationRestart ? snow_shot::app::normalApplicationArguments(QApplication::arguments())
                            : QApplication::arguments();
-    auto launchArguments = snow_shot::app::processLaunchOperands(processArguments);
+    const auto launchArguments = processArguments.mid(1);
 #ifdef Q_OS_MACOS
     launchArguments = snow_shot::platform::macos::loginItemLaunchArguments(
         launchArguments, snow_shot::platform::macos::initialNativeLoginItemLaunch());
@@ -451,9 +451,6 @@ int main(int argc, char* argv[]) {
             snow_shot::capture_detail::ScreenshotScrollingPipeline::waitForShutdowns();
         }
     } pipelineTaskDrain;
-#ifdef Q_OS_WIN
-    auto& applicationStorage = snow_shot::storage::ApplicationStorage::instance();
-#endif
     QApplication::setQuitOnLastWindowClosed(false);
 #ifndef Q_OS_MACOS
     QApplication::setWindowIcon(

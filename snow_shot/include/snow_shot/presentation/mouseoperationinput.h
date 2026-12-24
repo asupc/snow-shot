@@ -112,8 +112,6 @@ inline Press resolvePress(Category category, const QMouseEvent& event, Kind kind
     Press p(event, surface);
     const auto& bindings = defaultBindings();
     p.click = bindings.match(category, {kind, p.button, p.keys});
-    if (category == Category::Pinned)
-        p.drag = bindings.match(category, {Kind::Drag, p.button, p.keys});
     return p;
 }
 } // namespace snow_shot::mouse

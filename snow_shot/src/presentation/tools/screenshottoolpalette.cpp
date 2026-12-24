@@ -4496,7 +4496,7 @@ void ScreenshotToolPalette::retranslateUi() {
         m_scrollingAutoScrollIntervalEditor->setValueSuffix(tr("ms", "Auto-scroll interval unit"));
         updateScrollingAutoScrollDirection();
     }
-    if (m_scrollingCaptureInterfaceCheckbox || m_copyAfterRecognitionCheckbox) {
+    if (m_scrollingCaptureInterfaceCheckbox != nullptr) {
         updateActionCheckboxMetrics();
         applyCumulativeStyleLayoutMetrics(m_selectActionPanel);
         updateToolbarGeometry();
@@ -5810,7 +5810,7 @@ void ScreenshotToolPalette::applyMainToolbarLayout(bool notify) {
                                      QStringLiteral("quick-save"), QStringLiteral("save-as-file")})
             : nullptr,
         configurableResultActions ? nullptr : m_copyButton,
-        configurableConfirm ? nullptr : m_confirmButton,
+        m_confirmButton,
         m_globalCanvasLaserPointerButton,
         m_globalCanvasClickThroughButton,
         m_globalCanvasExitButton,

@@ -1393,15 +1393,6 @@ void ScreenshotOverlayInputHandler::handleMouseCompletion(snow_shot::mouse::Acti
     case ShotQuickSave:
         actionId = QStringLiteral("quick_save");
         break;
-    case ShotPin:
-        actionId = QStringLiteral("pin_to_screen");
-        break;
-    case ShotOcr:
-        actionId = QStringLiteral("text_recognition");
-        break;
-    case ShotOcrCopy:
-        actionId = QStringLiteral("text_recognition_copy");
-        break;
     default:
         return;
     }
