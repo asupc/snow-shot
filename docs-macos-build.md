@@ -4,7 +4,7 @@ The app presets target macOS 15 or newer, with separate Apple Silicon (`arm64`)
 and Intel (`x64`) builds. Each build uses one architecture throughout CMake,
 vcpkg and Cargo; universal builds are not supported by these presets.
 
-Apple Silicon OCR builds enable the `gpu` Cargo feature and compile embedded
+Apple Silicon builds with GPU acceleration compile embedded
 Metal shaders. Install Xcode's Metal Toolchain after selecting the developer
 directory and completing Xcode first-launch setup:
 
@@ -14,8 +14,7 @@ xcrun metal --version
 ```
 
 Deployed apps do not require Xcode. Hardware acceleration defaults off and uses
-CPU while device discovery is pending or unavailable. Intel builds remain
-CPU-only; the preference does not enable resident OCR or model hot start.
+CPU while device discovery is pending or unavailable. Hardware acceleration can also be disabled in preferences.
 
 ## Snow Shot Mini
 
@@ -30,11 +29,7 @@ presets retain both target names, so a direct build with Mini disabled must use
 packaging requires both editions and rejects a Mini-disabled cache.
 
 Mini removes QR, table, Markdown, HTML, LaTeX, translation, Extended Features,
-and API Configuration. Manual text recognition remains available; its toolbar
-button is hidden by default, and Pin to Screen automatic recognition is off.
-Both macOS bundles include the local OCR worker and runtime. Full also bundles
-the default Small V6 model; Mini downloads the selected model on first use and
-reuses its verified cache afterward.
+and API Configuration.
 
 ```sh
 scripts/build.sh snow-shot-macos-arm64-debug --target snow_shot_mini
@@ -51,71 +46,6 @@ bundle ID `com.snowshot.snow_shot_mini`. Its settings, launch-at-login entry,
 MCP discovery, and installer state use separate product identities. For direct
 staging, use `cmake --install build/<preset> --component SnowShotMini --prefix
 /path/to/staging`. Both editions share a version and release tag.
-
-## In-app updates
-
-Full and Mini use Sparkle 2.10.1 with the existing Qt Settings and About pages.
-macOS offers Manual, Check automatically, and Auto-update on next launch. The
-last option is the default on both platforms. On macOS, upgrading a configuration
-from schema version 6 or earlier migrates every update mode to `next_launch` once,
-including Manual and Check automatically; importing an older configuration follows
-the same rule. Schema version 7 records completion, so subsequent user changes and
-current configuration imports retain their selected mode. Windows preserves saved
-preferences and retains all four options, its updater, and its startup installation gate.
-
-On macOS, automatic updates download and verify in the background, then wait
-for the application process to quit normally. Closing the main window while
-Snow Shot remains in the menu bar does not install an update. The installer
-replaces the application after quit, so the next launch runs the new version.
-Changing the setting after preparation leaves that prepared installation intact.
-Only the explicit **Restart & update** action requests an immediate restart,
-through the existing application admission and editor checks. Missing updates
-and failed checks do not delay startup. Sparkle owns its native networking and
-scheduling; background downloads without native byte callbacks show indeterminate
-progress, while user-initiated downloads expose byte progress and cancellation.
-
-`scripts/bootstrap-macos.sh` provisions the checksum-pinned Sparkle archive from
-`snow_shot/packaging/macos/sparkle.json`. The framework, installer, XPC services,
-and upstream license are embedded in both bundles, including static Qt builds.
-Packaging signs the nested Sparkle components before sealing the application.
-The dedicated `snow-shot-sparkle` Keychain account holds the Ed25519 signing key;
-only the public key is checked in. `scripts/snow-shot-sparkle.py check-key` checks
-publisher readiness. Release commands never generate a replacement key. Provision
-the same private key securely on another publishing Mac using Sparkle's key tools;
-do not run key initialization to replace the pinned key.
-
-Packaging signs and verifies each final DMG and both appcasts, writing an adjacent
-`.sparkle.json` receipt. Remote packaging transfers this receipt bound to the DMG's
-SHA-256. After the release assets are uploaded and verified, the release publisher
-updates the `sparkle-appcasts` branch on GitHub and Gitee, preserving the other
-product/architecture feeds. The three feeds are `snow-shot-macos-arm64.xml`,
-`snow-shot-macos-x86_64.xml`, and `snow-shot-mini-macos-arm64.xml`. Each host's
-signed feed points to that host's DMG. A transport failure permits one mirror
-retry; signature, extraction, and installation failures do not bypass validation
-by falling back. Both signed appcasts and pre-extraction archive verification are
-required. Feed publication rejects equal or older build replacements.
-
-Publish the first signed feeds with the first Sparkle-enabled release; this
-implementation does not publish releases or modify remote branches by itself.
-Versions predating Sparkle need a manual upgrade once. Bundle versions must
-increase for each offered build, including prereleases.
-
-Focused validation (no production feeds, applications, or signing keys are used
-by the native fixture):
-
-```sh
-cmake --build build/snow-shot-macos-arm64-debug --target snow-shot-sparkle-fixture
-python3 scripts/test-snow-shot-sparkle.py
-python3 scripts/test-snow-shot-sparkle-native.py
-ctest --test-dir build/snow-shot-macos-arm64-debug --output-on-failure \
-  -R '^snow-shot-(update-adapter|update-settings|settings-catalog|configuration-schema|about-update|mcp-application)-tests$'
-```
-
-The native fixture uses disposable signed bundles, ephemeral test keys, and a
-loopback feed to exercise normal quit, closing a window, preference changes,
-manual download/restart, mirror recovery, and signature failures. Before shipping,
-also qualify installed Full and Mini DMGs on the target hardware with the release
-signing identity and verify continuity of macOS permissions across replacement.
 
 ## Homebrew installation
 
@@ -625,8 +555,6 @@ Rosetta); pass a preset explicitly to select another architecture.
 | fast | Static Release without app C++ LTO, Cargo release-fast | Disabled | Disabled | Disabled |
 
 ```sh
-scripts/build.sh snow-shot-macos-arm64-debug --target snow-shot-ocr-layout-tests
-ctest --preset test-snow-shot-macos-arm64-debug -R '^snow-shot-ocr-layout-tests$'
 scripts/build.sh snow-shot-macos-arm64-fast --clean
 scripts/build.sh snow-shot-macos-x64-release
 scripts/run-snow-shot.sh snow-shot-macos-arm64-debug -- --help
@@ -682,7 +610,7 @@ supports them. Windows clipboard-content tests additionally cover borrowed DIB
 headers and mask tables; macOS does not exercise the Windows clipboard API.
 
 To validate a production static kit without QtTest or unrelated UI tests, use a
-separate tree with only the shared OCR and crash diagnostics tests enabled:
+separate tree with only the crash diagnostics tests enabled:
 
 ```sh
 cmake --preset snow-shot-macos-x64-release \
@@ -691,11 +619,10 @@ cmake --preset snow-shot-macos-x64-release \
   -DSNOW_APPS_BUILD_TESTS=OFF -DSNOW_SHOT_BUILD_RUNTIME_TESTS=ON \
   -DSNOW_APPS_PACKAGE_SNOW_SHOT=OFF
 cmake --build build/snow-shot-macos-x64-validation --parallel 4 \
-  --target snow-shot-ocr-assets-tests snow-shot-ocr-recognition-service-tests \
-  snow-shot-diagnostics-crash-tests
+  --target snow-shot-diagnostics-crash-tests
 ctest --test-dir build/snow-shot-macos-x64-validation --output-on-failure \
   --no-tests=error \
-  -R '^(snow-shot-ocr-(assets|managed-runtime|cpu-recognition-service|process-lifecycle|storage-relocation)-tests|snow-shot-diagnostics-crash-tests)$'
+  -R '^snow-shot-diagnostics-crash-tests$'
 ```
 
 Set `SNOW_QT_STATIC_DIR` to the audited x64 kit first and put the build tools on
@@ -873,68 +800,6 @@ The crash fixtures use temporary storage and intentionally crash isolated childr
 The standalone `bootstrap-macos-media.sh` and `build-macos-media.sh` workflows
 remain available for media harness development.
 
-## macOS OCR validation
-
-The runtime uses protocol 6. Its generated schema-3 manifest records
-`macos-arm64` or `macos-x64`, `delivery: bundled`, static linkage, the executable
-name, and the size/SHA-256 of the worker. The worker uses simd-paddle-ocr-rs CPU inference without external inference
-libraries in either development or release builds. The
-existing Windows schema-2 manifest remains the
-source of the three pinned model contracts; its Windows runtime is never staged
-on macOS. Runtime binaries live in `Contents/MacOS`; models and the manifest are
-accessed through `Contents/MacOS/assets/ocr` (a resource link in signed bundles).
-The worker uses the pinned nightly compiler; other Rust packages
-continue using their existing compiler. Bootstrap provisions both toolchains. A damaged runtime requires reinstalling
-the ARM64 app; verified downloaded models remain reusable.
-
-Build staging checks content on every relevant target build, including a worker-only
-change followed by a host build. Model downloads are verified before promotion and
-cached under `artifacts/`. Full packaging requires a complete Small V6 payload;
-Mini staging removes previously bundled models and packaging rejects model files
-or directories. Deployment
-resolves the pinned native dependency closure, rewrites relocatable Mach-O loads,
-and signs nested code, generates hashes of the finalized
-runtime, then seals the enclosing app. CPack signs and verifies the DMG before
-calculating its SHA-256 checksum. No runtime binary may be modified afterward.
-The installer writes `macos-ocr-verification.json` in the build directory, listing
-verified Mach-O binaries and runtime hashes. This is local integrity validation;
-project self-signing is not Developer ID signing or notarization.
-
-Focused deterministic checks (the asset executable needs no worker or real models):
-
-```sh
-scripts/build.sh snow-shot-macos-arm64-performance --target snow-shot-ocr-assets-tests
-ctest --preset test-snow-shot-macos-arm64-performance -R '^snow-shot-ocr-assets-tests$'
-python3 scripts/test-snow-shot-macos-ocr.py
-scripts/check-rust.sh snow-ocr-process
-```
-
-Build the recognition test target for the native runtime checks:
-
-```sh
-scripts/build.sh snow-shot-macos-arm64-performance --target snow-shot-ocr-recognition-service-tests
-ctest --preset test-snow-shot-macos-arm64-performance \
-  -R '^snow-shot-ocr-(cpu-recognition-service|process-lifecycle|managed-runtime)-tests$'
-```
-
-For a static Release package, verify its finalized runtime and startup separately:
-
-```sh
-python3 scripts/snow-shot-macos-ocr.py verify \
-  --static-runtime \
-  --runtime-dir="/path/to/Relocated Snow Shot.app/Contents/MacOS" \
-  --app="/path/to/Relocated Snow Shot.app"
-"/path/to/Relocated Snow Shot.app/Contents/MacOS/snow_shot" --startup-probe
-```
-
-Run with `DYLD_LIBRARY_PATH`, `DYLD_FALLBACK_LIBRARY_PATH`, and `ORT_DYLIB_PATH` unset.
-Also launch the packaged app through Finder and check its screenshot-to-OCR flow.
-
-For Mini, add `--runtime-only` to the Python verification command and use
-`Snow Shot Mini.app` / `snow_shot_mini` for the app and executable paths. A fresh Mini
-cache needs the selected model download before offline recognition can work;
-repeat recognition with the same cache to verify offline reuse.
-
 ## Screenshots
 
 See [macOS screenshot support and validation](snow_shot/tests/macos_screenshots.md)
@@ -946,17 +811,6 @@ stored but are not used on macOS.
 See [macOS cursor coordination](snow_shot/tests/macos_cursors.md) for the shared
 screenshot, recording and pinned-window cursor contract and the native checks
 required when upgrading Qt or macOS.
-
-## Pin to Screen
-
-See [macOS pinned-window validation](snow_shot/tests/macos_pinned_windows.md) for
-placement semantics, targeted tests, and the hardware qualification checklist.
-Pinned windows use logical desktop pixels for position, size, interaction, and
-restore. A 300×200 selection stays 300×200 on both Retina and non-Retina displays;
-its full-resolution image remains independent of window geometry. Pins and their
-controls join all Spaces. The unreleased format 2 schema in `pinned_windows_v2`
-stores explicit geometry units and window sizes; earlier development schemas are
-not migrated.
 
 ## Launch at login
 
