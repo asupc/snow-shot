@@ -706,6 +706,22 @@ function Set-SnowBuildEnvironment {
     } elseif ($clangArchitecture -eq "arm64") {
         throw "Native ARM64 Rust requires libclang.dll in .tools/llvm-arm64/bin or LIBCLANG_PATH."
     }
+    if (-not (Get-Command clang-format -ErrorAction SilentlyContinue)) {
+        $clangFormatCandidates = @(
+            $selectedClang,
+            $env:LIBCLANG_PATH,
+            $(if ($env:VCINSTALLDIR) { Join-Path $env:VCINSTALLDIR "Tools/Llvm/$($target.HostArchitecture)/bin" }),
+            $(if ($env:VCINSTALLDIR) { Join-Path $env:VCINSTALLDIR "Tools/Llvm/bin" }),
+            $(if ($env:ProgramFiles) { Join-Path $env:ProgramFiles "LLVM/bin" })
+        ) | Where-Object { $_ }
+        foreach ($candidate in $clangFormatCandidates) {
+            $clangFormatExe = Join-Path $candidate "clang-format.exe"
+            if (Test-Path -LiteralPath $clangFormatExe -PathType Leaf) {
+                $env:PATH = "$env:PATH;$candidate"
+                break
+            }
+        }
+    }
     if ($target.Architecture -eq "arm64") {
         $env:CARGO_TARGET_AARCH64_PC_WINDOWS_MSVC_LINKER = (Get-Command link.exe).Source
     }

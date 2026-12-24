@@ -88,9 +88,7 @@ $thirdPartyLicenseDirectory = Join-Path $buildDirectory "snow_shot\third-party-l
 $vcpkgPrefix = Join-Path $windowsTarget.InstalledRoot $windowsTarget.Triplet
 $qtPrefix = [System.IO.Path]::GetFullPath((Join-Path $buildEnvironment.Qt6Dir "..\..\.."))
 $rustFfiCargoManifest = Join-Path $repoRoot "snow_rust_ffi\Cargo.toml"
-$ocrCargoManifest = Join-Path $repoRoot "snow-crates\crates\snow-ocr-process\Cargo.toml"
-$updaterCargoManifest = Join-Path $repoRoot "snow_shot\rust\snow-shot-updater\Cargo.toml"
-$licenseManifests = @($rustFfiCargoManifest, $ocrCargoManifest, $updaterCargoManifest)
+$licenseManifests = @($rustFfiCargoManifest)
 & (Join-Path $PSScriptRoot "collect-third-party-licenses.ps1") `
     -Destination $thirdPartyLicenseDirectory `
     -AllowedRoot $buildDirectory `
@@ -99,8 +97,6 @@ $licenseManifests = @($rustFfiCargoManifest, $ocrCargoManifest, $updaterCargoMan
     -CargoManifest $licenseManifests `
     -CargoOptions @{
         $rustFfiCargoManifest = @("--features", "full")
-        # The runtime ships the raw-pixel worker without convenience dependencies.
-        $ocrCargoManifest = @("--no-default-features", "--features", "crash-diagnostics,gpu")
     } `
     -AntDesignNotice (Join-Path $repoRoot "ant_design_qt\THIRD_PARTY_NOTICES.md") `
     -FallbackLicenseDirectory (Join-Path $repoRoot "licenses")
@@ -133,27 +129,6 @@ if ($LASTEXITCODE -ne 0) {
     throw "Snow Shot install step failed."
 }
 
-# The portable payload runs the pinned OCR runtime from assets/ocr instead of
-# the build-time worker executable.
-$installedOcrProcess = Join-Path $stageDirectory "bin\snow-ocr-process.exe"
-if (Test-Path -LiteralPath $installedOcrProcess) {
-    Remove-Item -LiteralPath $installedOcrProcess -Force
-}
-$sourceOcrAssets = Join-Path $buildDirectory "snow_shot\$configuration\assets\ocr"
-$runtimeExecutables = @(Get-ChildItem -LiteralPath (Join-Path $sourceOcrAssets "runtimes") `
-    -Recurse -File -Filter "snow-ocr-process-*.exe" -ErrorAction SilentlyContinue)
-$modelFiles = @(Get-ChildItem -LiteralPath (Join-Path $sourceOcrAssets "models") `
-    -Recurse -File -Filter "*.onnx" -ErrorAction SilentlyContinue)
-if (-not (Test-Path -LiteralPath (Join-Path $sourceOcrAssets "asset-manifest.json") -PathType Leaf) -or
-    $runtimeExecutables.Count -eq 0 -or $modelFiles.Count -eq 0) {
-    throw "The verified OCR payload was not staged in $sourceOcrAssets. Rebuild with network access so the OCR runtime and models can be staged."
-}
-$stagedOcrAssets = Join-Path $stageDirectory "bin\assets\ocr"
-if (Test-Path -LiteralPath $stagedOcrAssets) {
-    Remove-Item -LiteralPath $stagedOcrAssets -Recurse -Force
-}
-Copy-Item -LiteralPath $sourceOcrAssets -Destination $stagedOcrAssets -Recurse -Force
-
 # Marker read by ApplicationStorage: portable data lives alongside snow_shot.exe.
 Set-Content -LiteralPath (Join-Path $stageDirectory "bin\__data_directory") `
     -Value "." -Encoding ascii -NoNewline
@@ -177,3 +152,32 @@ if (-not $NoZip) {
     Write-Host "Snow Shot portable archive: $zipPath"
     Write-Host "Snow Shot portable archive SHA256: $zipHash"
 }
+
+# 部署到本地安装目录：只更新程序与资源，配置与运行数据保留在目标目录中。
+$installDirectory = "D:\apps\snow-shot"
+$portableBinDirectory = Join-Path $stageDirectory "bin"
+$preservedNames = @("config.json", "__data_directory", "logs", "pinned_windows_v2")
+
+Write-Host "Deploying Snow Shot portable files into $installDirectory..."
+if (-not (Test-Path -LiteralPath $installDirectory -PathType Container)) {
+    New-Item -ItemType Directory -Force -Path $installDirectory | Out-Null
+}
+foreach ($item in Get-ChildItem -LiteralPath $portableBinDirectory -Force) {
+    if ($preservedNames -contains $item.Name) {
+        Write-Host "  Skipped $($item.Name) (configuration or runtime data)."
+        continue
+    }
+    $destination = Join-Path $installDirectory $item.Name
+    try {
+        if (Test-Path -LiteralPath $destination) {
+            Remove-Item -LiteralPath $destination -Recurse -Force
+        }
+        Copy-Item -LiteralPath $item.FullName -Destination $destination -Recurse -Force
+        Remove-Item -LiteralPath $item.FullName -Recurse -Force
+    }
+    catch {
+        throw "Failed to deploy $($item.Name) into ${installDirectory}: $($_.Exception.Message)"
+    }
+    Write-Host "  Deployed $($item.Name)."
+}
+Write-Host "Snow Shot deployed to: $installDirectory"

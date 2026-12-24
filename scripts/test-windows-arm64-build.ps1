@@ -35,7 +35,7 @@ try {
     Require ($arm.RustTarget -ceq 'aarch64-pc-windows-msvc' -and $arm.Machine -ceq 'AA64' -and
         $arm.Platform -ceq 'windows-arm64' -and $arm.GeneratorPlatform -ceq 'ARM64') 'ARM64 target identity must be consistent.'
     Require ($x64.Preset -ceq 'snow-shot-msvc-release' -and $x64.InstalledRoot -cne $arm.InstalledRoot) 'Legacy x64 defaults and separate dependency roots are required.'
-    $bridge = Get-Content -Raw (Join-Path $script:SnowRepoRoot 'snow-crates/crates/snow-ocr-process/native/diagnosticsbridge.cpp')
+    $bridge = Get-Content -Raw (Join-Path $script:SnowRepoRoot 'snow_shot/src/diagnostics/native/diagnosticsbridge.cpp')
     Require ($bridge -match '#include "util/win/context_wrappers.h"' -and
         $bridge -match 'exception\.ExceptionAddress\s*=\s*crashpad::ProgramCounterFromCONTEXT\(&context\)' -and
         $bridge -notmatch 'context\.(Rip|Eip|Pc)\b') 'Windows panic diagnostics must use Crashpad architecture-aware program-counter access.'
