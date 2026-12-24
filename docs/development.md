@@ -11,7 +11,7 @@ git clone https://github.com/asupc/snow-shot.git
 cd snow-shot
 ```
 
-The drawing, OCR and updater libraries live in this repository, so no additional
+The drawing and canvas libraries live in this repository, so no additional
 checkout step is required.
 
 ## Windows
@@ -78,46 +78,6 @@ When the C API changes, update the engine and the Qt canvas in the same commit.
 ```sh
 git add snow-draw-engine snow_draw_qt
 git commit -m "build(canvas): update drawing libraries"
-```
-
-## Maintain the OCR crate
-
-[`snow-crates/crates/simd-paddle-ocr-rs/`](../snow-crates/crates/simd-paddle-ocr-rs/)
-is an in-tree crate that keeps its own Cargo workspace. It is excluded from the
-Snow Crates Cargo workspace so it retains its own pinned nightly toolchain and
-lockfile. Run its Cargo commands from the crate directory.
-
-Follow the crate's README and AGENTS.md for build and validation commands.
-Commit OCR changes together with the rest of the repository:
-
-```sh
-git add snow-crates/crates/simd-paddle-ocr-rs
-git commit -m "build(ocr): update simd paddle ocr crate"
-```
-
-## Maintain the updater
-
-Windows builds of Snow Shot and Snow Shot Mini share the Snow Updater sources
-at `snow_shot/rust/snow-shot-updater`. It has its own Cargo workspace and
-lockfile. Both builds and the release script read the public verification
-keys from `resources/update-trusted-keys.json` inside that directory.
-The updater includes its own copy of the `snow-diagnostics` panic hook
-so it can build independently. Review changes to the shared hook in
-`snow-crates/crates/snow-diagnostics` for any fixes the updater also needs.
-
-Run the focused tests from the updater directory.
-
-```sh
-cd snow_shot/rust/snow-shot-updater
-cargo test --locked -p snow-shot-updater
-cargo test --locked -p snow-shot-updater --features mini --lib
-```
-
-Commit the updater changes together with the rest of the repository:
-
-```sh
-git add snow_shot/rust/snow-shot-updater
-git commit -m "build(updater): update snow updater"
 ```
 
 ## Packaging and releases
