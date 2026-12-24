@@ -3,7 +3,6 @@ param(
     [ValidateSet('x64', 'arm64')][string]$Architecture = 'x64',
     [string]$BuildDirectory,
     [string]$InstallDirectory,
-    [string]$OcrRuntimeArchive,
     [ValidateRange(1, 256)][int]$Parallelism = 4,
     [switch]$SkipBuild
 )
@@ -24,7 +23,6 @@ $forwardedParameters = @{
     BuildDirectory = $BuildDirectory
     InstallDirectory = $InstallDirectory
     Parallelism = $Parallelism
-    OcrRuntimeArchive = $OcrRuntimeArchive
 }
 if ($SkipBuild) {
     $forwardedParameters.SkipBuild = $true

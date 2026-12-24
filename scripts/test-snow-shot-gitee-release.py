@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Offline contracts for direct publication of audited local Gitee releases."""
 
-import base64
 import importlib.util
 import io
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -21,6 +20,8 @@ SPEC = importlib.util.spec_from_file_location("snow_gitee_publisher", SCRIPT)
 publisher = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(publisher)
 TAG = "v1.2.3_snow-shot"
+PKG1 = "snow-shot-1.2.3-windows-x64-online.exe"
+PKG2 = "snow-shot-1.2.3-windows-x64-portable.zip"
 
 
 class PublisherTests(unittest.TestCase):
@@ -31,8 +32,8 @@ class PublisherTests(unittest.TestCase):
         self.release = {"schema": 1, "tag": TAG, "sourceCommit": "a" * 40,
                         "title": "Snow Shot 1.2.3", "body": "Detailed bilingual notes.\n",
                         "assets": []}
-        self.add_asset("snow-shot-1.2.3-windows-x64-online-update.zip", b"binary package")
-        self.add_asset("latest-version.json", b"signed manifest")
+        self.add_asset("snow-shot-1.2.3-windows-x64-online.exe", b"binary package")
+        self.add_asset("snow-shot-1.2.3-windows-x64-portable.zip", b"portable package")
 
     def add_asset(self, name, data):
         path = self.directory / name
@@ -41,8 +42,8 @@ class PublisherTests(unittest.TestCase):
                                        "size": len(data), "sha256": publisher.sha256(path)})
         return path
 
-    def test_gitee_selects_only_update_and_installer_downloads(self):
-        assets, _ = self.paired_windows_release(('x64', 'arm64'))
+    def test_gitee_selects_only_installer_and_portable_downloads(self):
+        assets = self.paired_windows_release(('x64', 'arm64'))
         for name in list(assets):
             if name.endswith(('.exe', '.zip')):
                 self.add_asset(name + '.sha256', b'checksum')
@@ -53,11 +54,13 @@ class PublisherTests(unittest.TestCase):
             self.add_asset(f'{product}-1.2.3-macos-{architecture}-homebrew.tar.gz', b'homebrew')
         self.add_asset('install-snow-shot-macos.sh', b'installer script')
         for name in ('symbols.zip', 'winget.yaml', 'scoop.json', 'service.zip',
-                     'latest-version-other.json', 'snow-shot-9.9.9-windows-x64-online.exe'):
+                     'latest-version.json', 'latest-version-other.json',
+                     'snow-shot-9.9.9-windows-x64-online.exe',
+                     'snow-shot-1.2.3-windows-x64-online-update.zip'):
             self.add_asset(name, b'other channel')
         local = publisher.local_assets(self.release)
         selected = publisher.gitee_assets(self.release, local)
-        self.assertEqual(len(selected), 43)  # 16 packages, 16 checksums, 4 feeds, 6 DMG assets, script.
+        self.assertEqual(len(selected), 27)  # 10 packages, 10 checksums, 6 DMG assets, script.
         self.assertTrue(set(assets) <= set(selected))
         self.assertFalse(any(name.endswith(('.manifest.json', '-homebrew.tar.gz')) for name in selected))
         self.assertIn('snow-shot-mini-1.2.3-macos-arm64.dmg.sha256', selected)
@@ -123,7 +126,7 @@ class PublisherTests(unittest.TestCase):
                     "v1.2.3_other", "v1.2.3_snow-shot/evil"):
             with self.assertRaises(ValueError):
                 publisher.checked_tag(bad)
-        name = "latest-version.json"
+        name = "snow-shot-1.2.3-windows-x64-online.exe"
         good = f"https://gitee.com/asupc/snow-shot/releases/download/{TAG}/{name}"
         self.assertEqual(publisher.asset_url({"name": name, "browser_download_url": good}, TAG, name), good)
         for bad in (good.replace("gitee.com", "example.com"), good + "?token=secret",
@@ -132,53 +135,37 @@ class PublisherTests(unittest.TestCase):
                 publisher.asset_url({"name": name, "browser_download_url": bad}, TAG, name)
 
     def test_local_input_rejects_changed_or_duplicate_bytes(self):
-        self.assertEqual(set(publisher.local_assets(self.release)), {"snow-shot-1.2.3-windows-x64-online-update.zip", "latest-version.json"})
-        (self.directory / "snow-shot-1.2.3-windows-x64-online-update.zip").write_bytes(b"changed package")
+        self.assertEqual(set(publisher.local_assets(self.release)), {"snow-shot-1.2.3-windows-x64-online.exe", "snow-shot-1.2.3-windows-x64-portable.zip"})
+        (self.directory / "snow-shot-1.2.3-windows-x64-online.exe").write_bytes(b"changed package")
         with self.assertRaisesRegex(ValueError, "differs from its audit"):
             publisher.local_assets(self.release)
-        (self.directory / "snow-shot-1.2.3-windows-x64-online-update.zip").write_bytes(b"binary package")
+        (self.directory / "snow-shot-1.2.3-windows-x64-online.exe").write_bytes(b"binary package")
         self.release["assets"].append(dict(self.release["assets"][0]))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             publisher.local_assets(self.release)
 
-    def test_signed_metadata_and_tag_gate(self):
-        packages = []
-        self.release["assets"] = []
-        for variant, kind in (("online", "installer"), ("online", "update"),
-                              ("offline", "installer"), ("offline", "update"),
-                              ("portable", "portable")):
-            suffix = ".exe" if kind == "installer" else "-update.zip" if kind == "update" else ".zip"
-            path = self.add_asset(f"snow-shot-1.2.3-windows-x64-{variant}{suffix}", b"package")
-            packages.append({"variant": variant, "kind": kind,
-                             "path": f"setup/snow-shot_windows-x64-{variant}{suffix}",
-                             "size": path.stat().st_size, "sha256": publisher.sha256(path)})
-        envelope = {"payload": base64.b64encode(json.dumps({"version": "1.2.3", "packages": packages}).encode()).decode()}
-        self.add_asset("latest-version.json", json.dumps(envelope).encode())
-        assets = publisher.local_assets(self.release)
-        auditor = self.directory / "auditor.exe"
-        auditor.write_bytes(b"fixture")
+    def test_local_package_and_source_commit_gate(self):
+        assets = self.paired_windows_release()
         calls = []
         def fake_run(*args):
             calls.append(args)
-            return "a" * 40 if args[0] == "git" else ""
+            return "a" * 40
         with patch.object(publisher, "run", side_effect=fake_run):
-            publisher.verify_local_release(self.release, assets, auditor)
-        self.assertEqual(calls[0][1], "--verify-release")
-        self.assertEqual(calls[1], ("git", "rev-list", "-n", "1", TAG))
+            publisher.verify_local_release(self.release, assets)
+        self.assertEqual(calls, [("git", "rev-list", "-n", "1", TAG)])
         with patch.object(publisher, "run", return_value="b" * 40):
             with self.assertRaisesRegex(ValueError, "source commit"):
-                publisher.verify_local_release(self.release, assets, auditor)
-        packages[0]["sha256"] = "b" * 64
-        envelope["payload"] = base64.b64encode(json.dumps({"version": "1.2.3", "packages": packages}).encode()).decode()
-        assets["latest-version.json"].write_text(json.dumps(envelope))
+                publisher.verify_local_release(self.release, assets)
+        missing = assets.pop("snow-shot-1.2.3-windows-x64-offline.exe")
         with patch.object(publisher, "run") as run:
-            with self.assertRaisesRegex(ValueError, "signed metadata"):
-                publisher.verify_local_release(self.release, assets, auditor)
+            with self.assertRaisesRegex(ValueError, "missing a required package"):
+                publisher.verify_local_release(self.release, assets)
             run.assert_not_called()
+        self.assertTrue(missing.exists())
 
     def test_direct_upload_order_retry_conflict_and_readonly_verification(self):
         self.add_asset('snow-shot-1.2.3-macos-arm64-homebrew.tar.gz', b'GitHub-only archive')
-        self.add_asset('snow-shot-1.2.3-windows-x64-online-update.manifest.json', b'audit inventory')
+        self.add_asset('snow-shot-1.2.3-windows-x64-online.manifest.json', b'audit inventory')
         assets = publisher.local_assets(self.release)
         remote = {"id": 7, "tag_name": TAG, "name": self.release["title"],
                   "body": self.release["body"], "prerelease": False}
@@ -205,25 +192,23 @@ class PublisherTests(unittest.TestCase):
              patch.object(publisher, "verify_attachment", side_effect=fake_verify), \
              patch.object(publisher, "prune_old_releases", side_effect=lambda *args: events.append("cleanup")):
             publisher.publish(self.release, assets, "test-token", "test-user")
-            self.assertEqual(events, ["tag", "create", "snow-shot-1.2.3-windows-x64-online-update.zip", "verify:snow-shot-1.2.3-windows-x64-online-update.zip",
-                                      "latest-version.json", "verify:latest-version.json", "cleanup"])
+            self.assertEqual(events, ["tag", "create", "snow-shot-1.2.3-windows-x64-online.exe", "verify:snow-shot-1.2.3-windows-x64-online.exe", "snow-shot-1.2.3-windows-x64-portable.zip", "verify:snow-shot-1.2.3-windows-x64-portable.zip", "cleanup"])
             events.clear()
             publisher.publish(self.release, assets, "test-token", "test-user")
-            self.assertEqual(events, ["tag", "verify:snow-shot-1.2.3-windows-x64-online-update.zip", "verify:latest-version.json", "cleanup"])
-            files.pop("snow-shot-1.2.3-windows-x64-online-update.zip")
+            self.assertEqual(events, ["tag", "verify:snow-shot-1.2.3-windows-x64-online.exe", "verify:snow-shot-1.2.3-windows-x64-portable.zip", "cleanup"])
+            files.pop("snow-shot-1.2.3-windows-x64-online.exe")
             events.clear()
             with self.assertRaisesRegex(ValueError, "missing local assets"):
                 publisher.publish(self.release, assets, "", "", verify_only=True)
-            self.assertEqual(events, ["verify:latest-version.json"])
+            self.assertEqual(events, ["verify:snow-shot-1.2.3-windows-x64-portable.zip"])
             events.clear()
             publisher.publish(self.release, assets, "test-token", "test-user")
-            self.assertEqual(events, ["tag", "verify:latest-version.json", "snow-shot-1.2.3-windows-x64-online-update.zip", "verify:snow-shot-1.2.3-windows-x64-online-update.zip", "cleanup"])
-            files["latest-version.json"]["bytes"] = b"conflicting remote bytes"
-            files.pop("snow-shot-1.2.3-windows-x64-online-update.zip")
+            self.assertEqual(events, ["tag", "verify:snow-shot-1.2.3-windows-x64-portable.zip", "snow-shot-1.2.3-windows-x64-online.exe", "verify:snow-shot-1.2.3-windows-x64-online.exe", "cleanup"])
+            files["snow-shot-1.2.3-windows-x64-online.exe"]["bytes"] = b"conflicting remote bytes"
             events.clear()
             with self.assertRaisesRegex(ValueError, "conflicting"):
                 publisher.publish(self.release, assets, "test-token", "test-user")
-            self.assertEqual(events, ["tag"])
+            self.assertFalse(any(e != "tag" and not e.startswith("verify:") for e in events))
 
     def test_existing_github_only_attachments_are_removed_after_downloads_are_verified(self):
         extra = self.add_asset('snow-shot-1.2.3-macos-arm64-homebrew.tar.gz', b'legacy archive')
@@ -350,7 +335,7 @@ class PublisherTests(unittest.TestCase):
                 def upload(url, fields, token, file=None):
                     attempts.append(file.name)
                     events.append("upload:" + file.name)
-                    if attempts == ["snow-shot-1.2.3-windows-x64-online-update.zip"]:
+                    if attempts == [PKG1]:
                         if accepted:
                             files[file.name] = {"name": file.name}
                         raise publisher.GiteeQuotaError("quota")
@@ -366,12 +351,12 @@ class PublisherTests(unittest.TestCase):
                      patch.object(publisher, "prune_old_releases", side_effect=cleanup):
                     publisher.publish(self.release, assets, "test-token", "test-user")
                 if accepted:
-                    self.assertEqual(attempts, ["snow-shot-1.2.3-windows-x64-online-update.zip", "latest-version.json"])
+                    self.assertEqual(attempts, [PKG1, PKG2])
                     self.assertEqual(events.count("cleanup"), 1)
                 else:
-                    self.assertEqual(attempts, ["snow-shot-1.2.3-windows-x64-online-update.zip", "snow-shot-1.2.3-windows-x64-online-update.zip", "latest-version.json"])
-                    self.assertEqual(events[:3], ["upload:snow-shot-1.2.3-windows-x64-online-update.zip", "cleanup", "upload:snow-shot-1.2.3-windows-x64-online-update.zip"])
-                self.assertEqual(events[-2:], ["verify:latest-version.json", "cleanup"])
+                    self.assertEqual(attempts, [PKG1, PKG1, PKG2])
+                    self.assertEqual(events[:3], ["upload:" + PKG1, "cleanup", "upload:" + PKG1])
+                self.assertEqual(events[-2:], ["verify:" + PKG2, "cleanup"])
 
     def test_failed_uploads_do_not_trigger_unrelated_or_repeated_cleanup(self):
         remote = {"id": 7, "tag_name": TAG, "name": self.release["title"],
@@ -414,146 +399,109 @@ class PublisherTests(unittest.TestCase):
              patch.object(publisher, 'api_json', return_value=None):
             publisher.publish(self.release, local, 'token', 'user')
         mutation.assert_called_once()
-        self.assertEqual(attempts, ['snow-shot-1.2.3-windows-x64-online-update.zip'] * 2 + ['latest-version.json'])
+        self.assertEqual(attempts, [PKG1] * 2 + [PKG2])
         self.assertNotIn(extra.name, [file['name'] for file in files])
 
     def paired_windows_release(self, architectures=('x64',)):
         self.release.pop('nativeValidation', None)
         self.release['assets'] = []
         for architecture in architectures:
-          platform = 'windows-' + architecture
-          for product, feed in (('snow-shot', 'latest-version.json'),
-                              ('snow-shot-mini', 'latest-version-mini.json')):
-            if architecture == 'arm64':
-                feed = feed[:-5] + '-windows-arm64.json'
-            packages = []
-            kinds = [('online', 'installer'), ('online', 'update'), ('portable', 'portable')]
-            if product == 'snow-shot':
-                kinds += [('offline', 'installer'), ('offline', 'update')]
-            for variant, kind in kinds:
-                suffix = '.exe' if kind == 'installer' else '-update.zip' if kind == 'update' else '.zip'
-                path = self.add_asset(f'{product}-1.2.3-{platform}-{variant}{suffix}', b'fixture')
-                packages.append({'variant': variant, 'kind': kind,
-                                 'path': f'setup/{product}_{platform}-{variant}{suffix}',
-                                 'size': path.stat().st_size, 'sha256': publisher.sha256(path)})
-            payload = {'platform': platform, 'version': '1.2.3', 'product': product, 'packages': packages}
-            self.add_asset(feed, json.dumps({'payload': base64.b64encode(
-                json.dumps(payload).encode()).decode()}).encode())
-        auditors = [self.directory / 'full-auditor.exe', self.directory / 'mini-auditor.exe']
-        for auditor in auditors:
-            auditor.write_bytes(b'fixture')
-        return publisher.local_assets(self.release), auditors
+            platform = 'windows-' + architecture
+            for product, variants in (('snow-shot', ('online', 'offline', 'portable')),
+                                      ('snow-shot-mini', ('online', 'portable'))):
+                for variant in variants:
+                    suffix = '.zip' if variant == 'portable' else '.exe'
+                    self.add_asset(f'{product}-1.2.3-{platform}-{variant}{suffix}', b'fixture')
+        return publisher.local_assets(self.release)
+
+    def native_proofs(self, assets, platforms):
+        proofs = []
+        for platform in platforms:
+            artifacts = [{'Name': name, 'Bytes': path.stat().st_size, 'Sha256': publisher.sha256(path)}
+                         for name, path in assets.items()
+                         if platform in name and name.endswith(('.exe', '.zip'))]
+            proofs.append({'Platform': platform, 'HostPlatform': platform, 'Passed': True, 'Artifacts': artifacts})
+        return proofs
 
     def test_dual_architecture_release_requires_native_proof_for_exact_bytes(self):
-        assets, auditors = self.paired_windows_release(('x64', 'arm64'))
+        assets = self.paired_windows_release(('x64', 'arm64'))
         invoke = lambda *args: 'a' * 40 if args[0] == 'git' else ''
         with patch.object(publisher, 'run', side_effect=invoke):
             with self.assertRaisesRegex(ValueError, 'native validation evidence'):
-                publisher.verify_local_release(self.release, assets, *auditors)
-            proofs = []
-            for platform in ('windows-x64', 'windows-arm64'):
-                artifacts = [{'Name': name, 'Bytes': path.stat().st_size, 'Sha256': publisher.sha256(path)}
-                             for name, path in assets.items() if platform in name and name.endswith(('.exe', '.zip'))]
-                proofs.append({'Platform': platform, 'HostPlatform': platform, 'Passed': True, 'Artifacts': artifacts})
+                publisher.verify_local_release(self.release, assets)
+            proofs = self.native_proofs(assets, ('windows-x64', 'windows-arm64'))
             self.release['nativeValidation'] = proofs
-            publisher.verify_local_release(self.release, assets, *auditors, require_complete=True)
+            publisher.verify_local_release(self.release, assets, require_complete=True)
             proofs[1]['HostPlatform'] = 'windows-x64'
             with self.assertRaisesRegex(ValueError, 'does not match published bytes'):
-                publisher.verify_local_release(self.release, assets, *auditors)
+                publisher.verify_local_release(self.release, assets)
             proofs[1]['HostPlatform'] = 'windows-arm64'
             proofs[1]['Artifacts'][0]['Sha256'] = '0' * 64
             with self.assertRaisesRegex(ValueError, 'does not match published bytes'):
-                publisher.verify_local_release(self.release, assets, *auditors)
+                publisher.verify_local_release(self.release, assets)
 
     def test_arm64_waiver_requires_opt_in_exact_bytes_and_x64_proof(self):
-        assets, auditors = self.paired_windows_release(('x64', 'arm64'))
-        proofs = []
-        for platform in ('windows-x64', 'windows-arm64'):
-            artifacts = [{'Name': name, 'Bytes': path.stat().st_size, 'Sha256': publisher.sha256(path)}
-                         for name, path in assets.items() if platform in name and name.endswith(('.exe', '.zip'))]
-            proofs.append({'Platform': platform, 'HostPlatform': platform,
-                           'Passed': platform == 'windows-x64', 'Waived': platform == 'windows-arm64',
-                           'Artifacts': artifacts})
+        assets = self.paired_windows_release(('x64', 'arm64'))
+        proofs = self.native_proofs(assets, ('windows-x64', 'windows-arm64'))
+        proofs[1]['Passed'] = False
+        proofs[1]['Waived'] = True
         self.release['nativeValidation'] = proofs
         invoke = lambda *args: 'a' * 40 if args[0] == 'git' else ''
         with patch.object(publisher, 'run', side_effect=invoke):
             with self.assertRaisesRegex(ValueError, 'does not match published bytes'):
-                publisher.verify_local_release(self.release, assets, *auditors)
-            publisher.verify_local_release(self.release, assets, *auditors, require_complete=True,
+                publisher.verify_local_release(self.release, assets)
+            publisher.verify_local_release(self.release, assets, require_complete=True,
                                            skip_arm64_native_validation=True)
             proofs[1]['Artifacts'][0]['Sha256'] = '0' * 64
             with self.assertRaisesRegex(ValueError, 'does not match published bytes'):
-                publisher.verify_local_release(self.release, assets, *auditors,
+                publisher.verify_local_release(self.release, assets,
                                                skip_arm64_native_validation=True)
             proofs[1]['Artifacts'][0]['Sha256'] = publisher.sha256(assets[proofs[1]['Artifacts'][0]['Name']])
             proofs[0]['Passed'] = False
             proofs[0]['Waived'] = True
             with self.assertRaisesRegex(ValueError, 'does not match published bytes'):
-                publisher.verify_local_release(self.release, assets, *auditors,
+                publisher.verify_local_release(self.release, assets,
                                                skip_arm64_native_validation=True)
 
     def test_historical_x64_verification_cannot_authorize_new_publication(self):
-        assets, auditors = self.paired_windows_release()
+        assets = self.paired_windows_release()
         invoke = lambda *args: 'a' * 40 if args[0] == 'git' else ''
         with patch.object(publisher, 'run', side_effect=invoke):
-            publisher.verify_local_release(self.release, assets, *auditors)
+            publisher.verify_local_release(self.release, assets)
             with self.assertRaisesRegex(ValueError, 'both editions and both x64/ARM64'):
-                publisher.verify_local_release(self.release, assets, *auditors, require_complete=True)
+                publisher.verify_local_release(self.release, assets, require_complete=True)
 
-    def test_partial_arm_release_and_feed_platform_mismatch_are_rejected(self):
-        assets, auditors = self.paired_windows_release(('x64', 'arm64'))
-        assets.pop('latest-version-mini-windows-arm64.json')
-        with patch.object(publisher, 'run', return_value=''):
-            with self.assertRaisesRegex(ValueError, 'requires signed metadata'):
-                publisher.verify_local_release(self.release, assets, *auditors)
-        assets, auditors = self.paired_windows_release(('x64', 'arm64'))
-        feed = assets['latest-version-windows-arm64.json']
-        envelope = json.loads(feed.read_text())
-        payload = json.loads(base64.b64decode(envelope['payload']))
-        payload['platform'] = 'windows-x64'
-        envelope['payload'] = base64.b64encode(json.dumps(payload).encode()).decode()
-        feed.write_text(json.dumps(envelope))
-        with patch.object(publisher, 'run', return_value=''):
-            with self.assertRaisesRegex(ValueError, 'platform differs'):
-                publisher.verify_local_release(self.release, assets, *auditors)
-
-    def test_paired_release_uses_each_compiled_product_auditor(self):
-        assets, auditors = self.paired_windows_release()
-        with patch.object(publisher, 'run', side_effect=['', '', 'a' * 40]) as invoke:
-            publisher.verify_local_release(self.release, assets, *auditors)
-        self.assertEqual(invoke.call_args_list[0].args,
-                         (str(auditors[0]), '--verify-release', '--platform', 'windows-x64', '--manifest',
-                          str(assets['latest-version.json'])))
-        self.assertEqual(invoke.call_args_list[1].args,
-                         (str(auditors[1]), '--verify-release', '--platform', 'windows-x64', '--manifest',
-                          str(assets['latest-version-mini.json'])))
-        self.assertEqual(invoke.call_args_list[2].args, ('git', 'rev-list', '-n', '1', TAG))
-
-    def test_paired_release_rejects_missing_mini_feed_or_auditor(self):
-        assets, auditors = self.paired_windows_release()
+    def test_partial_release_missing_packages_are_rejected_before_git(self):
+        assets = self.paired_windows_release(('x64', 'arm64'))
+        self.add_asset('latest-version-mini-windows-arm64.json', b'not a package')
+        assets['latest-version-mini-windows-arm64.json'] = self.directory / 'latest-version-mini-windows-arm64.json'
+        assets.pop('snow-shot-mini-1.2.3-windows-arm64-online.exe')
         with patch.object(publisher, 'run') as invoke:
-            with self.assertRaisesRegex(ValueError, 'signed Mini metadata'):
-                publisher.verify_local_release(self.release, assets, auditors[0])
-            assets.pop('latest-version-mini.json')
-            with self.assertRaisesRegex(ValueError, 'signed Mini metadata'):
-                publisher.verify_local_release(self.release, assets, *auditors)
+            with self.assertRaisesRegex(ValueError, 'missing a required package'):
+                publisher.verify_local_release(self.release, assets)
             invoke.assert_not_called()
 
-    def test_mini_feed_rejects_wrong_product_or_offline_package(self):
-        for failure in ('product', 'offline'):
-            with self.subTest(failure=failure):
-                assets, auditors = self.paired_windows_release()
-                envelope = json.loads(assets['latest-version-mini.json'].read_text())
-                payload = json.loads(base64.b64decode(envelope['payload']))
-                if failure == 'product':
-                    payload['product'] = 'snow-shot'
-                else:
-                    payload['packages'][0]['variant'] = 'offline'
-                envelope['payload'] = base64.b64encode(json.dumps(payload).encode()).decode()
-                assets['latest-version-mini.json'].write_text(json.dumps(envelope))
-                with patch.object(publisher, 'run', return_value=''):
-                    with self.assertRaisesRegex(ValueError, 'incorrect product|three Windows'):
-                        publisher.verify_local_release(self.release, assets, *auditors)
+    def test_paired_release_verification_never_invokes_an_external_auditor(self):
+        assets = self.paired_windows_release()
+        with patch.object(publisher, 'run', return_value='a' * 40) as invoke:
+            publisher.verify_local_release(self.release, assets)
+        invoke.assert_called_once_with('git', 'rev-list', '-n', '1', TAG)
+
+    def test_paired_release_rejects_missing_mini_package(self):
+        assets = self.paired_windows_release()
+        assets.pop('snow-shot-mini-1.2.3-windows-x64-portable.zip')
+        with patch.object(publisher, 'run') as invoke:
+            with self.assertRaisesRegex(ValueError, 'missing a required package'):
+                publisher.verify_local_release(self.release, assets)
+            invoke.assert_not_called()
+
+    def test_mini_package_gate_uses_only_mini_variants(self):
+        assets = self.paired_windows_release()
+        self.assertIn('snow-shot-mini-1.2.3-windows-x64-online.exe', assets)
+        self.assertFalse(any(name.startswith('snow-shot-mini-') and '-offline' in name
+                             for name in assets))
+        with patch.object(publisher, 'run', return_value='a' * 40):
+            publisher.verify_local_release(self.release, assets)
 
     def test_differing_release_notes_reject_uploads(self):
         remote = {"id": 7, "tag_name": TAG, "name": self.release["title"], "body": "Other notes"}
@@ -602,7 +550,6 @@ class PublisherTests(unittest.TestCase):
     def test_homebrew_preparation_supports_intel_only_with_windows_mini(self):
         dmg = self.add_homebrew_dmg("x86_64")
         self.add_asset("snow-shot-mini-1.2.3-windows-x64-online.exe", b"windows mini")
-        self.add_asset("latest-version-mini.json", b"mini signed metadata")
         with self.tagged_homebrew_source(), patch.object(publisher, "urlopen") as remote:
             publisher.prepare_homebrew(self.release, publisher.local_assets(self.release), self.directory)
             remote.assert_not_called()

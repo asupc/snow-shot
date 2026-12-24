@@ -342,8 +342,8 @@ def local_assets(release: dict) -> dict[str, Path]:
         check_local_asset(descriptor, path)
         names.add(name.lower())
         assets[name] = path
-    if "latest-version.json" not in assets:
-        raise ValueError("Local release is missing signed update metadata")
+    if not assets:
+        raise ValueError("Local release manifest has no assets")
     return assets
 
 
@@ -357,16 +357,14 @@ def gitee_assets(release: dict, assets: dict[str, Path]) -> dict[str, Path]:
     version = re.escape(checked_tag(release['tag'])[1:-len('_snow-shot')])
     package = re.compile(
         rf"snow-shot(?:-mini)?-{version}-(?:"
-        r"windows-(?:x64|arm64)-(?:online\.exe|offline\.exe|"
-        r"online-update\.zip|offline-update\.zip|portable\.zip)|"
+        r"windows-(?:x64|arm64)-(?:online|offline)\.exe|"
+        r"windows-(?:x64|arm64)-portable\.zip|"
         r"macos-(?:arm64|x86_64|x64)\.dmg)(?:\.sha256)?")
-    feed = re.compile(r"latest-version(?:-mini)?(?:-windows-arm64)?\.json")
     selected = {name: path for name, path in assets.items()
-                if package.fullmatch(name) or feed.fullmatch(name) or
-                name == 'install-snow-shot-macos.sh'}
+                if package.fullmatch(name) or name == 'install-snow-shot-macos.sh'}
     total = sum(path.stat().st_size for path in selected.values())
     if total > GITEE_ATTACHMENT_LIMIT:
-        raise ValueError(f"Gitee update and installer assets total {total} bytes, exceeding the "
+        raise ValueError(f"Gitee installer and portable assets total {total} bytes, exceeding the "
                          f"{GITEE_ATTACHMENT_LIMIT}-byte (1 GB) attachment budget")
     print(f"Gitee download assets: {len(selected)} files, {total} bytes; "
           f"{len(assets) - len(selected)} GitHub-only assets excluded", flush=True)
@@ -432,74 +430,54 @@ def prepare_homebrew(release: dict, assets: dict[str, Path], output: Path) -> No
         release["assets"].extend(prepared)
 
 
-def verify_local_release(release: dict, assets: dict[str, Path], auditor: Path,
-                         mini_auditor: Path | None = None, *, require_complete: bool = False,
+def verify_local_release(release: dict, assets: dict[str, Path], *,
+                         require_complete: bool = False,
                          skip_arm64_native_validation: bool = False) -> None:
     tag = release["tag"]
     version = tag[1:-len("_snow-shot")]
-    paired = any(name.startswith('snow-shot-mini-') or name == 'latest-version-mini.json' for name in assets)
-    editions = [('snow-shot', 'latest-version.json', auditor)]
-    if paired:
-        if mini_auditor is None or 'latest-version-mini.json' not in assets:
-            raise ValueError('Paired release requires signed Mini metadata and its compiled auditor')
-        editions.append(('snow-shot-mini', 'latest-version-mini.json', mini_auditor))
+    paired = any(name.startswith('snow-shot-mini-') for name in assets)
     architectures = ['x64']
     if any('windows-arm64' in name for name in assets):
         architectures.append('arm64')
     if require_complete and (not paired or architectures != ['x64', 'arm64']):
         raise ValueError('New Windows releases require both editions and both x64/ARM64 architectures')
-    editions = [(product, feed if arch == 'x64' else feed[:-5] + '-windows-arm64.json', helper, arch)
-                for arch in architectures for product, feed, helper in editions]
-    for product, feed, helper, architecture in editions:
-        if feed not in assets:
-            raise ValueError(f'ARM64 release requires signed metadata: {feed}')
-        envelope = json.loads(assets[feed].read_text(encoding='utf-8-sig'))
-        payload = json.loads(base64.b64decode(envelope['payload'], validate=True))
-        platform = 'windows-' + architecture
-        if payload.get('platform', 'windows-x64') != platform:
-            raise ValueError('Signed metadata platform differs from its feed')
-        if payload.get('version') != version:
-            raise ValueError('Local signed metadata and release tag versions differ')
-        if product == 'snow-shot-mini' and payload.get('product') != product:
-            raise ValueError('Mini signed metadata has an incorrect product')
-        expected = {('online', 'installer'), ('online', 'update'), ('portable', 'portable')}
-        if product == 'snow-shot':
-            expected |= {('offline', 'installer'), ('offline', 'update')}
-        packages = payload.get('packages', [])
-        if len(packages) != len(expected) or {(p['variant'], p['kind']) for p in packages} != expected:
-            raise ValueError('Signed metadata must describe all five Windows packages' if product == 'snow-shot'
-                             else 'Signed Mini metadata must describe three Windows packages')
-        for package in packages:
-            suffix = '.exe' if package['kind'] == 'installer' else ('-update.zip' if package['kind'] == 'update' else '.zip')
-            name = f"{product}-{version}-{platform}-{package['variant']}{suffix}"
-            if package['path'] != f"setup/{product}_{platform}-{package['variant']}{suffix}":
-                raise ValueError('Unexpected signed package path')
-            if name not in assets or assets[name].stat().st_size != package['size'] or sha256(assets[name]) != package['sha256']:
-                raise ValueError(f'Local Windows package differs from signed metadata: {name}')
-        if not helper.is_file():
-            raise ValueError('The compiled release auditor is required')
-        run(str(helper), '--verify-release', '--platform', platform, '--manifest', str(assets[feed]))
+    editions = [('snow-shot', ('online', 'offline', 'portable'))]
+    if paired:
+        editions.append(('snow-shot-mini', ('online', 'portable')))
+    expected = set()
+    for architecture in architectures:
+        for product, variants in editions:
+            for variant in variants:
+                suffix = '.zip' if variant == 'portable' else '.exe'
+                name = f'{product}-{version}-windows-{architecture}-{variant}{suffix}'
+                if name not in assets:
+                    raise ValueError(f'Release is missing a required package: {name}')
+                expected.add(name)
     # Native execution evidence must bind the final installer/archive bytes.
-    # Historical x64-only releases without this new evidence remain verifiable.
+    # Historical x64-only releases without this evidence remain verifiable.
     proofs = release.get('nativeValidation', [])
     if 'arm64' in architectures and not proofs:
         raise ValueError('ARM64 publication requires native validation evidence')
     if proofs:
-        for product, feed, helper, architecture in editions:
-            platform = 'windows-' + architecture
-            payload = json.loads(base64.b64decode(json.loads(assets[feed].read_text(encoding='utf-8-sig'))['payload']))
-            for package in payload['packages']:
-                suffix = '.exe' if package['kind'] == 'installer' else '-update.zip' if package['kind'] == 'update' else '.zip'
-                name = f"{product}-{version}-{platform}-{package['variant']}{suffix}"
-                matches = [item for proof in proofs
-                           if proof.get('Platform') == platform
-                           and ((proof.get('Passed') is True and proof.get('HostPlatform') == platform)
-                                or (skip_arm64_native_validation and platform == 'windows-arm64'
-                                    and proof.get('Waived') is True and proof.get('Passed') is False))
-                           for item in proof.get('Artifacts', []) if item.get('Name') == name
-                           and item.get('Bytes') == package['size'] and item.get('Sha256') == package['sha256']]
-                if not matches:
-                    raise ValueError(f'Native validation does not match published bytes: {name}')
+        digests = {name: (assets[name].stat().st_size, sha256(assets[name])) for name in expected}
+        covered = set()
+        for name in expected:
+            platform = 'windows-arm64' if 'windows-arm64' in name else 'windows-x64'
+            size, digest = digests[name]
+            for proof in proofs:
+                if proof.get('Platform') != platform:
+                    continue
+                if not ((proof.get('Passed') is True and proof.get('HostPlatform') == platform) or
+                        (skip_arm64_native_validation and platform == 'windows-arm64'
+                         and proof.get('Waived') is True and proof.get('Passed') is False)):
+                    continue
+                if any(item.get('Name') == name and item.get('Bytes') == size
+                       and item.get('Sha256') == digest for item in proof.get('Artifacts', [])):
+                    covered.add(name)
+                    break
+        missing = sorted(expected - covered)
+        if missing:
+            raise ValueError(f'Native validation does not match published bytes: {missing[0]}')
     for name, path in assets.items():
         if name.endswith(".dmg"):
             checksum = assets.get(name + ".sha256")
@@ -508,19 +486,6 @@ def verify_local_release(release: dict, assets: dict[str, Path], auditor: Path,
     commit = run("git", "rev-list", "-n", "1", tag)
     if commit != release["sourceCommit"]:
         raise ValueError("Local release tag differs from audited source commit")
-
-
-def publish_sparkle_feeds(release, token, username, verify_only=False):
-    paths = release.get('sparkleReports', [])
-    if not paths:
-        return
-    spec = importlib.util.spec_from_file_location('sparkle_publisher', Path(__file__).with_name('publish-snow-shot-sparkle.py'))
-    publisher = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(publisher)
-    key = json.loads((Path(__file__).resolve().parents[1] / 'snow_shot/packaging/macos/sparkle.json').read_text())['publicKey']
-    reports = [publisher.validate_report(json.loads(Path(path).read_text()),
-               Path(str(path).removesuffix('.sparkle.json') + '.dmg'), key) for path in paths]
-    publisher.publish('gitee', reports, token, username, verify_only)
 
 
 def publish(release: dict, assets: dict[str, Path], token: str, username: str,
@@ -570,8 +535,7 @@ def publish(release: dict, assets: dict[str, Path], token: str, username: str,
         if verify_only and set(assets) - set(names):
             raise ValueError("Published Gitee release is missing local assets")
         descriptors = {item["name"]: item for item in release["assets"]}
-        for name in sorted(set(assets) - set(names),
-                           key=lambda item: (item.startswith('latest-version') and item.endswith('.json'), item)):
+        for name in sorted(set(assets) - set(names)):
             if verify_only:
                 raise ValueError("Verification must not upload files")
             check_local_asset(descriptors[name], assets[name])
@@ -601,7 +565,6 @@ def publish(release: dict, assets: dict[str, Path], token: str, username: str,
                 set(assets) - set(final_names)):
             raise ValueError("Final Gitee asset listing differs from local release")
         local_assets(release)
-        publish_sparkle_feeds(release, token, username, verify_only)
         if not verify_only:
             prune_excluded_attachments(release_id, tag, final_files, local, assets, token)
             remaining = attachments(release_id, token)
@@ -615,8 +578,6 @@ def publish(release: dict, assets: dict[str, Path], token: str, username: str,
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path)
-    parser.add_argument("--auditor", type=Path)
-    parser.add_argument("--mini-auditor", type=Path)
     parser.add_argument("--check-auth", action="store_true")
     parser.add_argument("--verify-only", action="store_true")
     parser.add_argument("--skip-arm64-native-validation", action="store_true",
@@ -628,11 +589,11 @@ if __name__ == "__main__":
         if arguments.check_auth:
             check_auth(load_token())
         else:
-            if not arguments.manifest or not arguments.auditor:
-                raise ValueError("--manifest and --auditor are required")
+            if not arguments.manifest:
+                raise ValueError("--manifest is required")
             release = json.loads(arguments.manifest.read_text(encoding="utf-8-sig"))
             assets = local_assets(release)
-            verify_local_release(release, assets, arguments.auditor, arguments.mini_auditor,
+            verify_local_release(release, assets,
                                  require_complete=not arguments.verify_only,
                                  skip_arm64_native_validation=arguments.skip_arm64_native_validation)
             if arguments.prepare_homebrew:

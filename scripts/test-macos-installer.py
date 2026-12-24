@@ -165,14 +165,13 @@ class InstallerTests(unittest.TestCase):
         self.destination = self.apps / 'Snow Shot.app'
         self.bundle = self.root / 'bundle'
         (self.bundle / 'Contents/MacOS').mkdir(parents=True)
-        (self.bundle / 'Contents/Resources/assets/ocr').mkdir(parents=True)
+        (self.bundle / 'Contents/Resources').mkdir(parents=True)
         self.info = dict(CFBundleIdentifier='com.snowshot.snow_shot', CFBundleExecutable='snow_shot', LSMinimumSystemVersion='15.0')
         self.write_info()
         self.executable = self.bundle / 'Contents/MacOS/snow_shot'
         self.executable.write_bytes(b'fixture executable')
         self.executable.chmod(0o755)
-        (self.bundle / 'Contents/MacOS/snow-ocr-process').write_bytes(b'signed helper')
-        (self.bundle / 'Contents/Resources/assets/ocr/asset-manifest.json').write_bytes(b'unchanged manifest')
+        (self.bundle / 'Contents/Resources/payload-marker.txt').write_bytes(b'unchanged resource')
         self.dmg = self.root / 'package.dmg'
         self.dmg.write_bytes(b'GOOD fixture disk image')
         self.sum = self.root / 'package.dmg.sha256'
@@ -625,7 +624,7 @@ prepare_application
         self.assertFalse((self.state / 'requirement').exists())
         for name in ('curl', 'open', 'sudo', 'osascript', 'pgrep', 'openssl'):
             self.assertFalse(self.calls(name), name)
-        for path in ['Contents/MacOS/snow-ocr-process', 'Contents/Resources/assets/ocr/asset-manifest.json']:
+        for path in ['Contents/Resources/payload-marker.txt']:
             self.assertEqual((self.bundle / path).read_bytes(), (output / path).read_bytes())
         self.assertFalse(self.work.exists())
         self.assertFalse((self.state / 'lock').exists())

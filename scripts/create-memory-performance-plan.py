@@ -16,10 +16,8 @@ CANVAS_CASES = (
     "flip_horizontal_smooth", "scale_half_smooth", "rotate17_smooth",
 )
 SCREENSHOT_CASES = (
-    "recognition-native-20", "recognition-rgba-20", "recognition-native-500",
     "compositor-rounded", "compositor-region-cold", "compositor-region-warm",
-    "clipboard-image-import", "clipboard-rich-text", "qt-reader-rgba",
-    "qt-reader-scaled", "qt-reader-rgba64",
+    "qt-reader-rgba", "qt-reader-scaled", "qt-reader-rgba64",
 )
 
 
@@ -123,7 +121,6 @@ def main():
             ("memory_paths_benchmark", ("stitch-repaint", "stitch-retained", "stitch-export",
                                         "stitch-materialize", "stitch-horizontal", "stitch-orb")),
             ("memory_snapshot_benchmark", ("stitch-small-snapshot",)),
-            ("memory_transfer_benchmark", ("ocr-transfer",)),
             ("memory_overwrite_benchmark", ("overwrite", "preserve")),
             ("memory_reference_benchmark", ("stitch-reference-vertical",
                                             "stitch-reference-horizontal")),

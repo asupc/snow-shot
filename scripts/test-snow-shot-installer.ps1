@@ -47,15 +47,11 @@ function Run-Uninstaller {
 }
 
 function Reset-OwnedInstallation {
-    param([string]$Installer, [string]$Destination, [string]$Updater)
+    param([string]$Installer, [string]$Destination)
     if (Test-Path -LiteralPath $Destination) {
         Remove-Item -LiteralPath $Destination -Recurse -Force
     }
     if ((Run-Installer $Installer) -ne 0) { throw "Owned cleanup installation failed." }
-    Set-Content -LiteralPath (Join-Path $Destination "snow-shot-installation.json") -Value '{"schema":1}'
-    if ($Updater) {
-        Copy-Item -LiteralPath $Updater -Destination (Join-Path $Destination "bin\snow-shot-updater.exe")
-    }
 }
 
 function Start-Fixture {
@@ -83,21 +79,24 @@ function Wait-FixtureReady {
 
 function Wait-RestartedFixture {
     param([string]$Directory, [string]$Executable)
-    $marker = Join-Path $Directory 'snow-shot-desktop-launch.txt'
-    if (-not (Test-Path -LiteralPath $marker)) { throw 'Successful update did not request a desktop launch.' }
-    $process = Get-Process -Id ([int][IO.File]::ReadAllText($marker))
-    if ($process.Path -ine (Join-Path $Directory "bin\$Executable.exe")) {
-        throw 'Restart launched the wrong installation.'
+    $expectedPath = Join-Path $Directory "bin\$Executable.exe"
+    $deadline = [DateTime]::UtcNow.AddSeconds(10)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        $process = @(Get-Process -Name $Executable -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -ieq $expectedPath
+        }) | Select-Object -First 1
+        if ($process) { return Wait-FixtureReady $process }
+        Start-Sleep -Milliseconds 50
     }
-    return Wait-FixtureReady $process
+    throw 'Successful setup did not launch the installed application.'
 }
 
 function Compile-RestartInstaller {
-    param([string]$Output, [string]$Destination, [string]$Executable, [string]$UpdaterName,
-        [string]$Payload, [string]$Updater, [string]$Previous, [switch]$FailInstall)
+    param([string]$Output, [string]$Destination, [string]$Executable,
+        [string]$Payload, [string]$Previous, [switch]$FailInstall)
     $arguments = @('/V2', "/DOUTPUT=$Output", "/DDESTINATION=$Destination",
-        "/DPACKAGING=$repoRoot\snow_shot\packaging", "/DPAYLOAD=$Payload", "/DUPDATER=$Updater",
-        "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$Executable", "/DSNOW_SHOT_INSTALLER_UPDATER=$UpdaterName")
+        "/DPACKAGING=$repoRoot\snow_shot\packaging", "/DPAYLOAD=$Payload",
+        "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$Executable")
     if ($Previous) { $arguments += "/DPREVIOUS_DESTINATION=$Previous" }
     if ($FailInstall) { $arguments += '/DFAIL_INSTALL' }
     & $compiler @arguments "$repoRoot\snow_shot\tests\installer_restart_tests.nsi"
@@ -204,73 +203,28 @@ if (-not $ReproduceOnly) {
     if ((Run-Installer $guarded) -ne 11) { throw "Detection errors must stop setup with exit code 11." }
     Write-Output "PASS: Restart Manager detection errors stop setup."
 
-    # A partial installation with missing components must still uninstall,
-    # while a helper that ran and failed must keep blocking the uninstall.
     $ownedDestination = Join-Path $testRoot ("owned cleanup " + [char]0x5b89)
-    $stubSource = Join-Path $repoRoot "snow_shot\tests\installer_updater_stub.cpp"
-    $stubWorking = Join-Path $testRoot "updater-stub.exe"
-    $stubFailing = Join-Path $testRoot "updater-stub-failing.exe"
-    & cl /nologo /std:c++20 /W4 /WX /O2 /MT /DUNICODE /D_UNICODE "/Fe:$stubWorking" `
-        "/Fo:$testRoot\updater-stub.obj" $stubSource /link /SUBSYSTEM:WINDOWS shell32.lib
-    if ($LASTEXITCODE -ne 0) { throw "Update helper stub compilation failed." }
-    & cl /nologo /std:c++20 /W4 /WX /O2 /MT /DUNICODE /D_UNICODE /DSNOW_SHOT_UPDATER_STUB_FAIL `
-        "/Fe:$stubFailing" "/Fo:$testRoot\updater-stub-failing.obj" $stubSource /link /SUBSYSTEM:WINDOWS shell32.lib
-    if ($LASTEXITCODE -ne 0) { throw "Failing update helper stub compilation failed." }
     $ownedInstaller = Join-Path $testRoot "owned-cleanup.exe"
     & $compiler /V2 "/DOUTPUT=$ownedInstaller" "/DDESTINATION=$ownedDestination" "/DPAYLOAD=$fixture" `
         "/DGUARD=$repoRoot\snow_shot\packaging\RunningApplication.nsh" `
         "/DOWNED_CLEANUP=$repoRoot\snow_shot\packaging\OwnedCleanup.nsh" `
         "$repoRoot\snow_shot\tests\installer_owned_cleanup_tests.nsi"
     if ($LASTEXITCODE -ne 0) { throw "Owned cleanup test compilation failed." }
-    $ownedApp = Join-Path $ownedDestination "bin\snow_shot.exe"
-    $ownedManifest = Join-Path $ownedDestination "snow-shot-installation.json"
-    $ownedMarker = Join-Path $ownedDestination "snow-shot-updater-ran.txt"
 
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $null
+    Reset-OwnedInstallation $ownedInstaller $ownedDestination
     $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 0 -or (Test-Path -LiteralPath $ownedApp) -or (Test-Path -LiteralPath $ownedManifest)) {
-        throw "A missing update helper must not block uninstallation; exit code $result."
+    if ($result -ne 0 -or (Test-Path -LiteralPath (Join-Path $ownedDestination "bin\snow_shot.exe"))) {
+        throw "Silent uninstall must remove installed files; exit code $result."
     }
-    Write-Output "PASS: silent uninstall completes when the update helper is missing."
+    Write-Output "PASS: silent uninstall completes and removes installed files."
 
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $stubWorking
+    Reset-OwnedInstallation $ownedInstaller $ownedDestination
+    Remove-Item -LiteralPath (Join-Path $ownedDestination "bin\snow_shot.exe") -ErrorAction SilentlyContinue
     $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 0 -or -not (Test-Path -LiteralPath $ownedMarker)) {
-        throw "Uninstall must run the update helper when it is present; exit code $result."
+    if ($result -ne 0) {
+        throw "Uninstall of a partial installation must still succeed; exit code $result."
     }
-    Write-Output "PASS: uninstall still runs the update helper when it is present."
-
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $stubFailing
-    $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 12 -or -not (Test-Path -LiteralPath $ownedApp)) {
-        throw "A failing update helper must still block uninstallation; exit code $result."
-    }
-    Write-Output "PASS: uninstall still blocks when the update helper fails."
-
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $stubWorking
-    Remove-Item -LiteralPath $ownedManifest
-    $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 0 -or -not (Test-Path -LiteralPath $ownedMarker)) {
-        throw "Uninstall must still run the update helper without a manifest; exit code $result."
-    }
-    Write-Output "PASS: uninstall still runs the update helper without a manifest."
-
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $stubWorking
-    Remove-Item -LiteralPath $ownedApp
-    $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 0 -or (Test-Path -LiteralPath $ownedManifest)) {
-        throw "A missing application binary must not block uninstallation; exit code $result."
-    }
-    Write-Output "PASS: uninstall completes when the application binary is missing."
-
-    Reset-OwnedInstallation $ownedInstaller $ownedDestination $stubWorking
-    Set-Content -LiteralPath (Join-Path $ownedDestination "bin\snow-shot-updater.exe") -Value "not executable"
-    $result = Run-Uninstaller $ownedDestination
-    if ($result -ne 0 -or (Test-Path -LiteralPath $ownedApp)) {
-        throw "An unlaunchable update helper must not block uninstallation; exit code $result."
-    }
-    Write-Output "PASS: uninstall completes when the update helper cannot start."
-
+    Write-Output "PASS: uninstall of a partial installation still completes."
     $updatedFixture = Join-Path $testRoot 'updated-fixture.exe'
     & cl /nologo /std:c++20 /W4 /WX /O2 /MT /DUNICODE /D_UNICODE /DSNOW_SHOT_INSTALLER_TEST_UPDATED `
         "/Fe:$updatedFixture" "/Fo:$testRoot\updated-fixture.obj" `
@@ -278,21 +232,15 @@ if (-not $ReproduceOnly) {
     if ($LASTEXITCODE -ne 0) { throw 'Updated fixture compilation failed.' }
     foreach ($edition in 'Full', 'Mini') {
         $executable = if ($edition -eq 'Mini') { 'snow_shot_mini' } else { 'snow_shot' }
-        $updaterName = if ($edition -eq 'Mini') { 'snow-shot-mini-updater' } else { 'snow-shot-updater' }
-        $updater = Join-Path $testRoot "desktop-updater-$edition.exe"
-        $defines = @()
-        if ($edition -eq 'Mini') { $defines += '/DSNOW_SHOT_UPDATER_STUB_MINI' }
-        & cl /nologo /std:c++20 /W4 /WX /O2 /MT /DUNICODE /D_UNICODE @defines "/Fe:$updater" `
-            "/Fo:$testRoot\desktop-updater-$edition.obj" $stubSource /link /SUBSYSTEM:WINDOWS shell32.lib
-        if ($LASTEXITCODE -ne 0) { throw 'Desktop updater fixture compilation failed.' }
         $restartDestination = Join-Path $testRoot ("restart $edition " + [char]0x5b89)
         $restartInstalled = Join-Path $restartDestination "bin\$executable.exe"
-        $marker = Join-Path $restartDestination 'snow-shot-desktop-launch.txt'
         $setup = Join-Path $testRoot "restart-$edition.exe"
-        $options = @{ Executable = $executable; UpdaterName = $updaterName;
-            Payload = $updatedFixture; Updater = $updater }
+        $options = @{ Executable = $executable; Payload = $updatedFixture }
         Compile-RestartInstaller -Output $setup -Destination $restartDestination @options
-        if ((Run-Installer $setup) -ne 0 -or (Test-Path -LiteralPath $marker)) {
+        if ((Run-Installer $setup) -ne 0 -or
+            @((Get-Process -Name $executable -ErrorAction SilentlyContinue | Where-Object {
+                $_.Path -ieq $restartInstalled
+            })).Count -gt 0) {
             throw 'Fresh silent installation must succeed without launching the application.'
         }
 
@@ -322,14 +270,19 @@ if (-not $ReproduceOnly) {
                 if ($process -and -not $process.HasExited) { $process.Kill(); $process.WaitForExit() }
             }
         }
-        Remove-Item -LiteralPath $marker
-        if ((Run-Installer $setup) -ne 0 -or (Test-Path -LiteralPath $marker)) {
+        if ((Run-Installer $setup) -ne 0) { throw 'Silent upgrade of a stopped application failed.' }
+        $stillRunning = @(Get-Process -Name $executable -ErrorAction SilentlyContinue | Where-Object {
+            $_.Path -ieq $restartInstalled
+        })
+        if ($stillRunning.Count -gt 0) {
             throw 'Silent upgrade of a stopped application must not launch it.'
         }
         $crash = Start-Fixture $crashPath
         try {
             if ((Run-Installer $setup) -ne 0 -or -not $crash.WaitForExit(5000) -or
-                (Test-Path -LiteralPath $marker)) {
+                @((Get-Process -Name $executable -ErrorAction SilentlyContinue | Where-Object {
+                    $_.Path -ieq $restartInstalled
+                })).Count -gt 0) {
                 throw 'Closing only Crashpad must not launch the main application.'
             }
         } finally {
@@ -341,7 +294,9 @@ if (-not $ReproduceOnly) {
         $first = Start-Fixture $restartInstalled
         try {
             if ((Run-Installer $failed) -ne 21 -or -not $first.WaitForExit(5000) -or
-                (Test-Path -LiteralPath $marker)) {
+                @((Get-Process -Name $executable -ErrorAction SilentlyContinue | Where-Object {
+                    $_.Path -ieq $restartInstalled
+                })).Count -gt 0) {
                 throw 'Failed installation must not launch an application from the incomplete installation.'
             }
         } finally {
@@ -379,10 +334,8 @@ if (-not $ReproduceOnly) {
         $init.IndexOf('Call SnowShotEnsureInstallationClosed') -gt $init.IndexOf('ExecWait')) {
         throw "The running-app check must precede the old uninstaller in .onInit."
     }
-    if ($init.IndexOf('Call SnowShotPrepareUpgradeHelper') -lt 0 -or
-        $init.IndexOf('Call SnowShotPrepareUpgradeHelper') -gt $init.IndexOf('ExecWait') -or
-        -not $init.Contains('Call SnowShotRestoreUpgradeHelper')) {
-        throw 'Legacy upgrades must prepare the bundled helper before uninstall and restore it on failure.'
+    if ($generated.Contains('UpgradeHelper') -or $generated.Contains('SNOW_SHOT_INSTALLER_UPDATER')) {
+        throw 'Removed updater helpers must not remain in CPack installer scripts.'
     }
     $core = [regex]::Match($generated, '(?s)Section "-Core installation".*?SectionEnd').Value
     if ($core.IndexOf('Call SnowShotEnsureInstallationClosed') -lt 0 -or

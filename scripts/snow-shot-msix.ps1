@@ -1,7 +1,7 @@
 # Shared manifest, payload, and SDK operations; importing this file performs no packaging.
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot 'snow-build-environment.ps1')
 $script:SnowMsixRepoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-. (Join-Path $PSScriptRoot 'snow-shot-ocr-release-runtime.ps1')
 
 function ConvertTo-SnowMsixVersion {
     param([Parameter(Mandatory)][string]$Version)
@@ -35,17 +35,12 @@ function Read-SnowMsixIdentity {
 }
 
 function Get-SnowMsixFileExtensions {
-    param([switch]$ImagesOnly)
-    $headers = @('snow_shot/include/snow_shot/image/supportedimagefiles.h')
-    if (-not $ImagesOnly) { $headers += 'snow_shot/include/snow_shot/app/supportedpinfiles.h' }
-    $extensions = @(foreach ($header in $headers) {
-        $source = Get-Content -LiteralPath (Join-Path $script:SnowMsixRepoRoot $header) -Raw
-        foreach ($match in [regex]::Matches($source, '\{"([a-z0-9]+)",\s*(?:ImageFileCodec|PinDocumentFormat)::')) {
-            '.' + $match.Groups[1].Value
-        }
+    $source = Get-Content -LiteralPath (Join-Path $script:SnowMsixRepoRoot 'snow_shot/include/snow_shot/image/supportedimagefiles.h') -Raw
+    $extensions = @(foreach ($match in [regex]::Matches($source, '\{"([a-z0-9]+)",\s*ImageFileCodec::')) {
+        '.' + $match.Groups[1].Value
     })
     if ($extensions.Count -lt 2 -or @($extensions | Sort-Object -Unique).Count -ne $extensions.Count) {
-        throw 'The supported pin-file extension declarations could not be read uniquely.'
+        throw 'The supported image-file extension declarations could not be read uniquely.'
     }
     return $extensions
 }
@@ -158,40 +153,15 @@ function Assert-SnowMsixAuditedStage {
         }
     }
     foreach ($required in @('bin/snow_shot.exe', 'bin/crashpad_handler.exe',
-            'bin/audios/camera_shutter.mp3', 'bin/assets/ocr/asset-manifest.json',
+            'bin/audios/camera_shutter.mp3',
             'bin/assets/qrcode/detect.prototxt', 'bin/assets/qrcode/detect.caffemodel',
             'bin/assets/qrcode/sr.prototxt', 'bin/assets/qrcode/sr.caffemodel',
             'share/snow-shot/licenses/LICENSES.txt')) {
         if ($required -cnotin $actual.Path) { throw "Missing Store payload: $required" }
     }
-    $manifest = Get-Content -LiteralPath (Join-Path $Stage 'bin/assets/ocr/asset-manifest.json') -Raw | ConvertFrom-Json
-    if ($manifest.schema -ne 2 -or $manifest.runtime.platform -cne "windows-$Architecture" -or
-        $manifest.default_model -cne 'small') { throw 'Store OCR identity does not match the target.' }
-    $runtimeRoot = Join-Path $Stage "bin/assets/ocr/runtimes/$($manifest.runtime.version)/windows-$Architecture"
-    $expectedBinaries = @('bin/snow_shot.exe', 'bin/crashpad_handler.exe',
-        "bin/assets/ocr/runtimes/$($manifest.runtime.version)/windows-$Architecture/snow-ocr-process-$($manifest.runtime.version)-windows-$Architecture.exe")
+    $expectedBinaries = @('bin/snow_shot.exe', 'bin/crashpad_handler.exe')
     if ((@($binaryPaths | Sort-Object) -join ',') -cne (@($expectedBinaries | Sort-Object) -join ',')) {
         throw 'Store payload executable inventory differs from the static release contract.'
-    }
-    $model = @($manifest.models | Where-Object { $_.type -ceq 'small' })
-    if ($model.Count -ne 1) { throw 'Store OCR requires exactly one default Small model descriptor.' }
-    foreach ($component in @(
-        @{ Root = $runtimeRoot; Files = $manifest.runtime.files; Id = $manifest.runtime.version },
-        @{ Root = (Join-Path $Stage "bin/assets/ocr/models/$($model[0].id)"); Files = $model[0].files; Id = $model[0].id }
-    )) {
-        $completePath = Join-Path $component.Root '.complete.json'
-        if (-not (Test-Path -LiteralPath $completePath -PathType Leaf)) { throw 'Bundled OCR component is incomplete.' }
-        $complete = Get-Content -LiteralPath $completePath -Raw | ConvertFrom-Json
-        if ($complete.schema -ne 1 -or $complete.component -cne $component.Id) { throw 'Bundled OCR completion marker differs from the pinned component.' }
-        foreach ($file in $component.Files) {
-            if ($file.name -cnotmatch '^[A-Za-z0-9_.-]+$') { throw 'Unsafe OCR asset filename.' }
-            $path = Join-Path $component.Root $file.name
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
-                (Get-Item -LiteralPath $path).Length -ne $file.size -or
-                (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $file.sha256) {
-                throw "Missing or altered bundled OCR asset: $path"
-            }
-        }
     }
     return $audit
 }

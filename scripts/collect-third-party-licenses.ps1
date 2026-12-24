@@ -269,30 +269,6 @@ Copy-LicenseNotice -Category "project-notices" -Package "snow-shot-attributions"
     -RelativeName "THIRD_PARTY_NOTICES.md"
 
 if (-not $StandaloneMedia) {
-    if ($CargoTarget.EndsWith('-apple-darwin', [StringComparison]::Ordinal)) {
-        foreach ($notice in @('LICENSE', 'SOURCE.md')) {
-            Copy-LicenseNotice -Category 'source' -Package 'sparkle-2.10.1' `
-                -DeclaredLicense 'MIT and bundled component notices' `
-                -Source (Join-Path $PSScriptRoot "../licenses/sparkle/$notice") -RelativeName $notice
-        }
-    }
-    $microTexLicenseRoot = Join-Path $PSScriptRoot "../licenses/microtex"
-    $microTexNotices = [ordered]@{
-        "LICENSE-MIT.txt" = "MIT"
-        "OFL.txt" = "OFL-1.1"
-        "Knuth_License.txt" = "LicenseRef-Knuth"
-        "License_for_dsrom.txt" = "LicenseRef-dsrom"
-        "GPL-3.0-greek.txt" = "GPL-3.0"
-        "GPL-3.0-cyrillic.txt" = "GPL-3.0"
-        "RES_README" = "Upstream resource inventory"
-        "SOURCE.md" = "Source provenance and notice mapping"
-    }
-    foreach ($notice in $microTexNotices.GetEnumerator()) {
-        $noticePath = Resolve-ExistingPath -Path (Join-Path $microTexLicenseRoot $notice.Key) `
-            -Description "MicroTeX source/font notice" -PathType Leaf
-        Copy-LicenseNotice -Category "source" -Package "microtex-0e3707f6" `
-            -DeclaredLicense $notice.Value -Source $noticePath -RelativeName $notice.Key
-    }
     if ($CargoTarget.EndsWith('-windows-msvc', [StringComparison]::Ordinal)) {
         $lzmaNoticeRoot = Join-Path $PSScriptRoot '../licenses/lzma-sdk'
         foreach ($notice in @('LICENSE.txt', 'SOURCE.md')) {

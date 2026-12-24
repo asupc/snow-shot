@@ -60,7 +60,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'stage-snow-shot-release.ps1') -Destination $fixtureScripts
     Set-Content -LiteralPath (Join-Path $fixtureScripts 'package-snow-shot.ps1') -Value @'
 param([string]$Architecture, [string]$BuildDirectory, [string]$InstallDirectory,
-    [int]$Parallelism, [string]$OcrRuntimeArchive, [switch]$SkipBuild)
+    [int]$Parallelism, [switch]$SkipBuild)
 $global:SnowStageParameters = $PSBoundParameters
 $global:LASTEXITCODE = 0
 '@

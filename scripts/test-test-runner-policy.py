@@ -99,8 +99,7 @@ class ClipboardResourcePolicyTests(unittest.TestCase):
             raise AssertionError('Snow Shot must enable its shared test resource policy')
         # Derive required aliases from their real executable binding, independently of
         # the name families used by the policy. A new oddly named alias must be covered.
-        hosts = ('clipboard-roundtrip', 'export-coordinator', 'pinned-window',
-                 'screenshot-history-page', 'clipboard-placement')
+        hosts = ('export-coordinator', 'clipboard-lifecycle')
         executable = r'snow-shot-(?:' + '|'.join(hosts) + r')-tests'
         registrations = list(re.finditer(
             r'\badd_test\(\s*NAME\s+(\S+)\s+COMMAND\s+(?:"?\$<TARGET_FILE:)?'
@@ -119,11 +118,11 @@ class ClipboardResourcePolicyTests(unittest.TestCase):
                     raise AssertionError(f'cannot resolve test alias {name}')
                 name = setting.group(1)
             cls.owners.add(re.sub(r'\$\{[^}]+\}', 'fixture', name))
-        cls.late_owner = 'snow-shot-pinned-future-alias-tests'
+        cls.late_owner = 'snow-shot-clipboard-lifecycle-future-alias-tests'
         cls.owners.add(cls.late_owner)
         cls.existing_owner = 'snow-shot-export-coordinator-tests'
-        cls.unrelated = {'snow-shot-about-page-tests', 'snow-shot-clipboard-preparation-tests',
-                         'snow-shot-mcp-document-tests', 'snow-shot-export-artifact-tests',
+        cls.unrelated = {'snow-shot-window-geometry-memory-tests', 'snow-shot-clipboard-preparation-tests',
+                         'snow-shot-settings-page-loading-tests', 'snow-shot-export-artifact-tests',
                          'snow-shot-screen-recording-controller-tests'}
         module_directory = (ROOT / 'cmake').as_posix()
         fixture = '''cmake_minimum_required(VERSION 3.21)

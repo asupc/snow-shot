@@ -1,4 +1,4 @@
-#Requires -Version 7.2
+﻿#Requires -Version 7.2
 [CmdletBinding()]
 param([switch]$SdkSmoke)
 $ErrorActionPreference = 'Stop'
@@ -25,25 +25,13 @@ function New-Fixture([string]$Stage, [string]$Architecture) {
     $files = @('bin/snow_shot.exe', 'bin/crashpad_handler.exe',
         'bin/audios/camera_shutter.mp3', 'share/snow-shot/licenses/LICENSES.txt',
         'bin/assets/qrcode/detect.prototxt', 'bin/assets/qrcode/detect.caffemodel',
-        'bin/assets/qrcode/sr.prototxt', 'bin/assets/qrcode/sr.caffemodel',
-        "bin/assets/ocr/runtimes/1.2.0/windows-$Architecture/snow-ocr-process-1.2.0-windows-$Architecture.exe",
-        "bin/assets/ocr/runtimes/1.2.0/windows-$Architecture/runtime-manifest.json", 'bin/assets/ocr/models/small/model.onnx')
+        'bin/assets/qrcode/sr.prototxt', 'bin/assets/qrcode/sr.caffemodel')
     foreach ($name in $files) {
         $path = Join-Path $Stage $name
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
         if ([IO.Path]::GetExtension($name) -in @('.exe', '.dll')) { Write-Pe $path $Architecture }
         else { [IO.File]::WriteAllText($path, 'fixture') }
     }
-    $runtimeFiles = @(Get-ChildItem -LiteralPath (Join-Path $Stage "bin/assets/ocr/runtimes/1.2.0/windows-$Architecture") -File | ForEach-Object {
-        @{ name = $_.Name; size = $_.Length; sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
-    })
-    $model = Get-Item -LiteralPath (Join-Path $Stage 'bin/assets/ocr/models/small/model.onnx')
-    @{ schema = 1; component = '1.2.0' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Stage "bin/assets/ocr/runtimes/1.2.0/windows-$Architecture/.complete.json") -Encoding utf8NoBOM
-    @{ schema = 1; component = 'small' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Stage 'bin/assets/ocr/models/small/.complete.json') -Encoding utf8NoBOM
-    @{ schema = 2; default_model = 'small'; runtime = @{ version = '1.2.0'; platform = "windows-$Architecture"; files = $runtimeFiles };
-        models = @(@{ type = 'small'; id = 'small'; files = @(@{ name = 'model.onnx'; size = $model.Length;
-            sha256 = (Get-FileHash $model.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }) }) } |
-        ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $Stage 'bin/assets/ocr/asset-manifest.json') -Encoding utf8NoBOM
 }
 function Write-Audit([string]$Stage, [string]$Path, [string]$Architecture, [string]$Channel = 'store') {
     @{ SchemaVersion = 1; DistributionChannel = $Channel; PackageVersion = '1.3.2'; Architecture = $Architecture;
@@ -97,16 +85,15 @@ param([string]$Architecture = 'x64', [bool]$store = $false, [switch]$StageOnly,
     [string]$packageVersion = '1.3.2', [string]$packageVersionNumeric = '1.3.2',
     [switch]$SkipBuild)
 $repoRoot = $PSScriptRoot
-$runtimeArchivePath = Join-Path $PSScriptRoot 'verified-runtime.zip'
 $Parallelism = 7
 '@
     Set-Content -LiteralPath $releaseFixture -Value ($fixtureSetup + "`n" + $releaseHook[0].Extent.Text)
     @'
 [CmdletBinding()]
 param([string]$Architecture, [string]$OutputDirectory, [string]$ExpectedVersion,
-    [hashtable]$OcrRuntimeArchives, [int]$Parallelism, [switch]$SkipBuild)
+    [int]$Parallelism, [switch]$SkipBuild)
 @{ Architecture = $Architecture; OutputDirectory = $OutputDirectory;
-    ExpectedVersion = $ExpectedVersion; OcrRuntimeArchives = $OcrRuntimeArchives;
+    ExpectedVersion = $ExpectedVersion;
     Parallelism = $Parallelism; SkipBuild = [bool]$SkipBuild } |
     ConvertTo-Json -Compress | Add-Content -LiteralPath (Join-Path $PSScriptRoot 'calls.jsonl')
 if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'fail-msix')) { throw 'Injected MSIX packaging failure.' }
@@ -117,8 +104,7 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'fail-msix')) { throw 'Injec
     Require ($calls.Count -eq 1 -and $calls[0].Architecture -ceq 'x64' -and
         $calls[0].ExpectedVersion -ceq '1.3.2' -and -not $calls[0].SkipBuild -and
         $calls[0].Parallelism -eq 7 -and
-        $calls[0].OutputDirectory -ceq (Join-Path $releaseScripts 'artifacts/msix/1.3.2') -and
-        $calls[0].OcrRuntimeArchives.x64 -ceq (Join-Path $releaseScripts 'verified-runtime.zip')) 'Stable x64 releases must build an unsigned local MSIX using the verified runtime and a separate versioned output folder.'
+        $calls[0].OutputDirectory -ceq (Join-Path $releaseScripts 'artifacts/msix/1.3.2')) 'Stable x64 releases must build an unsigned local MSIX in a separate versioned output folder.'
     & $releaseFixture -SkipBuild
     $calls = @(Get-Content -LiteralPath $callLog | ConvertFrom-Json)
     Require ($calls.Count -eq 2 -and $calls[1].SkipBuild) 'Release repackaging must forward SkipBuild to the Store packager.'
@@ -156,11 +142,9 @@ if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'fail-msix')) { throw 'Injec
     $armTarget = Get-SnowWindowsTarget -Architecture arm64
     Require ($armTarget.ReleasePreset -ceq 'snow-shot-msvc-arm64-release' -and
         $null -eq $armTarget.StorePreset) 'Standalone ARM64 must remain supported without a Store preset.'
-    foreach ($prepareOnly in @($false, $true)) {
-        Reject { & (Join-Path $PSScriptRoot 'package-snow-shot.ps1') -Architecture arm64 `
-            -DistributionChannel store -StageOnly -PrepareOcrRuntimeOnly:$prepareOnly
-        } 'Store staging must reject ARM64 before building or preparing OCR.' '*supports x64 only*'
-    }
+    Reject { & (Join-Path $PSScriptRoot 'package-snow-shot.ps1') -Architecture arm64 `
+        -DistributionChannel store -StageOnly
+    } 'Store staging must reject ARM64 before building.' '*supports x64 only*'
     Reject { Assert-SnowMsixAuditedStage 'unused' 'unused' arm64 } 'MSIX auditing must reject ARM64.' '*ValidateSet*'
     Reject { Write-SnowMsixManifest 'unused' $identity '1.3.2' arm64 } 'MSIX manifests must reject ARM64.' '*ValidateSet*'
     # Exercise the top-level Store guard with real compiler architecture metadata,
@@ -180,52 +164,6 @@ include("@ROOT@/CMakeLists.txt")
 '@.Replace('@ROOT@', $root))
     $architectureError = (& cmake -P $architectureGuard 2>&1 | Out-String)
     Require ($LASTEXITCODE -ne 0 -and $architectureError -like '*Store channel supports x64 only*') 'CMake must reject manually configured ARM64 Store builds.'
-    # Evaluate the real update module without a compiler or generated build tree.
-    # A preprocessor macro does not set a CMake variable: Store must gate helpers
-    # using the distribution channel even when SNOW_SHOT_STORE_BUILD is undefined.
-    foreach ($channel in @('store', 'standalone')) {
-        $module = (Join-Path $script:SnowMsixRepoRoot 'cmake/SnowShotUpdates.cmake').Replace('\', '/')
-        $guardFixture = @'
-cmake_minimum_required(VERSION 4.2)
-set(APPLE FALSE)
-set(CMAKE_CURRENT_SOURCE_DIR "@SNOW_SHOT_SOURCE_DIR@")
-set(SNOW_SHOT_DISTRIBUTION_CHANNEL "@CHANNEL@")
-set(SNOW_SHOT_BUILD_UPDATE_TESTS OFF)
-set(helper_built FALSE)
-set(helper_installed FALSE)
-function(snow_add_rust_executable)
-    set(helper_built TRUE PARENT_SCOPE)
-endfunction()
-function(install)
-    set(helper_installed TRUE PARENT_SCOPE)
-endfunction()
-function(add_library)
-endfunction()
-function(target_include_directories)
-endfunction()
-function(target_link_libraries)
-endfunction()
-function(add_custom_target)
-endfunction()
-function(add_custom_command)
-endfunction()
-function(add_dependencies)
-endfunction()
-include("@MODULE@")
-if(SNOW_SHOT_DISTRIBUTION_CHANNEL STREQUAL "store")
-    if(helper_built OR helper_installed)
-        message(FATAL_ERROR "Store must not build or install the standalone updater")
-    endif()
-elseif(NOT helper_built OR NOT helper_installed)
-    message(FATAL_ERROR "Standalone must retain its updater build/install")
-endif()
-'@
-        $guardPath = Join-Path $testRoot "$channel-helper-guard.cmake"
-        $snowShotSource = (Join-Path $script:SnowMsixRepoRoot 'snow_shot').Replace('\', '/')
-        [IO.File]::WriteAllText($guardPath, $guardFixture.Replace('@CHANNEL@', $channel).Replace('@MODULE@', $module).Replace('@SNOW_SHOT_SOURCE_DIR@', $snowShotSource))
-        & cmake -P $guardPath
-        if ($LASTEXITCODE -ne 0) { throw "Updater build/install channel regression: $channel" }
-    }
     Require ($identity.Name -ceq 'SnowApps.SnowShot' -and $identity.PackageFamilyName -ceq 'SnowApps.SnowShot_3pp9w6ncw7bs0') 'Partner Center identity must remain stable.'
     Require ((ConvertTo-SnowMsixVersion '1.3.2') -ceq '1.3.2.0') 'Application version must map to Store revision zero.'
     foreach ($invalid in @('1.3.2-beta', '1.3.2.1', '1.3.65536', '01.2.3', '0.2.3', '1.2', '999999999999.1.1')) {
@@ -319,13 +257,6 @@ endif()
     $header = [IO.File]::OpenWrite($nonPe)
     try { $header.Position = 0x3c; $header.Write([BitConverter]::GetBytes([uint32]::MaxValue)) } finally { $header.Dispose() }
     Require (-not (Test-SnowMsixPeImage $nonPe)) 'PE discovery must validate the DOS header offset before seeking.'
-    $modelPath = Join-Path $stage 'bin/assets/ocr/models/small/model.onnx'
-    [IO.File]::WriteAllText($modelPath, 'altered')
-    Write-Audit $stage $audit $architecture
-    Reject { Assert-SnowMsixAuditedStage $stage $audit $architecture } 'Altered offline OCR model must fail its pinned hash.'
-    [IO.File]::WriteAllText($modelPath, 'fixture')
-    Write-Audit $stage $audit $architecture
-    $null = Assert-SnowMsixAuditedStage $stage $audit $architecture
     Write-SnowMsixManifest $stage $identity '1.3.2' $architecture
     $manifest = [xml](Get-Content -LiteralPath (Join-Path $stage 'AppxManifest.xml') -Raw)
     Require ($manifest.Package.Identity.ProcessorArchitecture -ceq 'x64') 'The Store manifest must target x64.'
@@ -334,7 +265,7 @@ endif()
     $ns.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
     $ns.AddNamespace('uap3', 'http://schemas.microsoft.com/appx/manifest/uap/windows10/3')
     $types = @($manifest.SelectNodes('//uap:FileType', $ns) | ForEach-Object InnerText)
-    Require (($types -join ',') -ceq ((Get-SnowMsixFileExtensions) -join ',')) 'File associations must follow supportedPinFileExtensions.'
+    Require (($types -join ',') -ceq ((Get-SnowMsixFileExtensions) -join ',')) 'File associations must follow supportedImageFileExtensions.'
     Require ($types -ccontains '.tif' -and $types -ccontains '.tiff') 'Both TIFF suffixes must be registered for file activation.'
     $association = $manifest.SelectSingleNode('//uap3:FileTypeAssociation', $ns)
     Require ($association.Parameters -ceq '--edit-with-snow-shot "%1"' -and

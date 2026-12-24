@@ -19,19 +19,12 @@ def digest(path):
 
 
 def symbols_inventory(build, products):
-    names = ['snow_shot', 'snow-ocr-process']
+    names = ['snow_shot']
     if 'snow-shot-mini' in products:
         names.append('snow_shot_mini')
     symbols = []
     for name in names:
         path = build / 'symbols' / (name + '.dSYM') / 'Contents/Resources/DWARF' / name
-        if name == 'snow-ocr-process':
-            # Cargo's packed dSYM retains its hashed executable filename when
-            # copied out of deps/. Record that actual file without renaming it.
-            files = list(path.parent.glob('*'))
-            if len(files) != 1:
-                raise ValueError(f'Release diagnostics symbols are missing or ambiguous: {name}')
-            path = files[0]
         if not path.is_file() or not path.stat().st_size:
             raise ValueError(f'Release diagnostics symbols are missing: {name}')
         symbols.append({'file': str(path.relative_to(build)), 'sha256': digest(path),
@@ -138,12 +131,8 @@ def package(request):
                     signing.get('architecture') != asset_architecture or
                     signing.get('continuity') not in ('compatible', 'legacy-1.5.8-migration-requires-consent')):
                 raise ValueError('Missing or mismatched macOS application signing audit')
-            sparkle = json.loads(image.with_suffix('.sparkle.json').read_text())
-            if (sparkle.get('packageSha256') != checksum or sparkle.get('product') != product or
-                    sparkle.get('version') != version or sparkle.get('architecture') != asset_architecture):
-                raise ValueError('Missing or mismatched Sparkle signing receipt')
             descriptions.append({'product': product, 'sha256': checksum, 'size': image.stat().st_size,
-                                 'signing': signing, 'sparkle': sparkle})
+                                 'signing': signing})
         if source_identity(repo) != identity:
             raise ValueError('macOS source changed during packaging; retry from a stable checkout')
         result = {'version': version, 'architecture': architecture, 'source': identity,

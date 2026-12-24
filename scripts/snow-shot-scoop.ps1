@@ -61,7 +61,7 @@ function New-SnowShotScoopManifestObject([string]$Version, [string]$Url, [string
         description = 'A screenshot utility for capturing, annotating, pinning, and recognizing screen content.'
         homepage = 'https://snowshot.top'
         license = 'GPL-3.0-or-later'
-        notes = "Quit $($product.Name) before upgrading. Use scoop update $($product.Scoop) instead of the built-in updater."
+        notes = "Quit $($product.Name) before upgrading. Upgrade with scoop update $($product.Scoop)."
         architecture = [ordered]@{ '64bit' = [ordered]@{ url = $Url; hash = $Hash } }
         bin = ,@("bin\$($product.Executable).exe", $product.Scoop)
         shortcuts = ,@("bin\$($product.Executable).exe", $product.Name)

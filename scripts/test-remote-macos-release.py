@@ -43,7 +43,7 @@ class RemotePackageTests(unittest.TestCase):
         self.image.with_suffix('.dmg.sha256').write_text(
             (checksum or remote.digest(self.image)) + '  ' + self.image.name + '\n')
         self.write_signing_report(self.image)
-        for name in ['snow_shot', 'snow-ocr-process', 'snow_shot_mini']:
+        for name in ['snow_shot', 'snow_shot_mini']:
             path = self.build / 'symbols' / (name + '.dSYM') / 'Contents/Resources/DWARF' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(('DWARF fixture: ' + name).encode())
@@ -54,10 +54,6 @@ class RemotePackageTests(unittest.TestCase):
             'version': self.request['version'],
             'architecture': 'x86_64' if self.request.get('architecture') == 'x64' else 'arm64',
             'certificateSha1': 'A' * 40, 'continuity': 'compatible'}))
-        image.with_suffix('.sparkle.json').write_text(json.dumps({
-            'schema': 1, 'packageSha256': remote.digest(image), 'product': product,
-            'version': self.request['version'],
-            'architecture': 'x86_64' if self.request.get('architecture') == 'x64' else 'arm64'}))
 
     def run_command(self, command, **kwargs):
         if command[0] == 'bash':
@@ -73,7 +69,7 @@ class RemotePackageTests(unittest.TestCase):
         self.assertFalse((self.repo / 'artifacts/.macos-release.lock').exists())
         receipt = json.loads((self.build / 'remote-release-source.json').read_text())
         self.assertEqual(receipt['sha256'], result['sha256'])
-        self.assertEqual(len(receipt['symbols']), 2)
+        self.assertEqual(len(receipt['symbols']), 1)
 
     def test_missing_app_signing_report_blocks_a_valid_container(self):
         def package_without_report(command, **kwargs):
@@ -115,7 +111,7 @@ class RemotePackageTests(unittest.TestCase):
         result = remote.package(self.request)
         self.assertEqual(result['architecture'], 'x64')
         self.assertEqual([item['product'] for item in result['images']], ['snow-shot'])
-        self.assertEqual(len(result['symbols']), 2)
+        self.assertEqual(len(result['symbols']), 1)
         self.assertEqual(Path(result['path']).name, 'snow-shot_macos-x86_64.dmg')
         build = self.run.call_args_list[0].args[0]
         self.assertEqual(build[2], 'snow-shot-macos-x64-release')
@@ -191,21 +187,10 @@ class RemotePackageTests(unittest.TestCase):
             remote.package(self.request)
         self.run.assert_not_called()
 
-    def test_cargo_worker_symbols_retain_the_hashed_executable_name(self):
+    def test_missing_diagnostics_symbols_are_rejected(self):
         self.write_package()
-        path = self.build / 'symbols/snow-ocr-process.dSYM/Contents/Resources/DWARF/snow-ocr-process'
-        hashed = path.with_name('snow_ocr_process-2682fb017056abac')
-        path.rename(hashed)
-        symbols = remote.symbols_inventory(self.build, ['snow-shot', 'snow-shot-mini'])
-        self.assertEqual(symbols[1]['file'], str(hashed.relative_to(self.build)))
-        self.assertEqual(symbols[1]['sha256'], remote.digest(hashed))
-        self.assertEqual(symbols[1]['size'], hashed.stat().st_size)
-
-    def test_worker_symbols_require_exactly_one_dwarf_file(self):
-        self.write_package()
-        path = self.build / 'symbols/snow-ocr-process.dSYM/Contents/Resources/DWARF/unexpected'
-        path.write_bytes(b'extra DWARF')
-        with self.assertRaisesRegex(ValueError, 'symbols'):
+        (self.build / 'symbols/snow_shot.dSYM/Contents/Resources/DWARF/snow_shot').unlink()
+        with self.assertRaisesRegex(ValueError, 'symbols are missing'):
             remote.symbols_inventory(self.build, ['snow-shot'])
 
     def test_paired_images_are_audited_and_recorded_together(self):
@@ -221,7 +206,7 @@ class RemotePackageTests(unittest.TestCase):
         self.run.side_effect = paired
         result = remote.package(self.request)
         self.assertEqual([item['product'] for item in result['images']], ['snow-shot', 'snow-shot-mini'])
-        self.assertEqual(len(result['symbols']), 3)
+        self.assertEqual(len(result['symbols']), 2)
         self.assertEqual(Path(result['images'][1]['path']).read_bytes(), mini.read_bytes())
         self.assertEqual([call.args[0][0] for call in self.run.call_args_list],
                          ['bash', 'hdiutil', 'codesign', 'hdiutil', 'codesign'])

@@ -5,7 +5,6 @@ param(
     [string]$IdentityPath = (Join-Path $PSScriptRoot '../snow_shot/packaging/msix/store-identity.json'),
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '../artifacts/msix/packages'),
     [string]$ExpectedVersion,
-    [hashtable]$OcrRuntimeArchives = @{},
     [ValidateRange(1, 256)][int]$Parallelism = 4,
     [switch]$SkipBuild,
     [string]$TestCertificateThumbprint
@@ -21,9 +20,6 @@ $packages = @()
 $evidence = @()
 $parameters = @{ Architecture = $Architecture; DistributionChannel = 'store'; StageOnly = $true;
     SkipBuild = $SkipBuild; Parallelism = $Parallelism }
-if ($OcrRuntimeArchives.ContainsKey($Architecture)) {
-    $parameters.OcrRuntimeArchive = $OcrRuntimeArchives[$Architecture]
-}
 $stageResult = @(& (Join-Path $PSScriptRoot 'package-snow-shot.ps1') @parameters |
     ForEach-Object {
         if ($_.PSObject.Properties['StoreStage']) { $_ }

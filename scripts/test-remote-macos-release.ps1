@@ -12,9 +12,9 @@ $publisher = Join-Path $PSScriptRoot 'publish-snow-shot-release.ps1'
 $version = [regex]::Match((Get-Content -Raw (Join-Path (Split-Path -Parent $PSScriptRoot) 'CMakeLists.txt')), 'set\(SNOW_SHOT_VERSION "([^"]+)"\)').Groups[1].Value
 $settings = @{ WhatIf = $true }
 $windows = @(& $publisher @settings)
-if ($windows.Count -ne 52 -or @($windows | Where-Object { $_ -like '*-macos-*.dmg*' }).Count) { throw 'Windows preview changed unexpectedly.' }
+if ($windows.Count -ne 30 -or @($windows | Where-Object { $_ -like '*-macos-*.dmg*' }).Count) { throw 'Windows preview changed unexpectedly.' }
 $combined = @(& $publisher @settings -MacHost 'mac.invalid' -MacUser 'test' -MacProjectDirectory '/Users/test/snow-apps')
-if ($combined.Count -ne 59 -or $combined[-1] -cne 'install-snow-shot-macos.sh') { throw 'Combined preview has the wrong file order/count.' }
+if ($combined.Count -ne 37 -or $combined[-1] -cne 'install-snow-shot-macos.sh') { throw 'Combined preview has the wrong file order/count.' }
 foreach ($name in @("snow-shot-$version-macos-arm64.dmg", "snow-shot-$version-macos-arm64.dmg.sha256", "snow-shot-mini-$version-macos-arm64.dmg", "snow-shot-mini-$version-macos-arm64.dmg.sha256", "snow-shot-$version-macos-x86_64.dmg", "snow-shot-$version-macos-x86_64.dmg.sha256", 'install-snow-shot-macos.sh')) {
     if ($combined -cnotcontains $name) { throw "Missing macOS artifact: $name" }
 }
@@ -22,11 +22,11 @@ if (@($combined | Where-Object { $_ -like 'snow-shot-mini-*-macos-x86_64*' -or $
     throw 'Intel releases must contain Full only and use the x86_64 asset suffix.'
 }
 $armOnly = @(& $publisher @settings -MacHost 'mac.invalid' -MacUser 'test' -MacProjectDirectory '/Users/test/snow-apps' -MacArchitectures arm64)
-if ($armOnly.Count -ne 57 -or @($armOnly | Where-Object { $_ -like '*-macos-x86_64*' }).Count) {
+if ($armOnly.Count -ne 35 -or @($armOnly | Where-Object { $_ -like '*-macos-x86_64*' }).Count) {
     throw 'Explicit ARM64 preview must preserve the paired macOS release.'
 }
 $intelOnly = @(& $publisher @settings -MacHost 'mac.invalid' -MacUser 'test' -MacProjectDirectory '/Users/test/snow-apps' -MacArchitectures x64)
-if ($intelOnly.Count -ne 55 -or $intelOnly -cnotcontains "snow-shot-$version-macos-x86_64.dmg" -or
+if ($intelOnly.Count -ne 33 -or $intelOnly -cnotcontains "snow-shot-$version-macos-x86_64.dmg" -or
     @($intelOnly | Where-Object { $_ -like '*-macos-arm64*' -or $_ -like 'snow-shot-mini-*-macos-*' }).Count) {
     throw 'Explicit Intel preview must select only the Intel Full DMG.'
 }

@@ -3,7 +3,7 @@
 param([string]$PackageScript = (Join-Path $PSScriptRoot 'package-snow-shot.ps1'))
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'snow-shot-ocr-release-runtime.ps1')
+. (Join-Path $PSScriptRoot 'snow-build-environment.ps1')
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $testRoot = Join-Path $repoRoot ('build/package-dependency-tests-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path $testRoot

@@ -109,7 +109,6 @@ function New-SnowShotWingetManifest([string]$Tag, [string]$OutputDirectory,
         'snowshot'
         'translate'
         'annotation'
-        'ocr'
     )
     $packageTags = ($tags | ForEach-Object { "  - $_" }) -join "`n"
     $documents = [ordered]@{

@@ -104,13 +104,13 @@ $Definitions
 try {
     # Keep native fixture tools inside the isolated directory; no app process,
     # updater logic, real product registry key, shortcut, or elevation is used.
-    $stubSource = Join-Path $source 'updater.cpp'
+    $stubSource = Join-Path $source 'stub.cpp'
     '#include <windows.h>' + "`n" +
         'int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) { return 0; }' |
         Set-Content -LiteralPath $stubSource -Encoding utf8NoBOM
-    $updater = Join-Path $testRoot 'updater.exe'
+    $stubBinary = Join-Path $testRoot 'stub.exe'
     Invoke-CheckedTool cl @('/nologo', '/std:c++20', '/W4', '/WX', '/O1', '/MT',
-        '/DUNICODE', '/D_UNICODE', "/Fe:$updater", "/Fo:$testRoot/updater.obj", $stubSource,
+        '/DUNICODE', '/D_UNICODE', "/Fe:$stubBinary", "/Fo:$testRoot/updater.obj", $stubSource,
         '/link', '/SUBSYSTEM:WINDOWS') (Join-Path $testRoot 'compile-updater.log')
 
     $fixtureReadme = Join-Path $source 'snow_shot/packaging'
@@ -188,9 +188,8 @@ include("$repoCmake/cmake/SnowShotMiniPackage.cmake")
         New-Item -ItemType Directory -Path (Join-Path $stage 'bin'),
             (Join-Path $stage ('share/' + [char]0x6587)), $output -Force | Out-Null
         $application = if ($edition -eq 'Mini') { 'snow_shot_mini.exe' } else { 'snow_shot.exe' }
-        $updaterName = if ($edition -eq 'Mini') { 'snow-shot-mini-updater.exe' } else { 'snow-shot-updater.exe' }
         Copy-Item -LiteralPath $extractor -Destination (Join-Path $stage "bin/$application")
-        Copy-Item -LiteralPath $updater -Destination (Join-Path $stage "bin/$updaterName")
+        Copy-Item -LiteralPath $stubBinary -Destination (Join-Path $stage "bin/crashpad_handler.exe")
         [IO.File]::WriteAllBytes((Join-Path $stage 'empty.txt'), [byte[]]::new(0))
         [IO.File]::WriteAllText((Join-Path $stage ('share/' + [char]0x6587 + '/unicode.txt')),
             "Unicode payload $([char]0x5b89)$([char]0x5168) and literal `$value.", [Text.UTF8Encoding]::new($false))
@@ -235,7 +234,13 @@ include("$repoCmake/cmake/SnowShotMiniPackage.cmake")
             throw 'Payload packages must retain the shared owned-file uninstall guard.'
         }
         $preprocessed = Join-Path $caseRoot 'preprocessed.nsi'
-        Invoke-CheckedTool $compiler @('/PPO', '/V1', $generated[0].FullName) $preprocessed
+        # NSIS /PPO does not load plugins from custom !addplugindir paths. Omit only the
+        # directory page macro from a temporary copy for preprocessed File inspection;
+        # the full CPack build above already validated the directory picker plug-in.
+        $ppoSource = Join-Path $caseRoot 'ppo-project.nsi'
+        $ppoProgram = [regex]::Replace($program, '(?m)^\s*!insertmacro SnowShotInstallDirectoryPage[^\r\n]*\r?\n', '')
+        [IO.File]::WriteAllText($ppoSource, $ppoProgram, [Text.UTF8Encoding]::new($true))
+        Invoke-CheckedTool $compiler @('/PPO', '/V1', $ppoSource) $preprocessed
         $expanded = [IO.File]::ReadAllText($preprocessed)
         $expandedCore = [regex]::Match($expanded, '(?s)Section "-Core installation".*?SectionEnd').Value
         $resources = [regex]::Match($expanded,

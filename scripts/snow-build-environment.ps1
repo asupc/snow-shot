@@ -120,6 +120,26 @@ function Get-SnowPeMachine {
     } finally { $stream.Dispose() }
 }
 
+function Assert-SnowPeArchitecture {
+    param([Parameter(Mandatory)][string]$Path,
+        [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Architecture)
+    $stream = [IO.File]::OpenRead($Path)
+    $reader = [IO.BinaryReader]::new($stream)
+    try {
+        if ($stream.Length -lt 64 -or $reader.ReadUInt16() -ne 0x5a4d) { throw "Invalid PE image: $Path" }
+        $stream.Position = 0x3c
+        $offset = $reader.ReadUInt32()
+        if ($offset -lt 64 -or $offset -gt $stream.Length - 24) { throw "Invalid PE header: $Path" }
+        $stream.Position = $offset
+        if ($reader.ReadUInt32() -ne 0x4550) { throw "Invalid PE signature: $Path" }
+        $machine = $reader.ReadUInt16()
+        $expected = if ($Architecture -eq 'arm64') { 0xaa64 } else { 0x8664 }
+        if ($machine -ne $expected) {
+            throw "Expected $Architecture PE machine $($expected.ToString('X4')); found $($machine.ToString('X4')): $Path"
+        }
+    } finally { $reader.Dispose(); $stream.Dispose() }
+}
+
 function Test-SnowQtArchitecture {
     param(
         [Parameter(Mandatory = $true)][string]$Qt6Dir,

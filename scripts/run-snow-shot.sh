@@ -94,8 +94,8 @@ build_args+=(-- "-DSNOW_MACOS_CODESIGN_IDENTITY=$codesign_identity")
 "$(dirname "$0")/build.sh" "${build_args[@]}"
 app="$snow_build_dir/$target/$target.app"
 [[ -x "$app/Contents/MacOS/$target" ]] || snow_die "Snow Shot was not found for $snow_preset. Run without --no-build to create it."
-# Deploy a separate development copy so dlopen-only OCR dependencies and Qt
-# plugins resolve exactly as they do in a package. Leave build products intact.
+# Deploy a separate development copy so Qt plugins and runtime libraries
+# resolve exactly as they do in a package. Leave build products intact.
 export PATH="$snow_repo_root/.tools/macos-dev/bin:$PATH"
 cmake --install "$snow_build_dir" --component "$component" --prefix "$snow_build_dir/run"
 # The development bundle keeps the same path and version between builds. Force

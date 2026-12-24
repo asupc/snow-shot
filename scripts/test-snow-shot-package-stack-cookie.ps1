@@ -57,11 +57,11 @@ for name, worker, handler in [("safe-stage", safe, safe),
                               ("unsafe-worker-stage", unsafe, safe),
                               ("unsafe-handler-stage", safe, unsafe)]:
     stage = root / name / "bin"
-    runtime = stage / "assets/ocr/runtimes/version/windows-arm64"
-    runtime.mkdir(parents=True)
+    tools = stage / "tools"
+    tools.mkdir(parents=True)
     (stage / "snow_shot.exe").write_bytes(safe)
     (stage / "crashpad_handler.exe").write_bytes(handler)
-    (runtime / "snow-ocr-process.exe").write_bytes(worker)
+    (tools / "nested-helper.exe").write_bytes(worker)
 (root / "empty-stage").mkdir()
 '@
     & $PythonExecutable -c $fixtureScript (Join-Path $PSScriptRoot 'test-arm64-stack-cookie.py') $testRoot
@@ -93,7 +93,7 @@ for name, worker, handler in [("safe-stage", safe, safe),
     Test-GuardCase unknown-cookie-helper 'unknown.exe' $internalCache -ExpectedFailure 'ARM64 stack-cookie audit rejected*'
     Test-GuardCase safe-payload-stage 'safe-stage' $internalCache
     Test-GuardCase safe-main-unsafe-worker 'unsafe-worker-stage' $internalCache `
-        -ExpectedFailure 'ARM64 stack-cookie audit rejected*: *snow-ocr-process.exe'
+        -ExpectedFailure 'ARM64 stack-cookie audit rejected*: *nested-helper.exe'
     Test-GuardCase safe-main-unsafe-handler 'unsafe-handler-stage' $internalCache `
         -ExpectedFailure 'ARM64 stack-cookie audit rejected*: *crashpad_handler.exe'
     Test-GuardCase empty-payload-stage 'empty-stage' $internalCache `

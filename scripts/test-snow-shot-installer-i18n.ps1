@@ -180,30 +180,23 @@ if (($compileOutput -join "`n") -match 'warning 6040|LangString .*not set') {
 }
 foreach ($hook in 'MUI_FINISHPAGE_RUN_FUNCTION SnowShotLaunchDesktop',
     '/S /SNOWUPGRADE _?=$3',
-    '--migrate-startup --previous "$SnowShotPreviousRoot" --target "$INSTDIR"',
     '!insertmacro SnowShotUninstallOwnedCleanup') {
     if (-not $generated.Contains($hook)) { throw "Missing privilege lifecycle hook: $hook" }
 }
+if ($generated.Contains('UpgradeHelper') -or $generated.Contains('SNOW_SHOT_INSTALLER_UPDATER')) {
+    throw 'Removed updater helpers must not remain in the generated installer script.'
+}
 $launch = Get-Content -LiteralPath (Join-Path $packaging 'InstallerLaunch.nsh') -Raw
 if (-not $generated.Contains('!include "' + $packaging + '\InstallerLaunch.nsh"') -or
-    -not $launch.Contains('--launch-desktop --target "$INSTDIR"')) {
-    throw 'The shared installer launch function must use the desktop-shell helper.'
+    -not $launch.Contains('Exec ''"$INSTDIR\bin\${SNOW_SHOT_INSTALLER_EXECUTABLE}.exe"''')) {
+    throw 'The shared installer launch function must launch the installed executable directly.'
 }
-# The ownership-cleanup sequence is a shared fragment; missing components of
-# a partial installation must be skipped without any dedicated message, so
-# only a helper that ran and fails can stop the uninstallation.
-$ownedCleanup = (Get-Content -LiteralPath (Join-Path $repoRoot "snow_shot\packaging\OwnedCleanup.nsh") -Raw).Replace('${SNOW_SHOT_INSTALLER_UPDATER}', 'snow-shot-updater')
-foreach ($hook in '${GetOptions} $2 "/SNOWUPGRADE" $3', 'StrCpy $1 "--upgrade"',
-    '--uninstall --target "$INSTDIR" $1',
-    'IfFileExists "$INSTDIR\bin\snow-shot-updater.exe" 0 snowOwnedDone',
-    'StrCpy $4 "$INSTDIR\bin\snow-shot-updater.exe"',
-    'IfErrors snowOwnedRun',
-    'StrCpy $4 "$PLUGINSDIR\snow-shot-updater.exe"',
-    'IfErrors snowOwnedDone',
-    'StrCmp $0 0 snowOwnedDone snowOwnedFailed',
-    '$(SnowShotStartupCleanupFailed)') {
+$ownedCleanup = Get-Content -LiteralPath (Join-Path $repoRoot "snow_shot\packaging\OwnedCleanup.nsh") -Raw
+foreach ($hook in 'un.SnowShotEnsureInstallationClosed',
+    'DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SnowShot"',
+    'DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "SnowShotMini"') {
     if (-not $ownedCleanup.Contains($hook)) { throw "Missing owned cleanup hook: $hook" }
 }
-Write-Output "PASS: installer uses desktop-shell launch, explicit upgrade context, and checked startup cleanup."
+Write-Output "PASS: installer uses direct launch, explicit upgrade context, and startup registration cleanup."
 Write-Output "PASS: CPack compiles complete language tables and localizes prompts before upgrade handling."
 Write-Output "Installer language test artifacts: $testRoot"

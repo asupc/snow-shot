@@ -8,8 +8,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'snow-build-environment.ps1')
-. (Join-Path $PSScriptRoot 'snow-shot-ocr-release-runtime.ps1')
-. (Join-Path $PSScriptRoot 'snow-shot-ocr-native-validation.ps1')
 
 function Expand-SnowNativePackage {
     param([Parameter(Mandatory)][string]$ArchivePath, [Parameter(Mandatory)]$Manifest,
@@ -69,107 +67,28 @@ function Expand-SnowNativePackage {
 function Invoke-SnowNativePackageProbe {
     param([Parameter(Mandatory)][string]$Stage, [Parameter(Mandatory)][string]$Product,
         [Parameter(Mandatory)][string]$TargetArchitecture, [Parameter(Mandatory)][string]$Version)
-    $null = Test-SnowOcrNativeValidationHost -Architecture $TargetArchitecture -RequireNative
+    if ((Get-SnowWindowsHostArchitecture) -cne $TargetArchitecture) {
+        throw "Native package validation requires a native windows-$TargetArchitecture host."
+    }
     foreach ($binary in Get-ChildItem -LiteralPath $Stage -Recurse -File | Where-Object { $_.Extension -in @('.exe', '.dll') }) {
         Assert-SnowPeArchitecture -Path $binary.FullName -Architecture $TargetArchitecture
     }
     $executable = if ($Product -eq 'snow-shot-mini') { 'snow_shot_mini' } else { 'snow_shot' }
-    foreach ($probe in @(
-        @{ File = (Join-Path $Stage "bin/$executable.exe"); Arguments = @('--update-probe', $Version) },
-        @{ File = (Join-Path $Stage "bin/$Product-updater.exe"); Arguments = @('--transaction-state', '--target', "`"$Stage`"") }
-    )) {
-        $process = Start-Process -FilePath $probe.File -ArgumentList $probe.Arguments -PassThru -WindowStyle Hidden
-        try {
-            if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Packaged native executable probe timed out.' }
-            if ($process.ExitCode -ne 0) { throw "Packaged native executable probe failed: $($probe.File)" }
-        } finally { $process.Dispose() }
-    }
-    $assetRoot = Join-Path $Stage 'bin/assets/ocr'
-    $assetManifest = Join-Path $assetRoot 'asset-manifest.json'
-    $packagedRuntimes = @(Get-ChildItem -LiteralPath $Stage -Recurse -File -Filter 'snow-ocr-process-*.exe')
-    if (($Product -ceq 'snow-shot' -or $packagedRuntimes.Count) -and
-        -not (Test-Path -LiteralPath $assetManifest -PathType Leaf)) {
-        throw 'Packaged OCR runtime has no trusted asset manifest.'
-    }
-    if (Test-Path -LiteralPath $assetManifest -PathType Leaf) {
-        $assets = Get-Content -LiteralPath $assetManifest -Raw | ConvertFrom-Json
-        if ($assets.schema -ne 2 -or $assets.runtime.platform -cne "windows-$TargetArchitecture" -or
-            $assets.runtime.version -cnotmatch '^\d+\.\d+\.\d+$' -or $assets.default_model -cne 'small') {
-            throw 'Packaged OCR asset manifest identity differs from the native target.'
-        }
-        $standaloneRuntime = Join-Path $Stage 'bin/snow-ocr-process.exe'
-        if (Test-Path -LiteralPath $standaloneRuntime -PathType Leaf) {
-            $packagedRuntimes += Get-Item -LiteralPath $standaloneRuntime
-        }
-    }
-    foreach ($runtime in $packagedRuntimes) {
-        if ($runtime.Name -ceq 'snow-ocr-process.exe') {
-            $version = $assets.runtime.version
-        } else {
-            if ($runtime.Name -cnotmatch '^snow-ocr-process-(\d+\.\d+\.\d+)-windows-(x64|arm64)\.exe$' -or
-                $Matches[2] -cne $TargetArchitecture) { throw 'Unexpected packaged OCR runtime identity.' }
-            $version = $Matches[1]
-            if ($version -cne $assets.runtime.version) { throw 'Packaged OCR runtime version differs from its trusted manifest.' }
-        }
-        $workerArchitecture = if ($TargetArchitecture -eq 'arm64') { 'aarch64' } else { 'x86_64' }
-        $identity = & $runtime.FullName --version 2>$null
-        if ($LASTEXITCODE -ne 0 -or $identity -cne "snow-ocr-process $version windows-$workerArchitecture protocol 8") {
-            throw 'Packaged native OCR runtime probe failed.'
-        }
-    }
-    $modelsRoot = Join-Path $assetRoot 'models'
-    if (@($packagedRuntimes | Where-Object { $_.Name -cne 'snow-ocr-process.exe' }).Count -and
-        -not (Test-Path -LiteralPath $modelsRoot -PathType Container)) {
-        throw 'Packaged versioned OCR runtime has no bundled models.'
-    }
-    if (Test-Path -LiteralPath $modelsRoot -PathType Container) {
-        $runtime = @($packagedRuntimes | Where-Object { $_.Name -cne 'snow-ocr-process.exe' })
-        if ($runtime.Count -ne 1) { throw 'Bundled OCR models require exactly one packaged versioned runtime.' }
-        $models = @(Get-ChildItem -LiteralPath $modelsRoot -Directory)
-        if (-not $models.Count) { throw 'Packaged OCR model directory is empty.' }
-        $defaultModel = @($assets.models | Where-Object { $_.type -ceq $assets.default_model })
-        if ($defaultModel.Count -ne 1 -or $defaultModel[0].id -cnotin $models.Name) {
-            throw 'Packaged OCR models omit the trusted default model.'
-        }
-        if (-not $assets.paragraph_model -or $assets.paragraph_model.id -cnotin $models.Name) {
-            throw 'Packaged OCR models omit the trusted paragraph model.'
-        }
-        foreach ($directory in $models) {
-            if ($directory.Name -ceq $assets.paragraph_model.id) {
-                $files = @($assets.paragraph_model.files)
-                if ($files.Count -ne 1 -or $files[0].name -cne 'line2para_1_2-epoch12-signed-1.625.onnx') {
-                    throw 'Packaged paragraph model has an invalid pinned file list.'
-                }
-                $path = Join-Path $directory.FullName $files[0].name
-                if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or
-                    $files[0].size -ne (Get-Item -LiteralPath $path).Length -or
-                    $files[0].sha256 -cne (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()) {
-                    throw 'Packaged paragraph model bytes differ from the trusted asset manifest.'
-                }
-                continue
-            }
-            $model = @($assets.models | Where-Object { $_.id -ceq $directory.Name })
-            if ($model.Count -ne 1) { throw 'Packaged OCR model set is absent from the trusted manifest.' }
-            if (@($model[0].files).Count -ne 3) { throw 'Packaged OCR model set has an invalid pinned file list.' }
-            foreach ($field in @('detector', 'recognizer', 'dictionary')) {
-                $name = $model[0].$field
-                if (-not $name -or $name.Contains('/') -or $name.Contains('\') -or $name.Contains(':') -or
-                    $name -in @('.', '..')) { throw 'Invalid packaged OCR model filename.' }
-                $file = @($model[0].files | Where-Object { $_.name -ceq $name })
-                $path = Join-Path $directory.FullName $name
-                if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "OCR model validation input is missing: $path" }
-                if ($file.Count -ne 1 -or $file[0].size -ne (Get-Item -LiteralPath $path).Length -or
-                    $file[0].sha256 -cnotmatch '^[0-9a-f]{64}$' -or
-                    $file[0].sha256 -cne (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()) {
-                    throw 'Packaged OCR model bytes differ from the trusted asset manifest.'
-                }
-            }
-            $null = Invoke-SnowOcrModelSetValidation -Architecture $TargetArchitecture -RequireNative `
-                -Executable $runtime[0].FullName -Detector (Join-Path $directory.FullName $model[0].detector) `
-                -Recognizer (Join-Path $directory.FullName $model[0].recognizer) `
-                -Dictionary (Join-Path $directory.FullName $model[0].dictionary)
-        }
-    }
+    $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $Stage "bin/$executable.exe"))
+    $start.ArgumentList.Add('--distribution-probe')
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::new()
+    $process.StartInfo = $start
+    try {
+        $null = $process.Start()
+        $output = $process.StandardOutput.ReadToEndAsync()
+        if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'Packaged native executable probe timed out.' }
+        $identityText = $output.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw "Packaged native executable probe failed: $executable" }
+        $null = $identityText | ConvertFrom-Json
+    } finally { $process.Dispose() }
 }
 
 function Write-SnowNativePackageProof {
@@ -216,7 +135,7 @@ try {
             if ($variant -ne 'portable') { $installers += @{ Base = $base; Product = $product; Variant = $variant } }
         }
     }
-    # Installer and update ZIP are produced from the same audited stage. Bind the
+    # Installer and archive are produced from the same audited stage. Bind the
     # installer proof to those exact owned bytes without altering a live install.
     foreach ($installer in $installers) {
         $manifest = Get-Content -LiteralPath (Join-Path $buildRoot "$($installer.Base).manifest.json") -Raw | ConvertFrom-Json

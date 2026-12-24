@@ -2,8 +2,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$BuildDirectory,
     [Parameter(Mandatory = $true)][string]$InstallDirectory,
-    [string]$OcrAssetManifest,
-    [string]$UpdaterProfileDirectory,
     [ValidateSet('x64', 'arm64')][string]$Architecture = 'x64',
     [ValidateSet('Full', 'Mini')][string]$Edition = 'Full'
 )
@@ -11,7 +9,6 @@ param(
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'snow-shot-editions.ps1')
 . (Join-Path $PSScriptRoot 'snow-build-environment.ps1')
-. (Join-Path $PSScriptRoot 'snow-shot-ocr-release-runtime.ps1')
 $target = Get-SnowWindowsTarget -Architecture $Architecture
 $product = Get-SnowShotEdition $Edition
 $buildRoot = (Resolve-Path -LiteralPath $BuildDirectory).Path
@@ -84,14 +81,8 @@ $manifest = [ordered]@{
     revision = (& git -C $PSScriptRoot rev-parse HEAD).Trim()
     binaries = @()
 }
-if ($OcrAssetManifest) {
-    # Application releases consume an immutable runtime built by its separate release.
-    # Record its identity, never label this build's development OCR PDB as matching it.
-    $manifest.externalOcrRuntime = (Get-Content -LiteralPath $OcrAssetManifest -Raw | ConvertFrom-Json).runtime
-}
 foreach ($binary in Get-ChildItem -LiteralPath (Join-Path $installRoot "bin") -File) {
     if ($binary.Extension -notin @(".exe", ".dll")) { continue }
-    if ($OcrAssetManifest -and $binary.Name -eq 'snow-ocr-process.exe') { continue }
     Assert-SnowPeArchitecture -Path $binary.FullName -Architecture $Architecture
     $headers = @(& $dumpbin /nologo /headers $binary.FullName 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "Unable to inspect $($binary.FullName)" }
@@ -112,12 +103,8 @@ foreach ($binary in Get-ChildItem -LiteralPath (Join-Path $installRoot "bin") -F
             $record.age = $Matches.age
             $pdb = $Matches.path.Trim()
             if (-not [System.IO.Path]::IsPathRooted($pdb)) {
-                if ($binary.Name -eq "$($product.Product)-updater.exe" -and $UpdaterProfileDirectory) {
-                    $pdb = Join-Path $UpdaterProfileDirectory $pdb
-                } else {
-                    $cargoDirectory = if ($Edition -eq 'Mini') { 'cargo-mini' } else { 'cargo' }
-                    $pdb = Join-Path $buildRoot "$cargoDirectory\$($target.RustTarget)\release\$pdb"
-                }
+                $cargoDirectory = if ($Edition -eq 'Mini') { 'cargo-mini' } else { 'cargo' }
+                $pdb = Join-Path $buildRoot "$cargoDirectory\$($target.RustTarget)\release\$pdb"
             }
             if (Test-Path -LiteralPath $pdb -PathType Leaf) {
                 Assert-PdbIdentity -Path $pdb -Signature $record.signature -Age $record.age
@@ -127,7 +114,7 @@ foreach ($binary in Get-ChildItem -LiteralPath (Join-Path $installRoot "bin") -F
             break
         }
     }
-    if ($binary.Name -in @("$($product.Executable).exe", "$($product.Product)-updater.exe", "snow-ocr-process.exe") -and -not $record.pdb) {
+    if ($binary.Name -eq "$($product.Executable).exe" -and -not $record.pdb) {
         throw "The matching PDB is missing for $($binary.Name); release symbols are incomplete."
     }
     $manifest.binaries += $record

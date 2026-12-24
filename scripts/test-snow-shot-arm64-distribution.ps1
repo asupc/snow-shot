@@ -33,10 +33,10 @@ try {
                     try { $writer.Write($pair[1]) } finally { $writer.Dispose() }
                 }
             } finally { $zip.Dispose() }
-            $names = @($product.Feed)
+            $names = @()
             foreach ($variant in $product.Variants) {
                 $base = "$($product.Product)-2.0.0-windows-$architecture-$variant"
-                $names += if ($variant -eq 'portable') { "$base.zip" } else { @("$base.exe", "$base-update.zip") }
+                $names += if ($variant -eq 'portable') { "$base.zip" } else { "$base.exe" }
             }
             foreach ($name in $names) {
                 $bytes = if ($name.EndsWith('.zip')) { [IO.File]::ReadAllBytes($zipPath) } else { [byte[]](1, 2, 3, 4) }
@@ -73,9 +73,9 @@ try {
     Require ((@(Get-SnowShotWingetArchitectures $script:release '2.0.0') -join ',') -ceq 'x64') 'Mini ARM64 assets must not imply Full ARM64 support.'
     $script:release.assets += [pscustomobject]@{ name = 'snow-shot-2.0.0-windows-arm64-portable.zip' }
     Must-Fail { Get-SnowShotWingetArchitectures $script:release '2.0.0' }
-    $script:release.assets = @($saved | Where-Object { $_.name -cne 'latest-version-mini-windows-arm64.json' })
+    $script:release.assets = @($saved | Where-Object { $_.name -cne 'snow-shot-mini-2.0.0-windows-arm64-online.exe' })
     Must-Fail { Get-SnowShotReleaseArchitectures $script:release '2.0.0' }
-    $script:release.assets = @($saved | Where-Object { $_.name -notlike 'snow-shot-mini-*' -and $_.name -notlike 'latest-version-mini*.json' })
+    $script:release.assets = @($saved | Where-Object { $_.name -notlike 'snow-shot-mini-*' })
     Must-Fail { Get-SnowShotReleaseArchitectures $script:release '2.0.0' }
     $script:release.assets = $saved
     $artifact = Join-Path $root 'artifact.zip'

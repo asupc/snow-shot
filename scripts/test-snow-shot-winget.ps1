@@ -1,4 +1,4 @@
-#Requires -Version 7.0
+﻿#Requires -Version 7.0
 # Deterministic fixtures only: no GitHub requests, installer execution, or PR submissions.
 $ErrorActionPreference = 'Stop'
 # Load the web exception types before replacing Invoke-WebRequest with a fixture.
@@ -174,7 +174,7 @@ try {
             $directory = New-SnowShotWingetManifest 'v1.2.0_snow-shot' $sourceDirectory
             $locale = Get-Content (Join-Path $directory 'asupc.snow-shot.locale.en-US.yaml') -Raw
             Require ($locale.Contains('PackageName: Snow Shot')) "$checkout package name mismatch."
-            foreach ($tag in @('chatbot', 'screen-capture', 'screenshot', 'snowshot', 'translate', 'annotation', 'ocr')) {
+            foreach ($tag in @('chatbot', 'screen-capture', 'screenshot', 'snowshot', 'translate', 'annotation')) {
                 Require ($locale.Contains("  - $tag`n")) "$checkout is missing retained tag: $tag"
             }
             foreach ($file in Get-ChildItem -LiteralPath $directory -Filter '*.yaml') {
@@ -209,7 +209,7 @@ try {
         Require ($installer.Contains('ReleaseDate: 2026-09-27')) 'Release date must use the publication date in UTC'
         Require ($installer.Contains("InstallationMetadata:`n  DefaultInstallLocation: '%ProgramFiles%\SnowShot'")) 'Incorrect default install location'
         $locale = Get-Content -LiteralPath (Join-Path $directory 'asupc.snow-shot.locale.en-US.yaml') -Raw
-        foreach ($keyword in @('chatbot', 'ocr', 'screen-capture', 'screenshot', 'snowshot', 'translate', 'annotation')) {
+        foreach ($keyword in @('chatbot', 'screen-capture', 'screenshot', 'snowshot', 'translate', 'annotation')) {
             Require ($locale.Contains("  - $keyword`n")) "Missing package tag: $keyword"
         }
         Require ($locale.Contains("ReleaseNotes: |2-`n  ## Changes`n  `n  - Fix: screenshot capture`n    Nested text`n  ---`n  雪`nReleaseNotesUrl:")) 'Release notes must retain literal multiline content'

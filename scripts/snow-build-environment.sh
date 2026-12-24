@@ -60,7 +60,7 @@ snow_require_target_tools() {
     if [[ "$target_arch" == x64 ]] &&
         [[ "$(snow_default_arch)" == arm64 || "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" == 1 ]]; then
         arch -x86_64 /usr/bin/true >/dev/null 2>&1 || snow_die \
-            'macOS x64 builds on Apple Silicon require Rosetta to run Qt tools and validate the OCR worker. Install it with: softwareupdate --install-rosetta --agree-to-license'
+            'macOS x64 builds on Apple Silicon require Rosetta to run Qt tools. Install it with: softwareupdate --install-rosetta --agree-to-license'
         snow_requires_rosetta=1
     fi
 }

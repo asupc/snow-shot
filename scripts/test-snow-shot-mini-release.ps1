@@ -10,10 +10,9 @@ function Must-Fail([scriptblock]$Action) {
 }
 $fixture = Join-Path ([IO.Path]::GetTempPath()) "snow-shot-mini-release-$([guid]::NewGuid().ToString('N'))"
 try {
-    foreach ($name in @('bin/snow_shot_mini.exe', 'bin/snow-shot-mini-updater.exe',
-            'bin/crashpad_handler.exe',
-            'bin/assets/ocr/asset-manifest.json', 'bin/audios/camera_shutter.mp3',
-            'bin/__mini_data_directory', 'share/snow-shot-mini/licenses/LICENSES.txt')) {
+    foreach ($name in @('bin/snow_shot_mini.exe', 'bin/crashpad_handler.exe',
+            'bin/audios/camera_shutter.mp3', 'bin/__mini_data_directory',
+            'snow-shot-mini-installation.json', 'share/snow-shot-mini/licenses/LICENSES.txt')) {
         $path = Join-Path $fixture $name
         $null = New-Item -ItemType Directory -Force (Split-Path $path)
         [IO.File]::WriteAllText($path, 'fixture')
@@ -34,22 +33,21 @@ try {
     [IO.File]::WriteAllText($forbidden, 'forbidden')
     Must-Fail { Assert-SnowShotMiniPayload $fixture }
     Remove-Item -LiteralPath $forbidden
-    # The current OCR runtime archive and completion records are not PE files.
-    # They must also be rejected when accidentally staged elsewhere inside bin.
-    foreach ($name in @('bin/snow-ocr-runtime-1.0.9-windows-x64.zip',
-            'bin/runtime-manifest.json', 'bin/.complete.json',
-            'share/snow-shot/assets/qrcode/detect.prototxt',
-            'share/snow-shot-mini/assets/ocr/models/engine.onnx',
-            'snow-ocr-runtime.zip')) {
+    # Removed runtime payloads and stray non-allowlisted files must be rejected
+    # wherever they are staged inside the Mini bundle.
+    foreach ($name in @('bin/snow-shot-mini-updater.exe', 'bin/snow-ocr-process.exe',
+            'bin/assets/ocr/asset-manifest.json', 'bin/runtime-manifest.json',
+            'bin/audios/unused.wav', 'share/snow-shot-mini/assets/ocr/models/engine.onnx',
+            'share/snow-shot-mini/unexpected.txt', 'runtime.zip')) {
         $forbidden = Join-Path $fixture $name
         $null = New-Item -ItemType Directory -Force (Split-Path $forbidden)
-        [IO.File]::WriteAllText($forbidden, 'forbidden OCR runtime payload')
+        [IO.File]::WriteAllText($forbidden, 'forbidden payload')
         Must-Fail { Assert-SnowShotMiniPayload $fixture }
         Remove-Item -LiteralPath $forbidden
     }
     if ($IsWindows) {
         # Hidden files must not bypass the Windows payload inventory.
-        $forbidden = Join-Path $fixture 'bin/hidden-ocr-model.onnx'
+        $forbidden = Join-Path $fixture 'bin/hidden-payload.exe'
         [IO.File]::WriteAllText($forbidden, 'inert test fixture')
         [IO.File]::SetAttributes($forbidden, [IO.FileAttributes]::Hidden)
         try { Must-Fail { Assert-SnowShotMiniPayload $fixture } }
@@ -63,24 +61,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $fixture 'bin/snow_shot.exe'), 'wrong edition')
     Must-Fail { Assert-SnowShotMiniPayload $fixture }
     Remove-Item -LiteralPath (Join-Path $fixture 'bin/snow_shot.exe')
-    $manifest = Join-Path $fixture 'bin/assets/ocr/asset-manifest.json'
-    $repoRoot = Split-Path -Parent $PSScriptRoot
-    foreach ($architecture in @('x64', 'arm64')) {
-        $sourceName = if ($architecture -eq 'arm64') { 'snow-shot-ocr-asset-manifest-arm64.json' } else { 'snow-shot-ocr-asset-manifest.json' }
-        $trusted = Join-Path $repoRoot "snow_shot/packaging/$sourceName"
-        Copy-Item -LiteralPath $trusted -Destination $manifest -Force
-        Assert-SnowShotMiniPayload -Stage $fixture -Architecture $architecture -OcrAssetManifest $trusted
-        $opposite = if ($architecture -eq 'arm64') { 'x64' } else { 'arm64' }
-        Must-Fail { Assert-SnowShotMiniPayload -Stage $fixture -Architecture $opposite -OcrAssetManifest $trusted }
-        $tampered = Get-Content -LiteralPath $trusted -Raw | ConvertFrom-Json
-        $tampered.models[0].files[0].sha256 = '0' * 64
-        $tampered | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $manifest -Encoding utf8NoBOM
-        Must-Fail { Assert-SnowShotMiniPayload -Stage $fixture -Architecture $architecture -OcrAssetManifest $trusted }
-    }
-    $armTrusted = Join-Path $repoRoot 'snow_shot/packaging/snow-shot-ocr-asset-manifest-arm64.json'
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'snow_shot/packaging/snow-shot-ocr-asset-manifest.json') -Destination $manifest -Force
-    Must-Fail { Assert-SnowShotMiniPayload -Stage $fixture -Architecture arm64 -OcrAssetManifest $armTrusted }
-    Write-Output 'PASS: Mini trusted descriptor target, opposite architecture, and tampered model pin gates.'
+    Write-Output 'PASS: Mini exact payload inventory and forbidden runtime gates.'
     $mini = Get-SnowShotEdition Mini
     Require ($mini.Variants.Count -eq 2 -and $mini.Marker -ceq '__mini_data_directory') 'Mini has only online and portable variants and its own data marker.'
     $manifest = New-SnowShotScoopManifestObject '1.2.3' 'https://fixture.invalid/mini.zip' ('0' * 64) Mini
@@ -99,14 +80,14 @@ try {
     Must-Fail { Assert-SnowShotScoopArchive $zip Full }
     $release = [pscustomobject]@{ assets = @([pscustomobject]@{ name = 'original-asset' }) }
     Require (@(Get-SnowShotReleaseEditions $release '1.2.3').Count -eq 1) 'Historical Full-only backfills are supported.'
-    $release.assets += [pscustomobject]@{ name = 'latest-version-mini.json' }
+    $release.assets += [pscustomobject]@{ name = 'snow-shot-mini-1.2.3-windows-x64-portable.zip' }
     Must-Fail { Get-SnowShotReleaseEditions $release '1.2.3' }
     $release.assets = @(foreach ($edition in @('Full', 'Mini')) {
         $product = Get-SnowShotEdition $edition
-        $names = @($product.Feed)
+        $names = @()
         foreach ($variant in $product.Variants) {
             if ($variant -eq 'portable') { $names += "$($product.Product)-1.2.3-windows-x64-portable.zip" }
-            else { $names += @("$($product.Product)-1.2.3-windows-x64-$variant.exe", "$($product.Product)-1.2.3-windows-x64-$variant-update.zip") }
+            else { $names += "$($product.Product)-1.2.3-windows-x64-$variant.exe" }
         }
         foreach ($name in $names) {
             [pscustomobject]@{ name = $name }

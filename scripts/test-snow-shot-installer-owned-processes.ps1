@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([ValidateSet('x64', 'arm64')][string]$Architecture = 'x64')
 
 $ErrorActionPreference = 'Stop'
@@ -16,11 +16,6 @@ $fixture = Join-Path $testRoot 'headless.exe'
     "/Fo:$testRoot/headless.obj" "$repoRoot/snow_shot/tests/installer_headless_fixture.cpp" `
     /link /SUBSYSTEM:WINDOWS shell32.lib
 if ($LASTEXITCODE -ne 0) { throw 'Headless fixture compilation failed.' }
-$updater = Join-Path $testRoot 'updater.exe'
-& cl /nologo /std:c++20 /W4 /WX /O2 /MT /DUNICODE /D_UNICODE "/Fe:$updater" `
-    "/Fo:$testRoot/updater.obj" "$repoRoot/snow_shot/tests/installer_updater_stub.cpp" `
-    /link /SUBSYSTEM:WINDOWS shell32.lib
-if ($LASTEXITCODE -ne 0) { throw 'Updater fixture compilation failed.' }
 
 function Run-Fixture([string]$Path, [string[]]$Arguments = @('/S')) {
     $process = Start-Process -FilePath $Path -ArgumentList $Arguments -WindowStyle Hidden -PassThru
@@ -49,11 +44,11 @@ function Start-Headless([string]$Path, [string]$HeldFile) {
     throw 'Headless fixture did not become ready.'
 }
 
+$helpers = @('crashpad_handler')
+
 foreach ($edition in 'Full', 'Mini') {
     $appName = if ($edition -eq 'Mini') { 'snow_shot_mini' } else { 'snow_shot' }
-    $updaterName = if ($edition -eq 'Mini') { 'snow-shot-mini-updater' } else { 'snow-shot-updater' }
-    $helpers = @($updaterName, 'crashpad_handler')
-    if ($edition -eq 'Full') { $helpers += 'snow-ocr-process' }
+
     foreach ($helper in $helpers) {
         $destination = Join-Path $testRoot "$edition $helper 安"
         $binaries = Join-Path $destination 'bin'
@@ -71,7 +66,7 @@ foreach ($edition in 'Full', 'Mini') {
             $output = Join-Path $testRoot "$edition-$helper-$answer.exe"
             $arguments = @('/V2', "/DOUTPUT=$output", "/DDESTINATION=$destination",
                 "/DPAYLOAD=$fixture", "/DPACKAGING=$repoRoot/snow_shot/packaging",
-                "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$appName", "/DSNOW_SHOT_INSTALLER_UPDATER=$updaterName",
+                "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$appName",
                 "/DHELPER=$helper")
             if ($answer -ne 'silent') { $arguments += "/DANSWER=$answer" }
             & $compiler @arguments "$repoRoot/snow_shot/tests/installer_owned_processes_tests.nsi"
@@ -82,9 +77,6 @@ foreach ($edition in 'Full', 'Mini') {
             if ((Run-Fixture $installers[$answer]) -ne 0) { throw 'Fixture setup failed.' }
             Remove-Item -LiteralPath $appPath
             Copy-Item -LiteralPath $fixture -Destination $helperPath
-            if ($helper -ne $updaterName) {
-                Copy-Item -LiteralPath $updater -Destination (Join-Path $binaries "$updaterName.exe")
-            }
             $first = Start-Headless $helperPath
             $second = Start-Headless $helperPath
             $other = Start-Headless $otherPath
@@ -97,8 +89,7 @@ foreach ($edition in 'Full', 'Mini') {
                     }
                 }
                 elseif ($result -ne 10 -or $first.HasExited -or $second.HasExited -or
-                    -not (Test-Path -LiteralPath $helperPath) -or
-                    (Test-Path -LiteralPath (Join-Path $destination 'snow-shot-updater-ran.txt'))) {
+                    -not (Test-Path -LiteralPath $helperPath)) {
                     throw "Refused/silent uninstall must preserve running $helper and stop before cleanup; exit $result."
                 }
                 if ($other.HasExited -or [IO.File]::ReadAllText($sentinel) -cne 'preserve user data') {
@@ -115,10 +106,9 @@ foreach ($edition in 'Full', 'Mini') {
         # Preserve the existing Restart Manager contract: acceptance also closes
         # a resource holder reading this installation's file, even if its image
         # lives elsewhere. Only the forced fallback is restricted to our image.
-        if ($helper -eq $updaterName) {
+        if ($helper -eq 'crashpad_handler') {
             if ((Run-Fixture $installers.closeApp) -ne 0) { throw 'Resource holder fixture setup failed.' }
             Copy-Item -LiteralPath $fixture -Destination $helperPath
-            Copy-Item -LiteralPath $updater -Destination (Join-Path $binaries "$updaterName.exe")
             $holder = Start-Headless $otherPath $helperPath
             try {
                 $result = Run-Fixture (Join-Path $destination 'uninstall.exe') @('/S', "_?=$destination")
@@ -135,7 +125,6 @@ foreach ($edition in 'Full', 'Mini') {
         $setup = Join-Path $testRoot "$edition-$helper-setup.exe"
         & $compiler /V2 "/DOUTPUT=$setup" "/DDESTINATION=$destination" "/DPAYLOAD=$fixture" `
             "/DPACKAGING=$repoRoot/snow_shot/packaging" "/DSNOW_SHOT_INSTALLER_EXECUTABLE=$appName" `
-            "/DSNOW_SHOT_INSTALLER_UPDATER=$updaterName" `
             "/DHELPER=$helper" /DCHECK_SETUP "$repoRoot/snow_shot/tests/installer_owned_processes_tests.nsi"
         if ($LASTEXITCODE -ne 0) { throw 'Setup guard compilation failed.' }
         Copy-Item -LiteralPath $fixture -Destination $helperPath
