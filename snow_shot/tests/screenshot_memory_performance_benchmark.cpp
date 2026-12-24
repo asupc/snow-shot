@@ -1,5 +1,3 @@
-#include "snow_shot/presentation/screenshotclipboardcontent.h"
-#include "snow_shot/presentation/screenshotrecognitionimage.h"
 #include "snow_shot/image/screenshotresultcompositor.h"
 #include "snow_shot/presentation/screenshotselectionshadowrenderer.h"
 #include "snowimageqtcodec.h"
@@ -16,7 +14,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QMimeData>
 #include <QSysInfo>
 
 #include <algorithm>
@@ -95,24 +92,6 @@ QImage readerImage(const QByteArray& encoded, QSize scaled, bool managed) {
     return reader.read();
 }
 
-ScreenshotRecognitionImageSnapshot recognitionSnapshot(const QImage& image, int lineCount) {
-    ScreenshotRecognitionImageSnapshot snapshot;
-    snapshot.image = image;
-    snapshot.canvasRect = QRectF(QPointF(), QSizeF(image.size()));
-    snapshot.font = QFont(QStringLiteral("Arial"), 12);
-    snapshot.textColor = Qt::black;
-    for (int i = 0; i < lineCount; ++i) {
-        const qreal x = (i % 5) * image.width() / 5.0;
-        const qreal y = (i / 5) * image.height() / 100.0;
-        ScreenshotOcrLine line;
-        line.text = QStringLiteral("Recognized translation %1").arg(i);
-        line.quad = {
-            {x, y}, {x + image.width() / 5.0, y}, {x + image.width() / 5.0, y + 20}, {x, y + 20}};
-        snapshot.lines.push_back(line);
-    }
-    return snapshot;
-}
-
 QJsonObject distribution(std::vector<double> values) {
     require(!values.empty(), "empty timing series");
     std::sort(values.begin(), values.end());
@@ -129,9 +108,6 @@ QJsonObject distribution(std::vector<double> values) {
 struct Fixture {
     QImage source;
     QByteArray encoded;
-    std::unique_ptr<QMimeData> mime;
-    std::optional<ScreenshotRecognitionImageSnapshot> recognition;
-    std::optional<ScreenshotClipboardContent> clipboardContent;
     ScreenshotResultStyle style;
     QSize scaled;
     std::function<QImage()> operation;
@@ -140,30 +116,20 @@ struct Fixture {
 
 const QStringList& scenarios() {
     static const QStringList values{
-        QStringLiteral("recognition-native-20"),  QStringLiteral("recognition-rgba-20"),
-        QStringLiteral("recognition-native-500"), QStringLiteral("compositor-rounded"),
-        QStringLiteral("compositor-region-cold"), QStringLiteral("compositor-region-warm"),
-        QStringLiteral("clipboard-image-import"), QStringLiteral("clipboard-rich-text"),
-        QStringLiteral("qt-reader-rgba"),         QStringLiteral("qt-reader-scaled"),
-        QStringLiteral("qt-reader-rgba64")};
+        QStringLiteral("compositor-rounded"), QStringLiteral("compositor-region-cold"),
+        QStringLiteral("compositor-region-warm"), QStringLiteral("qt-reader-rgba"),
+        QStringLiteral("qt-reader-scaled"), QStringLiteral("qt-reader-rgba64")};
     return values;
 }
 
 void configureFixture(Fixture& fixture, const QString& scenario, QSize size) {
-    const auto format = scenario == QStringLiteral("qt-reader-rgba64") ? QImage::Format_RGBA64
-                        : scenario == QStringLiteral("recognition-rgba-20") ||
-                                scenario.startsWith(QStringLiteral("qt-reader")) ||
-                                scenario.startsWith(QStringLiteral("clipboard"))
-                            ? QImage::Format_RGBA8888
-                            : QImage::Format_ARGB32_Premultiplied;
+    const auto format = scenario == QStringLiteral("qt-reader-rgba64")
+                            ? QImage::Format_RGBA64
+                            : scenario.startsWith(QStringLiteral("qt-reader"))
+                                  ? QImage::Format_RGBA8888
+                                  : QImage::Format_ARGB32_Premultiplied;
     fixture.source = patternedImage(size, format);
-    if (scenario.startsWith(QStringLiteral("recognition"))) {
-        fixture.recognition = recognitionSnapshot(
-            fixture.source, scenario.endsWith(QStringLiteral("500")) ? 500 : 20);
-        fixture.operation = [&fixture] {
-            return renderScreenshotRecognitionImage(*fixture.recognition);
-        };
-    } else if (scenario.startsWith(QStringLiteral("compositor"))) {
+    if (scenario.startsWith(QStringLiteral("compositor"))) {
         fixture.style.cornerRadius = 18;
         fixture.style.shadowWidth = 16;
         if (scenario.contains(QStringLiteral("region"))) {
@@ -174,40 +140,6 @@ void configureFixture(Fixture& fixture, const QString& scenario, QSize size) {
         }
         fixture.operation = [&fixture] {
             return ScreenshotResultCompositor::compose(fixture.source, fixture.style);
-        };
-    } else if (scenario == QStringLiteral("clipboard-image-import")) {
-        fixture.mime = std::make_unique<QMimeData>();
-        fixture.mime->setImageData(fixture.source);
-        fixture.operation = [&fixture] {
-            auto snapshot = ScreenshotClipboardContentReader::snapshotMimeData(fixture.mime.get(),
-                                                                               1.0, Qt::white);
-            require(snapshot.has_value(), "clipboard snapshot failed");
-            fixture.clipboardContent =
-                ScreenshotClipboardContentReader::decode(std::move(*snapshot));
-            require(fixture.clipboardContent.has_value() && fixture.clipboardContent->isValid(),
-                    "clipboard import failed");
-            return fixture.clipboardContent->image;
-        };
-    } else if (scenario == QStringLiteral("clipboard-rich-text")) {
-        fixture.encoded = pngBytes(fixture.source);
-        fixture.mime = std::make_unique<QMimeData>();
-        fixture.mime->setHtml(
-            QStringLiteral("<html><body><p>Deterministic clipboard content</p>"
-                           "<img src=\"data:image/png;base64,%1\" width=\"%2\" height=\"%3\">"
-                           "<p>End of content</p></body></html>")
-                .arg(QString::fromLatin1(fixture.encoded.toBase64()))
-                .arg(std::min(960, size.width()))
-                .arg(std::max(1, size.height() / 2)));
-        fixture.operation = [&fixture] {
-            auto snapshot = ScreenshotClipboardContentReader::snapshotMimeData(fixture.mime.get(),
-                                                                               2.0, Qt::white);
-            require(snapshot.has_value(), "rich text snapshot failed");
-            fixture.clipboardContent =
-                ScreenshotClipboardContentReader::decode(std::move(*snapshot));
-            require(fixture.clipboardContent.has_value() &&
-                        fixture.clipboardContent->isFormattedText(),
-                    "rich text render failed");
-            return fixture.clipboardContent->image;
         };
     } else {
         fixture.encoded = pngBytes(fixture.source);
@@ -232,10 +164,6 @@ QJsonObject run(const QString& scenario, QSize size, int warmup, int samples, bo
     const auto outputSize = verified.size();
     const auto outputFormat = verified.format();
     const auto outputBytes = verified.sizeInBytes();
-    if (scenario == QStringLiteral("clipboard-image-import"))
-        require(verified == fixture.source && verified.format() == fixture.source.format() &&
-                    verified.colorSpace() == fixture.source.colorSpace(),
-                "clipboard import changed its source pixels or metadata");
     if (scenario.startsWith(QStringLiteral("compositor"))) {
         const auto layout = ScreenshotResultCompositor::layoutForContent(size, fixture.style);
         require(verified.size() == layout.outputRect.size() &&
@@ -260,7 +188,6 @@ QJsonObject run(const QString& scenario, QSize size, int warmup, int samples, bo
                 "managed reader differs from the unmodified Qt reference");
     }
     verified = {};
-    fixture.clipboardContent = {};
     std::vector<double> createTimes, releaseTimes;
     QJsonArray raw;
     qint64 maximumRetained = 0, maximumReleased = 0;
@@ -282,8 +209,7 @@ QJsonObject run(const QString& scenario, QSize size, int warmup, int samples, bo
         const auto diagnostics = ScreenshotSelectionShadowRenderer::diagnosticsForCurrentThread();
         timer.restart();
         output = {};
-        fixture.clipboardContent = {};
-        const double releaseMs = static_cast<double>(timer.nsecsElapsed()) / 1'000'000.0;
+            const double releaseMs = static_cast<double>(timer.nsecsElapsed()) / 1'000'000.0;
         const auto released = footprint();
         if (index < 0)
             continue;
@@ -308,8 +234,6 @@ QJsonObject run(const QString& scenario, QSize size, int warmup, int samples, bo
     const auto afterSamples = footprint();
     ScreenshotSelectionShadowRenderer::resetCacheForCurrentThread();
     fixture.operation = {};
-    fixture.recognition = {};
-    fixture.mime = {};
     fixture.source = {};
     fixture.encoded = {};
     fixture.style = {};

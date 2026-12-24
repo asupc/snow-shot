@@ -45,7 +45,7 @@ inline QWidget* createSettingItemRow(QWidget* parent, const styles::ThemeAliasMe
 
     auto* rowLayout = new QHBoxLayout(row);
     rowLayout->setContentsMargins(0, 0, 0, 0);
-    rowLayout->setSpacing(metric.marginLG);
+    rowLayout->setSpacing(metric.margin);
 
     auto* copy = new QWidget(row);
     copy->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
@@ -77,16 +77,16 @@ inline void applySettingItemTheme(QLabel* title, QLabel* description,
     title->setPalette(titlePalette);
 
     QFont titleFont = title->font();
-    titleFont.setPixelSize(scheme.metricAlias.fontSizeLG);
+    titleFont.setPixelSize(scheme.metricAlias.fontSize);
     titleFont.setWeight(QFont::Medium);
     title->setFont(titleFont);
 
     QPalette descriptionPalette = description->palette();
-    descriptionPalette.setColor(QPalette::WindowText, scheme.map.colorTextSecondary);
+    descriptionPalette.setColor(QPalette::WindowText, scheme.map.colorTextTertiary);
     description->setPalette(descriptionPalette);
 
     QFont descriptionFont = description->font();
-    descriptionFont.setPixelSize(scheme.metricAlias.fontSize);
+    descriptionFont.setPixelSize(scheme.metricAlias.fontSizeSM);
     descriptionFont.setWeight(QFont::Normal);
     description->setFont(descriptionFont);
 }

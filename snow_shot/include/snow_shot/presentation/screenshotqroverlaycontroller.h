@@ -1,5 +1,5 @@
-#ifndef SNOW_SHOT_PRESENTATION_SCREENSHOTOCRCONTROLLER_H
-#define SNOW_SHOT_PRESENTATION_SCREENSHOTOCRCONTROLLER_H
+#ifndef SNOW_SHOT_PRESENTATION_SCREENSHOTQROVERLAYCONTROLLER_H
+#define SNOW_SHOT_PRESENTATION_SCREENSHOTQROVERLAYCONTROLLER_H
 
 #include "snow_shot/presentation/screenshotinteractionstate.h"
 #include "snow_shot/presentation/screenshotmessageservice.h"
@@ -28,7 +28,7 @@ namespace snow_shot::presentation {
 class WindowShortcutManager;
 }
 
-struct ScreenshotOcrControllerContext {
+struct ScreenshotQrOverlayControllerContext {
     ScreenshotCaptureState& captureState;
     const ScreenshotInteractionState& interaction;
     ScreenshotSelectionModel& selection;
@@ -49,13 +49,13 @@ struct ScreenshotOcrControllerContext {
     std::function<bool()> copyResultAndEndCapture{};
 };
 
-class ScreenshotOcrController final : public QObject {
+class ScreenshotQrOverlayController final : public QObject {
     Q_OBJECT
 
   public:
-    explicit ScreenshotOcrController(ScreenshotOcrControllerContext context,
+    explicit ScreenshotQrOverlayController(ScreenshotQrOverlayControllerContext context,
                                      QObject* parent = nullptr);
-    ~ScreenshotOcrController() override;
+    ~ScreenshotQrOverlayController() override;
 
     void activate(ScreenshotActiveTool tool = ScreenshotActiveTool::Qr);
     // Retires the recognition input surface while retaining completed results in the cache.
@@ -87,7 +87,7 @@ class ScreenshotOcrController final : public QObject {
     void updateRecognitionWindowGeometry();
     [[nodiscard]] QString currentCacheKey() const;
 
-    ScreenshotOcrControllerContext m_context;
+    ScreenshotQrOverlayControllerContext m_context;
     QVector<CanvasState> m_canvasStates;
     ScreenshotActiveTool m_previousTool = ScreenshotActiveTool::Move;
     std::unique_ptr<ScreenshotMessageService> m_messages;
@@ -100,4 +100,4 @@ class ScreenshotOcrController final : public QObject {
     quint64 m_activationId = 0;
 };
 
-#endif // SNOW_SHOT_PRESENTATION_SCREENSHOTOCRCONTROLLER_H
+#endif // SNOW_SHOT_PRESENTATION_SCREENSHOTQROVERLAYCONTROLLER_H

@@ -114,7 +114,6 @@ BrushPressureSensitive(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef CropHorizontal(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef CropVertical(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef Delete(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef DestroyPinnedWindow(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef Disabled(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef DistanceAnnotation(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef DistanceUnitCm(const adqt::icons::IconColors& colors = {});
@@ -176,13 +175,6 @@ MoveSelectionVertical(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef Opacity(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef OpenSpreadsheetFile(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef PhysicalPixels(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef PinClipboard(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef PinToScreen(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef
-PinToScreenManagement(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef PinWindowToScreen(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef PinnedWindowBorder(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef PinnedWindowShadow(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef QuickSave(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef RecordScreen(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef RecorderDelay(const adqt::icons::IconColors& colors = {});
@@ -267,7 +259,6 @@ SequenceNumberSolidSquare(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef StrokeDashed(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef StrokeDotted(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef StrokeSolid(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef TextRecognition(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef TextType(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolArrow(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolCheckMark(const adqt::icons::IconColors& colors = {});
@@ -279,7 +270,6 @@ SequenceNumberSolidSquare(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolLine(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolMagnifier(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolMove(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef ToolRecognizeText(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolRectangle(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolSelect(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ToolSerialNumber(const adqt::icons::IconColors& colors = {});
@@ -295,16 +285,11 @@ SequenceNumberSolidSquare(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef WatermarkGap(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef WheelMouse(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef Window(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef WindowGroupSwitch(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef
 WindowUnderCursorAlwaysOnTop(const adqt::icons::IconColors& colors = {});
 } // namespace outlined
 
 namespace twotone {
-[[nodiscard]] adqt::icons::IconRef LiveWindowClosed(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef LiveWindowMinimized(const adqt::icons::IconColors& colors = {});
-[[nodiscard]] adqt::icons::IconRef
-LiveWindowUnavailable(const adqt::icons::IconColors& colors = {});
 [[nodiscard]] adqt::icons::IconRef ScreenshotFeature(const adqt::icons::IconColors& colors = {});
 } // namespace twotone
 

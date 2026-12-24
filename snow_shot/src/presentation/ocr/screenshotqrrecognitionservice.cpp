@@ -37,11 +37,11 @@ constexpr int kMaximumDetectorEdge = 2560;
 constexpr int kSessionIdleGraceMilliseconds = 1'000;
 
 QString recognitionFailedMessage() {
-    return QCoreApplication::translate("ScreenshotOcrController", "Barcode recognition failed");
+    return QCoreApplication::translate("ScreenshotQrOverlayController", "Barcode recognition failed");
 }
 
 QString recognitionModelsMissingMessage() {
-    return QCoreApplication::translate("ScreenshotOcrController",
+    return QCoreApplication::translate("ScreenshotQrOverlayController",
                                        "Barcode recognition components are missing or damaged");
 }
 

@@ -46,6 +46,10 @@
             <translation>Image source unavailable</translation>
         </message>
         <message>
+            <source>No available output filename was found</source>
+            <translation>No available output filename was found</translation>
+        </message>
+        <message>
             <source>The image save directory is not configured</source>
             <translation>The image save directory is not configured</translation>
         </message>

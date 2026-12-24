@@ -19,10 +19,8 @@ void verifyAdmissionMatrix() {
     using namespace snow_shot::app;
     // Columns follow the operation-specific product policy, independently of the
     // predicate implementation. Setting one fact must produce exactly the listed reason.
-    constexpr std::array operations{ApplicationOperation::Restart,
-                                    ApplicationOperation::UpdateRequest,
-                                    ApplicationOperation::UpdateHandoff,
-                                    ApplicationOperation::Relocation, ApplicationOperation::Store};
+    constexpr std::array operations{ApplicationOperation::Restart, ApplicationOperation::Relocation,
+                                    ApplicationOperation::Store};
     using B = OperationBlocker;
     struct Row {
         bool OperationFacts::* fact;
@@ -30,25 +28,19 @@ void verifyAdmissionMatrix() {
     };
     const std::array rows{
         Row{&OperationFacts::suspended,
-            {B::Suspended, B::None, B::Suspended, B::Suspended, B::Suspended}},
+            {B::Suspended, B::Suspended, B::Suspended}},
         Row{&OperationFacts::storageChanging,
-            {B::Storage, B::None, B::Storage, B::Storage, B::Storage}},
-        Row{&OperationFacts::updaterUnavailableOrApplying,
-            {B::Updater, B::None, B::None, B::Updater, B::None}},
+            {B::Storage, B::Storage, B::Storage}},
         Row{&OperationFacts::captureBusy,
-            {B::Capture, B::Capture, B::Capture, B::Capture, B::Capture}},
+            {B::Capture, B::Capture, B::Capture}},
         Row{&OperationFacts::directCaptureBusy,
-            {B::DirectCapture, B::DirectCapture, B::DirectCapture, B::DirectCapture,
-             B::DirectCapture}},
+            {B::DirectCapture, B::DirectCapture, B::DirectCapture}},
         Row{&OperationFacts::unsavedEditors,
-            {B::Editors, B::None, B::Editors, B::Editors, B::None}},
-        Row{&OperationFacts::ocrBusy, {B::None, B::None, B::None, B::Ocr, B::Ocr}},
+            {B::Editors, B::Editors, B::None}},
         Row{&OperationFacts::diagnosticsBusy,
-            {B::None, B::None, B::None, B::Diagnostics, B::Diagnostics}},
-        Row{&OperationFacts::exports, {B::None, B::None, B::None, B::Export, B::Export}},
-        Row{&OperationFacts::globalCanvas, {B::None, B::None, B::None, B::None, B::Interaction}},
-        Row{&OperationFacts::pinOrToolbarInteraction,
-            {B::None, B::None, B::None, B::None, B::Interaction}}};
+            {B::None, B::Diagnostics, B::Diagnostics}},
+        Row{&OperationFacts::exports, {B::None, B::Export, B::Export}},
+        Row{&OperationFacts::globalCanvas, {B::None, B::None, B::Interaction}}};
     for (size_t column = 0; column != operations.size(); ++column) {
         require(inspectOperation(operations[column], {}).allowed(), "empty facts permit operation");
         std::uint32_t combined = 0;
@@ -70,20 +62,17 @@ void verifyAdmissionMatrix() {
     facts.unsavedEditors = true;
     require(!inspectOperation(ApplicationOperation::Restart, facts).allowed() &&
                 !inspectOperation(ApplicationOperation::Relocation, facts).allowed() &&
-                inspectOperation(ApplicationOperation::UpdateRequest, facts).allowed(),
-            "restart snapshot veto remains distinct from asynchronous update review");
+                inspectOperation(ApplicationOperation::Store, facts).allowed(),
+            "unsaved editors block restart and relocation but not storage commit");
     facts = {};
     facts.captureBusy = true;
     require(!inspectOperation(ApplicationOperation::Store, facts).allowed() &&
-                !inspectOperation(ApplicationOperation::UpdateRequest, facts).allowed(),
+                !inspectOperation(ApplicationOperation::Restart, facts).allowed(),
             "capture admission blocks competing application transitions");
     facts = {};
     facts.directCaptureBusy = true;
-    require(!inspectOperation(ApplicationOperation::UpdateHandoff, facts).allowed(),
-            "final admission sees new direct-capture work instead of an earlier snapshot");
-    facts = {};
-    require(inspectOperation(ApplicationOperation::UpdateRequest, facts).allowed(),
-            "initial update request may proceed without an editor owner");
+    require(!inspectOperation(ApplicationOperation::Relocation, facts).allowed(),
+            "relocation admission rejects direct-capture work");
 }
 } // namespace
 

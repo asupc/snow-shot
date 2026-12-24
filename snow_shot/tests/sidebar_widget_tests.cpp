@@ -1,5 +1,6 @@
 #include "snow_shot/presentation/components/sidebarwidget.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
+#include "snow_shot/presentation/styles/opticslabtheme.h"
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
@@ -28,7 +29,7 @@
 #include <iostream>
 
 namespace {
-constexpr int SIDEBAR_EXPANDED_WIDTH = 220;
+constexpr int SIDEBAR_EXPANDED_WIDTH = 232;
 constexpr int COLLAPSE_TRIGGER_HEIGHT = 48;
 constexpr int COLLAPSE_TRIGGER_ICON_SIZE = 18;
 
@@ -139,8 +140,8 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
             "sidebar should inherit ant_design_qt navigation colors");
     require(menu->submenuTrigger() == adqt::widgets::AdNavigationMenu::TriggerSubMenuAction::Hover,
             "sidebar should retain ant_design_qt hover submenu behavior");
-    const QModelIndex history =
-        findByStableId(menu->model(), QStringLiteral("/pin-to-screen-management"));
+    const QModelIndex globalHotkeys =
+        findByStableId(menu->model(), QStringLiteral("/"));
     const QModelIndex settings = findByStableId(menu->model(), QStringLiteral("nav.settings"));
     const QModelIndex storageAndPrivacy =
         findByStableId(menu->model(), QStringLiteral("/settings/files-history"));
@@ -155,9 +156,9 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
                 capture.data(Qt::AccessibleDescriptionRole).toString() ==
                     capturePage->description.translated(),
             "sidebar labels match page titles and retain accessible descriptions");
-    require(history.isValid() && history.data(Qt::DecorationRole).isValid() &&
-                history.data(adqt::widgets::AdNavigationMenu::StableIdRole).toString() ==
-                    QStringLiteral("/pin-to-screen-management") &&
+    require(globalHotkeys.isValid() && globalHotkeys.data(Qt::DecorationRole).isValid() &&
+                globalHotkeys.data(adqt::widgets::AdNavigationMenu::StableIdRole).toString() ==
+                    QStringLiteral("/") &&
                 settings.isValid() && settings.data(Qt::DecorationRole).isValid() &&
                 menu->model()->rowCount(settings) == settingsNavigationPageCount() &&
                 menu->isExpanded(settings) &&
@@ -176,9 +177,12 @@ void navigationUsesAntDesignDefaultsAndCollapseTriggerStyle() {
                 !menuTokens.metrics.itemPaddingInline.has_value() &&
                 !menuTokens.metrics.indentation.has_value() &&
                 menuTokens.metrics.rootPaddingBlockStart == 0 &&
-                !menuTokens.colors.shared.itemBackground.has_value() &&
-                !menuTokens.colors.shared.itemSelectedBackground.has_value(),
-            "sidebar should only override the root content top padding token");
+                menuTokens.metrics.itemBorderRadius == 4 &&
+                menuTokens.metrics.itemMarginInline == 8 &&
+                menuTokens.metrics.itemMarginBlock == 2 &&
+                menuTokens.colors.shared.itemBackground.has_value() &&
+                menuTokens.colors.shared.itemSelectedBackground.has_value(),
+            "sidebar should apply compact optical navigation tokens");
 
     const auto menuStyles = menu->semanticStyles();
     require(!menuStyles.root.backgroundColor.has_value() &&
@@ -216,8 +220,9 @@ void sidebarBaseLayersUseTopLevelMenuBackground() {
     auto* menu = sidebar.findChild<adqt::widgets::AdNavigationMenu*>();
     require(menu != nullptr, "sidebar should expose its navigation menu");
     const auto menuColors = menu->resolvedColorTokens();
-    require(menuColors.itemBackground == themeManager.themeColorScheme().map.colorBgContainer,
-            "the light menu root should resolve to the container token");
+    require(menuColors.itemBackground ==
+                snow_shot::presentation::styles::opticsChassisColor(themeManager.themeColorScheme()),
+            "the light menu root should resolve to the chassis surface");
     require(sidebar.autoFillBackground() &&
                 sidebar.palette().color(QPalette::Window) == menuColors.itemBackground &&
                 sidebar.palette().color(QPalette::Base) == menuColors.itemBackground,
@@ -229,8 +234,8 @@ void sidebarBaseLayersUseTopLevelMenuBackground() {
     require(menu->autoFillBackground() &&
                 menu->palette().color(QPalette::Window) == menuColors.itemBackground,
             "sidebar navigation background should match top-level menu items");
-    require(!menu->componentTokens().colors.shared.itemBackground.has_value(),
-            "sidebar should keep the ant_design_qt menu root and submenu colors untouched");
+    require(menu->componentTokens().colors.shared.itemBackground.has_value(),
+            "sidebar should bind menu root and submenu items to the chassis surface");
 
     auto* inlineView = menu->findChild<QTreeView*>(QStringLiteral("AdNavigationMenu-inline-view"));
     require(inlineView != nullptr, "sidebar should expose its inline navigation view");

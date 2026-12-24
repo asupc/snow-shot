@@ -32,7 +32,6 @@ Section
 !endif
   SetOutPath "$INSTDIR\bin"
   File /oname=${SNOW_SHOT_INSTALLER_EXECUTABLE}.exe "${PAYLOAD}"
-  File /oname=${SNOW_SHOT_INSTALLER_UPDATER}.exe "${UPDATER}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 SectionEnd
 
@@ -40,5 +39,4 @@ Section "Uninstall"
   Push "$INSTDIR"
   Call un.SnowShotEnsureInstallationClosed
   Delete "$INSTDIR\bin\${SNOW_SHOT_INSTALLER_EXECUTABLE}.exe"
-  Delete "$INSTDIR\bin\${SNOW_SHOT_INSTALLER_UPDATER}.exe"
 SectionEnd

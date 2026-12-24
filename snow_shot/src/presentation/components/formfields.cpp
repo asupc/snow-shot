@@ -160,7 +160,7 @@ struct FormField::Impl {
                                  const styles::ThemeColorScheme& scheme) const {
         QPalette palette = description->palette();
         palette.setColor(QPalette::WindowText, descriptionError ? scheme.map.colorErrorText
-                                                                : scheme.map.colorTextSecondary);
+                                                                : scheme.map.colorTextTertiary);
         palette.setColor(QPalette::Link, scheme.map.colorLink);
         palette.setColor(QPalette::LinkVisited, scheme.map.colorLink);
         description->setPalette(palette);
@@ -583,7 +583,7 @@ void FormField::applyTheme(const styles::ThemeColorScheme& scheme) {
         components::applySettingItemTheme(m_impl->title, m_impl->description, scheme);
         m_impl->refreshDescriptionLabel(m_impl->descriptionText(), scheme);
         if (auto* layout = qobject_cast<QHBoxLayout*>(m_impl->view->layout())) {
-            layout->setSpacing(scheme.metricAlias.marginLG);
+            layout->setSpacing(scheme.metricAlias.margin);
         }
         if (auto* copy = m_impl->title->parentWidget(); copy && copy->layout()) {
             copy->layout()->setSpacing(scheme.metricAlias.marginXXS);

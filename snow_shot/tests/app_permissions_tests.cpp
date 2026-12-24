@@ -322,9 +322,8 @@ void routingPolicy() {
     require(globalActionTraits(A::ScreenshotScrolling)->family == GlobalActionFamily::Screenshot,
             "scrolling screenshot must use the screenshot feature gate");
     for (auto action :
-         {A::Screenshot, A::ScreenshotPinToScreen, A::ScreenshotOcr, A::ScreenshotOcrCopy,
-          A::ScreenshotScrolling, A::ScreenshotCopy, A::ScreenshotSave, A::ScreenshotQuickSave,
-          A::ScreenshotPinWindowToScreen, A::ScreenshotFullScreen, A::ScreenshotFocusedWindow})
+         {A::Screenshot, A::ScreenshotScrolling, A::ScreenshotCopy, A::ScreenshotSave,
+          A::ScreenshotQuickSave, A::ScreenshotFullScreen, A::ScreenshotFocusedWindow})
         require(requiredPermissions(action, true) == AppPermissions{P::ScreenRecording},
                 "capture must not require optional smart-selection access");
     for (auto action : {A::ScreenRecord, A::ScreenRecordCopy})
@@ -332,9 +331,7 @@ void routingPolicy() {
                 "the recording owner admits audio-only launch or screen selection after resolving "
                 "the format");
     for (auto action :
-         {A::OpenScreenRecordingFolder, A::OpenPinToScreenManagement, A::GlobalCanvas,
-          A::OpenSettings, A::PinClipboardContent, A::PinSelectedFiles, A::HideShowAllWindows,
-          A::RestoreLastClosedWindows, A::SwitchWindowGroup, A::ToggleGlobalShortcuts,
+         {A::OpenScreenRecordingFolder, A::GlobalCanvas, A::OpenSettings, A::ToggleGlobalShortcuts,
           A::ToggleDisableOnFocusedFullscreenWindow, A::ToggleWindowUnderCursorAlwaysOnTop})
         require(requiredPermissions(action, true).isEmpty(),
                 "permission-free actions must remain usable");
@@ -423,7 +420,7 @@ void pageAndAlerts() {
             if (const auto* group = std::get_if<settings::SettingsNavigationGroupDefinition>(&node))
                 for (int i = 1; i < group->pages.size(); ++i)
                     if (group->pages.at(i).pageId == u"app-permissions")
-                        followsSystem = group->pages.at(i - 1).pageId == u"connections-services";
+                        followsSystem = group->pages.at(i - 1).pageId == u"files-history";
         }
         require(followsSystem, "App Permissions must follow the shared connection settings");
         settings::SettingsSearchIndex search(registry);

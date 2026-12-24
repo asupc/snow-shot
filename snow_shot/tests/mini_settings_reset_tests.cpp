@@ -89,13 +89,13 @@ void shortcutAndMouseResets(settings::BuiltInSettingsBackend& backend) {
     auto& configuration = storage::ApplicationStorage::instance().configuration();
     require(configuration.setValue(QStringLiteral("global_shortcuts/screenshot"),
                                    QJsonArray{QStringLiteral("Ctrl+Alt+F8")}) &&
-                configuration.setValue(QStringLiteral("global_shortcuts/screenshot_ocr"),
+                configuration.setValue(QStringLiteral("global_shortcuts/screenshot_copy"),
                                        QJsonArray{QStringLiteral("Ctrl+Alt+F9")}),
             "customize retained screenshot shortcuts before resetting");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotShortcuts),
             "Mini screenshot shortcut reset must restore screenshot hotkeys");
     requireDefault(QStringLiteral("global_shortcuts/screenshot"));
-    requireDefault(QStringLiteral("global_shortcuts/screenshot_ocr"));
+    requireDefault(QStringLiteral("global_shortcuts/screenshot_copy"));
 
     require(configuration.setValue(QStringLiteral("global_shortcuts/global_canvas"),
                                    QJsonArray{QStringLiteral("Ctrl+Alt+F10")}),
@@ -114,19 +114,21 @@ void shortcutAndMouseResets(settings::BuiltInSettingsBackend& backend) {
 #endif
 
     require(backend.applyLocalShortcuts(settings::SettingsLocalShortcutScope::Screenshot,
-                                        QStringLiteral("text_recognition"),
-                                        {QStringLiteral("Ctrl+Alt+F8")}),
-            "customize retained manual OCR shortcut before resetting");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotOtherShortcuts),
+                                        QStringLiteral("quick_save"),
+                                        {QStringLiteral("Ctrl+Alt+F7")}),
+            "customize retained quick save shortcut before resetting");
+    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotEditorShortcuts),
             "Mini local shortcut reset must restore retained local shortcuts");
-    requireDefault(QStringLiteral("screenshot_shortcuts/text_recognition"));
+    requireDefault(QStringLiteral("screenshot_shortcuts/quick_save"));
     requireDefault(QStringLiteral("screenshot_shortcuts/undo"));
     for (const QString& key : {QStringLiteral("global_shortcuts/screenshot_translation"),
                                QStringLiteral("global_shortcuts/translate_selected_text"),
                                QStringLiteral("global_shortcuts/radial_menu"),
                                QStringLiteral("global_mouse/screenshot_translation"),
+                               QStringLiteral("global_shortcuts/screenshot_ocr"),
                                QStringLiteral("screenshot_shortcuts/table_recognition"),
                                QStringLiteral("screenshot_shortcuts/qr_code_recognition"),
+                               QStringLiteral("screenshot_shortcuts/text_recognition"),
                                QStringLiteral("screenshot_shortcuts/text_translation")}) {
         require(!storage::ConfigurationSchema::contains(key) && configuration.value(key).isNull(),
                 "Mini resets must not reintroduce unavailable shortcut keys");
@@ -143,19 +145,18 @@ void annotationResetRejectsHistoryCollisions(settings::BuiltInSettingsBackend& b
     require(backend.applyLocalShortcuts(drawing, QStringLiteral("line"),
                                         {QStringLiteral("Ctrl+Alt+F11")}) &&
                 backend.applyLocalShortcuts(screenshot, QStringLiteral("redo"), {}) &&
-                backend.applyLocalShortcuts(screenshot, QStringLiteral("text_recognition"),
-                                            redoDefault),
-            "configure a Mini annotation reset collision with manual OCR");
+                backend.applyLocalShortcuts(screenshot, QStringLiteral("quick_save"), redoDefault),
+            "configure a Mini annotation reset collision with quick save");
     const auto before = configuration.snapshot();
     const auto revision = configuration.revision();
     require(!backend.resetSection(settings::SettingsSectionReset::DrawingShortcuts) &&
                 configuration.snapshot() == before && configuration.revision() == revision,
             "Mini Annotation reset must reject history collisions without changing any scope");
-    require(backend.applyLocalShortcuts(screenshot, QStringLiteral("text_recognition"), {}) &&
+    require(backend.applyLocalShortcuts(screenshot, QStringLiteral("quick_save"), {}) &&
                 backend.resetSection(settings::SettingsSectionReset::DrawingShortcuts) &&
                 storage::DrawingShortcutSettings().allShortcuts() == drawingDefaults &&
                 backend.localShortcuts(screenshot, QStringLiteral("redo")) == redoDefault &&
-                backend.localShortcuts(screenshot, QStringLiteral("text_recognition")).isEmpty(),
+                backend.localShortcuts(screenshot, QStringLiteral("quick_save")).isEmpty(),
             "Mini Annotation reset must restore only its available drawing and history defaults");
     require(configuration.applySnapshot(original), "restore Mini annotation reset fixture");
 }
@@ -197,76 +198,34 @@ void screenshotBehaviorReset(settings::BuiltInSettingsBackend& backend) {
     require(configuration.setValue(QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"),
                                    true),
             "customize shortcut exit confirmation before resetting");
-    require(
-        configuration.setValue(
-            QStringLiteral("screenshot/keep_annotations_editable_after_pinning_to_screen"), true),
-        "customize pinned annotations before resetting screenshot behavior");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotSettings),
             "Mini screenshot behavior reset must omit unavailable automatic QR recognition");
     for (const QString& key :
          {QStringLiteral("screenshot_selection/smart_selection"),
           QStringLiteral("screenshot/shutter_sound_notification"),
-          QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"),
-          QStringLiteral("screenshot/keep_annotations_editable_after_pinning_to_screen")})
+          QStringLiteral("screenshot/confirm_before_exiting_via_shortcut")})
         requireDefault(key);
     require(!storage::ConfigurationSchema::contains(
                 QStringLiteral("screenshot/auto_recognize_qr_code")),
             "Mini screenshot reset must not restore automatic QR recognition");
 }
 
-void recognitionOptInResets(settings::BuiltInSettingsBackend& backend) {
-    auto& configuration = storage::ApplicationStorage::instance().configuration();
-    require(
-        configuration.setValue(QStringLiteral("text_recognition/fill_style"),
-                               QStringLiteral("blur")) &&
-            configuration.setValue(QStringLiteral("text_recognition/show_text_highlighting"), true),
-        "customize OCR appearance before resetting");
-    require(backend.resetSection(settings::SettingsSectionReset::TextRecognitionInterfaceSettings),
-            "Mini OCR appearance reset must succeed");
-    requireDefault(QStringLiteral("text_recognition/fill_style"));
-    requireDefault(QStringLiteral("text_recognition/show_text_highlighting"));
-
-    require(configuration.setValue(QStringLiteral("text_recognition/show_original_image_preview"),
-                                   false),
-            "customize OCR behavior before resetting");
-    require(backend.resetSection(settings::SettingsSectionReset::TextRecognitionBehavior),
-            "Mini OCR behavior reset must succeed");
-    requireDefault(QStringLiteral("text_recognition/show_original_image_preview"));
-
+void toolbarAndInterfaceResets(settings::BuiltInSettingsBackend& backend) {
     namespace layout = presentation::toolbar_layout;
-    for (const auto kind : {storage::ScreenshotToolbarLayoutKind::ActionTools,
-                            storage::ScreenshotToolbarLayoutKind::PinnedActionTools}) {
-        const auto original = backend.toolbarLayout(kind);
-        require(original.hidden.contains(QStringLiteral("text-recognition")),
-                "Mini toolbars initially hide manual OCR");
-        const auto enabled =
-            layout::moveItemToPosition(original, kind, QStringLiteral("text-recognition"), 0);
-        require(
-            backend.applyToolbarLayout(kind, enabled) &&
-                !backend.toolbarLayout(kind).hidden.contains(QStringLiteral("text-recognition")),
-            "Mini toolbar OCR can be explicitly enabled");
-        if (kind == storage::ScreenshotToolbarLayoutKind::ActionTools) {
-            require(
-                backend.resetSection(settings::SettingsSectionReset::ScreenshotInterfaceSettings) &&
-                    backend.toolbarLayout(kind) == enabled,
-                "Mini capture interface reset must preserve the custom action toolbar");
-        }
-        const auto reset = kind == storage::ScreenshotToolbarLayoutKind::ActionTools
-                               ? settings::SettingsSectionReset::ScreenshotActionToolbar
-                               : settings::SettingsSectionReset::PinToScreenToolbar;
-        require(backend.resetSection(reset) &&
-                    backend.toolbarLayout(kind).hidden.contains(QStringLiteral("text-recognition")),
-                "Mini toolbar reset must restore hidden default OCR");
-    }
-    require(!backend.switchValue(settings::SettingsSwitchBinding::PinAutomaticTextRecognition),
-            "Mini automatic pinned OCR initially defaults off");
-    require(backend.applySwitchValue(settings::SettingsSwitchBinding::PinAutomaticTextRecognition,
-                                     true) &&
-                backend.switchValue(settings::SettingsSwitchBinding::PinAutomaticTextRecognition),
-            "Mini automatic pinned OCR can be explicitly enabled");
-    require(backend.resetSection(settings::SettingsSectionReset::PinToScreenBehavior) &&
-                !backend.switchValue(settings::SettingsSwitchBinding::PinAutomaticTextRecognition),
-            "Mini pin behavior reset must restore automatic OCR off");
+    constexpr auto kind = storage::ScreenshotToolbarLayoutKind::ActionTools;
+    const auto original = backend.toolbarLayout(kind);
+    const auto custom =
+        layout::moveItemToPosition(original, kind, QStringLiteral("save-as-file"), 0);
+    require(backend.applyToolbarLayout(kind, custom) &&
+                backend.toolbarLayout(kind) == custom,
+            "Mini action toolbar can be customized");
+    require(
+        backend.resetSection(settings::SettingsSectionReset::ScreenshotInterfaceSettings) &&
+            backend.toolbarLayout(kind) == custom,
+        "Mini capture interface reset must preserve the custom action toolbar");
+    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotActionToolbar) &&
+                backend.toolbarLayout(kind) != custom,
+            "Mini action toolbar reset must restore the default toolbar layout");
 }
 } // namespace
 
@@ -290,7 +249,7 @@ int main(int argc, char** argv) {
             backend,
             QDir(appStorage.status().effectiveDirectory).filePath(QStringLiteral("config.json")));
         screenshotBehaviorReset(backend);
-        recognitionOptInResets(backend);
+        toolbarAndInterfaceResets(backend);
     }
     appStorage.shutdown();
     return 0;

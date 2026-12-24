@@ -1,4 +1,4 @@
-#include "snow_shot/presentation/screenshotocrcontroller.h"
+#include "snow_shot/presentation/screenshotqroverlaycontroller.h"
 
 #include "snow_shot/app/edition.h"
 #include "snow_shot/presentation/screenshotcapturestate.h"
@@ -21,8 +21,8 @@
 #include <utility>
 
 namespace {
-constexpr auto kRecognitionMessageKey = "screenshot-ocr-recognition";
-constexpr auto kStatusMessageKey = "screenshot-ocr-status";
+constexpr auto kRecognitionMessageKey = "screenshot-qr-overlay-recognition";
+constexpr auto kStatusMessageKey = "screenshot-qr-overlay-status";
 
 QRect recognitionGeometryForDisplay(const ScreenshotGeometryMapper& geometry,
                                     const CapturedDisplayModel& display,
@@ -39,26 +39,26 @@ QRect recognitionGeometryForDisplay(const ScreenshotGeometryMapper& geometry,
 }
 } // namespace
 
-ScreenshotOcrController::ScreenshotOcrController(ScreenshotOcrControllerContext context,
+ScreenshotQrOverlayController::ScreenshotQrOverlayController(ScreenshotQrOverlayControllerContext context,
                                                  QObject* parent)
     : QObject(parent), m_context(std::move(context)),
       m_messages(std::make_unique<ScreenshotMessageService>(
           m_context.displaySession, m_context.geometry, m_context.selection,
           [this]() { return m_context.overlayCoordinator.toolbar(); })) {}
 
-ScreenshotOcrController::~ScreenshotOcrController() {
+ScreenshotQrOverlayController::~ScreenshotQrOverlayController() {
     invalidateSession();
 }
 
-bool ScreenshotOcrController::active() const {
+bool ScreenshotQrOverlayController::active() const {
     return m_active;
 }
 
-bool ScreenshotOcrController::qrModeActive() const {
+bool ScreenshotQrOverlayController::qrModeActive() const {
     return m_active;
 }
 
-QString ScreenshotOcrController::currentCacheKey() const {
+QString ScreenshotQrOverlayController::currentCacheKey() const {
     const QRect selection = m_context.selection.pixelSelection();
     return QStringLiteral("%1:%2,%3,%4,%5")
         .arg(m_context.captureState.sessionId)
@@ -68,7 +68,7 @@ QString ScreenshotOcrController::currentCacheKey() const {
         .arg(selection.height());
 }
 
-void ScreenshotOcrController::activate(ScreenshotActiveTool tool) {
+void ScreenshotQrOverlayController::activate(ScreenshotActiveTool tool) {
     if (m_context.interaction.inactive() || tool != ScreenshotActiveTool::Qr ||
         !snow_shot::app::edition::qrRecognition) {
         return;
@@ -149,14 +149,14 @@ void ScreenshotOcrController::activate(ScreenshotActiveTool tool) {
     startQrRecognition(key, std::move(image), activation);
 }
 
-void ScreenshotOcrController::startQrRecognition(const QString& key, QImage image,
+void ScreenshotQrOverlayController::startQrRecognition(const QString& key, QImage image,
                                                  quint64 activation) {
     if (!m_context.captureState.presentationSuppressed) {
         m_messages->loading(QString::fromLatin1(kRecognitionMessageKey), tr("Recognizing barcode"),
                             {}, m_recognitionWindow.get());
     }
     auto completed = std::make_shared<bool>(false);
-    const QPointer<ScreenshotOcrController> self(this);
+    const QPointer<ScreenshotQrOverlayController> self(this);
     const auto token = m_context.qrRecognition->recognizeForSession(
         std::move(image), this,
         [self, key, activation, completed](ScreenshotQrRecognitionResult result) {
@@ -195,12 +195,12 @@ void ScreenshotOcrController::startQrRecognition(const QString& key, QImage imag
     }
 }
 
-bool ScreenshotOcrController::copyRecognitionToClipboard() {
+bool ScreenshotQrOverlayController::copyRecognitionToClipboard() {
     return m_active && m_recognitionWindow &&
            m_recognitionWindow->copyVisibleContentToClipboard();
 }
 
-void ScreenshotOcrController::handleQrLinkActivated(const QUrl& url) {
+void ScreenshotQrOverlayController::handleQrLinkActivated(const QUrl& url) {
     const QString scheme = url.scheme().toLower();
     if (!qrModeActive() || !url.isValid() || url.isRelative() || url.host().isEmpty() ||
         (scheme != QStringLiteral("http") && scheme != QStringLiteral("https"))) {
@@ -217,17 +217,17 @@ void ScreenshotOcrController::handleQrLinkActivated(const QUrl& url) {
     });
 }
 
-void ScreenshotOcrController::deactivate() {
+void ScreenshotQrOverlayController::deactivate() {
     deactivateImpl(Deactivation::Hide);
 }
 
-void ScreenshotOcrController::deactivateForSelectionResize() {
+void ScreenshotQrOverlayController::deactivateForSelectionResize() {
     deactivateImpl(Deactivation::PreserveWindow);
 }
 
-void ScreenshotOcrController::deactivateImpl(Deactivation mode) {
+void ScreenshotQrOverlayController::deactivateImpl(Deactivation mode) {
     const auto activation = ++m_activationId;
-    const QPointer<ScreenshotOcrController> self(this);
+    const QPointer<ScreenshotQrOverlayController> self(this);
     if (m_requestToken != 0 && m_context.qrRecognition != nullptr) {
         m_context.qrRecognition->cancel(m_requestToken);
         m_requestToken = 0;
@@ -266,13 +266,13 @@ void ScreenshotOcrController::deactivateImpl(Deactivation mode) {
     m_canvasStates.clear();
 }
 
-void ScreenshotOcrController::invalidateSession() {
+void ScreenshotQrOverlayController::invalidateSession() {
     deactivateImpl(Deactivation::Invalidate);
 }
 
-void ScreenshotOcrController::restorePreviousToolAfterFailure() {
+void ScreenshotQrOverlayController::restorePreviousToolAfterFailure() {
     const ScreenshotActiveTool previousTool = m_previousTool;
-    const QPointer<ScreenshotOcrController> self(this);
+    const QPointer<ScreenshotQrOverlayController> self(this);
     deactivate();
     if (!self || m_active || m_context.interaction.inactive())
         return;
@@ -282,7 +282,7 @@ void ScreenshotOcrController::restorePreviousToolAfterFailure() {
         updateOverlays();
 }
 
-void ScreenshotOcrController::updateOverlays() const {
+void ScreenshotQrOverlayController::updateOverlays() const {
     m_context.displaySession.forEachOverlay([](qsizetype, ScreenshotOverlayWindow* overlay) {
         if (overlay != nullptr && overlay->canvas() != nullptr) {
             overlay->canvas()->update();
@@ -290,7 +290,7 @@ void ScreenshotOcrController::updateOverlays() const {
     });
 }
 
-bool ScreenshotOcrController::ensureRecognitionWindow() {
+bool ScreenshotQrOverlayController::ensureRecognitionWindow() {
     if (m_context.captureState.presentationSuppressed)
         return false;
     const QRect selection = m_context.selection.pixelSelection();
@@ -329,7 +329,7 @@ bool ScreenshotOcrController::ensureRecognitionWindow() {
         .canvasSelection = QRectF(selection),
         .screenshotToolbar = m_context.overlayCoordinator.toolbar(),
     };
-    const QPointer<ScreenshotOcrController> self(this);
+    const QPointer<ScreenshotQrOverlayController> self(this);
     const auto activation = m_activationId;
     if (m_recognitionWindow && m_cachedKey != key)
         m_recognitionWindow.reset();
@@ -353,7 +353,7 @@ bool ScreenshotOcrController::ensureRecognitionWindow() {
     return true;
 }
 
-std::unique_ptr<ScreenshotRecognitionWindow> ScreenshotOcrController::createRecognitionWindow() {
+std::unique_ptr<ScreenshotRecognitionWindow> ScreenshotQrOverlayController::createRecognitionWindow() {
     auto window = std::make_unique<ScreenshotRecognitionWindow>(
         ScreenshotRecognitionWindowActions{
             [this] {
@@ -395,7 +395,7 @@ std::unique_ptr<ScreenshotRecognitionWindow> ScreenshotOcrController::createReco
     return window;
 }
 
-void ScreenshotOcrController::updateRecognitionWindowGeometry() {
+void ScreenshotQrOverlayController::updateRecognitionWindowGeometry() {
     if (m_recognitionWindow == nullptr) {
         return;
     }
@@ -412,7 +412,7 @@ void ScreenshotOcrController::updateRecognitionWindowGeometry() {
         recognitionGeometryForDisplay(m_context.geometry, *display, selection), selection));
 }
 
-void ScreenshotOcrController::showStatus(const QString& message, bool error) const {
+void ScreenshotQrOverlayController::showStatus(const QString& message, bool error) const {
     if (m_context.captureState.presentationSuppressed)
         return;
     if (message.isEmpty()) {

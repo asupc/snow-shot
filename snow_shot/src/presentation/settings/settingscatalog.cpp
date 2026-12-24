@@ -310,8 +310,8 @@ QVector<SettingsItemDefinition> skinItems() {
                  SettingsFilePathBinding::ToolbarSkinPath,
                  settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Toolbar skin path")),
                  settingsText(QT_TRANSLATE_NOOP(
-                     "SettingsCatalog", "Choose an image for the screenshot, pin-to-screen, "
-                                        "full-screen canvas and screen recording toolbar rows. "
+                     "SettingsCatalog", "Choose an image for the screenshot, full-screen canvas and screen "
+                                        "recording toolbar rows. "
                                         "Clear the path to remove this skin"))),
         positionItem(QStringLiteral("interface.skin.toolbar-position"),
                      QStringLiteral("interface/toolbar_skin_position"),
@@ -1254,9 +1254,8 @@ SettingsItemDefinition drawingRememberLastUsedToolItem() {
     return switchItem(QStringLiteral("drawing.remember-last-used-tool"),
                       QT_TRANSLATE_NOOP("SettingsCatalog", "Remember last used tool"),
                       QT_TRANSLATE_NOOP("SettingsCatalog",
-                                        "Start new screenshot sessions and pin-to-screen "
-                                        "annotation mode with the last used annotation tool "
-                                        "instead of the move tool"),
+                                        "Start new screenshot sessions with the last used "
+                                        "annotation tool instead of the move tool"),
                       QStringLiteral("drawing/remember_last_used_tool"),
                       SettingsSwitchBinding::DrawingRememberLastUsedTool,
                       {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Last used tool"))});
@@ -1335,16 +1334,12 @@ SettingsItemDefinition localShortcutItem(SettingsLocalShortcutScope scope,
                                          std::function<adqt::icons::IconRef()> iconFactory) {
     const bool screenshotShortcut = scope == SettingsLocalShortcutScope::Screenshot;
     const bool drawingShortcut = scope == SettingsLocalShortcutScope::Drawing;
-    const bool recordingShortcut = scope == SettingsLocalShortcutScope::ScreenRecording;
-    const QString scopeName = screenshotShortcut  ? QStringLiteral("screenshot")
-                              : drawingShortcut   ? QStringLiteral("drawing")
-                              : recordingShortcut ? QStringLiteral("screen-recording")
-                                                  : QStringLiteral("pin-to-screen");
+    const QString scopeName = screenshotShortcut ? QStringLiteral("screenshot")
+                              : drawingShortcut  ? QStringLiteral("drawing")
+                                                 : QStringLiteral("screen-recording");
     const QString configurationPrefix = screenshotShortcut ? QStringLiteral("screenshot_shortcuts/")
                                         : drawingShortcut  ? QStringLiteral("drawing_shortcuts/")
-                                        : recordingShortcut
-                                            ? QStringLiteral("screen_recording_shortcuts/")
-                                            : QStringLiteral("pin_to_screen_shortcuts/");
+                                                           : QStringLiteral("screen_recording_shortcuts/");
     return {
         QStringLiteral("%1-shortcut.%2").arg(scopeName, shortcutId),
         settingsText(title),
@@ -1354,16 +1349,12 @@ SettingsItemDefinition localShortcutItem(SettingsLocalShortcutScope scope,
         : drawingShortcut
             ? settingsText(QT_TRANSLATE_NOOP(
                   "SettingsCatalog", "Set up to two shortcuts for this screenshot annotation tool"))
-        : recordingShortcut
-            ? settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                             "Set up to two shortcuts for this recording action"))
-            : settingsText(QT_TRANSLATE_NOOP(
-                  "SettingsCatalog", "Set up to two shortcuts for this pinned window action")),
+            : settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
+                                             "Set up to two shortcuts for this recording action")),
         {settingsText(
             screenshotShortcut  ? QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot shortcut")
             : drawingShortcut   ? QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation shortcut")
-            : recordingShortcut ? QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording shortcut")
-                                : QT_TRANSLATE_NOOP("SettingsCatalog", "Pin to screen shortcut"))},
+                                : QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording shortcut"))},
         configurationPrefix + shortcutId,
         SettingsLocalShortcutDefinition{shortcutId, std::move(iconFactory), scope},
     };
@@ -2357,7 +2348,7 @@ constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
         .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image export")),
         .description = settingsText(QT_TRANSLATE_NOOP(
             "SettingsCatalog",
-            "Shared image export settings for screenshot and pin-to-screen windows")),
+            "Shared image export settings for screenshots")),
         .reset = SettingsSectionReset::ScreenshotOutput,
         .items = {},
         .factory = screenshotOutputItems,

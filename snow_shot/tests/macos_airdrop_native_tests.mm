@@ -23,18 +23,14 @@ void require(bool condition, const char* message) {
 NSWindow* native(QWidget& widget) {
     return reinterpret_cast<NSView*>(widget.winId()).window;
 }
-bool chooserStaysAboveSource(bool pinned) {
+bool chooserStaysAboveSource() {
     using Service = ScreenshotAirDropService;
     QWidget owner(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     owner.resize(320, 200);
-    if (pinned)
-        snow_shot::platform::detail::setPinnedWindowLayer(&owner, true);
-    else
-        snow_shot::platform::configureScreenshotOverlayWindow(&owner);
+    snow_shot::platform::configureScreenshotOverlayWindow(&owner);
     QWidget toolbar(&owner, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
     toolbar.resize(160, 40);
-    if (!pinned)
-        snow_shot::platform::configureScreenshotToolbarWindow(&toolbar);
+    snow_shot::platform::configureScreenshotToolbarWindow(&toolbar);
     owner.show();
     toolbar.show();
     QCoreApplication::processEvents();
@@ -113,6 +109,6 @@ int main(int argc, char** argv) {
     if (QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return 77;
     @autoreleasepool {
-        return chooserStaysAboveSource(false) && chooserStaysAboveSource(true) ? 0 : 77;
+        return chooserStaysAboveSource() ? 0 : 77;
     }
 }

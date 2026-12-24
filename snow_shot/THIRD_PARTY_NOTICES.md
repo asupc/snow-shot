@@ -45,15 +45,6 @@ bundle preserves the source archive version and digest, license texts, and
 upstream licensing metadata for Qt Base, Qt SVG, Qt Tools, and Qt Translations.
 Qt Translations uses `licenseRule.json`; the other modules use REUSE metadata.
 
-Formula previews use MicroTeX (MIT), pinned to NanoMichael/MicroTeX revision
-`0e3707f6dafebb121d98b53c64364d16fefe481d`. Its private Qt renderer excludes
-sample applications, other graphics backends, logging, and graphics-debug code.
-The original mathematical fonts retain their Knuth, dsrom, and SIL OFL 1.1
-notices; the Greek and Cyrillic font/XML packages retain their GNU GPL version 3
-notices. The font bytes are unchanged. `licenses/microtex/` preserves every
-upstream notice, the resource inventory, and source provenance; the release
-collector includes these files with tinyxml2's resolved vcpkg copyright notice.
-
 Screen color restoration uses nalgebra (Apache-2.0) for fixed-size matrix
 inversion and validation. Its license and resolved dependencies are included
 in the generated Rust dependency notice bundle.
@@ -91,52 +82,16 @@ included in the generated vcpkg license bundle.
 Little CMS (MIT) creates the embedded sRGB color profile for TIFF exports; its
 resolved notice is included in the same bundle.
 
-The OCR worker uses the Apache-2.0 `simd-paddle-ocr-rs` crate for
-CPU inference and optional Vulkan/Metal acceleration. It includes adaptations of Sdcb.SimdPaddleOCR (Apache-2.0),
-.NET runtime reading-order sorting (MIT), AMD win-libm exponential
-approximation (MIT), OpenCV rectangle and perspective geometry (see upstream notices),
-and recognition aspect-ratio sorting from Intel x86-simd-sort and NumPy
-(BSD 3-Clause). The generated bundle includes the crate's LICENSE,
-NOTICE, and component notices from its `licenses/` directory, along with
-its resolved dependencies. The worker is built using the crate's pinned
-nightly toolchain. Runtime 1.2.1 uses ash (MIT OR Apache-2.0), gpu-allocator
-(MIT OR Apache-2.0), and shaderc (Apache-2.0) for Vulkan; shaderc and its bundled
-shader compiler sources are build dependencies. Apple Silicon builds use the
-objc2 Metal/Foundation bindings, block2, and dispatch2 (MIT OR Apache-2.0 OR Zlib)
-and miniz_oxide (MIT OR Zlib OR Apache-2.0). The resolved GPU dependency closure,
-including bytemuck, half, and transitive dependencies, is included by the same
-license collectors. Runtime shaders are embedded; GPU drivers and native system
-frameworks are supplied by the operating system/vendor.
 The upstream notice for `objc2` 0.6.5 is retained in
 `licenses/cargo/objc2-0.6.5/` because its published crate omits the license file;
-the accompanying source record pins the crate's upstream revision.
-
-Vulkan shaders, like Metal resources, use miniz_oxide (MIT OR Zlib OR Apache-2.0)
-for build-time compression and lazy runtime decompression. Its resolved
-dependency licenses are included in the generated Rust dependency notice bundle.
-
-The GPL-3.0-only `snow-shot-updater` sidecar is maintained in the
-`snow_shot/rust/snow-shot-updater/` sources and
-distributed as part of Snow Shot. Its resolved normal and build dependency
-graph—including Tokio, Reqwest with native platform TLS, Serde, RustCrypto RSA
-(MIT OR Apache-2.0) for RSA-PSS/SHA-256 release verification,
-SemVer, ZIP/Deflate, and Microsoft windows-rs—is collected into the same
-versioned notice bundle from its independently locked Cargo package.
-ZIP processing uses `zip` (MIT), `flate2` (MIT OR Apache-2.0), and the pure Rust
-`zlib-rs` backend (Zlib). Archive path handling uses `typed-path` (MIT OR
-Apache-2.0); Unix filesystem support also uses `nix` (MIT). Their resolved
-license texts are included in the same generated dependency bundle.
-
-The PP-OCRv6 Small model bundle and dictionary retain their existing
-PaddleOCR Apache-2.0 licensing. Snow Shot uses the unchanged Small files from
-https://www.modelscope.cn/models/mgchao/SnowShotOCR, with sizes and SHA-256
-hashes pinned in `packaging/snow-shot-ocr-asset-manifest.json`.
+the accompanying source record pins the crate's upstream revision. Compression
+uses miniz_oxide (MIT OR Zlib OR Apache-2.0); its resolved dependency licenses
+are included in the generated Rust dependency notice bundle.
 
 Local crash diagnostics on Windows and macOS use Crashpad (Apache-2.0), pinned by the vcpkg baseline
-and the repository's Crashpad overlay. The application, OCR runtime, and Windows updater
-share the local crash collector. The client, handler, Chromium base code, and their bundled
+and the repository's Crashpad overlay. The client, handler, Chromium base code, and their bundled
 notices are included in the vcpkg license collection. The Qt-independent crash bridge and shared
-Rust panic hook under `snow-crates/` and the updater's adapter are GPL-3.0-or-later.
+Rust panic hook under `snow-crates/` are GPL-3.0-or-later.
 
 In-process barcode recognition and Smart Erase reconstruction use OpenCV
 (Apache-2.0), pinned by the vcpkg
@@ -392,7 +347,3 @@ The packaging license collector includes each package's original license and not
 | windows-sys-0.61.2 | MIT OR Apache-2.0 |
 | zmij-1.0.23 | MIT |
 
-macOS application updates use Sparkle 2.10.1 (MIT), including its native installer
-and bundled components. `licenses/sparkle/` preserves the upstream aggregate
-license and provenance. Both Full and Mini include that notice in their bundles;
-Windows continues to use its existing updater and does not include Sparkle.

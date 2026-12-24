@@ -8,6 +8,7 @@ class QString;
 class QWidget;
 class QLabel;
 class QEvent;
+class QPaintEvent;
 namespace adqt::widgets {
 class AdButton;
 class AdPopconfirm;
@@ -27,6 +28,7 @@ class SectionHeaderWidget : public QFrame {
         const QString& title, const snow_shot::presentation::styles::ThemeAliasMetricToken& metric,
         QWidget* parent = nullptr);
     void setTitle(const QString& title);
+    void setDescription(const QString& description);
     void setTrailingAction(TrailingAction action);
     void setResetVisible(bool visible);
     void setResetEnabled(bool enabled);
@@ -41,13 +43,17 @@ class SectionHeaderWidget : public QFrame {
 
   protected:
     void changeEvent(QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
 
   private:
     void retranslateUi();
     void updateResetConfirmationText();
 
     QString m_title;
+    QString m_description;
     QLabel* m_titleLabel = nullptr;
+    QLabel* m_descriptionLabel = nullptr;
+    QFrame* m_marker = nullptr;
     adqt::widgets::AdButton* m_resetButton = nullptr;
     adqt::widgets::AdButton* m_expandButton = nullptr;
     adqt::widgets::AdPopconfirm* m_resetPopconfirm = nullptr;

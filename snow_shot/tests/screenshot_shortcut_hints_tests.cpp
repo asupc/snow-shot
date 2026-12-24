@@ -198,7 +198,6 @@ void toolMatrixMatchesRequestedVisibility() {
                 QStringList{modifierLine(QStringLiteral("Draw straight line"), Qt::ShiftModifier)},
         "immutable erasers show only their creation modifiers");
     require(hintLines(ScreenshotActiveTool::Eraser).isEmpty() &&
-                hintLines(ScreenshotActiveTool::Ocr).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Qr).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Spotlight).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Watermark).isEmpty(),
@@ -227,10 +226,6 @@ void configuredShortcutRowsUseActualValues() {
         {QStringLiteral("print"), shortcutBindings({QStringLiteral("Ctrl+Alt+P")})},
         {QStringLiteral("copy_color"), shortcutBindings({QStringLiteral("Alt+C")})},
         {QStringLiteral("toggle_coordinate_mode"), shortcutBindings({QStringLiteral("Alt+P")})},
-        {QStringLiteral("previous_screenshot_history"),
-         shortcutBindings({QStringLiteral("PgUp"), QStringLiteral("[")})},
-        {QStringLiteral("next_screenshot_history"),
-         shortcutBindings({QStringLiteral("PgDown"), QStringLiteral("]")})},
     };
 
     const QVector<ScreenshotShortcutHintRow> rows = screenshotShortcutHintRows(context);

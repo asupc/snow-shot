@@ -69,7 +69,7 @@ add_library(snow_shot_diagnostics_mini INTERFACE)
 target_link_libraries(mini INTERFACE opencv_imgproc snow_shot_storage_mini snow_shot_print_mini)
 target_link_libraries(snow_shot_print_mini INTERFACE snow_shot_diagnostics_mini)
 target_link_libraries(opencv_imgproc INTERFACE opencv_core)
-target_sources(snow_shot_storage_mini INTERFACE screenshotocrcontroller.h)
+target_sources(snow_shot_storage_mini INTERFACE screenshotqroverlaycontroller.h)
 ''')
 
     def test_disabled_packages_cannot_enter_transitively_or_conditionally(self):
@@ -77,8 +77,6 @@ target_sources(snow_shot_storage_mini INTERFACE screenshotocrcontroller.h)
                    "opencv_wechat_qrcode", "opencv_objdetect", "opencv_dnn",
                    "snow_shot_latex_renderer", "snow_shot_microtex",
                    "snow_shot_storage", "snow_shot_edition_full", "snow_shot_print"]
-        if sys.platform == "win32":
-            targets.extend(("snow_ocr_process",))
         for target in targets:
             with self.subTest(target=target):
                 output = self.configure(f'''
@@ -142,8 +140,8 @@ snow_shot_mini_filter_sources(sources
     path/qrc_snow_shot_microtex.cpp path/snow_shot_microtex.qrc
     path/qrc_snow_shot_translations.cpp path/snow_shot_translations.qrc
     path/snow_shot_en_US.qm path/snow_shot_zh_CN.qm path/snow_shot_zh_TW.qm path/snow_shot_ru.qm
-    path/screenshotocrcontroller.h)
-if(NOT sources STREQUAL "path/screenshotocrcontroller.h")
+    path/screenshotqroverlaycontroller.h)
+if(NOT sources STREQUAL "path/screenshotqroverlaycontroller.h")
     message(FATAL_ERROR "Unexpected Mini sources: ${sources}")
 endif()
 ''')

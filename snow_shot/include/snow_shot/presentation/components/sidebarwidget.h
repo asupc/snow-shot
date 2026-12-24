@@ -40,12 +40,14 @@ class SidebarWidget : public QFrame {
 
   protected:
     void changeEvent(QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
 
   private:
     void rebuildNavigationModel();
     void applyRouteSelection(const QString& routeKey, bool revealAncestors = true);
     QString normalizeRouteKey(const QString& routeKey) const;
     void syncCollapsedPresentation();
+    void syncThemeToggleButton();
     void setSkinChildrenTransparent(bool transparent);
 
     QString m_currentRoute;
@@ -56,6 +58,7 @@ class SidebarWidget : public QFrame {
     adqt::widgets::AdButton* m_searchButton = nullptr;
     QFrame* m_collapseTrigger = nullptr;
     adqt::widgets::AdButton* m_collapseButton = nullptr;
+    adqt::widgets::AdButton* m_themeToggleButton = nullptr;
     adqt::widgets::AdNavigationMenu* m_menu = nullptr;
     adqt::widgets::AdScrollArea* m_menuScroll = nullptr;
     QStandardItemModel* m_menuModel = nullptr;

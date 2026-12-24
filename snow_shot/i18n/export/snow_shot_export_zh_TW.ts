@@ -46,6 +46,10 @@
             <translation>影像來源無法使用</translation>
         </message>
         <message>
+            <source>No available output filename was found</source>
+            <translation>找不到可用的輸出檔案名稱</translation>
+        </message>
+        <message>
             <source>The image save directory is not configured</source>
             <translation>尚未設定影像儲存目錄</translation>
         </message>

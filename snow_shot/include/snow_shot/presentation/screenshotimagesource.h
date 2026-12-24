@@ -102,8 +102,4 @@ struct ScreenshotImageSource {
     }
 };
 
-[[nodiscard]] QImage materializeScreenshotImageSource(const ScreenshotImageSource& source,
-                                                      const QRectF& canvasRect,
-                                                      const QSize& pixelSize);
-
 #endif // SNOW_SHOT_PRESENTATION_SCREENSHOTIMAGESOURCE_H

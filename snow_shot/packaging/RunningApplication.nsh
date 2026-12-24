@@ -7,9 +7,6 @@
 !ifndef SNOW_SHOT_INSTALLER_EXECUTABLE
 !define SNOW_SHOT_INSTALLER_EXECUTABLE "snow_shot"
 !endif
-!ifndef SNOW_SHOT_INSTALLER_UPDATER
-!define SNOW_SHOT_INSTALLER_UPDATER "snow-shot-updater"
-!endif
 
 Var SnowShotAppWasClosed
 Var SnowShotRestartRequired
@@ -199,8 +196,8 @@ Function SnowShotEnsureMainAppClosed
 FunctionEnd
 
 ; All installer entry points use the same shipped executable inventory. Check
-; even when the main app is missing: helper processes can keep the payload
-; mapped after a previous partial uninstall or self-update.
+; even when the main app is missing: crash handler processes can keep the
+; payload mapped after a previous partial uninstall.
 !macro SnowShotInstallationClosedFunction Prefix
 Function ${Prefix}SnowShotEnsureInstallationClosed
   Exch $0
@@ -209,12 +206,6 @@ Function ${Prefix}SnowShotEnsureInstallationClosed
   Call SnowShotEnsureMainAppClosed
 !else
   Call un.SnowShotEnsureAppClosed
-!endif
-  Push "$0\bin\${SNOW_SHOT_INSTALLER_UPDATER}.exe"
-  Call ${Prefix}SnowShotEnsureAppClosed
-!if "${SNOW_SHOT_INSTALLER_EXECUTABLE}" == "snow_shot"
-  Push "$0\bin\snow-ocr-process.exe"
-  Call ${Prefix}SnowShotEnsureAppClosed
 !endif
   Push "$0\bin\crashpad_handler.exe"
   Call ${Prefix}SnowShotEnsureAppClosed

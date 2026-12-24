@@ -2072,7 +2072,7 @@ ScreenshotCanvasRenderer::selectionViewGeometry(const SnowCanvasRenderContext& c
         transform.map(state.region ? screenshotRegionPath(*state.region, state.cornerRadius)
                                    : screenshotSelectionPath(state.bounds, {}, state.cornerRadius));
 
-    // The stroke follows the mask opening except for pending region edits and square OCR outlines.
+    // The stroke follows the mask opening except for pending region edits.
     const bool matchesConfirmed = state.region && *state.region == state.confirmedRegion;
     const bool pendingEdit = state.region && !matchesConfirmed && !state.confirmedRegion.isEmpty();
     if (!pendingEdit && borderCornerRadius == state.cornerRadius) {

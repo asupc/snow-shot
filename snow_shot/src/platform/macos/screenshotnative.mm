@@ -594,38 +594,6 @@ void clearLayerPresentation(CALayer* layer) {
         clearLayerPresentation(child);
 }
 } // namespace
-void detail::setPinnedWindowLayer(QWidget* widget, bool enabled) {
-    if (!widget || QGuiApplication::platformName() != QStringLiteral("cocoa"))
-        return;
-    if (enabled) {
-        registerScreenshotLayer(widget, kOverlayLayer, CaptureFamily::Pinned);
-    } else {
-        widget->setProperty(kScreenshotLayer, {});
-        widget->setProperty(kCaptureFamily, {});
-        if (QWindow* handle = widget->windowHandle()) {
-            handle->setProperty(kScreenshotLayer, {});
-            handle->setProperty(kCaptureFamily, {});
-        }
-        synchronizeScreenshotLayers();
-        // Cocoa bakes the transient owner's native level into a child's Qt
-        // flags when it is shown. Changing only the owner's native level does
-        // not make Qt recompute that inherited value. After releasing capture
-        // levels, reapply descendant flags in owner-first order.
-        QList<QWindow*> owners{widget->windowHandle()};
-        const auto windows = QGuiApplication::topLevelWindows();
-        for (qsizetype i = 0; i < owners.size(); ++i) {
-            for (QWindow* child : windows) {
-                if (!owners[i] || child->transientParent() != owners[i] ||
-                    child->property(kScreenshotLayer).isValid())
-                    continue;
-                if (child->handle())
-                    child->handle()->setWindowFlags(child->flags());
-                owners.append(child);
-            }
-        }
-    }
-}
-
 void detail::releaseNativeWindowLayer(NSWindow* window) {
     releaseNativeWindowPolicy(window);
 }

@@ -91,12 +91,14 @@ void annotationShortcutsPersistValidateAndReset(const QString& configurationPath
             "resetting Image Recognition must preserve Annotation shortcuts");
     const shortcuts::ShortcutBindingList recognition{QStringLiteral("Ctrl+Alt+O")};
     require(
-        backend.applyLocalShortcuts(screenshot, QStringLiteral("text_recognition"), recognition) &&
+        backend.applyLocalShortcuts(
+            screenshot, QStringLiteral("qr_code_recognition"), recognition) &&
             backend.resetSection(settings::SettingsSectionReset::DrawingShortcuts) &&
             storage::DrawingShortcutSettings().allShortcuts() == drawingDefaults &&
             backend.localShortcuts(screenshot, QStringLiteral("undo")) == undoDefault &&
             backend.localShortcuts(screenshot, QStringLiteral("redo")) == redoDefault &&
-            backend.localShortcuts(screenshot, QStringLiteral("text_recognition")) == recognition,
+            backend.localShortcuts(screenshot, QStringLiteral("qr_code_recognition")) ==
+                recognition,
         "resetting Annotation must restore every tool and history binding independently");
 }
 
@@ -176,7 +178,7 @@ void annotationResetRejectsHistoryCollisionsAtomically() {
     require(backend.applyLocalShortcuts(drawing, QStringLiteral("line"), customLine) &&
                 backend.applyLocalShortcuts(screenshot, QStringLiteral("undo"), customUndo) &&
                 backend.applyLocalShortcuts(screenshot, QStringLiteral("redo"), {}) &&
-                backend.applyLocalShortcuts(screenshot, QStringLiteral("text_recognition"),
+                backend.applyLocalShortcuts(screenshot, QStringLiteral("qr_code_recognition"),
                                             redoDefault),
             "configure a valid assignment that conflicts with the default Redo shortcut");
 
@@ -197,7 +199,7 @@ void annotationResetRejectsHistoryCollisionsAtomically() {
     const shortcuts::ShortcutBindingList customSave{QStringLiteral("Ctrl+Alt+F10")};
     require(backend.applyLocalShortcuts(screenshot, QStringLiteral("save_as_file"), customSave),
             "unrelated screenshot shortcuts must remain editable after a rejected reset");
-    require(backend.applyLocalShortcuts(screenshot, QStringLiteral("text_recognition"), {}),
+    require(backend.applyLocalShortcuts(screenshot, QStringLiteral("qr_code_recognition"), {}),
             "free the default Redo shortcut before retrying");
     auto expectedScreenshot = storage::ScreenshotShortcutSettings().allShortcuts();
     expectedScreenshot.insert(QStringLiteral("undo"), undoDefault);
@@ -233,18 +235,14 @@ void screenshotSectionResetsRejectPreservedShortcutCollisions() {
         const char* preservedAction;
     };
     const ResetScenario scenarios[] = {
-        {settings::SettingsSectionReset::ScreenshotOtherShortcuts, "text_recognition", "redo"},
+        {settings::SettingsSectionReset::ScreenshotOtherShortcuts, "qr_code_recognition", "redo"},
         {settings::SettingsSectionReset::ScreenshotEditorShortcuts, "save_as_file",
-         "text_recognition"},
+         "qr_code_recognition"},
     };
     for (const auto& scenario : scenarios) {
         require(configuration.applySnapshot(original), "restore section reset fixture");
         const QString restored = QString::fromLatin1(scenario.restoredAction);
         const QString preserved = QString::fromLatin1(scenario.preservedAction);
-        if (restored == QStringLiteral("save_as_file"))
-            require(backend.applyLocalShortcuts(settings::SettingsLocalShortcutScope::PinToScreen,
-                                                restored, {}),
-                    "free the pin Save As key before assigning it to shared OCR");
         const auto defaultBindings = shortcuts::shortcutBindingsFromJson(
             storage::ConfigurationSchema::defaultValue(QStringLiteral("screenshot_shortcuts/") +
                                                        restored),
@@ -283,28 +281,24 @@ void localShortcutBatchesValidateEveryAffectedScope() {
     reject({{lineKey, validLine},
             {QStringLiteral("screenshot_shortcuts/redo"), QJsonArray{QStringLiteral("Ctrl+Z")}}});
     reject({{lineKey, validLine},
-            {QStringLiteral("screenshot_shortcuts/text_recognition"),
+            {QStringLiteral("screenshot_shortcuts/qr_code_recognition"),
              configuration.value(QStringLiteral("screenshot_shortcuts/redo"))}});
     reject({{lineKey, configuration.value(QStringLiteral("drawing_shortcuts/shape"))},
-            {QStringLiteral("screenshot_shortcuts/text_recognition"), validLine}});
+            {QStringLiteral("screenshot_shortcuts/qr_code_recognition"), validLine}});
     reject({{lineKey, validLine},
             {QStringLiteral("screen_recording_shortcuts/toggle_recording"),
              configuration.value(QStringLiteral("screen_recording_shortcuts/export"))}});
-    reject({{lineKey, validLine},
-            {QStringLiteral("pin_to_screen_shortcuts/resize_window"),
-             configuration.value(QStringLiteral("pin_to_screen_shortcuts/copy_to_clipboard"))}});
     reject({{lineKey, validLine}, {QStringLiteral("drawing_shortcuts/spotlight"), validLine}});
     reject({{lineKey, QJsonArray{QStringLiteral("Ctrl+C")}}});
-    reject(
-        {{lineKey, validLine}, {QStringLiteral("screenshot_shortcuts/text_recognition"), false}});
+    reject({{lineKey, validLine},
+            {QStringLiteral("screenshot_shortcuts/qr_code_recognition"), false}});
     reject({{lineKey, validLine}, {QStringLiteral("drawing_shortcuts/unsupported"), validLine}});
     reject({{lineKey, validLine}, {QStringLiteral("drawing/remember_last_used_tool"), true}});
 
     const QMap<QString, QJsonValue> values{
         {lineKey, validLine},
-        {QStringLiteral("screenshot_shortcuts/text_recognition"), validLine},
+        {QStringLiteral("screenshot_shortcuts/qr_code_recognition"), validLine},
         {QStringLiteral("screen_recording_shortcuts/export"), validLine},
-        {QStringLiteral("pin_to_screen_shortcuts/next_frame"), validLine},
     };
     configuration.suspendWrites(true);
     reject(values);
@@ -316,10 +310,8 @@ void localShortcutBatchesValidateEveryAffectedScope() {
     const shortcuts::ShortcutBindingList expected{QStringLiteral("Ctrl+Alt+F11")};
     require(storage::DrawingShortcutSettings().shortcuts(QStringLiteral("line")) == expected &&
                 storage::ScreenshotShortcutSettings().shortcuts(
-                    QStringLiteral("text_recognition")) == expected &&
+                    QStringLiteral("qr_code_recognition")) == expected &&
                 storage::ScreenRecordingShortcutSettings().shortcuts(QStringLiteral("export")) ==
-                    expected &&
-                storage::PinToScreenShortcutSettings().shortcuts(QStringLiteral("next_frame")) ==
                     expected,
             "shared batch writes must normalize all scopes for their typed adapters");
     require(configuration.applySnapshot(original), "restore mixed shortcut batch assignments");

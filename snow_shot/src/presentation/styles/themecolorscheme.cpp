@@ -392,6 +392,22 @@ adqt::theme::ThemeConfig toAdqtThemeConfig(const ThemeStyleConfig& config) {
         adqtConfig.link = config.colorLink;
     }
 
+    // Optics Lab neutral surfaces: deep slate chassis in dark mode and cool
+    // instrument paper in light mode, with hairline card borders.
+    if (config.appearance == ThemeAppearance::Dark) {
+        adqtConfig.colorBgLayout = QColor(QStringLiteral("#111925"));
+        adqtConfig.colorBgContainer = QColor(QStringLiteral("#16202E"));
+        adqtConfig.colorBgElevated = QColor(QStringLiteral("#1A2534"));
+        adqtConfig.colorBorder = QColor(QStringLiteral("#2F4059"));
+        adqtConfig.colorBorderSecondary = QColor(QStringLiteral("#233145"));
+    } else {
+        adqtConfig.colorBgLayout = QColor(QStringLiteral("#EDF2F8"));
+        adqtConfig.colorBgContainer = QColor(QStringLiteral("#FFFFFF"));
+        adqtConfig.colorBgElevated = QColor(QStringLiteral("#FFFFFF"));
+        adqtConfig.colorBorder = QColor(QStringLiteral("#B7C7DB"));
+        adqtConfig.colorBorderSecondary = QColor(QStringLiteral("#D7E1EE"));
+    }
+
     adqtConfig.appFont = config.appFont;
     adqtConfig.fontSize = static_cast<double>(config.fontSize);
     adqtConfig.lineWidth = static_cast<double>(config.lineWidth);

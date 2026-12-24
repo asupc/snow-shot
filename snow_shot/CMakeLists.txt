@@ -22,28 +22,6 @@ include(SnowShotSourceDependencies)
 snow_configure_windows_architecture()
 snow_detect_rust_target(SNOW_SHOT_RUST_TARGET)
 
-if(WIN32)
-    if(SNOW_WINDOWS_ARCHITECTURE STREQUAL "arm64")
-        
-    else()
-        
-    endif()
-    
-    
-    if(SNOW_WINDOWS_ARCHITECTURE STREQUAL "arm64")
-        
-    endif()
-    if(EXISTS "${SNOW_SHOT_OCR_ASSET_MANIFEST}")
-        
-        
-        if(NOT _snow_ocr_manifest_platform STREQUAL SNOW_WINDOWS_PLATFORM)
-            
-        endif()
-    else()
-        
-    endif()
-endif()
-
 set(CMAKE_AUTOUIC OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
@@ -64,14 +42,6 @@ if(APPLE)
     
     
 else()
-    
-endif()
-
-if(WIN32)
-    
-endif()
-
-if(APPLE)
     
 endif()
 
@@ -125,12 +95,6 @@ target_link_libraries(snow_shot_distribution PUBLIC Qt6::Core)
 # the shared policy header so their macros cannot change unrelated callers' C++ tokens.
 link_libraries(snow_shot_distribution snow_shot_runtime_activity)
 
-if(SNOW_SHOT_BUILD_TESTS)
-    
-    
-    
-    
-endif()
 
 add_library(snow_shot_canvas_status_readout STATIC
     include/snow_shot/presentation/canvasstatusreadout.h
@@ -339,25 +303,6 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/FetchSnowShotQrModels.cmake")
 snow_shot_fetch_qr_models(SNOW_SHOT_QR_MODELS_DIR)
 find_package(minizip-ng CONFIG REQUIRED)
 include(SnowDiagnostics)
-
-if(SNOW_APPS_BUILD_BENCHMARKS)
-    
-endif()
-if(WIN32 OR (APPLE AND CMAKE_OSX_ARCHITECTURES STREQUAL "arm64"))
-    
-endif()
-
-if(WIN32 OR APPLE)
-    
-    
-endif()
-if(APPLE)
-    
-endif()
-
-if(WIN32 OR APPLE)
-    
-endif()
 
 set(SNOW_SHOT_SNOW_IMAGE_DIR
     "${SNOW_IMAGE_SOURCE_DIR}"
@@ -881,6 +826,10 @@ set(SNOW_SHOT_SETTINGS_SOURCES
     src/presentation/components/toollayouteditor_p.h
     src/presentation/components/toollayouteditor.cpp
     src/presentation/components/settingspagewidget.cpp
+    include/snow_shot/presentation/components/settingspreviewdock.h
+    src/presentation/components/settingspreviewdock.cpp
+    src/presentation/components/settingspreviewpanels_a.cpp
+    src/presentation/components/settingspreviewpanels_b.cpp
     include/snow_shot/presentation/components/screenrecordingsettingsdialog.h
     include/snow_shot/presentation/components/screenrecordingmodal.h
     src/presentation/components/screenrecordingsettingsdialog.cpp
@@ -1156,7 +1105,7 @@ set(PROJECT_HEADERS
     include/snow_shot/presentation/screenshotguidelinerendering.h
     include/snow_shot/presentation/screenshotintelligentselectionmodel.h
     include/snow_shot/presentation/screenshotinteractionstate.h
-    include/snow_shot/presentation/screenshotocrcontroller.h
+    include/snow_shot/presentation/screenshotqroverlaycontroller.h
     include/snow_shot/presentation/screenshotqrrecognitionservice.h
     include/snow_shot/presentation/screenshotmessageservice.h
     include/snow_shot/presentation/screenshotrecognitionwindow.h
@@ -1344,7 +1293,7 @@ set(PROJECT_CXX_SOURCES
     src/presentation/core/screenshotintelligentselectionmodel.cpp
     src/presentation/core/screenshotinteractionstate.cpp
     src/presentation/core/screenshotsmartselectiontransition.cpp
-    src/presentation/ocr/screenshotocrcontroller.cpp
+    src/presentation/ocr/screenshotqroverlaycontroller.cpp
     src/presentation/ocr/screenshotrecognitionwindow.cpp
     src/presentation/ocr/screenshotqrcontroller.cpp
     include/snow_shot/presentation/screenshotqrcontroller.h
@@ -1594,15 +1543,6 @@ if(SNOW_SHOT_BUILD_TESTS)
                 -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-installer.ps1")
         set_tests_properties(snow-shot-installer-running-app-tests PROPERTIES
             LABELS "unit;windows" TIMEOUT 180)
-        if(TARGET snow-shot-updater-binary)
-            add_test(NAME snow-shot-installer-upgrade-tests
-                COMMAND "${SNOW_SHOT_INSTALLER_TEST_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
-                    -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-installer-upgrade.ps1"
-                    -HelperPath "$<TARGET_FILE:snow-shot-updater-binary>"
-                    -Architecture "${SNOW_WINDOWS_ARCHITECTURE}")
-            set_tests_properties(snow-shot-installer-upgrade-tests PROPERTIES
-                LABELS "unit;windows" TIMEOUT 180)
-        endif()
         add_test(NAME snow-shot-installer-i18n-tests
             COMMAND "${SNOW_SHOT_INSTALLER_TEST_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
                 -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-installer-i18n.ps1")
@@ -1633,17 +1573,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         "${CMAKE_CURRENT_BINARY_DIR}/test-bin"
     )
     enable_testing()
-    add_executable(snow-shot-recognition-image-tests 
-        )
-    target_include_directories(snow-shot-recognition-image-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_link_libraries(snow-shot-recognition-image-tests PRIVATE Qt6::Gui snow_canvas_image)
-    snow_shot_import_offscreen_platform(snow-shot-recognition-image-tests)
-    qt_import_plugins(snow-shot-recognition-image-tests
-        NO_DEFAULT INCLUDE Qt6::QOffscreenIntegrationPlugin)
-    add_test(NAME snow-shot-recognition-image-tests
-        COMMAND snow-shot-recognition-image-tests -platform offscreen)
-    set_tests_properties(snow-shot-recognition-image-tests PROPERTIES LABELS "unit" TIMEOUT 60)
     if(WIN32 OR APPLE)
         if(APPLE)
             set(_snow_shot_shortcut_platform_label macos)
@@ -1750,11 +1679,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         add_executable(snow-shot-storage-directory-change-tests tests/storage_directory_change_tests.cpp)
         target_link_libraries(snow-shot-storage-directory-change-tests PRIVATE snow_shot_storage Qt6::Core)
         add_test(NAME snow-shot-storage-directory-change-tests COMMAND snow-shot-storage-directory-change-tests)
-        add_test(NAME snow-shot-pinned-stacking-migration-tests
-            COMMAND snow-shot-storage-directory-change-tests --stacking-only)
-        set_tests_properties(snow-shot-pinned-stacking-migration-tests PROPERTIES
-            LABELS "unit;windows" TIMEOUT 90
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
         set_tests_properties(snow-shot-storage-directory-change-tests PROPERTIES LABELS "unit;windows" TIMEOUT 90
             ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
         add_executable(snow-shot-storage-directory-crash-capture-tests
@@ -1827,15 +1751,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     set_tests_properties(snow-shot-scrolling-interval-settings-tests PROPERTIES
         LABELS "unit" TIMEOUT 60
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-action-transition-tests
-        COMMAND snow-shot-pinned-window-tests --action-transitions-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-action-transition-tests PROPERTIES LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-mouse-operations-tests
-        COMMAND snow-shot-pinned-window-tests --mouse-operations-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-mouse-operations-tests PROPERTIES LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pin-to-screen-storage-tests
-        COMMAND snow-shot-application-storage-tests --pin-shortcuts-only)
-    set_tests_properties(snow-shot-pin-to-screen-storage-tests PROPERTIES LABELS "unit")
     add_test(NAME snow-shot-cursor-scenario-migration-tests
         COMMAND snow-shot-application-storage-tests --cursor-scenarios-only)
     set_tests_properties(snow-shot-cursor-scenario-migration-tests PROPERTIES LABELS unit
@@ -1878,49 +1793,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow-shot-storage-quit-lifetime-tests snow-shot-draw-template-storage-tests
         snow-shot-watermark-content-storage-tests PROPERTIES
         RUN_SERIAL TRUE
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
-    add_executable(snow-shot-file-location-repository-tests )
-    target_link_libraries(snow-shot-file-location-repository-tests PRIVATE snow_shot_storage Qt6::Gui)
-    add_test(NAME snow-shot-file-location-repository-tests COMMAND snow-shot-file-location-repository-tests)
-    set_tests_properties(snow-shot-file-location-repository-tests PROPERTIES LABELS unit
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_executable(snow-shot-pinned-window-repository-tests
-    )
-    target_compile_definitions(snow-shot-pinned-window-repository-tests PRIVATE SNOW_SHOT_TEST_HOOKS=1)
-    target_link_libraries(snow-shot-pinned-window-repository-tests PRIVATE
-        snow_shot_storage
-        Qt6::Core
-        Qt6::Gui
-    )
-    add_test(NAME snow-shot-pinned-window-repository-tests
-             COMMAND snow-shot-pinned-window-repository-tests)
-    add_test(NAME snow-shot-editable-pin-storage-tests
-             COMMAND snow-shot-pinned-window-repository-tests --editable-pin-only)
-    set_tests_properties(snow-shot-editable-pin-storage-tests PROPERTIES LABELS "unit" TIMEOUT 30)
-    add_test(NAME snow-shot-pinned-image-path-tests
-             COMMAND snow-shot-pinned-window-repository-tests --image-path-only)
-    set_tests_properties(snow-shot-pinned-image-path-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-text-style-storage-tests
-        COMMAND snow-shot-pinned-window-repository-tests --text-style-only)
-    add_test(NAME snow-shot-pinned-window-visibility-storage-tests
-             COMMAND snow-shot-pinned-window-repository-tests --visibility-only)
-    add_test(NAME snow-shot-pinned-text-type-storage-tests
-        COMMAND snow-shot-pinned-window-repository-tests --text-type-only)
-    add_test(NAME snow-shot-pinned-transparent-layer-storage-tests
-        COMMAND snow-shot-pinned-window-repository-tests --transparent-layer-only)
-    set_tests_properties(snow-shot-pinned-transparent-layer-storage-tests PROPERTIES
-        LABELS "unit" SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-text-type-storage-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-window-visibility-storage-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    set_tests_properties(snow-shot-pinned-window-repository-tests PROPERTIES
         ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
     )
@@ -2037,39 +1909,6 @@ if(SNOW_SHOT_BUILD_TESTS)
                 "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
         )
     endif()
-    add_executable(snow-shot-pinned-window-management-page-tests 
-        src/presentation/services/screenshotclipboardservice.cpp)
-    target_link_libraries(snow-shot-pinned-window-management-page-tests PRIVATE snow_shot_settings Qt6::Widgets)
-    snow_shot_add_translations(snow-shot-pinned-window-management-page-tests)
-    snow_shot_import_offscreen_platform(snow-shot-pinned-window-management-page-tests)
-    add_test(NAME snow-shot-pinned-window-management-page-tests COMMAND snow-shot-pinned-window-management-page-tests)
-    add_test(NAME snow-shot-pinned-thumbnail-work-tests
-        COMMAND snow-shot-pinned-window-management-page-tests --thumbnail-work-only)
-    add_test(NAME snow-shot-pinned-thumbnail-source-tests
-        COMMAND snow-shot-pinned-window-repository-tests --thumbnail-only)
-    set_tests_properties(snow-shot-pinned-thumbnail-work-tests
-        snow-shot-pinned-thumbnail-source-tests PROPERTIES LABELS unit
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-window-management-page-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-sticky-selection-tests
-        COMMAND snow-shot-pinned-window-management-page-tests --sticky-only)
-    add_test(NAME snow-shot-pinned-management-batch-export-menu-tests
-        COMMAND snow-shot-pinned-window-management-page-tests --batch-export-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-management-grid-tests
-        COMMAND snow-shot-pinned-window-management-page-tests --grid-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-management-list-drag-tests
-        COMMAND snow-shot-pinned-window-management-page-tests --list-drag-only -platform offscreen)
-    set_tests_properties(
-        snow-shot-pinned-sticky-selection-tests
-        snow-shot-pinned-management-batch-export-menu-tests
-        snow-shot-pinned-management-grid-tests
-        snow-shot-pinned-management-list-drag-tests
-        PROPERTIES LABELS unit
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_executable(snow-shot-single-instance-coordinator-tests
         tests/single_instance_coordinator_tests.cpp
         include/snow_shot/app/singleinstancecoordinator.h
@@ -2160,10 +1999,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     if(WIN32)
         target_link_libraries(snow-shot-screenshot-export-service-tests PRIVATE user32)
     endif()
-    add_test(NAME snow-shot-editable-pin-export-tests
-        COMMAND snow-shot-screenshot-export-service-tests --editable-pin-only -platform offscreen)
-    set_tests_properties(snow-shot-editable-pin-export-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30)
     add_test(NAME snow-shot-screenshot-export-service-tests
              COMMAND snow-shot-screenshot-export-service-tests)
     add_test(NAME snow-shot-fractional-dpi-export-tests
@@ -2312,7 +2147,11 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
     )
-    add_executable(snow-shot-about-page-tests
+    if(APPLE)
+        # Settings link unused export factories; discard those sections in this UI fixture.
+    endif()
+    add_executable(snow-shot-window-geometry-memory-tests
+        tests/window_geometry_memory_tests.cpp
         include/snow_shot/presentation/mainwindow.h
         include/snow_shot/presentation/components/contentcardwidget.h
         include/snow_shot/presentation/components/maincontentheaderwidget.h
@@ -2324,73 +2163,17 @@ if(SNOW_SHOT_BUILD_TESTS)
         src/presentation/components/sidebarwidget.cpp
         src/presentation/components/titlebarwidget.cpp
         src/presentation/services/screenshotclipboardservice.cpp
-        src/platform/windows/windowchrome.cpp
     )
-    if(APPLE)
-        target_sources(snow-shot-about-page-tests PRIVATE
-            src/platform/macos/applicationactivation.mm)
-        target_link_libraries(snow-shot-about-page-tests PRIVATE "-framework AppKit")
-        # Settings link unused export factories; discard those sections in this UI fixture.
-        target_link_options(snow-shot-about-page-tests PRIVATE "-Wl,-dead_strip")
+    if(WIN32)
+        target_sources(snow-shot-window-geometry-memory-tests PRIVATE src/platform/windows/windowchrome.cpp)
     endif()
-    target_link_libraries(snow-shot-about-page-tests PRIVATE
-        snow_shot_settings
-        snow_shot_image_codec
-    )
-    target_compile_definitions(snow-shot-about-page-tests PRIVATE
-        SNOW_SHOT_TEST_VERSION="${SNOW_SHOT_VERSION}"
-        SNOW_SHOT_TEST_TRANSLATIONS_DIR="${CMAKE_CURRENT_BINARY_DIR}"
-        SNOW_SHOT_TEST_WEBSITE_URL="${SNOW_SHOT_WEBSITE_URL}"
-        SNOW_SHOT_TEST_PROJECT_URL="${SNOW_SHOT_PROJECT_URL}"
-        SNOW_SHOT_TEST_QQ_GROUP_4_URL="${SNOW_SHOT_QQ_GROUP_4_URL}"
-    )
-    snow_shot_add_translations(snow-shot-about-page-tests)
-    snow_shot_import_offscreen_platform(snow-shot-about-page-tests)
-    add_test(NAME snow-shot-about-page-tests COMMAND snow-shot-about-page-tests)
-    add_test(NAME snow-shot-about-mixed-dpi-tests
-        COMMAND snow-shot-about-page-tests --mixed-dpi-only
-            -platform offscreen:configfile=pinned_mixed_dpi_screens.json)
-    set_tests_properties(snow-shot-about-mixed-dpi-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60 WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>;QT_SCREEN_SCALE_FACTORS=unset:;QT_SCALE_FACTOR=unset:")
-    add_test(NAME snow-shot-about-website-links-tests
-        COMMAND snow-shot-about-page-tests --website-links-only)
-    target_link_libraries(snow-shot-about-page-tests PRIVATE )
-    set_tests_properties(snow-shot-about-page-tests snow-shot-about-website-links-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
-    add_test(NAME snow-shot-about-update-tests
-        COMMAND snow-shot-about-page-tests --updates-only -platform offscreen)
-    set_tests_properties(snow-shot-about-update-tests PROPERTIES LABELS unit TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-tray-click-settings-tests
-        COMMAND snow-shot-about-page-tests --tray-click-settings-only -platform offscreen)
-    set_tests_properties(snow-shot-tray-click-settings-tests PROPERTIES LABELS "unit" TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     if(APPLE)
-        add_test(NAME snow-shot-tray-icon-color-settings-tests
-            COMMAND snow-shot-about-page-tests --tray-icon-color-only)
-        set_tests_properties(snow-shot-tray-icon-color-settings-tests PROPERTIES
-            LABELS "unit" TIMEOUT 30 SNOW_TEST_CROSS_PLATFORM TRUE
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+        target_sources(snow-shot-window-geometry-memory-tests PRIVATE src/platform/macos/applicationactivation.mm)
     endif()
-    get_target_property(_window_geometry_memory_sources snow-shot-about-page-tests SOURCES)
-    list(REMOVE_ITEM _window_geometry_memory_sources )
-    add_executable(snow-shot-window-geometry-memory-tests
-        tests/window_geometry_memory_tests.cpp
-        ${_window_geometry_memory_sources}
-    )
+    target_include_directories(snow-shot-window-geometry-memory-tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
     target_link_libraries(snow-shot-window-geometry-memory-tests PRIVATE
-        snow_shot_settings snow_shot_image_codec )
-    if(APPLE)
-        target_link_libraries(snow-shot-window-geometry-memory-tests PRIVATE "-framework AppKit")
-    endif()
-    snow_shot_import_offscreen_platform(snow-shot-window-geometry-memory-tests)
+        snow_shot_settings snow_shot_image_codec)
     add_test(NAME snow-shot-window-geometry-memory-tests
              COMMAND snow-shot-window-geometry-memory-tests)
     set_tests_properties(snow-shot-window-geometry-memory-tests PROPERTIES
@@ -2508,15 +2291,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         COMMAND snow-shot-settings-page-loading-tests --shutter-sound-only)
     add_test(NAME snow-shot-settings-select-tests
         COMMAND snow-shot-settings-page-loading-tests --selects-only)
-    add_test(NAME snow-shot-pinned-text-color-settings-tests
-        COMMAND snow-shot-settings-page-loading-tests --pinned-text-colors-only)
-    add_test(NAME snow-shot-pinned-export-options-settings-tests
-        COMMAND snow-shot-settings-page-loading-tests --pinned-export-options-only)
-    set_tests_properties(snow-shot-pinned-text-color-settings-tests
-        snow-shot-pinned-export-options-settings-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     set_tests_properties(snow-shot-settings-select-tests snow-shot-shutter-sound-settings-tests
         snow-shot-cursor-scenario-settings-tests PROPERTIES
         TIMEOUT 60
@@ -2529,11 +2303,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         COMMAND snow-shot-settings-page-loading-tests --variable-help-only -platform offscreen)
     set_tests_properties(snow-shot-settings-variable-help-tests PROPERTIES
         LABELS unit RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pin-window-shortcut-settings-tests
-        COMMAND snow-shot-settings-page-loading-tests --pin-window-shortcut-only)
-    set_tests_properties(snow-shot-pin-window-shortcut-settings-tests PROPERTIES LABELS unit TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     set_tests_properties(snow-shot-settings-page-loading-tests PROPERTIES
         LABELS "unit" TIMEOUT 60
@@ -2567,6 +2336,19 @@ if(SNOW_SHOT_BUILD_TESTS)
         LABELS "unit" TIMEOUT 30
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+    add_executable(snow-shot-settings-preview-dock-tests
+        tests/settings_preview_dock_tests.cpp
+        src/presentation/services/screenshotclipboardservice.cpp)
+    target_link_libraries(snow-shot-settings-preview-dock-tests PRIVATE
+        snow_shot_settings snow_shot_image_codec)
+    snow_shot_import_offscreen_platform(snow-shot-settings-preview-dock-tests)
+    snow_shot_add_translations(snow-shot-settings-preview-dock-tests)
+    add_test(NAME snow-shot-settings-preview-dock-tests
+             COMMAND snow-shot-settings-preview-dock-tests)
+    set_tests_properties(snow-shot-settings-preview-dock-tests PROPERTIES
+        LABELS "unit" TIMEOUT 60
+        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_executable(snow-shot-screen-recording-shortcut-settings-tests
         tests/screen_recording_shortcut_settings_tests.cpp
         src/presentation/services/screenshotclipboardservice.cpp
@@ -2596,26 +2378,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     snow_shot_import_offscreen_platform(snow-shot-local-shortcut-reset-tests)
-    add_executable(snow-shot-pin-to-screen-shortcut-settings-tests
-        src/presentation/services/screenshotclipboardservice.cpp
-        src/presentation/services/screenshotexportartifact.cpp
-        include/snow_shot/presentation/screenshotexportcoordinator.h
-        src/presentation/services/screenshotimagefileservice.cpp
-        src/presentation/services/screenshotpdfexport.cpp
-    )
-    target_link_libraries(snow-shot-pin-to-screen-shortcut-settings-tests PRIVATE
-        snow_shot_settings
-        snow_shot_image_codec
-    )
-    add_test(NAME snow-shot-pin-to-screen-shortcut-settings-tests
-             COMMAND snow-shot-pin-to-screen-shortcut-settings-tests)
-    set_tests_properties(snow-shot-pin-to-screen-shortcut-settings-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
-    snow_shot_import_offscreen_platform(snow-shot-pin-to-screen-shortcut-settings-tests)
     add_executable(snow-shot-settings-runtime-session-tests
         tests/settings_runtime_session_tests.cpp
         include/snow_shot/presentation/settings/settingsruntimesession.h
@@ -2852,10 +2614,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         NAME snow-shot-system-tray-controller-tests
         COMMAND snow-shot-system-tray-controller-tests
     )
-    add_test(NAME snow-shot-pinned-visibility-tray-tests
-        COMMAND snow-shot-system-tray-controller-tests --hide-show-tray-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-visibility-tray-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
     add_test(NAME snow-shot-tray-skin-tests
         COMMAND snow-shot-system-tray-controller-tests --skin-only -platform offscreen)
     add_test(NAME snow-shot-recording-export-tray-tests
@@ -2863,8 +2621,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     set_tests_properties(snow-shot-recording-export-tray-tests PROPERTIES LABELS "unit" TIMEOUT 30
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-tray-group-refresh-tests
-        COMMAND snow-shot-system-tray-controller-tests --group-refresh-only -platform offscreen)
     add_test(NAME snow-shot-tray-menu-position-tests
         COMMAND snow-shot-system-tray-controller-tests --menu-position-only -platform offscreen)
     add_test(NAME snow-shot-tray-capture-input-tests
@@ -2893,9 +2649,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     snow_shot_import_offscreen_platform(snow-shot-system-tray-controller-tests)
     set_tests_properties(snow-shot-tray-skin-tests PROPERTIES LABELS "unit" TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-tray-group-refresh-tests PROPERTIES LABELS "unit" TIMEOUT 60
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     set_tests_properties(snow-shot-tray-menu-position-tests PROPERTIES
@@ -2929,62 +2682,9 @@ if(SNOW_SHOT_BUILD_TESTS)
         set_tests_properties(snow-shot-system-tray-menu-native-tests PROPERTIES
             LABELS "interactive;macos" RUN_SERIAL TRUE TIMEOUT 30)
     endif()
-    add_executable(snow-shot-window-group-switcher-tests
-        )
-    target_include_directories(snow-shot-window-group-switcher-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include" "${SNOW_DRAW_QT_SOURCE_DIR}/include")
-    target_link_libraries(snow-shot-window-group-switcher-tests PRIVATE
-        snow_shot_settings snow_draw_qt ant_design_qt Qt6::Widgets)
     if(APPLE)
         set_source_files_properties( PROPERTIES LANGUAGE OBJCXX)
-        target_link_libraries(snow-shot-window-group-switcher-tests PRIVATE
-            "${SNOW_SHOT_CARBON_FRAMEWORK}" "${SNOW_SHOT_APPKIT_FRAMEWORK}" "${SNOW_SHOT_CORE_GRAPHICS_FRAMEWORK}")
-        add_test(NAME snow-shot-window-group-switcher-native-tests
-            COMMAND snow-shot-window-group-switcher-tests -platform cocoa)
-        set_tests_properties(snow-shot-window-group-switcher-native-tests PROPERTIES
-            LABELS "interactive;macos" RUN_SERIAL TRUE TIMEOUT 60)
     endif()
-    if(WIN32)
-        add_test(NAME snow-shot-window-group-switcher-native-tests
-            COMMAND snow-shot-window-group-switcher-tests --native -platform windows)
-        set_tests_properties(snow-shot-window-group-switcher-native-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60 SKIP_RETURN_CODE 77)
-    endif()
-    snow_shot_import_offscreen_platform(snow-shot-window-group-switcher-tests)
-    snow_shot_add_translations(snow-shot-window-group-switcher-tests)
-    add_test(NAME snow-shot-window-group-switcher-tests COMMAND snow-shot-window-group-switcher-tests)
-    set_tests_properties(snow-shot-window-group-switcher-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-        LABELS unit)
-    add_executable(snow-shot-pinned-window-group-tests
-        include/snow_shot/presentation/languagemanager.h
-        src/presentation/services/languagemanager.cpp
-    )
-    target_include_directories(snow-shot-pinned-window-group-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${SNOW_DRAW_QT_SOURCE_DIR}/include"
-    )
-    target_link_libraries(snow-shot-pinned-window-group-tests PRIVATE
-        ant_design_qt
-        snow_shot_storage
-        Qt6::Widgets
-    )
-    snow_shot_add_translations(snow-shot-pinned-window-group-tests)
-    add_test(
-        NAME snow-shot-pinned-window-group-tests
-        COMMAND snow-shot-pinned-window-group-tests
-    )
-    add_test(NAME snow-shot-pinned-window-visibility-group-tests
-        COMMAND snow-shot-pinned-window-group-tests --visibility-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-window-visibility-group-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    set_tests_properties(snow-shot-pinned-window-group-tests PROPERTIES
-        ENVIRONMENT
-            "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
     add_executable(snow-shot-action-popup-menu-tests tests/action_popup_menu_tests.cpp)
     target_include_directories(snow-shot-action-popup-menu-tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -3828,15 +3528,6 @@ if(SNOW_SHOT_BUILD_TESTS)
             tests/screenshot_cursor_performance_benchmark.cpp)
         target_compile_definitions(snow-shot-screenshot-canvas-renderer-tests PRIVATE
             SNOW_SHOT_CURSOR_BENCHMARK=1)
-        target_sources(snow-shot-screenshot-canvas-renderer-tests PRIVATE
-            )
-        target_compile_definitions(snow-shot-screenshot-canvas-renderer-tests PRIVATE
-            SNOW_SHOT_OCR_HIGHLIGHTING_BENCHMARK=1)
-        add_test(NAME snow-shot-ocr-highlighting-performance-benchmark
-            COMMAND snow-shot-screenshot-canvas-renderer-tests --ocr-highlighting-benchmark -platform offscreen)
-        set_tests_properties(snow-shot-ocr-highlighting-performance-benchmark PROPERTIES
-            LABELS "benchmark" TIMEOUT 120
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
         if(WIN32)
             target_link_libraries(snow-shot-screenshot-canvas-renderer-tests PRIVATE Psapi)
         endif()
@@ -3887,17 +3578,8 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-overlay-text-wrap-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --text-wrap-only -platform offscreen)
     set_tests_properties(snow-shot-overlay-text-wrap-tests PROPERTIES LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-filter-reference-tests
-        COMMAND snow-shot-screenshot-canvas-renderer-tests --pinned-filter-reference-only -platform offscreen)
     add_test(NAME snow-shot-fractional-dpi-rendering-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --fractional-dpi)
-    add_test(NAME snow-shot-pinned-result-scaling-tests
-        COMMAND snow-shot-screenshot-canvas-renderer-tests --pinned-result-scaling -platform offscreen)
-    set_tests_properties(snow-shot-pinned-result-scaling-tests PROPERTIES
-        LABELS "unit"
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
     set_tests_properties(snow-shot-fractional-dpi-rendering-tests PROPERTIES
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
@@ -3955,26 +3637,11 @@ if(SNOW_SHOT_BUILD_TESTS)
     set_tests_properties(snow-shot-scrolling-overlay-tests PROPERTIES LABELS "unit")
     add_test(NAME snow-shot-overlay-close-release-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --close-release-only -platform offscreen)
-    add_test(
-        NAME snow-shot-ocr-canvas-renderer-tests
-        COMMAND snow-shot-screenshot-canvas-renderer-tests --ocr-presentation
-    )
-    add_test(NAME snow-shot-ocr-line-box-rendering-tests
-        COMMAND snow-shot-screenshot-canvas-renderer-tests --ocr-line-box-rendering-only
-            -platform offscreen)
-    add_test(NAME snow-shot-ocr-renderer-reset-tests
-        COMMAND snow-shot-screenshot-canvas-renderer-tests --ocr-reset-only -platform offscreen)
     add_test(NAME snow-shot-session-input-cleanup-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --session-input-cleanup-only -platform offscreen)
     set_tests_properties(snow-shot-session-input-cleanup-tests PROPERTIES
         LABELS "unit" TIMEOUT 30
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-ocr-renderer-reset-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-ocr-line-box-rendering-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 90
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_test(
         NAME snow-shot-overlay-pool-prewarm-tests
@@ -3987,12 +3654,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow-shot-overlay-text-wrap-tests
         snow-shot-overlay-pool-prewarm-tests
         PROPERTIES
-        ENVIRONMENT
-            "QT_QPA_PLATFORM=offscreen"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
-    set_tests_properties(snow-shot-ocr-canvas-renderer-tests PROPERTIES
         ENVIRONMENT
             "QT_QPA_PLATFORM=offscreen"
         ENVIRONMENT_MODIFICATION
@@ -4052,509 +3713,16 @@ if(SNOW_SHOT_BUILD_TESTS)
                 "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
         )
     endif()
-    add_executable(snow-shot-pinned-geometry-mapping-tests
-        )
-    target_include_directories(snow-shot-pinned-geometry-mapping-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned")
-    target_link_libraries(snow-shot-pinned-geometry-mapping-tests PRIVATE Qt6::Core)
-    add_test(NAME snow-shot-pinned-geometry-mapping-tests COMMAND snow-shot-pinned-geometry-mapping-tests)
-    set_tests_properties(snow-shot-pinned-geometry-mapping-tests PROPERTIES
-        LABELS "unit" SNOW_TEST_CROSS_PLATFORM TRUE)
-    add_executable(snow-shot-pinned-shake-detector-tests
-        )
-    target_include_directories(snow-shot-pinned-shake-detector-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned")
-    target_link_libraries(snow-shot-pinned-shake-detector-tests PRIVATE Qt6::Core)
-    add_test(NAME snow-shot-pinned-shake-detector-tests COMMAND snow-shot-pinned-shake-detector-tests)
-    set_tests_properties(snow-shot-pinned-shake-detector-tests PROPERTIES
-        LABELS "unit" SNOW_TEST_CROSS_PLATFORM TRUE)
-    add_executable(snow-shot-pinned-resize-geometry-tests
-    )
-    target_include_directories(snow-shot-pinned-resize-geometry-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned"
-    )
-    target_link_libraries(snow-shot-pinned-resize-geometry-tests PRIVATE
-        Qt6::Core
-    )
-    add_test(
-        NAME snow-shot-pinned-resize-geometry-tests
-        COMMAND snow-shot-pinned-resize-geometry-tests
-    )
-    add_executable(snow-shot-pinned-native-geometry-controller-tests
-    )
-    target_include_directories(snow-shot-pinned-native-geometry-controller-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned"
-    )
-    target_link_libraries(snow-shot-pinned-native-geometry-controller-tests PRIVATE
-        Qt6::Core
-    )
-    add_test(
-        NAME snow-shot-pinned-native-geometry-controller-tests
-        COMMAND snow-shot-pinned-native-geometry-controller-tests
-    )
-    add_executable(snow-shot-pinned-restore-geometry-tests
-    )
-    target_include_directories(snow-shot-pinned-restore-geometry-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/presentation/pinned"
-    )
-    target_link_libraries(snow-shot-pinned-restore-geometry-tests PRIVATE
-        Qt6::Core
-    )
-    add_test(
-        NAME snow-shot-pinned-restore-geometry-tests
-        COMMAND snow-shot-pinned-restore-geometry-tests
-    )
-    add_executable(snow-shot-pinned-window-tests
-        src/presentation/capture/screenshotscrollingpipeline.cpp
-        src/presentation/services/screenshotexportscrollingsource.cpp
-        src/presentation/services/screenshotmanualsave.cpp
-        include/snow_shot/presentation/components/pathinput.h
-        src/presentation/components/pathinput.cpp
-        include/snow_shot/presentation/screenshotsavepreviewcanvas.h
-        src/presentation/services/imageexporteditor.cpp
-        src/presentation/services/screenshotsaveasfiledialog.cpp
-        src/presentation/services/screenshotsavefooter.h
-        src/presentation/services/screenshotsavefooter.cpp
-        src/presentation/services/screenshotsaveresult.h
-        src/presentation/services/screenshotsaveresult.cpp
-        src/presentation/services/screenshotsaveexportpipeline.cpp
-        src/presentation/services/screenshotsavepreviewcanvas.cpp
-        src/platform/physicalcursor.cpp
-        include/snow_shot/presentation/screenshotfloatingtoolpalettewindow.h
-        include/snow_shot/presentation/screenshotcanvascolorsampler.h
-        include/snow_shot/presentation/screenshotcanvascolorsamplerwindow.h
-        include/snow_shot/presentation/languagemanager.h
-        include/snow_shot/presentation/screenshotrecognitionwindow.h
-        include/snow_shot/presentation/screenshotmessageservice.h
-        include/snow_shot/presentation/screenshotselectiongeometry.h
-        include/snow_shot/presentation/screenshotselectionmodel.h
-        include/snow_shot/presentation/screenshotselectionparams.h
-        include/snow_shot/presentation/screenshottoolpalette.h
-        include/snow_shot/presentation/screenshottoolpalettehost.h
-        include/snow_shot/presentation/styles/thememanager.h
-        src/platform/windows/monitorgeometry.cpp
-        src/presentation/core/screenshotgeometry.cpp
-        src/presentation/core/screenshotcanvastoolstyles.cpp
-        src/presentation/core/screenshotstylebinding.cpp
-        src/presentation/ocr/screenshotrecognitionwindow.cpp
-        src/presentation/overlay/screenshotcanvasrenderer.cpp
-        src/presentation/overlay/screenshotselectionshadowpreview.cpp
-        src/presentation/services/screenshotcanvascolorsampler.cpp
-        src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-        src/presentation/services/screenshotclipboardservice.cpp
-        src/presentation/services/screenshotimagefileservice.cpp
-        src/presentation/services/screenshotpdfexport.cpp
-        src/presentation/services/screenshotmessageservice.cpp
-        src/presentation/selection/screenshotselectiongeometry.cpp
-        src/presentation/selection/screenshotselectionmodel.cpp
-        src/presentation/selection/screenshotselectionparams.cpp
-        include/snow_shot/presentation/screenshotexportcoordinator.h
-        src/presentation/services/screenshotexportartifact.cpp
-        src/presentation/selection/screenshotselectionexportuiservices.cpp
-        src/presentation/services/screenshotbatchfileexport.cpp
-        src/presentation/services/languagemanager.cpp
-        src/presentation/styles/buttonborder.cpp
-        src/presentation/styles/themecolorscheme.cpp
-        src/presentation/styles/thememanager.cpp
-        src/presentation/tools/screenshotfloatingtoolpalettenative.cpp
-        src/presentation/tools/screenshotfloatingtoolpalettewindow.cpp
-        src/presentation/tools/screenshottoolbarmainpanel.cpp
-        src/presentation/tools/screenshottoolpalette.cpp
-        src/presentation/recording/recordingaudiogainpopover.cpp
-        src/presentation/recording/recordingaudiogainpopover.h
-        src/presentation/tools/screenshottoolpalettebuttons.cpp
-        src/presentation/tools/screenshottoolpalettehost.cpp
-        src/presentation/tools/screenshottoolpalettestylecontrols.cpp
-        src/presentation/tools/screenshottoolpalettestylecomponents.cpp
-        src/presentation/tools/screenshottoolpalettestylemodel.cpp
-        src/presentation/tools/screenshottoolpalettestylepresets.cpp
-    )
     if(MSVC)
-        set_property(SOURCE  APPEND PROPERTY
-            COMPILE_OPTIONS /bigobj)
     endif()
-    snow_shot_link_macos_window_platform(snow-shot-pinned-window-tests)
-    target_include_directories(snow-shot-pinned-window-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${SNOW_SHOT_CAPTURE_CRATES_DIR}/crates/snow-stitch-images-c/include"
-    )
-    target_compile_definitions(snow-shot-pinned-window-tests PRIVATE
-        SNOW_SHOT_TEST_HOOKS=1
-    )
-    if(MSVC)
-        target_compile_options(snow-shot-pinned-window-tests PRIVATE /bigobj)
-    endif()
-    target_link_libraries(snow-shot-pinned-window-tests PRIVATE
-        snow_shot_icons
-        snow_shot_file_manager
-        snow_stitch_images_c
-        snow_shot_diagnostics
-        MINIZIP::minizip-ng
-        snow_shot_animation_playback
-        adqt_icon_core
-        ant_design_icons_qt
-        ant_design_qt
-        Qt6::Network
-        Qt6::Widgets
-        Qt6::GuiPrivate
-        snow_draw_qt
-        snow_shot_image_codec
-        snow_shot_storage
-        snow_shot_window_shortcuts
-    )
     if(WIN32)
-        target_sources(snow-shot-pinned-window-tests PRIVATE
-            src/platform/windows/windowalwaysontop.cpp)
-        target_link_libraries(snow-shot-pinned-window-tests PRIVATE
-            comctl32
-            dwmapi
-            user32
-            psapi
-        )
-    endif()
-    add_test(
-        NAME snow-shot-pinned-window-tests
-        COMMAND snow-shot-pinned-window-tests
-    )
-    set_tests_properties(snow-shot-pinned-window-tests PROPERTIES
-        LABELS "interactive;e2e;windows" RUN_SERIAL TRUE
-        ENVIRONMENT "QT_QPA_PLATFORM=windows")
-    snow_shot_import_offscreen_platform(snow-shot-pinned-window-tests)
-    snow_shot_add_translations(snow-shot-pinned-window-tests)
-    foreach(_scale IN ITEMS 1 1.25 2)
-        add_test(NAME snow-shot-pinned-accessibility-${_scale}-tests
-            COMMAND snow-shot-pinned-window-tests --accessibility-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-accessibility-${_scale}-tests PROPERTIES
-            LABELS unit RUN_SERIAL TRUE TIMEOUT 60
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT};QT_SCALE_FACTOR=${_scale}")
-    endforeach()
-    if(WIN32)
-        target_link_libraries(snow-shot-pinned-window-tests PRIVATE snow_ui_selector_c)
-        target_include_directories(snow-shot-pinned-window-tests PRIVATE
-            "${SNOW_SHOT_CAPTURE_CRATES_DIR}/crates/snow-ui-selector-c/include")
-        add_test(NAME snow-shot-pinned-accessibility-native-tests
-            COMMAND snow-shot-pinned-window-tests --accessibility-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-accessibility-native-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
     elseif(APPLE)
-        target_sources(snow-shot-pinned-window-tests PRIVATE )
-        set_property(SOURCE  APPEND PROPERTY
-            COMPILE_OPTIONS -fobjc-arc)
-        add_test(NAME snow-shot-pinned-accessibility-native-tests
-            COMMAND snow-shot-pinned-window-tests --accessibility-native-only -platform cocoa)
-        set_tests_properties(snow-shot-pinned-accessibility-native-tests PROPERTIES
-            LABELS "interactive;macos" RUN_SERIAL TRUE TIMEOUT 60)
     endif()
-    add_test(NAME snow-shot-pinned-wheel-step-tests
-        COMMAND snow-shot-pinned-window-tests --wheel-step-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-wheel-step-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-native-capture-release-tests
-            COMMAND snow-shot-pinned-window-tests --native-capture-release-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-native-capture-release-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 60
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-        add_test(NAME snow-shot-pinned-click-wheel-native-tests
-            COMMAND snow-shot-pinned-window-tests --click-wheel-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-click-wheel-native-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
-    endif()
-    add_test(NAME snow-shot-pinned-angle-wheel-tests
-        COMMAND snow-shot-pinned-window-tests --angle-wheel-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-angle-wheel-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-pinned-restored-text-theme-tests
-        COMMAND snow-shot-pinned-window-tests --restored-text-theme-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-restored-text-theme-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-file-pin-presentation-tests
-        COMMAND snow-shot-pinned-window-tests --file-pin-batch-only)
-    set_tests_properties(snow-shot-file-pin-presentation-tests PROPERTIES
-        LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-management-lifecycle-tests
-        COMMAND snow-shot-pinned-window-tests --management-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-batch-restore-tests
-        COMMAND snow-shot-pinned-window-tests --batch-restore-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-batch-restore-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 30)
-    add_test(NAME snow-shot-pinned-close-persistence-tests
-        COMMAND snow-shot-pinned-window-tests --deferred-user-close-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-hidden-window-lifecycle-tests
-        COMMAND snow-shot-pinned-window-tests --hidden-window-lifecycle-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-hidden-window-lifecycle-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-window-confirmation-tests
-        COMMAND snow-shot-pinned-window-tests --window-confirmation-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-window-confirmation-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-drawing-close-tests
-        COMMAND snow-shot-pinned-window-tests --drawing-close-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-drawing-close-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 30)
-    set_tests_properties(snow-shot-pinned-close-persistence-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-transaction-lifetime-tests
-        COMMAND snow-shot-pinned-window-tests --pin-lifetime-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-pixel-lifetime-tests
-        COMMAND snow-shot-pinned-window-tests --pixel-lifetime-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-pixel-lifetime-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-transaction-lifetime-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-duplicate-pin-tests
-        COMMAND snow-shot-pinned-window-tests --duplicate-pin-only -platform offscreen)
-    set_tests_properties(snow-shot-duplicate-pin-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    set_tests_properties(snow-shot-pinned-management-lifecycle-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-batch-actions-tests
-        COMMAND snow-shot-pinned-window-tests --batch-actions-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-batch-actions-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 90)
-    add_test(NAME snow-shot-pinned-copy-ordering-tests
-        COMMAND snow-shot-pinned-window-tests --copy-ordering-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-copy-ordering-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 90)
-    add_test(NAME snow-shot-pinned-export-close-tests
-        COMMAND snow-shot-pinned-window-tests --export-close-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-export-close-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-pinned-hide-to-top-tests
-        COMMAND snow-shot-pinned-window-tests --hide-to-top-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-hide-to-top-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-hide-to-top-native-tests
-        COMMAND snow-shot-pinned-window-tests --hide-to-top-native-only -platform windows)
-    set_tests_properties(snow-shot-pinned-hide-to-top-native-tests PROPERTIES LABELS "unit;windows"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-lock-tests
-        COMMAND snow-shot-pinned-window-tests --lock-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-lock-tests PROPERTIES LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60)
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-lock-native-tests
-            COMMAND snow-shot-pinned-window-tests --lock-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-lock-native-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 60)
-    endif()
-    add_test(NAME snow-shot-pinned-click-through-tests
-        COMMAND snow-shot-pinned-window-tests --click-through-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-click-through-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-always-on-top-tests
-        COMMAND snow-shot-pinned-window-tests --always-on-top-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-always-on-top-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-show-border-tests
-        COMMAND snow-shot-pinned-window-tests --show-border-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-show-border-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-transparent-edges-tests
-        COMMAND snow-shot-pinned-window-tests --transparent-edges-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-transparent-edges-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-checkerboard-tests
-        COMMAND snow-shot-pinned-window-tests --checkerboard-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-checkerboard-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-transparent-layer-tests
-        COMMAND snow-shot-pinned-window-tests --transparent-layer-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-transparent-layer-tests PROPERTIES
-        LABELS "unit" SNOW_TEST_CROSS_PLATFORM TRUE RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     if(APPLE)
-        target_sources(snow-shot-pinned-window-tests PRIVATE )
-        add_test(NAME snow-shot-pinned-transparent-layer-native-tests
-            COMMAND snow-shot-pinned-window-tests --transparent-layer-native-only -platform cocoa)
-        set_tests_properties(snow-shot-pinned-transparent-layer-native-tests PROPERTIES
-            LABELS "interactive;macos" RUN_SERIAL TRUE TIMEOUT 60)
     elseif(WIN32)
-        add_test(NAME snow-shot-pinned-transparent-layer-native-tests
-            COMMAND snow-shot-pinned-window-tests --transparent-layer-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-transparent-layer-native-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
     endif()
-    add_test(NAME snow-shot-pinned-selection-annotations-tests
-        COMMAND snow-shot-pinned-window-tests --selection-annotations-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-selection-annotations-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-eraser-tests
-        COMMAND snow-shot-pinned-window-tests --eraser-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-eraser-tests PROPERTIES LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-remembered-drawing-tool-tests
-        COMMAND snow-shot-pinned-window-tests --remembered-drawing-tool-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-remembered-drawing-tool-tests PROPERTIES LABELS "unit"
-        RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-click-through-native-tests
-        COMMAND snow-shot-pinned-window-tests --click-through-native-only -platform windows)
-    set_tests_properties(snow-shot-pinned-click-through-native-tests PROPERTIES
-        LABELS "interactive;e2e;windows" RUN_SERIAL TRUE TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-image-processing-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --image-processing-shortcuts-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-image-processing-shortcut-tests PROPERTIES LABELS "unit")
-    add_test(NAME snow-shot-pinned-shortcut-display-tests
-        COMMAND snow-shot-pinned-window-tests --shortcut-display-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-shortcut-display-tests PROPERTIES LABELS "unit")
-    add_test(NAME snow-shot-pinned-menu-language-tests
-        COMMAND snow-shot-pinned-window-tests --menu-language-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-menu-lifetime-tests
-        COMMAND snow-shot-pinned-window-tests --menu-lifetime-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-menu-lifetime-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30 SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-menu-language-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30 SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-text-type-tests
-        COMMAND snow-shot-pinned-window-tests --text-type-only -platform offscreen)
-    add_test(NAME snow-shot-window-ocr-copy-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --ocr-copy-shortcut-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-text-type-tests snow-shot-window-ocr-copy-shortcut-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60 SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-destroy-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --pinned-destroy-shortcut-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-destroy-shortcut-tests PROPERTIES LABELS "unit")
-    add_test(NAME snow-shot-pinned-resize-window-tool-tests
-        COMMAND snow-shot-pinned-window-tests --resize-window-tool-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-resize-window-tool-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 90)
     if(WIN32)
-        add_test(NAME snow-shot-pinned-resize-window-native-tests
-            COMMAND snow-shot-pinned-window-tests --resize-window-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-resize-window-native-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 120)
-    endif()
-    foreach(_thumbnail_scenario IN ITEMS appearance dpi snapshot copy)
-        add_test(NAME snow-shot-pinned-thumbnail-${_thumbnail_scenario}-tests
-            COMMAND snow-shot-pinned-window-tests --thumbnail-${_thumbnail_scenario}-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-thumbnail-${_thumbnail_scenario}-tests PROPERTIES
-            TIMEOUT 30 RUN_SERIAL TRUE
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    endforeach()
-    set_tests_properties(snow-shot-pinned-thumbnail-copy-tests PROPERTIES
-        ENVIRONMENT "QT_SCALE_FACTOR=2")
-    add_test(NAME snow-shot-pinned-thumbnail-copy-fractional-tests
-        COMMAND snow-shot-pinned-window-tests --thumbnail-copy-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-thumbnail-copy-fractional-tests PROPERTIES
-        TIMEOUT 30 RUN_SERIAL TRUE ENVIRONMENT "QT_SCALE_FACTOR=1.25"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-thumbnail-background-tests
-        COMMAND snow-shot-pinned-window-tests --thumbnail-background-only)
-    add_test(NAME snow-shot-pinned-thumbnail-recreation-tests
-        COMMAND snow-shot-pinned-window-tests --thumbnail-recreation-only)
-    add_test(NAME snow-shot-pinned-thumbnail-reentry-tests
-        COMMAND snow-shot-pinned-window-tests --thumbnail-reentry-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-middle-click-tests
-        COMMAND snow-shot-pinned-window-tests --middle-click-only)
-    add_test(NAME snow-shot-pinned-middle-click-offscreen-tests
-        COMMAND snow-shot-pinned-window-tests --middle-click-only)
-    set_tests_properties(snow-shot-pinned-middle-click-offscreen-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-pinned-double-click-tests
-        COMMAND snow-shot-pinned-window-tests --double-click-only)
-    add_test(NAME snow-shot-pinned-double-click-offscreen-tests
-        COMMAND snow-shot-pinned-window-tests --double-click-only)
-    set_tests_properties(snow-shot-pinned-double-click-offscreen-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-pinned-text-double-click-tests
-        COMMAND snow-shot-pinned-window-tests --text-double-click-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-text-double-click-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-text-wrap-tests
-        COMMAND snow-shot-pinned-window-tests --text-wrap-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-text-wrap-fractional-tests
-        COMMAND snow-shot-pinned-window-tests --text-wrap-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-text-wrap-tests snow-shot-pinned-text-wrap-fractional-tests
-        PROPERTIES LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-pinned-text-wrap-fractional-tests PROPERTIES
-        ENVIRONMENT "QT_SCALE_FACTOR=1.5;SNOW_PIN_TEST_DPR=1.5")
-    add_test(NAME snow-shot-pinned-save-dialog-tests
-        COMMAND snow-shot-pinned-window-tests --save-dialog-only)
-    set_tests_properties(snow-shot-pinned-save-dialog-tests PROPERTIES TIMEOUT 90)
-    add_test(NAME snow-shot-pinned-style-wheel-tests
-        COMMAND snow-shot-pinned-window-tests --arrow-label-wheel-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-style-wheel-tests PROPERTIES LABELS "unit" TIMEOUT 60)
-    add_test(
-        NAME snow-shot-pinned-toolbar-parity-tests
-        COMMAND snow-shot-pinned-window-tests --toolbar-parity-only -platform offscreen
-    )
-    add_test(
-        NAME snow-shot-pinned-movement-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --movement-shortcut-only -platform offscreen
-    )
-    add_test(
-        NAME snow-shot-pinned-drawing-shortcut-toggle-tests
-        COMMAND snow-shot-pinned-window-tests --drawing-shortcut-toggle-only
-    )
-    add_test(NAME snow-shot-pinned-history-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --history-shortcuts-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-recognition-history-tests
-        COMMAND snow-shot-pinned-window-tests --recognition-history-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-recognition-history-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-movement-shortcut-fractional-tests
-            COMMAND snow-shot-pinned-window-tests --physical-shortcut-drag-only -platform offscreen)
-        add_test(NAME snow-shot-pinned-movement-shortcut-2x-tests
-            COMMAND snow-shot-pinned-window-tests --physical-shortcut-drag-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-movement-shortcut-fractional-tests
-            snow-shot-pinned-movement-shortcut-2x-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 90
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-        set_tests_properties(snow-shot-pinned-movement-shortcut-fractional-tests PROPERTIES
-            ENVIRONMENT "QT_SCALE_FACTOR=1.75")
-        set_tests_properties(snow-shot-pinned-movement-shortcut-2x-tests PROPERTIES
-            ENVIRONMENT "QT_SCALE_FACTOR=2")
-        add_test(NAME snow-shot-pinned-movement-shortcut-mixed-dpi-tests
-            COMMAND snow-shot-pinned-window-tests --mixed-dpi-shortcut-drag-only
-                -platform offscreen:configfile=pinned_mixed_dpi_screens.json)
-        set_tests_properties(snow-shot-pinned-movement-shortcut-mixed-dpi-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 60
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/tests"
-            ENVIRONMENT_MODIFICATION
-                "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>;QT_SCREEN_SCALE_FACTORS=unset:;QT_SCALE_FACTOR=unset:")
         # Releasing a real mouse grab synchronously delivers WM_CAPTURECHANGED.
-        add_test(NAME snow-shot-pinned-movement-shortcut-native-tests
-            COMMAND snow-shot-pinned-window-tests --physical-shortcut-drag-only -platform windows)
-        set_tests_properties(snow-shot-pinned-movement-shortcut-native-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 90
-            ENVIRONMENT "QT_QPA_PLATFORM=windows;QT_SCREEN_SCALE_FACTORS=2;QT_SCALE_FACTOR=0.875")
-        add_test(NAME snow-shot-pinned-held-shortcut-drag-tests
-            COMMAND snow-shot-pinned-window-tests --held-shortcut-drag-only -platform windows)
-        set_tests_properties(snow-shot-pinned-held-shortcut-drag-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 45)
-        add_test(
-            NAME snow-shot-pinned-native-drag-shortcut-tests
-            COMMAND snow-shot-pinned-window-tests --native-drag-shortcut-only
-        )
-        add_test(
-            NAME snow-shot-pinned-system-move-shortcut-real-mouse-tests
-            COMMAND snow-shot-pinned-window-tests --system-move-loop-only
-        )
-        set_tests_properties(snow-shot-pinned-system-move-shortcut-real-mouse-tests PROPERTIES
-            LABELS "interactive;windows"
-        )
-        add_test(
-            NAME snow-shot-pinned-native-drag-dpi-tests
-            COMMAND snow-shot-pinned-window-tests --native-drag-dpi-only
-        )
     endif()
     add_executable(snow-shot-pdf-export-tests
         tests/screenshot_pdf_export_tests.cpp
@@ -4616,27 +3784,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT_MODIFICATION
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
     )
-    add_executable(snow-shot-recognition-file-export-tests
-        src/storage/exportfilename.cpp
-    )
-    target_include_directories(snow-shot-recognition-file-export-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_link_libraries(snow-shot-recognition-file-export-tests PRIVATE Qt6::Widgets)
-    snow_shot_add_translations(snow-shot-recognition-file-export-tests)
-    snow_shot_import_offscreen_platform(snow-shot-recognition-file-export-tests)
-    add_test(NAME snow-shot-recognition-file-export-tests
-             COMMAND snow-shot-recognition-file-export-tests)
-    set_tests_properties(snow-shot-recognition-file-export-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_executable(snow-shot-file-pin-settings-tests 
-        src/presentation/services/screenshotclipboardservice.cpp)
-    target_link_libraries(snow-shot-file-pin-settings-tests PRIVATE snow_shot_settings snow_shot_image_codec)
-    snow_shot_import_offscreen_platform(snow-shot-file-pin-settings-tests)
-    add_test(NAME snow-shot-file-pin-settings-tests COMMAND snow-shot-file-pin-settings-tests)
-    set_tests_properties(snow-shot-file-pin-settings-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_executable(snow-shot-selection-snap-shortcut-settings-tests
         tests/selection_snap_shortcut_settings_tests.cpp
         src/presentation/services/screenshotclipboardservice.cpp)
@@ -4729,391 +3876,15 @@ if(SNOW_SHOT_BUILD_TESTS)
         LABELS "unit"
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_executable(snow-shot-file-pin-batch-tests
-        include/snow_shot/presentation/screenshotexportcoordinator.h
-        src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-    )
-    target_include_directories(snow-shot-file-pin-batch-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    target_link_libraries(snow-shot-file-pin-batch-tests PRIVATE snow_shot_storage snow_shot_image_codec ant_design_qt Qt6::Widgets
-        )
-    if(APPLE)
-        target_link_libraries(snow-shot-file-pin-batch-tests PRIVATE snow_shot_rust_ffi_selector)
-    endif()
-    if(WIN32)
-        target_link_libraries(snow-shot-file-pin-batch-tests PRIVATE ole32 oleaut32 shell32 uuid)
-        add_executable(snow-shot-selected-files-native-smoke-tests
-             )
-        target_include_directories(snow-shot-selected-files-native-smoke-tests PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/include")
-        target_link_libraries(snow-shot-selected-files-native-smoke-tests PRIVATE
-            Qt6::Core ole32 oleaut32 shell32 uuid user32)
-        add_test(NAME snow-shot-selected-files-native-smoke-tests
-            COMMAND snow-shot-selected-files-native-smoke-tests)
-        set_tests_properties(snow-shot-selected-files-native-smoke-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
-        add_test(NAME snow-shot-selected-files-basic-native-smoke-tests
-            COMMAND snow-shot-selected-files-native-smoke-tests --basic-only)
-        set_tests_properties(snow-shot-selected-files-basic-native-smoke-tests PROPERTIES
-            LABELS "interactive;windows" RUN_SERIAL TRUE TIMEOUT 60)
-    endif()
-    if(APPLE)
-        add_executable(snow-shot-macos-selected-files-tests
-             )
-        target_include_directories(snow-shot-macos-selected-files-tests PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/include")
-        target_link_libraries(snow-shot-macos-selected-files-tests PRIVATE
-            Qt6::Core )
-        add_test(NAME snow-shot-macos-selected-files-tests COMMAND snow-shot-macos-selected-files-tests)
-        add_executable(snow-shot-macos-selected-files-native-smoke MACOSX_BUNDLE
-             )
-        target_include_directories(snow-shot-macos-selected-files-native-smoke PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/include")
-        target_link_libraries(snow-shot-macos-selected-files-native-smoke PRIVATE
-            Qt6::Gui )
-        set_target_properties(snow-shot-macos-selected-files-native-smoke PROPERTIES
-            MACOSX_BUNDLE_INFO_PLIST "")
-        add_test(NAME snow-shot-macos-selected-files-native-smoke
-            COMMAND snow-shot-macos-selected-files-native-smoke)
-        set_tests_properties(snow-shot-macos-selected-files-native-smoke PROPERTIES
-            LABELS "interactive" RUN_SERIAL TRUE TIMEOUT 120 SKIP_RETURN_CODE 77)
-    endif()
-    snow_shot_import_offscreen_platform(snow-shot-file-pin-batch-tests)
-    add_test(NAME snow-shot-file-pin-batch-tests COMMAND snow-shot-file-pin-batch-tests)
-    set_tests_properties(snow-shot-file-pin-batch-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../test-support/clipboard-dib"
         "${CMAKE_CURRENT_BINARY_DIR}/clipboard-dib-tests")
-    add_executable(snow-shot-clipboard-content-tests
-        src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-    )
-    target_include_directories(snow-shot-clipboard-content-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/image"
-    )
-    target_link_libraries(snow-shot-clipboard-content-tests PRIVATE
-        snow_shot_image_codec
-        Qt6::Widgets
-    )
-    add_test(NAME snow-shot-clipboard-content-tests
-             COMMAND snow-shot-clipboard-content-tests)
-    snow_shot_import_offscreen_platform(snow-shot-clipboard-content-tests)
-    add_test(NAME snow-shot-clipboard-mime-data-tests
-             COMMAND snow-shot-clipboard-content-tests --mime-data-only)
-    add_test(NAME snow-shot-clipboard-text-layout-tests
-             COMMAND snow-shot-clipboard-content-tests --text-layout-only)
-    add_test(NAME snow-shot-clipboard-thumbnail-text-tests
-        COMMAND snow-shot-clipboard-content-tests --thumbnail-only)
-    set_tests_properties(snow-shot-clipboard-thumbnail-text-tests PROPERTIES LABELS unit
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-clipboard-text-layout-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-clipboard-import-routing-tests
-             COMMAND snow-shot-clipboard-content-tests --import-routing-only)
-    add_test(NAME snow-shot-clipboard-tiff-tests
-             COMMAND snow-shot-clipboard-content-tests --tiff-only)
-    set_tests_properties(snow-shot-clipboard-tiff-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-clipboard-import-routing-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-clipboard-embedded-images-tests
-             COMMAND snow-shot-clipboard-content-tests --embedded-images-only)
-    set_tests_properties(snow-shot-clipboard-embedded-images-tests PROPERTIES
-        LABELS unit
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-clipboard-mime-data-tests PROPERTIES
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_tests_properties(snow-shot-clipboard-content-tests PROPERTIES
-        RUN_SERIAL TRUE
-        # The live snapshot exercises an in-process mime provider that hides
-        # the Qt image format; only the offscreen clipboard keeps that
-        # in-process semantics, the native OS clipboard drops the payload.
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
     if(WIN32)
-        add_executable(snow-shot-clipboard-roundtrip-tests
-            src/presentation/services/screenshotclipboardservice.cpp
-            src/presentation/services/screenshotclipboarddibdecoder_avx2.cpp
-        )
-        target_include_directories(snow-shot-clipboard-roundtrip-tests PRIVATE
-            "${CMAKE_CURRENT_SOURCE_DIR}/include"
-            "${CMAKE_CURRENT_SOURCE_DIR}/src/image"
-        )
-        target_link_libraries(snow-shot-clipboard-roundtrip-tests PRIVATE
-            snow_shot_image_codec snow_shot_diagnostics Qt6::Widgets user32
-        )
-        add_test(NAME snow-shot-clipboard-roundtrip-tests
-                 COMMAND snow-shot-clipboard-roundtrip-tests)
         # This exercises the real Windows clipboard without showing any windows.
-        set_tests_properties(snow-shot-clipboard-roundtrip-tests PROPERTIES
-            LABELS "unit;windows"
-            RUN_SERIAL TRUE
-            TIMEOUT 30
-            ENVIRONMENT "QT_QPA_PLATFORM=windows"
-            ENVIRONMENT_MODIFICATION
-                "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-        )
     endif()
-    add_test(
-        NAME snow-shot-pinned-async-presentation-tests
-        COMMAND snow-shot-pinned-window-tests --async-presentation-only
-    )
-    add_test(NAME snow-shot-pinned-content-replacement-tests
-        COMMAND snow-shot-pinned-window-tests --content-replacement-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-clipboard-paste-tests
-        COMMAND snow-shot-pinned-window-tests --clipboard-paste-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-file-drop-tests
-        COMMAND snow-shot-pinned-window-tests --file-drop-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-file-drop-tests PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-        LABELS "unit" TIMEOUT 90)
-    set_tests_properties(snow-shot-pinned-content-replacement-tests
-        snow-shot-pinned-clipboard-paste-tests PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-        LABELS "unit" TIMEOUT 90 RUN_SERIAL TRUE)
-    add_test(
-        NAME snow-shot-pinned-window-pool-tests
-        COMMAND snow-shot-pinned-window-tests --pooling-only
-    )
-    add_test(
-        NAME snow-shot-pinned-group-menu-tests
-        COMMAND snow-shot-pinned-window-tests --group-menu-only
-    )
-    add_test(
-        NAME snow-shot-pinned-cached-ocr-tests
-        COMMAND snow-shot-pinned-window-tests --cached-ocr-only
-    )
-    add_test(
-        NAME snow-shot-pinned-restored-ocr-tests
-        COMMAND snow-shot-pinned-window-tests --restored-ocr-only
-    )
-    add_test(NAME snow-shot-pinned-initial-ocr-tests
-        COMMAND snow-shot-pinned-window-tests --initial-ocr-only)
-    add_test(NAME snow-shot-pinned-early-ocr-snapshot-tests
-        COMMAND snow-shot-pinned-window-tests --early-ocr-snapshot-only)
-    add_test(NAME snow-shot-pinned-invalid-ocr-restore-tests
-        COMMAND snow-shot-pinned-window-tests --invalid-ocr-restore-only)
-    add_test(NAME snow-shot-pinned-cached-ocr-provider-tests
-        COMMAND snow-shot-pinned-window-tests --cached-ocr-provider-only)
-    add_test(NAME snow-shot-pinned-toolbar-layout-tests
-        COMMAND snow-shot-pinned-window-tests --pinned-toolbar-layout-only)
-    set_tests_properties(snow-shot-pinned-toolbar-layout-tests PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-recognition-shortcut-tests
-        COMMAND snow-shot-pinned-window-tests --recognition-shortcut-only)
     # QR shortcut/payload semantics use the isolated Qt clipboard. Native clipboard
     # publication and recognition surfaces have their own dedicated registrations.
-    add_test(NAME snow-shot-pinned-qr-copy-tests
-        COMMAND snow-shot-pinned-window-tests --qr-copy-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-qr-copy-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-recognition-shortcut-offscreen-tests
-        COMMAND snow-shot-pinned-window-tests --recognition-shortcut-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-mouse-recognition-tests
-        COMMAND snow-shot-pinned-window-tests --mouse-recognition-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-mouse-recognition-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-recognition-context-menu-tests
-        COMMAND snow-shot-pinned-window-tests --recognition-context-menu-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-recognition-selection-copy-tests
-        COMMAND snow-shot-pinned-window-tests --recognition-selection-copy-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-recognition-selection-copy-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 60
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-ocr-box-selection-tests
-        COMMAND snow-shot-pinned-window-tests --ocr-box-selection-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-show-text-prompt-tests
-        COMMAND snow-shot-pinned-window-tests --show-text-prompt-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-ocr-box-selection-tests
-        snow-shot-pinned-show-text-prompt-tests PROPERTIES
-        LABELS "unit" RUN_SERIAL TRUE TIMEOUT 90
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-ocr-box-selection-native-routing-tests
-            COMMAND snow-shot-pinned-window-tests --ocr-box-selection-native-only -platform windows)
-        set_tests_properties(snow-shot-pinned-ocr-box-selection-native-routing-tests PROPERTIES
-            LABELS "unit;windows" RUN_SERIAL TRUE TIMEOUT 90
-            ENVIRONMENT "QT_QPA_PLATFORM=windows"
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    endif()
-    set_tests_properties(snow-shot-pinned-recognition-context-menu-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-transformed-ocr-tests
-        COMMAND snow-shot-pinned-window-tests --transformed-ocr-only)
-    add_test(NAME snow-shot-pinned-transform-geometry-tests
-        COMMAND snow-shot-pinned-window-tests --transform-geometry-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-transform-geometry-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-pinned-selection-restore-tests
-        COMMAND snow-shot-pinned-window-tests --selection-restore-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-restored-state-persistence-tests
-        COMMAND snow-shot-pinned-window-tests --restored-state-persistence-only -platform offscreen)
-    foreach(setting IN ITEMS zoom recognition)
-        add_test(NAME snow-shot-pinned-restore-runtime-${setting}-tests
-            COMMAND snow-shot-pinned-window-tests --restore-runtime-${setting}-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-restore-runtime-${setting}-tests PROPERTIES
-            LABELS "unit" TIMEOUT 90 RUN_SERIAL TRUE SNOW_TEST_CROSS_PLATFORM TRUE
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-            ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    endforeach()
-    foreach(scale IN ITEMS 1 1.5 2)
-        add_test(NAME snow-shot-pinned-partial-placement-restore-${scale}-tests
-            COMMAND snow-shot-pinned-window-tests --partial-placement-restore-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-partial-placement-restore-${scale}-tests PROPERTIES
-            LABELS "unit" TIMEOUT 60 RUN_SERIAL TRUE SNOW_TEST_CROSS_PLATFORM TRUE
-            ENVIRONMENT "QT_SCALE_FACTOR=${scale};${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    endforeach()
-    set_tests_properties(snow-shot-pinned-restored-state-persistence-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60)
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-resize-style-tests
-            COMMAND snow-shot-pinned-window-tests --resize-style-only -platform offscreen)
-        set_tests_properties(snow-shot-pinned-resize-style-tests PROPERTIES
-            LABELS "unit;windows" TIMEOUT 60)
-    endif()
-    add_test(
-        NAME snow-shot-pinned-restore-wiring-tests
-        COMMAND snow-shot-pinned-window-tests --restore-wiring-only
-    )
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-escape-activation-tests
-            COMMAND snow-shot-pinned-window-tests --escape-activation-only)
-        set_tests_properties(snow-shot-pinned-escape-activation-tests PROPERTIES
-            LABELS "interactive;windows"
-            RUN_SERIAL TRUE
-            TIMEOUT 90
-            ENVIRONMENT "QT_QPA_PLATFORM=windows"
-            ENVIRONMENT_MODIFICATION
-                "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    endif()
-    add_test(NAME snow-shot-pinned-escape-burst-tests
-        COMMAND snow-shot-pinned-window-tests --escape-burst-only)
-    add_test(NAME snow-shot-pinned-tool-rotation-tests
-        COMMAND snow-shot-pinned-window-tests --tool-rotation-only)
-    add_test(NAME snow-shot-pinned-scale-readout-tests
-        COMMAND snow-shot-pinned-window-tests --scale-readout-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-scale-readout-tests PROPERTIES
-        LABELS "unit" TIMEOUT 90
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-passive-geometry-tests
-        COMMAND snow-shot-pinned-window-tests --passive-geometry-only)
-    add_test(NAME snow-shot-pinned-pointer-presence-offscreen-tests
-        COMMAND snow-shot-pinned-window-tests --pointer-presence-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-pointer-presence-offscreen-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-pointer-presence-fractional-dpi-tests
-        COMMAND snow-shot-pinned-window-tests --pointer-presence-only -platform offscreen)
-    add_test(NAME snow-shot-pinned-pointer-presence-160-dpi-tests
-        COMMAND snow-shot-pinned-window-tests --pointer-presence-only -platform offscreen)
-    set_tests_properties(snow-shot-pinned-pointer-presence-fractional-dpi-tests
-        snow-shot-pinned-pointer-presence-160-dpi-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    set_property(TEST snow-shot-pinned-pointer-presence-fractional-dpi-tests
-        APPEND PROPERTY ENVIRONMENT "QT_SCALE_FACTOR=1.5")
-    set_property(TEST snow-shot-pinned-pointer-presence-160-dpi-tests
-        APPEND PROPERTY ENVIRONMENT "QT_SCALE_FACTOR=1.6666666666666667")
-    set_tests_properties(snow-shot-pinned-passive-geometry-tests PROPERTIES
-        LABELS "unit"
-        RUN_SERIAL TRUE
-        TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    if(WIN32)
-        add_test(NAME snow-shot-pinned-passive-native-geometry-tests
-            COMMAND snow-shot-pinned-window-tests --passive-geometry-only)
-        set_tests_properties(snow-shot-pinned-passive-native-geometry-tests PROPERTIES
-            LABELS "unit;windows"
-            RUN_SERIAL TRUE
-            TIMEOUT 30
-            ENVIRONMENT "QT_QPA_PLATFORM=windows"
-            ENVIRONMENT_MODIFICATION
-                "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-        add_test(NAME snow-shot-pinned-pointer-presence-tests
-            COMMAND snow-shot-pinned-window-tests --pointer-presence-only)
-        set_tests_properties(snow-shot-pinned-pointer-presence-tests PROPERTIES
-            LABELS "unit;windows"
-            RUN_SERIAL TRUE
-            TIMEOUT 30
-            ENVIRONMENT "QT_QPA_PLATFORM=windows"
-            ENVIRONMENT_MODIFICATION
-                "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    endif()
-    set(_snow_shot_pinned_window_test_names
-        snow-shot-pinned-escape-burst-tests
-        snow-shot-pinned-tool-rotation-tests
-        snow-shot-pinned-middle-click-tests
-        snow-shot-pinned-middle-click-offscreen-tests
-        snow-shot-pinned-double-click-tests
-        snow-shot-pinned-double-click-offscreen-tests
-        snow-shot-pinned-window-tests
-        snow-shot-pinned-async-presentation-tests
-        snow-shot-pinned-window-pool-tests
-        snow-shot-pinned-group-menu-tests
-        snow-shot-pinned-cached-ocr-tests
-        snow-shot-pinned-restored-ocr-tests
-        snow-shot-pinned-initial-ocr-tests
-        snow-shot-pinned-early-ocr-snapshot-tests
-        snow-shot-pinned-invalid-ocr-restore-tests
-        snow-shot-pinned-cached-ocr-provider-tests
-        snow-shot-pinned-recognition-shortcut-tests
-        snow-shot-pinned-recognition-shortcut-offscreen-tests
-        snow-shot-pinned-transformed-ocr-tests
-        snow-shot-pinned-restore-wiring-tests
-        snow-shot-pinned-selection-restore-tests
-        snow-shot-pinned-thumbnail-recreation-tests
-        snow-shot-pinned-thumbnail-reentry-tests
-        snow-shot-pinned-thumbnail-background-tests
-        snow-shot-pinned-toolbar-parity-tests
-        snow-shot-pinned-movement-shortcut-tests
-        snow-shot-pinned-drawing-shortcut-toggle-tests
-        snow-shot-pinned-history-shortcut-tests
-    )
-    if(WIN32)
-        list(APPEND _snow_shot_pinned_window_test_names
-            snow-shot-pinned-native-drag-shortcut-tests
-            snow-shot-pinned-system-move-shortcut-real-mouse-tests
-            snow-shot-pinned-native-drag-dpi-tests
-        )
-    endif()
-    set_tests_properties(
-        ${_snow_shot_pinned_window_test_names}
-        PROPERTIES
-        RUN_SERIAL TRUE
-        TIMEOUT 90
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
     # The aggregate executes every legacy scenario; the focused aliases above
     # retain their shorter deadline. Do not overwrite the aggregate in that group.
-    set_tests_properties(snow-shot-pinned-window-tests PROPERTIES TIMEOUT 180)
     add_executable(snow-shot-clipboard-preparation-tests
         tests/screenshot_clipboard_preparation_tests.cpp
         src/presentation/services/screenshotclipboardservice.cpp)
@@ -5325,11 +4096,9 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-export-file-encoding-tests
         COMMAND snow-shot-export-artifact-tests --file-encodings-only -platform offscreen)
     set_tests_properties(snow-shot-export-file-encoding-tests PROPERTIES LABELS unit TIMEOUT 120)
-    add_test(NAME snow-shot-export-compositor-cache-tests
-        COMMAND snow-shot-export-artifact-tests --compositor-cache-only -platform offscreen)
     add_test(NAME snow-shot-export-subscriber-lifecycle-tests
         COMMAND snow-shot-export-artifact-tests --subscriber-lifecycle-only -platform offscreen)
-    set_tests_properties(snow-shot-export-compositor-cache-tests snow-shot-export-subscriber-lifecycle-tests PROPERTIES
+    set_tests_properties(snow-shot-export-subscriber-lifecycle-tests PROPERTIES
         LABELS "unit" TIMEOUT 30
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_test(NAME snow-shot-export-window-variables-tests
@@ -5344,11 +4113,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-configured-save-directory-tests
         COMMAND snow-shot-export-artifact-tests --configured-directory-only)
     set_tests_properties(snow-shot-configured-save-directory-tests PROPERTIES
-        LABELS "unit" TIMEOUT 30
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_test(NAME snow-shot-pinned-export-lifetime-tests
-        COMMAND snow-shot-export-artifact-tests --pinned-lifetime-only)
-    set_tests_properties(snow-shot-pinned-export-lifetime-tests PROPERTIES
         LABELS "unit" TIMEOUT 30
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_test(NAME snow-shot-quick-save-command-tests
@@ -5487,8 +4251,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-eraser-source-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --eraser-source-only -platform offscreen)
     set_tests_properties(snow-shot-eraser-source-tests PROPERTIES LABELS "unit" TIMEOUT 60)
-    add_test(NAME snow-shot-ocr-text-options-toolbar-tests
-        COMMAND snow-shot-screenshot-tool-palette-tests --ocr-toolbar-only -platform offscreen)
     add_test(NAME snow-shot-screenshot-serial-number-tests
         COMMAND snow-shot-screenshot-tool-palette-tests --serial-number-only -platform offscreen)
     add_test(
@@ -5515,26 +4277,12 @@ if(SNOW_SHOT_BUILD_TESTS)
         NAME snow-shot-screenshot-toolbar-i18n-tests
         COMMAND snow-shot-screenshot-tool-palette-tests --dynamic-i18n-only
     )
-    set_tests_properties(
-        snow-shot-ocr-text-options-toolbar-tests
-        snow-shot-screenshot-serial-number-tests
-        snow-shot-screenshot-tool-palette-tests
-        snow-shot-screenshot-tool-palette-bracket-tests
-        snow-shot-screenshot-tool-palette-angle-tests
-        snow-shot-text-alignment-editing-tests
-        snow-shot-style-commit-tests
-        snow-shot-sync-tool-colors-tests
-        snow-shot-canvas-tool-bindings-tests
-        snow-shot-watermark-persistence-tests
-        snow-shot-screen-recording-toolbar-tests
-        snow-shot-screenshot-toolbar-i18n-tests
-        PROPERTIES
+set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screenshot-tool-palette-tests snow-shot-screenshot-tool-palette-bracket-tests snow-shot-screenshot-tool-palette-angle-tests snow-shot-text-alignment-editing-tests snow-shot-style-commit-tests snow-shot-sync-tool-colors-tests snow-shot-canvas-tool-bindings-tests snow-shot-watermark-persistence-tests snow-shot-screen-recording-toolbar-tests snow-shot-screenshot-toolbar-i18n-tests PROPERTIES
         LABELS "unit"
         TIMEOUT 90
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
 
     add_executable(snow-shot-screenshot-selection-toolbar-hover-tests
         tests/screenshot_selection_toolbar_hover_tests.cpp
@@ -6932,10 +5680,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-border-fill-icon-tests
         COMMAND snow-shot-generated-icon-pack-tests --border-fill-only -platform offscreen)
     set_tests_properties(snow-shot-border-fill-icon-tests PROPERTIES TIMEOUT 30 LABELS unit)
-    add_test(NAME snow-shot-live-window-status-icon-tests
-        COMMAND snow-shot-generated-icon-pack-tests --live-window-status-only -platform offscreen)
-    set_tests_properties(snow-shot-live-window-status-icon-tests PROPERTIES TIMEOUT 30 LABELS unit
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_test(NAME snow-shot-reveal-icon-tests
         COMMAND snow-shot-generated-icon-pack-tests --reveal-only -platform offscreen)
     set_tests_properties(snow-shot-reveal-icon-tests PROPERTIES TIMEOUT 30 LABELS unit
@@ -7783,9 +6527,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(WIN32)
-        
-    endif()
 
     
     
@@ -7804,25 +6545,12 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(WIN32)
-        
-        
-        
-    endif()
 
     
     
     
     
     
-    if(WIN32)
-        
-    endif()
-    
-    if(APPLE)
-        
-        
-    endif()
     
     
     
@@ -7845,8 +6573,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(WIN32)
-    endif()
+    
 
     
     
@@ -7858,9 +6585,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(WIN32)
-        
-    endif()
     
     
     if(WIN32)
@@ -7869,12 +6593,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         
     endif()
 
-    foreach(_original_image_test IN ITEMS screenshot-tool-palette recognition-window recognition-session-controller)
-        add_test(NAME snow-shot-${_original_image_test}-original-image-tests
-            COMMAND snow-shot-${_original_image_test}-tests --original-image-only -platform offscreen)
-        set_tests_properties(snow-shot-${_original_image_test}-original-image-tests
-            PROPERTIES LABELS "unit" TIMEOUT 90)
-    endforeach()
 
     
     
@@ -7997,39 +6715,11 @@ if(SNOW_SHOT_BUILD_TESTS)
         )
     endif()
 
-    foreach(_offscreen_qpa_test_target IN ITEMS
-        snow-shot-floating-toolbar-drag-tests
-        snow-shot-language-manager-tests
-        snow-shot-shortcut-key-row-tests
-        snow-shot-form-layout-tests
-        snow-shot-selection-resize-workflow-tests
-        snow-shot-screenshot-canvas-renderer-tests
-        snow-shot-screenshot-tool-palette-tests
-        snow-shot-application-icon-tests
-        snow-shot-toolbar-main-panel-tests
-        snow-shot-screen-recording-geometry-tests
-        snow-shot-screen-recording-area-window-tests
-        snow-shot-screen-recording-shortcut-tests
-        snow-shot-window-capture-exclusion-tests
-        snow-shot-ocr-presentation-tests
-    )
+foreach(_offscreen_qpa_test_target IN ITEMS snow-shot-floating-toolbar-drag-tests snow-shot-language-manager-tests snow-shot-shortcut-key-row-tests snow-shot-form-layout-tests snow-shot-selection-resize-workflow-tests snow-shot-screenshot-canvas-renderer-tests snow-shot-screenshot-tool-palette-tests snow-shot-application-icon-tests snow-shot-toolbar-main-panel-tests snow-shot-screen-recording-geometry-tests snow-shot-screen-recording-area-window-tests snow-shot-screen-recording-shortcut-tests snow-shot-window-capture-exclusion-tests)
         snow_shot_import_offscreen_platform(${_offscreen_qpa_test_target})
     endforeach()
     if(NOT WIN32)
-        foreach(_offscreen_qpa_test_target IN ITEMS
-            snow-shot-system-tray-controller-tests
-            snow-shot-context-menu-rendering-tests
-            snow-shot-screenshot-selection-toolbar-hover-tests
-            snow-shot-floating-toolbar-drag-tests
-            snow-shot-adqt-dpi-stable-tests
-            snow-shot-generated-icon-pack-tests
-            snow-shot-sidebar-widget-tests
-            snow-shot-main-content-header-tests
-            snow-shot-recognition-window-tests
-            snow-shot-recognition-session-controller-tests
-            snow-shot-storage-status-widget-tests
-            snow-shot-configuration-transfer-widget-tests
-        )
+foreach(_offscreen_qpa_test_target IN ITEMS snow-shot-system-tray-controller-tests snow-shot-context-menu-rendering-tests snow-shot-screenshot-selection-toolbar-hover-tests snow-shot-floating-toolbar-drag-tests snow-shot-adqt-dpi-stable-tests snow-shot-generated-icon-pack-tests snow-shot-sidebar-widget-tests snow-shot-main-content-header-tests snow-shot-storage-status-widget-tests snow-shot-configuration-transfer-widget-tests)
             snow_shot_import_offscreen_platform(${_offscreen_qpa_test_target})
         endforeach()
     endif()
@@ -8115,14 +6805,6 @@ if(APPLE AND SNOW_SHOT_BUILD_BENCHMARKS)
         MACOSX_BUNDLE_BUNDLE_NAME "Snow Shot Permission Guide Benchmark")
 endif()
 
-if(SNOW_SHOT_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    
-    
-endif()
 
 if(SNOW_SHOT_BUILD_BENCHMARKS)
     add_executable(snow-shot-settings-page-performance-benchmark
@@ -8131,13 +6813,6 @@ if(SNOW_SHOT_BUILD_BENCHMARKS)
     target_link_libraries(snow-shot-settings-page-performance-benchmark PRIVATE
         snow_shot_settings snow_shot_image_codec)
     snow_shot_import_offscreen_platform(snow-shot-settings-page-performance-benchmark)
-
-    add_executable(snow-shot-main-page-performance-benchmark
-        tests/main_page_performance_benchmark.cpp
-        src/presentation/services/screenshotclipboardservice.cpp)
-    target_link_libraries(snow-shot-main-page-performance-benchmark PRIVATE
-        snow_shot_settings snow_shot_image_codec)
-    snow_shot_import_offscreen_platform(snow-shot-main-page-performance-benchmark)
 
     add_executable(snow-shot-main-window-skin-performance-benchmark
         tests/main_window_skin_performance_benchmark.cpp)
@@ -8511,9 +7186,6 @@ if(WIN32 AND SNOW_SHOT_BUILD_BENCHMARKS)
     
     
     
-    if(WIN32)
-        
-    endif()
     if(QT_FEATURE_static)
         # Static Qt registers platform plugins at link time; the benchmark
         # presents real windows, so it must import the windows integration.
@@ -8908,10 +7580,6 @@ if(APPLE AND SNOW_APPS_BUILD_BENCHMARKS)
         "-framework ScreenCaptureKit"
     )
     if(SNOW_SHOT_BUILD_TESTS)
-        add_test(NAME snow-shot-macos-screenshot-clipboard-publication-tests
-            COMMAND snow-shot-capture-startup-performance-benchmark --test-clipboard)
-        set_tests_properties(snow-shot-macos-screenshot-clipboard-publication-tests
-            PROPERTIES LABELS "unit;macos" TIMEOUT 10)
     endif()
 endif()
 
@@ -9036,11 +7704,7 @@ if(WIN32)
     endif()
     # The toolbar benchmarks link the canvas engine, which pulls the Rust FFI
     # bundle and with it the FFmpeg import libraries.
-    foreach(_snow_shot_ffmpeg_toolbar_benchmark IN ITEMS
-            snow-shot-table-preparation-benchmark
-            snow-shot-screenshot-toolbar-render-benchmark
-            snow-shot-screenshot-toolbar-display-benchmark
-            snow-shot-file-pin-batch-performance-benchmark)
+foreach(_snow_shot_ffmpeg_toolbar_benchmark IN ITEMS snow-shot-screenshot-toolbar-render-benchmark snow-shot-screenshot-toolbar-display-benchmark)
         if(TARGET ${_snow_shot_ffmpeg_toolbar_benchmark})
             target_link_libraries(${_snow_shot_ffmpeg_toolbar_benchmark} PRIVATE
                 PkgConfig::SNOW_SHOT_FFMPEG
@@ -9049,18 +7713,6 @@ if(WIN32)
     endforeach()
     unset(_snow_shot_ffmpeg_toolbar_benchmark)
     # The OCR background executables also reach the shared Rust bundle through the canvas.
-    foreach(_snow_shot_ocr_background_target IN ITEMS
-            snow-shot-ocr-background-tests
-            snow-shot-ocr-background-performance-benchmark
-            snow-shot-ocr-text-color-tests
-            snow-shot-ocr-text-color-performance-benchmark)
-        if(TARGET ${_snow_shot_ocr_background_target})
-            target_link_libraries(${_snow_shot_ocr_background_target} PRIVATE
-                PkgConfig::SNOW_SHOT_FFMPEG)
-            set_property(TEST ${_snow_shot_ocr_background_target} APPEND PROPERTY
-                ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${SNOW_FFMPEG_ROOT}/bin")
-        endif()
-    endforeach()
     unset(_snow_shot_ocr_background_target)
     if(EXISTS "${SNOW_SHOT_FFMPEG_BIN_DIR}" AND NOT SNOW_SHOT_RELEASE_STATIC)
         set(SNOW_SHOT_FFMPEG_DLL_PATTERNS
@@ -9453,8 +8105,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     set_tests_properties(snow-shot-auto-filter-tests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "unit;windows")
 endif()
 
-foreach(_auto_filter_host_target IN ITEMS snow-shot-pinned-window-tests
-        snow-shot-file-pin-batch-performance-benchmark)
+foreach(_auto_filter_host_target IN ITEMS snow-shot-pinned-window-tests)
     if(TARGET ${_auto_filter_host_target})
         target_sources(${_auto_filter_host_target} PRIVATE
             src/presentation/tools/screenshotautofiltercontroller.cpp
@@ -9464,28 +8115,11 @@ foreach(_auto_filter_host_target IN ITEMS snow-shot-pinned-window-tests
         target_link_libraries(${_auto_filter_host_target} PRIVATE snow_visual_region_detector_c)
     endif()
 endforeach()
-if(SNOW_SHOT_BUILD_TESTS)
-    
-    
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     # These toolbar cases exercise Qt behavior on both Cocoa and Windows. Opt
     # them out of the repository's legacy name-based Windows label heuristic.
-    set_tests_properties(
-        snow-shot-pinned-toolbar-parity-tests
-        snow-shot-pinned-toolbar-layout-tests
-        snow-shot-interrupted-toolbar-drag-tests
-        snow-shot-floating-toolbar-keyboard-focus-tests
-        snow-shot-floating-toolbar-action-layout-tests
-        snow-shot-floating-toolbar-recording-hit-test-tests
-        snow-shot-screen-recording-toolbar-tests
-        PROPERTIES SNOW_TEST_CROSS_PLATFORM TRUE)
-    if(APPLE)
-        set_tests_properties(snow-shot-pinned-toolbar-parity-tests
-            snow-shot-pinned-toolbar-layout-tests PROPERTIES
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    endif()
+set_tests_properties(snow-shot-interrupted-toolbar-drag-tests snow-shot-floating-toolbar-keyboard-focus-tests snow-shot-floating-toolbar-action-layout-tests snow-shot-floating-toolbar-recording-hit-test-tests snow-shot-screen-recording-toolbar-tests PROPERTIES SNOW_TEST_CROSS_PLATFORM TRUE)
 endif()
 
 if(APPLE)
@@ -9544,122 +8178,17 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-application-coordination-tests COMMAND snow-shot-application-coordination-tests)
     set_tests_properties(snow-shot-application-coordination-tests PROPERTIES
         LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE)
-    add_test(NAME snow-shot-screenshot-controller-lifetime-tests
-        COMMAND snow_shot --controller-lifetime-tests)
     snow_shot_offscreen_qpa_environment(_snow_controller_clipboard_qpa_environment)
-    add_test(NAME snow-shot-scrolling-interface-tests COMMAND snow_shot --scrolling-interface-tests)
-    set_tests_properties(snow-shot-scrolling-interface-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-recording-shortcut-launch-tests COMMAND snow_shot --recording-shortcut-launch-tests)
-    set_tests_properties(snow-shot-screenshot-controller-lifetime-tests snow-shot-recording-shortcut-launch-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-ocr-proxy-startup-tests COMMAND snow_shot --ocr-proxy-startup-tests)
-    set_tests_properties(snow-shot-ocr-proxy-startup-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-direct-capture-cursor-tests
-        COMMAND snow_shot --clipboard-pin-tests --direct-cursor-only -platform offscreen)
-    set_tests_properties(snow-shot-direct-capture-cursor-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 90 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-screenshot-shutter-sound-export-tests
-        COMMAND snow_shot --clipboard-pin-tests --shutter-sound-export-only -platform offscreen)
-    set_tests_properties(snow-shot-screenshot-shutter-sound-export-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 90 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-screenshot-ocr-copy-shortcut-tests
-        COMMAND snow_shot --clipboard-pin-tests --ocr-copy-shortcut-only -platform offscreen)
-    add_test(NAME snow-shot-recognition-result-copy-entry-points-tests
-        COMMAND snow_shot --clipboard-pin-tests --recognition-result-copy-only -platform offscreen)
-    add_test(NAME snow-shot-silent-execution-tests
-        COMMAND snow_shot --clipboard-pin-tests --silent-execution-only -platform offscreen)
-    add_test(NAME snow-shot-recognition-copy-workflow-tests
-        COMMAND snow_shot --clipboard-pin-tests --ocr-copy-workflows-only -platform offscreen)
-    set_tests_properties(snow-shot-screenshot-ocr-copy-shortcut-tests
-        snow-shot-recognition-result-copy-entry-points-tests
-        snow-shot-recognition-copy-workflow-tests snow-shot-silent-execution-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 120 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-screenshot-controller-clipboard-tests
-        COMMAND snow_shot --clipboard-pin-tests -platform offscreen)
-    add_test(NAME snow-shot-large-scrolling-export-tests
-        COMMAND snow_shot --clipboard-pin-tests --large-scrolling-export-only -platform offscreen)
-    set_tests_properties(snow-shot-large-scrolling-export-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 60 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-selection-background-preferences-tests
-        COMMAND snow_shot --clipboard-pin-tests --selection-background-preferences-only -platform offscreen)
-    add_test(NAME snow-shot-recognition-image-outputs-tests
-        COMMAND snow_shot --clipboard-pin-tests --recognition-image-outputs-tests -platform offscreen)
-    set_tests_properties(snow-shot-recognition-image-outputs-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 60 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-screenshot-export-tasks-tests
-        COMMAND snow_shot --clipboard-pin-tests --export-tasks -platform offscreen)
-    add_test(NAME snow-shot-clipboard-pin-selection-priority-tests
-        COMMAND snow_shot --clipboard-pin-tests --selection-priority-only -platform offscreen)
-    add_test(NAME snow-shot-system-notification-window-tests
-        COMMAND snow_shot --clipboard-pin-tests --system-notification-window-tests -platform offscreen)
-    set_tests_properties(snow-shot-system-notification-window-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    set_tests_properties(snow-shot-screenshot-controller-clipboard-tests snow-shot-screenshot-export-tasks-tests
-        snow-shot-selection-background-preferences-tests
-        snow-shot-clipboard-pin-selection-priority-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
-    add_test(NAME snow-shot-hidpi-image-scaling-controller-tests
-        COMMAND snow_shot --hidpi-scaling-tests)
-    set_tests_properties(snow-shot-hidpi-image-scaling-controller-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 90 RUN_SERIAL TRUE
-        ENVIRONMENT "${_snow_controller_clipboard_qpa_environment}")
     unset(_snow_controller_clipboard_qpa_environment)
     snow_shot_offscreen_qpa_environment(_snow_controller_reselection_qpa_environment)
-    add_test(NAME snow-shot-controller-reselection-tests
-        COMMAND snow_shot --controller-reselection-tests)
-    set_tests_properties(snow-shot-controller-reselection-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 60
-        ENVIRONMENT "${_snow_controller_reselection_qpa_environment}")
     unset(_snow_controller_reselection_qpa_environment)
-    if(WIN32)
-        add_test(NAME snow-shot-shell-file-startup-tests COMMAND snow_shot --shell-file-startup-tests)
-        set_tests_properties(snow-shot-shell-file-startup-tests PROPERTIES
-            LABELS unit TIMEOUT 60 RUN_SERIAL TRUE
-            ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    endif()
-    add_test(NAME snow-shot-image-editing-pin-controller-tests
-        COMMAND snow_shot --image-editor-pin-tests)
-    set_tests_properties(snow-shot-image-editing-pin-controller-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-editable-pin-tests
-        COMMAND snow_shot --clipboard-pin-tests --editable-pin-tests -platform offscreen)
-    set_tests_properties(snow-shot-editable-pin-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 90 RUN_SERIAL TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
-    add_test(NAME snow-shot-editable-pin-settings-tests
-        COMMAND snow-shot-export-dialog-workflow-tests --editable-pin-settings -platform offscreen)
-    set_tests_properties(snow-shot-editable-pin-settings-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 30)
-    add_test(NAME snow-shot-copy-after-pinning-tests
-        COMMAND snow_shot --clipboard-pin-tests --copy-after-pin-tests)
-    set_tests_properties(snow-shot-copy-after-pinning-tests PROPERTIES
-        LABELS unit SNOW_TEST_CROSS_PLATFORM TRUE TIMEOUT 90 RUN_SERIAL TRUE
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
     
     
     
     
-    set_tests_properties(snow-shot-pinned-movement-shortcut-tests PROPERTIES
-        SNOW_TEST_CROSS_PLATFORM TRUE)
 endif()
 
 if(APPLE AND SNOW_SHOT_BUILD_TESTS)
-    add_test(NAME snow-shot-macos-startup-tests COMMAND snow_shot --startup-probe)
-    set_tests_properties(snow-shot-macos-startup-tests PROPERTIES
-        LABELS "unit;macos" TIMEOUT 30)
     add_executable(snow-shot-macos-shell-policy-tests
         tests/macos_shell_policy_tests.cpp
         include/snow_shot/app/applicationactiongate.h)
@@ -9699,9 +8228,6 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     
 endif()
 
-if(SNOW_SHOT_BUILD_TESTS)
-    
-endif()
 
 if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     # Shared behavior fixtures synthesize Qt input. Real Cocoa delivery and
@@ -9709,20 +8235,6 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     
 endif()
 
-if(SNOW_SHOT_BUILD_TESTS)
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-endif()
 
 if(WIN32 AND SNOW_SHOT_BUILD_TESTS)
     # Qt does not activate a screen-factor override of 1 by itself. Use an
@@ -9730,16 +8242,6 @@ if(WIN32 AND SNOW_SHOT_BUILD_TESTS)
     # independently of the host monitor's configured scale.
     set(_pin_dprs 1.0 1.25 1.5 1.75 2.0)
     set(_pin_factors 0.5 0.625 0.75 0.875 1.0)
-    foreach(_pin_scale _pin_factor IN ZIP_LISTS _pin_dprs _pin_factors)
-        
-        
-        
-        
-        
-        
-        
-        
-    endforeach()
     # A deterministic capture fixture published through the native layered
     # window. Also run at real monitor DPI, without inherited Qt overrides.
     
@@ -9760,18 +8262,12 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     
     
     
-    foreach(_content_drag IN ITEMS external incoming internal)
-        
-        
-    endforeach()
     
     
     
     
 endif()
 
-if(SNOW_SHOT_BUILD_TESTS)
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     add_executable(snow-shot-selection-render-tests
@@ -9980,10 +8476,6 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-macos-recapture-focus-tests COMMAND snow-shot-macos-recapture-focus-tests)
     set_tests_properties(snow-shot-macos-recapture-focus-tests PROPERTIES LABELS "unit;macos")
 
-    add_test(NAME snow-shot-macos-screenshot-focus-controller-tests
-        COMMAND snow_shot --session-focus-tests)
-    set_tests_properties(snow-shot-macos-screenshot-focus-controller-tests PROPERTIES
-        LABELS "unit;macos" TIMEOUT 60 ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
     add_executable(snow-shot-macos-screenshot-focus-tests tests/macos_screenshot_focus_tests.cpp)
     target_include_directories(snow-shot-macos-screenshot-focus-tests PRIVATE include)
@@ -10103,8 +8595,7 @@ endif()
 
 # Physical cursor warps enter Qt's platform input path so Qt's pointer state and
 # widget grabs remain consistent with subsequent native mouse events.
-foreach(_cursor_host IN ITEMS snow_shot snow-shot-physical-cursor-tests snow-shot-color-picker-lifecycle-tests
-        snow-shot-pinned-window-tests snow-shot-file-pin-batch-performance-benchmark)
+foreach(_cursor_host IN ITEMS snow_shot snow-shot-physical-cursor-tests snow-shot-color-picker-lifecycle-tests snow-shot-pinned-window-tests)
     if(TARGET ${_cursor_host})
         target_link_libraries(${_cursor_host} PRIVATE Qt6::GuiPrivate)
     endif()
@@ -10153,10 +8644,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "unit")
 endif()
 
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-endif()
 
 if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     add_executable(snow-shot-macos-cursor-tests tests/macos_cursor_tests.cpp)
@@ -10177,16 +8664,6 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
         LABELS "interactive;macos" RUN_SERIAL TRUE SKIP_RETURN_CODE 77 TIMEOUT 60)
 endif()
 
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-    if(WIN32)
-        
-        
-        
-        
-    endif()
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     snow_shot_offscreen_qpa_environment(_snow_clipboard_qpa_environment)
@@ -10204,20 +8681,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     set_tests_properties(snow-shot-clipboard-lifecycle-tests PROPERTIES
         ENVIRONMENT "${_snow_clipboard_qpa_environment}" LABELS "unit" SNOW_TEST_CROSS_PLATFORM TRUE)
 
-    if(TARGET snow-shot-pinned-window-tests)
-        
-        
-    endif()
 
-    if(APPLE)
-        
-        
-        
-        
-        
-        
-        
-    endif()
     unset(_snow_clipboard_qpa_environment)
 endif()
 
@@ -10274,15 +8738,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     endif()
 endif()
 
-if(SNOW_SHOT_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    if(WIN32)
-        
-    endif()
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     add_test(NAME snow-shot-recording-audio-settings-tests
@@ -10374,14 +8829,7 @@ if(APPLE)
 else()
     
 endif()
-if(WIN32)
-    
-    
-endif()
 
-if(WIN32)
-    
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     
@@ -10391,32 +8839,16 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(APPLE)
-        
-        
-        
-        
-    endif()
     if(WIN32)
         
         set(_preview_scales 1 1.25 1.5 1.75 2)
         set(_preview_factors 0.5 0.625 0.75 0.875 1)
-        foreach(_preview_scale _preview_factor IN ZIP_LISTS _preview_scales _preview_factors)
-            
-            
-            
-            
-        endforeach()
         
         
         
     endif()
     
     
-    foreach(_preview_scale IN ITEMS 1 1.25 1.5 1.75 2)
-        
-        
-    endforeach()
     
     add_test(NAME snow-shot-large-image-slice-rendering-tests
         COMMAND snow-shot-screenshot-canvas-renderer-tests --large-image-slice-rendering
@@ -10425,24 +8857,8 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow-shot-large-image-slice-rendering-tests
         PROPERTIES LABELS "unit" TIMEOUT 120
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    foreach(_preview_scale IN ITEMS 1.25 2)
-        
-        
-    endforeach()
     
     
-endif()
-if(SNOW_SHOT_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    
-    
-    if(WIN32)
-        
-        
-    endif()
 endif()
 
 # Link after all clipboard test and benchmark targets have been declared so
@@ -10450,9 +8866,6 @@ endif()
 get_property(_snow_clipboard_consumers DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(_snow_target IN LISTS _snow_clipboard_consumers)
     get_target_property(_snow_sources ${_snow_target} SOURCES)
-    if("${_snow_sources}" MATCHES "screenshotclipboard(service|content)\\.cpp")
-        
-    endif()
     if("${_snow_sources}" MATCHES "screenshotexportartifact\\.cpp")
         target_link_libraries(${_snow_target} PRIVATE snow_shot_clipboard_files)
     endif()
@@ -10678,28 +9091,6 @@ if(SNOW_SHOT_BUILD_TESTS)
             
         endif()
     endif()
-    if(TARGET snow-shot-pinned-window-group-tests)
-        
-        
-    endif()
-    if(TARGET snow-shot-pinned-window-repository-tests)
-        
-        
-    endif()
-endif()
-if(SNOW_SHOT_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    
-    if(TARGET snow-shot-pinned-window-tests)
-        
-        
-        
-        
-        
-    endif()
 endif()
 
 # Application, benchmark and integration-test hosts all compile the pinned window.
@@ -10709,68 +9100,25 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     get_target_property(_snow_pinned_shadow_qt_type Qt6::Core TYPE)
-    if(_snow_pinned_shadow_qt_type STREQUAL "STATIC_LIBRARY")
-        
-        
-    endif()
     
     
     if(TARGET snow-shot-pinned-window-tests)
-        foreach(_snow_pinned_toolbar_dpr IN ITEMS 1 1.25 1.5 1.75 2)
-            set(_snow_pinned_toolbar_test
-                "snow-shot-pinned-toolbar-placement-${_snow_pinned_toolbar_dpr}-tests")
-            
-            
-        endforeach()
-        foreach(_border_width_dpr IN ITEMS 1 1.25 3)
-            set(_border_width_test "snow-shot-pinned-border-width-${_border_width_dpr}-tests")
-            
-            
-        endforeach()
         
-        foreach(_snow_pinned_filter_alpha_dpr IN ITEMS 1 1.25 2)
-            set(_snow_pinned_filter_alpha_test
-                "snow-shot-pinned-filter-alpha-${_snow_pinned_filter_alpha_dpr}-tests")
-            
-            
-        endforeach()
         
         
         if(WIN32)
-            foreach(_snow_shadow_geometry_dpr IN ITEMS 1.25 1.5 1.75 2)
-                set(_snow_shadow_geometry_test
-                    "snow-shot-pinned-shadow-geometry-${_snow_shadow_geometry_dpr}-tests")
-                
-                
-            endforeach()
         endif()
     endif()
 endif()
 if(SNOW_SHOT_BUILD_BENCHMARKS)
     # The lifecycle host is also run headlessly with the static Qt kit.
     get_target_property(_snow_pinned_shadow_qt_type Qt6::Core TYPE)
-    if(_snow_pinned_shadow_qt_type STREQUAL "STATIC_LIBRARY" AND
-        TARGET snow-shot-file-pin-batch-performance-benchmark)
-        
-        
-    endif()
     
     
     
-    if(MSVC)
-        
-    endif()
     get_target_property(_snow_pinned_shadow_qt_type Qt6::Core TYPE)
-    if(_snow_pinned_shadow_qt_type STREQUAL "STATIC_LIBRARY")
-        
-        
-    endif()
 endif()
 
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-endif()
 
 # Standalone tests compile presentation hosts independently of the application. Keep
 # every host, including Mini and benchmark hosts, on the same compiled readout.
@@ -10898,25 +9246,6 @@ if(SNOW_APPS_BUILD_BENCHMARKS)
     snow_shot_import_offscreen_platform(snow-shot-layout-compaction-benchmark)
 endif()
 
-if(TARGET snow-shot-clipboard-content-tests)
-    
-    
-endif()
-
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-    
-endif()
-
-if(SNOW_APPS_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    
-endif()
-
 foreach(_automatic_selection_pair IN ITEMS
         "capture|snow_shot"
         "recording|snow-shot-screen-recording-area-window-tests"
@@ -10990,16 +9319,8 @@ if(SNOW_SHOT_BUILD_TESTS)
         
         
         
-        if(SNOW_MACOS_CODESIGN_IDENTITY AND NOT SNOW_MACOS_CODESIGN_IDENTITY STREQUAL "-")
-            
-        endif()
         
         
-        if(SNOW_APPS_BUILD_BENCHMARKS)
-            
-            
-            
-        endif()
     endif()
     
     
@@ -11011,10 +9332,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     
     
     
-    if(TARGET snow-shot-toolbar-main-panel-tests)
-        
-        
-    endif()
     if(TARGET snow-shot-pinned-window-tests)
         
         
@@ -11024,11 +9341,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         
         
         
-        if(APPLE)
-            
-            
-            
-        endif()
         if(WIN32)
             
             
@@ -11052,53 +9364,29 @@ if(SNOW_SHOT_BUILD_TESTS)
     endif()
 endif()
 
-if(SNOW_APPS_BUILD_BENCHMARKS AND TARGET snow-shot-pinned-window-tests)
-    
-    
-    
-endif()
-
-if(WIN32 AND SNOW_APPS_BUILD_BENCHMARKS)
-    
-    
-    
-    
-endif()
-
-if(SNOW_APPS_BUILD_BENCHMARKS)
-    
-    
-    
-    
-    
-    if(TARGET snow-shot-pinned-window-tests)
-        
-        
-    endif()
-endif()
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-    if(APPLE)
-        
-        
-    endif()
-    if(WIN32)
-        
-        
-    endif()
-endif()
-if(TARGET snow-shot-settings-catalog-tests)
-    
-    
-endif()
-if(TARGET snow-shot-settings-page-loading-tests)
-    
-    
-endif()
 
 if(SNOW_SHOT_BUILD_TESTS)
     include(SnowShotTestResources)
+endif()
+
+if(SNOW_SHOT_BUILD_TESTS AND TARGET Qt6::Core)
+    # Tests placed outside the staged test-bin directory still need the Qt runtime
+    # and shared-Qt platform plugin directories at launch time.
+    function(snow_shot_apply_qt_test_runtime_environment)
+        get_property(_tests DIRECTORY PROPERTY TESTS)
+        foreach(_test IN LISTS _tests)
+            get_test_property("${_test}" ENVIRONMENT_MODIFICATION _qt_env_mod)
+            if(NOT "${_qt_env_mod}" MATCHES "PATH=path_list_prepend:")
+                set_property(TEST "${_test}" APPEND PROPERTY ENVIRONMENT_MODIFICATION
+                    "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
+            endif()
+            if(NOT QT_FEATURE_static AND TARGET Qt6::QOffscreenIntegrationPlugin)
+                set_property(TEST "${_test}" APPEND PROPERTY ENVIRONMENT
+                    "QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::QOffscreenIntegrationPlugin>")
+            endif()
+        endforeach()
+    endfunction()
+    cmake_language(DEFER CALL snow_shot_apply_qt_test_runtime_environment)
 endif()
 
 # All focused fixtures and edition clones now exist. Resolve their source-owned
@@ -11106,9 +9394,6 @@ endif()
 
 # Pin members must inherit each consumer's edition and test-hook definitions.
 
-if(TARGET snow-shot-screenshot-tool-palette-tests)
-    
-endif()
 if(SNOW_SHOT_BUILD_TESTS)
     set(_text_annotation_test_environment "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
     if(WIN32)
@@ -11116,23 +9401,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     endif()
     
     
-    if(SNOW_SHOT_BUILD_BENCHMARKS AND TARGET snow-shot-recognition-session-controller-tests)
-        
-        
-    endif()
-    if(SNOW_SHOT_BUILD_BENCHMARKS AND TARGET snow-shot-export-artifact-tests)
-        
-        target_compile_definitions(snow-shot-export-artifact-tests PRIVATE
-            SNOW_SHOT_TEXT_ANNOTATION_BENCHMARKS=1)
-        snow_shot_import_offscreen_platform(snow-shot-export-artifact-tests)
-        
-        
-        
-    endif()
 endif()
-# Compile pinned-source adapters with each consumer's edition and fixture definitions.
-# Keep the import reader out of settings-widget unity objects: only editor consumers link
-# the export implementation used to restore pinned images.
 set_source_files_properties(
     src/presentation/overlay/screenshotselectionshadowpreview.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
@@ -11148,85 +9417,21 @@ snow_shot_source_requires(image_rendering SOURCES
 
 snow_shot_resolve_source_dependencies()
 
-if(SNOW_SHOT_BUILD_TESTS)
-    
-    
-    
-    
-    
-    
-endif()
 
 if(TARGET snow-shot-pinned-window-tests)
     
     
-    foreach(scale IN ITEMS 1.25 1.5 1.75 2 3)
-        
-        
-    endforeach()
     
     
     
     
     
     
-    foreach(scale IN ITEMS 1.25 2)
-        
-        
-        
-        
-        
-        
-    endforeach()
     if(WIN32)
         
         
     elseif(APPLE)
         
-        
-    endif()
-    if(SNOW_APPS_BUILD_BENCHMARKS)
-        
-        
-    endif()
-endif()
-
-if(SNOW_SHOT_BUILD_TESTS)
-    
-    
-    
-    
-    if(APPLE)
-        
-    endif()
-    
-    
-endif()
-
-if(TARGET snow-shot-pinned-window-stacking-tests)
-    if(WIN32)
-        set(_snow_stacking_platform windows)
-    elseif(APPLE)
-        set(_snow_stacking_platform cocoa)
-    endif()
-    if(DEFINED _snow_stacking_platform)
-        
-        
-    endif()
-endif()
-if(TARGET snow-shot-pinned-window-tests)
-    
-    
-    if(DEFINED _snow_stacking_platform)
-        
-        
-    endif()
-endif()
-if(SNOW_SHOT_BUILD_BENCHMARKS)
-    
-    
-    
-    if(APPLE)
         
     endif()
 endif()

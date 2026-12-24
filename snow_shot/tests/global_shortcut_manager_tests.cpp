@@ -36,30 +36,20 @@ namespace shortcuts = snow_shot::shortcuts;
 
 constexpr std::array ALL_ACTIONS{
     GlobalShortcutAction::Screenshot,
-    GlobalShortcutAction::ScreenshotPinToScreen,
-    GlobalShortcutAction::ScreenshotOcr,
-    GlobalShortcutAction::ScreenshotOcrCopy,
     GlobalShortcutAction::ScreenshotScrolling,
     GlobalShortcutAction::ScreenshotCopy,
     GlobalShortcutAction::ScreenshotSave,
     GlobalShortcutAction::ScreenshotQuickSave,
-    GlobalShortcutAction::ScreenshotPinWindowToScreen,
     GlobalShortcutAction::ScreenshotFullScreen,
     GlobalShortcutAction::ScreenshotFocusedWindow,
     GlobalShortcutAction::ScreenRecord,
     GlobalShortcutAction::ScreenRecordCopy,
     GlobalShortcutAction::OpenScreenRecordingFolder,
-    GlobalShortcutAction::OpenPinToScreenManagement,
     GlobalShortcutAction::GlobalCanvas,
-    GlobalShortcutAction::SwitchWindowGroup,
     GlobalShortcutAction::OpenSettings,
-    GlobalShortcutAction::PinClipboardContent,
 #ifdef Q_OS_WIN
     GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
 #endif
-    GlobalShortcutAction::PinSelectedFiles,
-    GlobalShortcutAction::RestoreLastClosedWindows,
-    GlobalShortcutAction::HideShowAllWindows,
     GlobalShortcutAction::ToggleGlobalShortcuts,
     GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
 };
@@ -472,14 +462,12 @@ void remoteBindingsReconcileAsOneConfiguration() {
 void screenshotQuickActionShortcutsRegisterActivateAndPersist() {
     const std::array actions{GlobalShortcutAction::ScreenshotScrolling,
                              GlobalShortcutAction::ScreenshotSave,
-                             GlobalShortcutAction::ScreenshotQuickSave,
-                             GlobalShortcutAction::ScreenshotPinWindowToScreen};
+                             GlobalShortcutAction::ScreenshotQuickSave};
     const std::array bindings{
         shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F9"), QStringLiteral("Shift+F9")},
         shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F10"), QStringLiteral("Shift+F10")},
-        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F11"), QStringLiteral("Shift+F11")},
-        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F12"),
-                                       QStringLiteral("Shift+F12")}};
+        shortcuts::ShortcutBindingList{QStringLiteral("Ctrl+Alt+F11"),
+                                       QStringLiteral("Shift+F11")}};
     {
         auto backend = std::make_unique<FakeBackend>();
         auto* input = backend.get();
@@ -512,8 +500,7 @@ void screenshotQuickActionShortcutsRegisterActivateAndPersist() {
     const snow_shot::storage::ShortcutSettings settings;
     require(settings.screenshotScrolling() == bindings[0] &&
                 settings.screenshotSave() == bindings[1] &&
-                settings.screenshotQuickSave() == bindings[2] &&
-                settings.screenshotPinWindowToScreen() == bindings[3],
+                settings.screenshotQuickSave() == bindings[2],
             "screenshot actions persist under distinct settings keys");
     for (std::size_t i = 0; i < actions.size(); ++i) {
         require(restored.state(actions[i]).shortcuts == bindings[i] &&
@@ -525,42 +512,6 @@ void screenshotQuickActionShortcutsRegisterActivateAndPersist() {
     }
 }
 
-void switchGroupShortcutPersistsAndReportsBinding() {
-    constexpr auto action = GlobalShortcutAction::SwitchWindowGroup;
-    const shortcuts::ShortcutBindingList keys{QStringLiteral("Ctrl+Alt+F8"),
-                                              QStringLiteral("Shift+F9")};
-    {
-        auto backend = std::make_unique<FakeBackend>();
-        auto* input = backend.get();
-        GlobalShortcutManager manager(std::move(backend), nullptr, [] { return false; });
-        manager.initialize();
-        require(manager.state(action).shortcuts.isEmpty(), "switcher starts unset");
-        require(manager.setShortcuts(action, keys), "set both switcher bindings");
-        int received = 0;
-        int actions = 0;
-        QObject::connect(&manager, &GlobalShortcutManager::bindingActivated, &manager,
-                         [&](GlobalShortcutAction a, int id) {
-                             if (a == action)
-                                 received = id;
-                         });
-        QObject::connect(&manager, &GlobalShortcutManager::activated, &manager,
-                         [&](GlobalShortcutAction a) {
-                             if (a == action)
-                                 ++actions;
-                         });
-        for (auto it = input->registrations.cbegin(); it != input->registrations.cend(); ++it) {
-            if (!keys.contains(it.value()))
-                continue;
-            input->handler(it.key());
-            require(received == it.key(), "exact native binding is delivered");
-        }
-        require(actions == 2, "legacy activation remains once per press");
-    }
-    GlobalShortcutManager restored(std::make_unique<FakeBackend>(), nullptr, [] { return false; });
-    restored.initialize();
-    require(restored.state(action).shortcuts == keys, "switcher bindings survive reload");
-    require(restored.setShortcuts(action, {}), "clear switcher fixture");
-}
 #ifdef Q_OS_WIN
 UINT observedModifiers = 0;
 BOOL WINAPI fakeRegisterGroupShortcut(HWND, int, UINT modifiers, UINT) {
@@ -616,74 +567,6 @@ void nativeGroupKeyStateUsesEveryShortcutKey() {
 }
 #endif
 
-void pinnedManagementShortcutCanBeAssignedAndRestored() {
-    constexpr auto action = GlobalShortcutAction::OpenPinToScreenManagement;
-    const shortcuts::ShortcutBinding binding{QStringLiteral("Ctrl+F8")};
-    {
-        auto backend = std::make_unique<FakeBackend>();
-        auto* input = backend.get();
-        GlobalShortcutManager manager(std::move(backend), nullptr, [] { return false; });
-        manager.initialize();
-        require(manager.state(action).status == GlobalShortcutStatus::Unset &&
-                    manager.state(action).shortcuts.isEmpty(),
-                "pinned management must have no default global hotkey");
-        clearAll(manager);
-        require(manager.setShortcuts(action, {binding}) &&
-                    manager.state(action).status == GlobalShortcutStatus::Registered &&
-                    input->registrations.size() == 1,
-                "pinned management must register an assigned global hotkey");
-        bool activated = false;
-        QObject::connect(&manager, &GlobalShortcutManager::activated, &manager,
-                         [&](GlobalShortcutAction received) { activated = received == action; });
-        input->handler(input->registrations.constBegin().key());
-        require(activated, "pinned management hotkey must dispatch its action");
-    }
-    auto backend = std::make_unique<FakeBackend>();
-    GlobalShortcutManager restored(std::move(backend), nullptr, [] { return false; });
-    restored.initialize();
-    require(restored.state(action).status == GlobalShortcutStatus::Registered &&
-                restored.state(action).shortcuts == shortcuts::ShortcutBindingList{binding},
-            "pinned management hotkey must survive manager recreation");
-    require(restored.setShortcuts(action, {}), "clear pinned management hotkey fixture");
-}
-
-void hideShowAllWindowsShortcutCanBeAssignedAndRestored() {
-    constexpr auto action = GlobalShortcutAction::HideShowAllWindows;
-    const shortcuts::ShortcutBinding binding{QStringLiteral("Ctrl+Alt+F8")};
-    {
-        auto backend = std::make_unique<FakeBackend>();
-        auto* input = backend.get();
-        GlobalShortcutManager manager(std::move(backend), nullptr, [] { return false; });
-        manager.initialize();
-        require(manager.state(action).status == GlobalShortcutStatus::Unset &&
-                    manager.state(action).shortcuts.isEmpty(),
-                "hide/show all windows must have no default global hotkey");
-        clearAll(manager);
-        require(manager.setShortcuts(action, {binding}) &&
-                    manager.state(action).status == GlobalShortcutStatus::Registered &&
-                    input->registrations.size() == 1,
-                "hide/show all windows must register an assigned global hotkey");
-        int activations = 0;
-        QObject::connect(&manager, &GlobalShortcutManager::activated, &manager,
-                         [&](GlobalShortcutAction received) {
-                             require(received == action, "hide/show hotkey dispatches its action");
-                             ++activations;
-                         });
-        input->handler(input->registrations.constBegin().key());
-        require(activations == 1, "hide/show hotkey activates exactly once");
-        require(snow_shot::storage::ShortcutSettings().hideShowAllWindows() ==
-                    shortcuts::ShortcutBindingList{binding},
-                "hide/show bindings must persist through the typed settings adapter");
-    }
-    auto backend = std::make_unique<FakeBackend>();
-    GlobalShortcutManager restored(std::move(backend), nullptr, [] { return false; });
-    restored.initialize();
-    require(restored.state(action).status == GlobalShortcutStatus::Registered &&
-                restored.state(action).shortcuts == shortcuts::ShortcutBindingList{binding},
-            "hide/show all windows hotkey must survive manager recreation");
-    require(restored.setShortcuts(action, {}), "clear hide/show all windows hotkey fixture");
-}
-
 void hiddenFloatingToolsPreserveGlobalShortcuts() {
     namespace storage = snow_shot::storage;
     const storage::ScreenshotToolbarSettings settings;
@@ -694,9 +577,9 @@ void hiddenFloatingToolsPreserveGlobalShortcuts() {
         hidden.hidden.append(position);
     hidden.positions.clear();
     constexpr std::array actions{
-        GlobalShortcutAction::Screenshot,          GlobalShortcutAction::ScreenshotPinToScreen,
-        GlobalShortcutAction::ScreenshotOcr,       GlobalShortcutAction::ScreenshotOcrCopy,
-        GlobalShortcutAction::ScreenshotScrolling, GlobalShortcutAction::ScreenRecord,
+        GlobalShortcutAction::Screenshot,
+        GlobalShortcutAction::ScreenshotScrolling,
+        GlobalShortcutAction::ScreenRecord,
     };
     for (const bool initiallyHidden : {false, true}) {
         require(settings.setLayout(kind, initiallyHidden ? hidden : original),
@@ -2181,12 +2064,9 @@ int main(int argc, char** argv) {
     }
     screenshotQuickActionShortcutsRegisterActivateAndPersist();
     remoteBindingsReconcileAsOneConfiguration();
-    switchGroupShortcutPersistsAndReportsBinding();
 #ifdef Q_OS_WIN
     nativeGroupKeyStateUsesEveryShortcutKey();
 #endif
-    pinnedManagementShortcutCanBeAssignedAndRestored();
-    hideShowAllWindowsShortcutCanBeAssignedAndRestored();
     globalCanvasShortcutCanBeAssignedAndRestored();
     globalCanvasFullscreenGateTracksSession();
     backendAvailabilityInvalidatesOwnershipAndRecovers();

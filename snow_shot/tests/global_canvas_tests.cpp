@@ -351,7 +351,6 @@ void canvasCollectionBehavior() {
     require(canvasLevel < captureWindowLevel({CaptureFamily::GlobalCanvas, kToolbarLayer}) &&
                 captureWindowLevel({CaptureFamily::GlobalCanvas, 1000}) <
                     captureWindowLevel({CaptureFamily::Screenshot, 0}) &&
-                pinnedWindowLevel() < captureWindowLevel({CaptureFamily::Recording, 0}) &&
                 captureWindowLevel({CaptureFamily::Recording, 1000}) <
                     captureWindowLevel({CaptureFamily::Screenshot, 0}),
             "canvas tools remain above the canvas and below screenshot windows");
@@ -362,11 +361,8 @@ void canvasCollectionBehavior() {
     const auto screenshotLevel = CGWindowLevelForKey(kCGScreenSaverWindowLevelKey);
     require(captureWindowLevel({CaptureFamily::Screenshot, 0}) == screenshotLevel &&
                 captureWindowLevel({CaptureFamily::Recording, 0}) ==
-                    screenshotLevel - kCaptureBandSize &&
-                pinnedWindowLevel() > captureWindowLevel({CaptureFamily::DesktopToolbar, 1000}) &&
-                captureWindowLevel({CaptureFamily::Pinned, 1000}) <
-                    CGWindowLevelForKey(kCGDraggingWindowLevelKey),
-            "screenshot, recording, and pin windows use separate native level bands");
+                    screenshotLevel - kCaptureBandSize,
+            "screenshot and recording windows use separate native level bands");
     QWindow canvas;
     canvas.setProperty(kScreenshotLayer, kOverlayLayer);
     canvas.setProperty(kCaptureFamily, static_cast<int>(CaptureFamily::GlobalCanvas));

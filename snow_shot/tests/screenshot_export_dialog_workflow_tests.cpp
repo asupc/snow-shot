@@ -390,38 +390,7 @@ void saveDialogDoesNotResurrectPopover() {
             "closing Save as File must not resurrect a popover that its controller has dismissed");
 }
 
-void editablePinPersistence() {
-    constexpr auto binding =
-        settings::SettingsSwitchBinding::ScreenshotKeepAnnotationsEditableAfterPinningToScreen;
-    const QString key =
-        QStringLiteral("screenshot/keep_annotations_editable_after_pinning_to_screen");
-    const storage::ScreenshotSettings adapter;
-    snow_shot::presentation::GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    settings::SettingsRuntimeSession session(settings::builtInSettingsRegistry(), backend);
-    require(!adapter.keepAnnotationsEditableAfterPinningToScreen() &&
-                !backend.switchValue(binding) && backend.switchEnabled(binding) &&
-                !storage::ConfigurationSchema::defaultValue(key).toBool() &&
-                !storage::ConfigurationSchema::normalize(key, QStringLiteral("true")).valid,
-            "editable pins default off and reject non-boolean values");
-    require(session.applySwitchValue(binding, true) &&
-                adapter.keepAnnotationsEditableAfterPinningToScreen() &&
-                backend.switchValue(binding) &&
-                storage::ApplicationStorage::instance().configuration().flushNow().success,
-            "editable pins round-trip through the settings session");
-    storage::ConfigurationStore reloaded(
-        QDir(storage::ApplicationStorage::instance().configurationDirectory())
-            .filePath(QStringLiteral("config.json")),
-        true, true, 60000);
-    require(reloaded.value(key).toBool(), "editable pin preference survives reload");
-    require(backend.resetSection(settings::SettingsSectionReset::ScreenshotSettings) &&
-                !adapter.keepAnnotationsEditableAfterPinningToScreen() &&
-                !backend.switchValue(binding),
-            "interaction reset restores editable pins to false");
-}
-
 void persistence(const QTemporaryDir& temp) {
-    editablePinPersistence();
     const QString key = QStringLiteral("screenshot/save_as_file_dialog");
     require(storage::ConfigurationSchema::defaultValue(key).toString() == QStringLiteral("system"),
             "system must be the default");
@@ -437,44 +406,44 @@ void persistence(const QTemporaryDir& temp) {
             "dialog setting did not persist");
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
-    constexpr auto pinCopyBinding =
-        settings::exportTaskBinding(storage::ExportTrigger::ScreenshotPin);
-    const auto* field = settings::builtInSettingsRegistry().fieldForMultiSelect(pinCopyBinding);
+    constexpr auto airDropTaskBinding =
+        settings::exportTaskBinding(storage::ExportTrigger::ScreenshotAirDrop);
+    const auto* field = settings::builtInSettingsRegistry().fieldForMultiSelect(airDropTaskBinding);
     require(field && field->sectionId == QStringLiteral("export-tasks") &&
                 field->reset == settings::SettingsSectionReset::ExportTasks,
-            "pin follow-ups belong to export tasks");
+            "AirDrop follow-ups belong to export tasks");
     settings::SettingsRuntimeSession session(settings::builtInSettingsRegistry(), backend);
     const QVariantList selected{QStringLiteral("copy_to_clipboard.normal"),
                                 QStringLiteral("auto_save"), QStringLiteral("auto_save.scrolling")};
     const QVariantList stored{selected[1], selected[0], selected[2]};
-    require(session.applyMultiSelectValue(pinCopyBinding, selected) &&
-                backend.multiSelectValue(pinCopyBinding) == stored &&
+    require(session.applyMultiSelectValue(airDropTaskBinding, selected) &&
+                backend.multiSelectValue(airDropTaskBinding) == stored &&
                 !session.state(field->id).busy &&
-                adapter.exportTasks(storage::ExportTrigger::ScreenshotPin,
+                adapter.exportTasks(storage::ExportTrigger::ScreenshotAirDrop,
                                     storage::ScreenshotType::Normal) ==
                     (storage::ExportTask::CopyImage | storage::ExportTask::AutoSave) &&
-                adapter.exportTasks(storage::ExportTrigger::ScreenshotPin,
+                adapter.exportTasks(storage::ExportTrigger::ScreenshotAirDrop,
                                     storage::ScreenshotType::Scrolling) ==
                     storage::ExportTask::AutoSave &&
                 storage::ApplicationStorage::instance().configuration().flushNow().success,
-            "multiple pin tasks round-trip through the session and adapter");
+            "multiple AirDrop tasks round-trip through the session and adapter");
     require(backend.resetSection(settings::SettingsSectionReset::ScreenshotSettings) &&
                 backend.resetSection(settings::SettingsSectionReset::ScreenshotOutput) &&
                 adapter.saveAsFileDialog() == QStringLiteral("system") &&
-                backend.multiSelectValue(pinCopyBinding) == stored,
+                backend.multiSelectValue(airDropTaskBinding) == stored,
             "screenshot interaction and image export resets preserve export tasks");
     const QVariantList scopedOnly{QStringLiteral("auto_save.scrolling")};
-    require(session.applyMultiSelectValue(pinCopyBinding, scopedOnly) &&
-                backend.multiSelectValue(pinCopyBinding) == scopedOnly &&
-                !adapter.exportTasks(storage::ExportTrigger::ScreenshotPin,
+    require(session.applyMultiSelectValue(airDropTaskBinding, scopedOnly) &&
+                backend.multiSelectValue(airDropTaskBinding) == scopedOnly &&
+                !adapter.exportTasks(storage::ExportTrigger::ScreenshotAirDrop,
                                      storage::ScreenshotType::Normal) &&
-                adapter.exportTasks(storage::ExportTrigger::ScreenshotPin,
+                adapter.exportTasks(storage::ExportTrigger::ScreenshotAirDrop,
                                     storage::ScreenshotType::Scrolling) ==
                     storage::ExportTask::AutoSave,
             "clearing the all-types selection preserves the scrolling selection");
     require(adapter.setCopyImageFileToClipboard(true) &&
                 backend.resetSection(settings::SettingsSectionReset::ExportTasks) &&
-                backend.multiSelectValue(pinCopyBinding).isEmpty() &&
+                backend.multiSelectValue(airDropTaskBinding).isEmpty() &&
                 adapter.copyImageFileToClipboard(),
             "the task reset leaves image export preferences intact");
 
@@ -4044,12 +4013,6 @@ int main(int argc, char* argv[]) {
             ScreenshotExportCoordinator::shared().shutdown();
             storage::ApplicationStorage::instance().shutdown();
             std::cout << "Export dialog shortcut tests passed\n";
-            return 0;
-        }
-        if (app.arguments().contains(QStringLiteral("--editable-pin-settings"))) {
-            editablePinPersistence();
-            ScreenshotExportCoordinator::shared().shutdown();
-            storage::ApplicationStorage::instance().shutdown();
             return 0;
         }
         shortcutPopupInteraction(owner, temp);

@@ -329,18 +329,6 @@
             <translation>Cancel screenshot</translation>
         </message>
         <message>
-            <source>Convert to HTML</source>
-            <translation>Convert to HTML</translation>
-        </message>
-        <message>
-            <source>Convert to Markdown</source>
-            <translation>Convert to Markdown</translation>
-        </message>
-        <message>
-            <source>Document recognition</source>
-            <translation>Document recognition</translation>
-        </message>
-        <message>
             <source>Drag tools here to hide them from the screenshot toolbar</source>
             <translation>Drag tools here to hide them from the screenshot toolbar</translation>
         </message>
@@ -357,24 +345,8 @@
             <translation>Hidden tools</translation>
         </message>
         <message>
-            <source>Image editing</source>
-            <translation>Image editing</translation>
-        </message>
-        <message>
-            <source>LaTeX formula recognition</source>
-            <translation>LaTeX formula recognition</translation>
-        </message>
-        <message>
             <source>No hidden tools</source>
             <translation>No hidden tools</translation>
-        </message>
-        <message>
-            <source>Pin to screen</source>
-            <translation>Pin to screen</translation>
-        </message>
-        <message>
-            <source>Pin window to screen</source>
-            <translation>Pin window to screen</translation>
         </message>
         <message>
             <source>Print</source>
@@ -400,40 +372,12 @@
             <source>Scrolling screenshot</source>
             <translation>Scrolling screenshot</translation>
         </message>
-        <message>
-            <source>Table recognition</source>
-            <translation>Table recognition</translation>
-        </message>
-        <message>
-            <source>Text recognition</source>
-            <translation>Text recognition</translation>
-        </message>
-        <message>
-            <source>Text translation</source>
-            <translation>Text translation</translation>
-        </message>
-        <message>
-            <source>Upload to cloud</source>
-            <translation>Upload to cloud</translation>
-        </message>
     </context>
     <context>
         <name>SettingsBackend</name>
         <message>
             <source>Another clipboard operation replaced the log export</source>
             <translation>Another clipboard operation replaced the log export</translation>
-        </message>
-        <message>
-            <source>Could not restore the Windows context menu preference</source>
-            <translation>Could not restore the Windows context menu preference</translation>
-        </message>
-        <message>
-            <source>Enter a valid HTTP or HTTPS server address without credentials, a query, or a fragment</source>
-            <translation>Enter a valid HTTP or HTTPS server address without credentials, a query, or a fragment</translation>
-        </message>
-        <message>
-            <source>Enter a valid HTTP proxy address, for example http://127.0.0.1:7890</source>
-            <translation>Enter a valid HTTP proxy address, for example http://127.0.0.1:7890</translation>
         </message>
         <message>
             <source>Language %1 is unavailable on this device</source>
@@ -450,10 +394,6 @@
         <message>
             <source>The setting could not be saved</source>
             <translation>The setting could not be saved</translation>
-        </message>
-        <message>
-            <source>Translation service is unavailable</source>
-            <translation>Translation service is unavailable</translation>
         </message>
     </context>
     <context>
@@ -475,10 +415,6 @@
             <translation>10</translation>
         </message>
         <message>
-            <source>1080p</source>
-            <translation>1080p</translation>
-        </message>
-        <message>
             <source>120</source>
             <translation>120</translation>
         </message>
@@ -491,16 +427,8 @@
             <translation>24</translation>
         </message>
         <message>
-            <source>2K</source>
-            <translation>2K</translation>
-        </message>
-        <message>
             <source>30</source>
             <translation>30</translation>
-        </message>
-        <message>
-            <source>480p</source>
-            <translation>480p</translation>
         </message>
         <message>
             <source>4K</source>
@@ -515,28 +443,12 @@
             <translation>60</translation>
         </message>
         <message>
-            <source>720p</source>
-            <translation>720p</translation>
-        </message>
-        <message>
             <source>83</source>
             <translation>83</translation>
         </message>
         <message>
-            <source>API URL</source>
-            <translation>API URL</translation>
-        </message>
-        <message>
-            <source>API configuration</source>
-            <translation>API configuration</translation>
-        </message>
-        <message>
             <source>API for detecting window child elements</source>
             <translation>API for detecting window child elements</translation>
-        </message>
-        <message>
-            <source>API key</source>
-            <translation>API key</translation>
         </message>
         <message>
             <source>AVIF</source>
@@ -547,20 +459,12 @@
             <translation>About</translation>
         </message>
         <message>
-            <source>Above normal</source>
-            <translation>Above normal</translation>
-        </message>
-        <message>
             <source>Accessibility</source>
             <translation>Accessibility</translation>
         </message>
         <message>
             <source>Account</source>
             <translation>Account</translation>
-        </message>
-        <message>
-            <source>Accuracy first</source>
-            <translation>Accuracy first</translation>
         </message>
         <message>
             <source>Action toolbar</source>
@@ -575,20 +479,8 @@
             <translation>Adaptive guide colors</translation>
         </message>
         <message>
-            <source>Add a mask to highlight text recognition results</source>
-            <translation>Add a mask to highlight text recognition results</translation>
-        </message>
-        <message>
             <source>Add screenshot region</source>
             <translation>Add screenshot region</translation>
-        </message>
-        <message>
-            <source>Adjust MP4 quality and file size</source>
-            <translation>Adjust MP4 quality and file size</translation>
-        </message>
-        <message>
-            <source>Adjust the font size throughout the application</source>
-            <translation>Adjust the font size throughout the application</translation>
         </message>
         <message>
             <source>Adjust the image opacity for all three skins</source>
@@ -607,24 +499,12 @@
             <translation>Age</translation>
         </message>
         <message>
-            <source>All closed pinned windows will be removed; retained windows are protected</source>
-            <translation>All closed pinned windows will be removed; retained windows are protected</translation>
-        </message>
-        <message>
             <source>All current application settings will be replaced by the archive's values. Some changes take effect after the app restarts</source>
             <translation>All current application settings will be replaced by the archive's values. Some changes take effect after the app restarts</translation>
         </message>
         <message>
-            <source>All screenshot history will be removed</source>
-            <translation>All screenshot history will be removed</translation>
-        </message>
-        <message>
             <source>All windows</source>
             <translation>All windows</translation>
-        </message>
-        <message>
-            <source>Allow MCP clients running as your OS user to control Snow Shot. Snow Shot must be running</source>
-            <translation>Allow MCP clients running as your OS user to control Snow Shot. Snow Shot must be running</translation>
         </message>
         <message>
             <source>Allow resizing the selection from its borders while non-move tools are active</source>
@@ -639,10 +519,6 @@
             <translation>Always hide</translation>
         </message>
         <message>
-            <source>Always on top</source>
-            <translation>Always on top</translation>
-        </message>
-        <message>
             <source>Always show</source>
             <translation>Always show</translation>
         </message>
@@ -655,28 +531,12 @@
             <translation>Animate transitions between smart screenshot selections</translation>
         </message>
         <message>
-            <source>Animated image clarity</source>
-            <translation>Animated image clarity</translation>
-        </message>
-        <message>
-            <source>Animated image frame rate</source>
-            <translation>Animated image frame rate</translation>
-        </message>
-        <message>
             <source>Animated images</source>
             <translation>Animated images</translation>
         </message>
         <message>
-            <source>Annotate selected canvas text when text selection is set to always</source>
-            <translation>Annotate selected canvas text when text selection is set to always</translation>
-        </message>
-        <message>
             <source>Annotation</source>
             <translation>Annotation</translation>
-        </message>
-        <message>
-            <source>Annotation mode</source>
-            <translation>Annotation mode</translation>
         </message>
         <message>
             <source>Annotation shortcut</source>
@@ -693,10 +553,6 @@
         <message>
             <source>Annotation tools</source>
             <translation>Annotation tools</translation>
-        </message>
-        <message>
-            <source>App font</source>
-            <translation>App font</translation>
         </message>
         <message>
             <source>App permissions</source>
@@ -719,14 +575,6 @@
             <translation>Application language</translation>
         </message>
         <message>
-            <source>Application performance</source>
-            <translation>Application performance</translation>
-        </message>
-        <message>
-            <source>Application priority</source>
-            <translation>Application priority</translation>
-        </message>
-        <message>
             <source>Application shortcuts</source>
             <translation>Application shortcuts</translation>
         </message>
@@ -739,72 +587,28 @@
             <translation>Applies to all three skins. Overlay fills each surface and crops the edges. Contain shows the whole image</translation>
         </message>
         <message>
-            <source>Applies to pins created from the screenshot window</source>
-            <translation>Applies to pins created from the screenshot window</translation>
-        </message>
-        <message>
             <source>Applies to standard, scrolling, monitor, and focused-window captures</source>
             <translation>Applies to standard, scrolling, monitor, and focused-window captures</translation>
-        </message>
-        <message>
-            <source>Applies when Copy current view copies an image</source>
-            <translation>Applies when Copy current view copies an image</translation>
         </message>
         <message>
             <source>Applies when Normal screenshot is selected</source>
             <translation>Applies when Normal screenshot is selected</translation>
         </message>
         <message>
-            <source>Apply crop</source>
-            <translation>Apply crop</translation>
-        </message>
-        <message>
-            <source>Apply to recognized text when editing or copying</source>
-            <translation>Apply to recognized text when editing or copying</translation>
-        </message>
-        <message>
             <source>Arrow</source>
             <translation>Arrow</translation>
-        </message>
-        <message>
-            <source>Ask for confirmation before closing a pinned window</source>
-            <translation>Ask for confirmation before closing a pinned window</translation>
-        </message>
-        <message>
-            <source>Ask for confirmation before permanently destroying a pinned window</source>
-            <translation>Ask for confirmation before permanently destroying a pinned window</translation>
         </message>
         <message>
             <source>Ask for confirmation when using the cancel screenshot shortcut</source>
             <translation>Ask for confirmation when using the cancel screenshot shortcut</translation>
         </message>
         <message>
-            <source>Audio quality</source>
-            <translation>Audio quality</translation>
-        </message>
-        <message>
             <source>Auto</source>
             <translation>Auto</translation>
         </message>
         <message>
-            <source>Auto execute after text recognition</source>
-            <translation>Auto execute after text recognition</translation>
-        </message>
-        <message>
-            <source>Auto exit after recording ends</source>
-            <translation>Auto exit after recording ends</translation>
-        </message>
-        <message>
-            <source>Auto resize window</source>
-            <translation>Auto resize window</translation>
-        </message>
-        <message>
             <source>Auto start at boot</source>
             <translation>Auto start at boot</translation>
-        </message>
-        <message>
-            <source>Auto-hide toolbar</source>
-            <translation>Auto-hide toolbar</translation>
         </message>
         <message>
             <source>Auto-recognize QR code</source>
@@ -835,20 +639,12 @@
             <translation>Auto-save image filename format</translation>
         </message>
         <message>
-            <source>Auto-update on next launch</source>
-            <translation>Auto-update on next launch</translation>
-        </message>
-        <message>
             <source>Automatic disabling</source>
             <translation>Automatic disabling</translation>
         </message>
         <message>
             <source>Automatic disabling in fullscreen windows</source>
             <translation>Automatic disabling in fullscreen windows</translation>
-        </message>
-        <message>
-            <source>Automatic text recognition</source>
-            <translation>Automatic text recognition</translation>
         </message>
         <message>
             <source>Automatically adapt the icon color to the menu bar background. Uses the image's transparency as its shape and ignores its original colors</source>
@@ -867,10 +663,6 @@
             <translation>Automatically select newly created elements</translation>
         </message>
         <message>
-            <source>Automatically start Snow Shot in the background when you log in to your Mac</source>
-            <translation>Automatically start Snow Shot in the background when you log in to your Mac</translation>
-        </message>
-        <message>
             <source>Autostart</source>
             <translation>Autostart</translation>
         </message>
@@ -881,14 +673,6 @@
         <message>
             <source>Background</source>
             <translation>Background</translation>
-        </message>
-        <message>
-            <source>Background color</source>
-            <translation>Background color</translation>
-        </message>
-        <message>
-            <source>Background fill</source>
-            <translation>Background fill</translation>
         </message>
         <message>
             <source>Background image</source>
@@ -903,36 +687,12 @@
             <translation>Backup settings</translation>
         </message>
         <message>
-            <source>Balance encoding speed against compression efficiency. Some hardware encoders use the same settings for multiple presets</source>
-            <translation>Balance encoding speed against compression efficiency. Some hardware encoders use the same settings for multiple presets</translation>
-        </message>
-        <message>
             <source>Barcode recognition</source>
             <translation>Barcode recognition</translation>
         </message>
         <message>
-            <source>Batch actions: copy files to clipboard</source>
-            <translation>Batch actions: copy files to clipboard</translation>
-        </message>
-        <message>
-            <source>Batch actions: image stitching</source>
-            <translation>Batch actions: image stitching</translation>
-        </message>
-        <message>
-            <source>Batch actions: save as file</source>
-            <translation>Batch actions: save as file</translation>
-        </message>
-        <message>
-            <source>Batch actions: select all</source>
-            <translation>Batch actions: select all</translation>
-        </message>
-        <message>
             <source>Blur</source>
             <translation>Blur</translation>
-        </message>
-        <message>
-            <source>Border active color</source>
-            <translation>Border active color</translation>
         </message>
         <message>
             <source>Border color</source>
@@ -959,10 +719,6 @@
             <translation>Browse</translation>
         </message>
         <message>
-            <source>Browse, restore, and delete pinned windows</source>
-            <translation>Browse, restore, and delete pinned windows</translation>
-        </message>
-        <message>
             <source>Brush</source>
             <translation>Brush</translation>
         </message>
@@ -975,16 +731,8 @@
             <translation>Brush mosaic</translation>
         </message>
         <message>
-            <source>Button size</source>
-            <translation>Button size</translation>
-        </message>
-        <message>
             <source>Cancel</source>
             <translation>Cancel</translation>
-        </message>
-        <message>
-            <source>Cancel crop</source>
-            <translation>Cancel crop</translation>
         </message>
         <message>
             <source>Cancel screenshot</source>
@@ -1035,14 +783,6 @@
             <translation>Capture screenshots and record your screen and system audio</translation>
         </message>
         <message>
-            <source>Capture selected text and open it in translation</source>
-            <translation>Capture selected text and open it in translation</translation>
-        </message>
-        <message>
-            <source>Capture toolbar during recording</source>
-            <translation>Capture toolbar during recording</translation>
-        </message>
-        <message>
             <source>Center</source>
             <translation>Center</translation>
         </message>
@@ -1051,16 +791,8 @@
             <translation>Center left</translation>
         </message>
         <message>
-            <source>Center on mouse position</source>
-            <translation>Center on mouse position</translation>
-        </message>
-        <message>
             <source>Center right</source>
             <translation>Center right</translation>
-        </message>
-        <message>
-            <source>Check automatically</source>
-            <translation>Check automatically</translation>
         </message>
         <message>
             <source>Child elements</source>
@@ -1071,48 +803,16 @@
             <translation>Choose an image for Snow Shot's custom tray menu. Native system menus keep their system appearance. Clear the path to remove this skin</translation>
         </message>
         <message>
-            <source>Choose an image for the screenshot, pin-to-screen, full-screen canvas and screen recording toolbar rows. Clear the path to remove this skin</source>
-            <translation>Choose an image for the screenshot, pin-to-screen, full-screen canvas and screen recording toolbar rows. Clear the path to remove this skin</translation>
+            <source>Choose an image for the screenshot, full-screen canvas and screen recording toolbar rows. Clear the path to remove this skin</source>
+            <translation>Choose an image for the screenshot, full-screen canvas and screen recording toolbar rows. Clear the path to remove this skin</translation>
         </message>
         <message>
             <source>Choose automatic window or window sub-element selection, or select manually</source>
             <translation>Choose automatic window or window sub-element selection, or select manually</translation>
         </message>
         <message>
-            <source>Choose how Windows throttles the application's execution speed</source>
-            <translation>Choose how Windows throttles the application's execution speed</translation>
-        </message>
-        <message>
-            <source>Choose how much execution time the application receives</source>
-            <translation>Choose how much execution time the application receives</translation>
-        </message>
-        <message>
-            <source>Choose how network requests connect through a proxy</source>
-            <translation>Choose how network requests connect through a proxy</translation>
-        </message>
-        <message>
-            <source>Choose how the area behind recognized text is filled</source>
-            <translation>Choose how the area behind recognized text is filled</translation>
-        </message>
-        <message>
             <source>Choose how the dragged selection border follows the mouse while resizing</source>
             <translation>Choose how the dragged selection border follows the mouse while resizing</translation>
-        </message>
-        <message>
-            <source>Choose how updates are downloaded and installed</source>
-            <translation>Choose how updates are downloaded and installed</translation>
-        </message>
-        <message>
-            <source>Choose the MP4 video encoder. Hardware encoding falls back to software with the same codec if unavailable. H.265 can produce smaller files but requires a compatible player</source>
-            <translation>Choose the MP4 video encoder. Hardware encoding falls back to software with the same codec if unavailable. H.265 can produce smaller files but requires a compatible player</translation>
-        </message>
-        <message>
-            <source>Choose the OCR model version and size to balance recognition speed and accuracy</source>
-            <translation>Choose the OCR model version and size to balance recognition speed and accuracy</translation>
-        </message>
-        <message>
-            <source>Choose the actions to show in File Explorer</source>
-            <translation>Choose the actions to show in File Explorer</translation>
         </message>
         <message>
             <source>Choose the bundled icon used in dark theme, or reuse the regular icon settings</source>
@@ -1123,44 +823,12 @@
             <translation>Choose the bundled icon used in the system tray</translation>
         </message>
         <message>
-            <source>Choose the compression effort used for display images saved in closed pinned windows</source>
-            <translation>Choose the compression effort used for display images saved in closed pinned windows</translation>
-        </message>
-        <message>
-            <source>Choose the compression effort used for display images saved in screenshot history</source>
-            <translation>Choose the compression effort used for display images saved in screenshot history</translation>
-        </message>
-        <message>
-            <source>Choose the compression effort used for image output and history results</source>
-            <translation>Choose the compression effort used for image output and history results</translation>
-        </message>
-        <message>
-            <source>Choose the default font for newly pinned text</source>
-            <translation>Choose the default font for newly pinned text</translation>
-        </message>
-        <message>
-            <source>Choose the default font size for newly pinned text</source>
-            <translation>Choose the default font size for newly pinned text</translation>
-        </message>
-        <message>
             <source>Choose the dialog used for manual image saves</source>
             <translation>Choose the dialog used for manual image saves</translation>
         </message>
         <message>
-            <source>Choose the fixed point used when zooming a pinned screenshot</source>
-            <translation>Choose the fixed point used when zooming a pinned screenshot</translation>
-        </message>
-        <message>
-            <source>Choose the font used throughout the application</source>
-            <translation>Choose the font used throughout the application</translation>
-        </message>
-        <message>
             <source>Choose the format used for automatically saved image files</source>
             <translation>Choose the format used for automatically saved image files</translation>
-        </message>
-        <message>
-            <source>Choose the functions shown in the system tray menu</source>
-            <translation>Choose the functions shown in the system tray menu</translation>
         </message>
         <message>
             <source>Choose the image alignment within this surface</source>
@@ -1175,68 +843,8 @@
             <translation>Choose the preferred API for screenshots and current-monitor captures; auto uses WGC on HDR displays and GDI otherwise</translation>
         </message>
         <message>
-            <source>Choose the preferred capture API for screen recording</source>
-            <translation>Choose the preferred capture API for screen recording</translation>
-        </message>
-        <message>
             <source>Choose the primary color used throughout the theme</source>
             <translation>Choose the primary color used throughout the theme</translation>
-        </message>
-        <message>
-            <source>Choose the primary target language for translation</source>
-            <translation>Choose the primary target language for translation</translation>
-        </message>
-        <message>
-            <source>Choose the scheduling level for the interface and application workers. Changes take effect after restarting Snow Shot</source>
-            <translation>Choose the scheduling level for the interface and application workers. Changes take effect after restarting Snow Shot</translation>
-        </message>
-        <message>
-            <source>Choose the server for built-in online services. Application updates are not affected</source>
-            <translation>Choose the server for built-in online services. Application updates are not affected</translation>
-        </message>
-        <message>
-            <source>Choose the size of the screenshot, pinned, and recording toolbars</source>
-            <translation>Choose the size of the screenshot, pinned, and recording toolbars</translation>
-        </message>
-        <message>
-            <source>Choose the size of the wheel menu buttons and icons</source>
-            <translation>Choose the size of the wheel menu buttons and icons</translation>
-        </message>
-        <message>
-            <source>Choose the source language or detect it automatically</source>
-            <translation>Choose the source language or detect it automatically</translation>
-        </message>
-        <message>
-            <source>Choose the translation service or AI model</source>
-            <translation>Choose the translation service or AI model</translation>
-        </message>
-        <message>
-            <source>Choose tools for each wheel sector</source>
-            <translation>Choose tools for each wheel sector</translation>
-        </message>
-        <message>
-            <source>Choose what happens automatically when text recognition completes</source>
-            <translation>Choose what happens automatically when text recognition completes</translation>
-        </message>
-        <message>
-            <source>Choose what happens when content is dropped on the floating toolbar</source>
-            <translation>Choose what happens when content is dropped on the floating toolbar</translation>
-        </message>
-        <message>
-            <source>Choose what happens when the clipboard content or selected file is already pinned</source>
-            <translation>Choose what happens when the clipboard content or selected file is already pinned</translation>
-        </message>
-        <message>
-            <source>Choose what left-clicking the tray icon does</source>
-            <translation>Choose what left-clicking the tray icon does</translation>
-        </message>
-        <message>
-            <source>Choose what middle-clicking the tray icon does</source>
-            <translation>Choose what middle-clicking the tray icon does</translation>
-        </message>
-        <message>
-            <source>Choose when recognized text can be selected on pinned screenshots</source>
-            <translation>Choose when recognized text can be selected on pinned screenshots</translation>
         </message>
         <message>
             <source>Choose when to play the shutter sound</source>
@@ -1255,20 +863,8 @@
             <translation>Choose where recording output files are written</translation>
         </message>
         <message>
-            <source>Choose whether to keep editable screenshot sessions, only final images, or no new history</source>
-            <translation>Choose whether to keep editable screenshot sessions, only final images, or no new history</translation>
-        </message>
-        <message>
-            <source>Choose which file types show Snow Shot actions in File Explorer</source>
-            <translation>Choose which file types show Snow Shot actions in File Explorer</translation>
-        </message>
-        <message>
             <source>Choose which fullscreen windows trigger automatic disabling</source>
             <translation>Choose which fullscreen windows trigger automatic disabling</translation>
-        </message>
-        <message>
-            <source>Choose which inputs to disable</source>
-            <translation>Choose which inputs to disable</translation>
         </message>
         <message>
             <source>Choose which tasks run after a successful image export</source>
@@ -1279,30 +875,6 @@
             <translation>Clear</translation>
         </message>
         <message>
-            <source>Clear closed records</source>
-            <translation>Clear closed records</translation>
-        </message>
-        <message>
-            <source>Clear closed records?</source>
-            <translation>Clear closed records?</translation>
-        </message>
-        <message>
-            <source>Clear history</source>
-            <translation>Clear history</translation>
-        </message>
-        <message>
-            <source>Clear screenshot history</source>
-            <translation>Clear screenshot history</translation>
-        </message>
-        <message>
-            <source>Clear screenshot history?</source>
-            <translation>Clear screenshot history?</translation>
-        </message>
-        <message>
-            <source>Click, wheel, and drag actions for pinned windows</source>
-            <translation>Click, wheel, and drag actions for pinned windows</translation>
-        </message>
-        <message>
             <source>Click-through</source>
             <translation>Click-through</translation>
         </message>
@@ -1311,48 +883,12 @@
             <translation>Clipboard</translation>
         </message>
         <message>
-            <source>Clipboard content</source>
-            <translation>Clipboard content</translation>
-        </message>
-        <message>
             <source>Close</source>
             <translation>Close</translation>
         </message>
         <message>
-            <source>Close all windows</source>
-            <translation>Close all windows</translation>
-        </message>
-        <message>
-            <source>Close other windows</source>
-            <translation>Close other windows</translation>
-        </message>
-        <message>
             <source>Close recording window</source>
             <translation>Close recording window</translation>
-        </message>
-        <message>
-            <source>Close the recording controls when export starts</source>
-            <translation>Close the recording controls when export starts</translation>
-        </message>
-        <message>
-            <source>Close the screenshot window after selection and finish the action in the background</source>
-            <translation>Close the screenshot window after selection and finish the action in the background</translation>
-        </message>
-        <message>
-            <source>Close window</source>
-            <translation>Close window</translation>
-        </message>
-        <message>
-            <source>Closed window count</source>
-            <translation>Closed window count</translation>
-        </message>
-        <message>
-            <source>Cloud settings sync</source>
-            <translation>Cloud settings sync</translation>
-        </message>
-        <message>
-            <source>Cloud upload</source>
-            <translation>Cloud upload</translation>
         </message>
         <message>
             <source>Color mode</source>
@@ -1367,14 +903,6 @@
             <translation>Color picker display mode</translation>
         </message>
         <message>
-            <source>Compress images</source>
-            <translation>Compress images</translation>
-        </message>
-        <message>
-            <source>Compress selected images</source>
-            <translation>Compress selected images</translation>
-        </message>
-        <message>
             <source>Compression level</source>
             <translation>Compression level</translation>
         </message>
@@ -1387,44 +915,12 @@
             <translation>Configuration imported</translation>
         </message>
         <message>
-            <source>Configure S3-compatible upload destinations</source>
-            <translation>Configure S3-compatible upload destinations</translation>
-        </message>
-        <message>
             <source>Configure annotation tools and the screenshot annotation toolbar</source>
             <translation>Configure annotation tools and the screenshot annotation toolbar</translation>
         </message>
         <message>
-            <source>Configure global mouse actions for screenshots, screen recording, and the wheel menu</source>
-            <translation>Configure global mouse actions for screenshots, screen recording, and the wheel menu</translation>
-        </message>
-        <message>
-            <source>Configure proxy use for network requests</source>
-            <translation>Configure proxy use for network requests</translation>
-        </message>
-        <message>
-            <source>Configure text recognition models and processing</source>
-            <translation>Configure text recognition models and processing</translation>
-        </message>
-        <message>
-            <source>Configure the screenshot, pinned, and recording toolbars</source>
-            <translation>Configure the screenshot, pinned, and recording toolbars</translation>
-        </message>
-        <message>
-            <source>Confirm before closing window</source>
-            <translation>Confirm before closing window</translation>
-        </message>
-        <message>
-            <source>Confirm before destroying window</source>
-            <translation>Confirm before destroying window</translation>
-        </message>
-        <message>
             <source>Confirm before exiting screenshot via shortcut</source>
             <translation>Confirm before exiting screenshot via shortcut</translation>
-        </message>
-        <message>
-            <source>Connect AI clients to Snow Shot</source>
-            <translation>Connect AI clients to Snow Shot</translation>
         </message>
         <message>
             <source>Contain</source>
@@ -1437,10 +933,6 @@
         <message>
             <source>Copy</source>
             <translation>Copy</translation>
-        </message>
-        <message>
-            <source>Copy after text recognition</source>
-            <translation>Copy after text recognition</translation>
         </message>
         <message>
             <source>Copy all logs and crash reports as a ZIP archive to the clipboard</source>
@@ -1475,10 +967,6 @@
             <translation>Copy image file to clipboard</translation>
         </message>
         <message>
-            <source>Copy original content</source>
-            <translation>Copy original content</translation>
-        </message>
-        <message>
             <source>Copy recording</source>
             <translation>Copy recording</translation>
         </message>
@@ -1491,24 +979,8 @@
             <translation>Copy text</translation>
         </message>
         <message>
-            <source>Copy text (global)</source>
-            <translation>Copy text (global)</translation>
-        </message>
-        <message>
-            <source>Copy text and end screenshot</source>
-            <translation>Copy text and end screenshot</translation>
-        </message>
-        <message>
-            <source>Copy text and end screenshot (global)</source>
-            <translation>Copy text and end screenshot (global)</translation>
-        </message>
-        <message>
             <source>Copy the confirmed screenshot selection to the clipboard</source>
             <translation>Copy the confirmed screenshot selection to the clipboard</translation>
-        </message>
-        <message>
-            <source>Copy the full translation result as an image when no text is selected</source>
-            <translation>Copy the full translation result as an image when no text is selected</translation>
         </message>
         <message>
             <source>Copy to clipboard</source>
@@ -1523,14 +995,6 @@
             <translation>Copy to clipboard (Scrolling screenshot)</translation>
         </message>
         <message>
-            <source>Copy translation results as an image</source>
-            <translation>Copy translation results as an image</translation>
-        </message>
-        <message>
-            <source>Core application settings</source>
-            <translation>Core application settings</translation>
-        </message>
-        <message>
             <source>Crash reports</source>
             <translation>Crash reports</translation>
         </message>
@@ -1543,28 +1007,8 @@
             <translation>Cursor guide line color</translation>
         </message>
         <message>
-            <source>Custom AI models</source>
-            <translation>Custom AI models</translation>
-        </message>
-        <message>
-            <source>Custom DeepL, DeepLX, Baidu, and Youdao-compatible services</source>
-            <translation>Custom DeepL, DeepLX, Baidu, and Youdao-compatible services</translation>
-        </message>
-        <message>
-            <source>Custom OpenAI-compatible models for translation and image conversion</source>
-            <translation>Custom OpenAI-compatible models for translation and image conversion</translation>
-        </message>
-        <message>
             <source>Custom icon</source>
             <translation>Custom icon</translation>
-        </message>
-        <message>
-            <source>Custom models</source>
-            <translation>Custom models</translation>
-        </message>
-        <message>
-            <source>Custom pinned toolbar</source>
-            <translation>Custom pinned toolbar</translation>
         </message>
         <message>
             <source>Custom recording toolbar</source>
@@ -1575,24 +1019,8 @@
             <translation>Custom screenshot toolbar</translation>
         </message>
         <message>
-            <source>Custom translation endpoints and concurrency</source>
-            <translation>Custom translation endpoints and concurrency</translation>
-        </message>
-        <message>
-            <source>Customize floating toolbar tools</source>
-            <translation>Customize floating toolbar tools</translation>
-        </message>
-        <message>
-            <source>Customize the image editing action toolbar</source>
-            <translation>Customize the image editing action toolbar</translation>
-        </message>
-        <message>
             <source>Customize the main interface, toolbar rows and custom tray menu</source>
             <translation>Customize the main interface, toolbar rows and custom tray menu</translation>
-        </message>
-        <message>
-            <source>Customize the pinned window toolbar</source>
-            <translation>Customize the pinned window toolbar</translation>
         </message>
         <message>
             <source>Customize the quick-set buttons for annotation fill colors</source>
@@ -1639,76 +1067,16 @@
             <translation>Data storage</translation>
         </message>
         <message>
-            <source>Decrease opacity by 10%</source>
-            <translation>Decrease opacity by 10%</translation>
-        </message>
-        <message>
-            <source>Decrease playback speed</source>
-            <translation>Decrease playback speed</translation>
-        </message>
-        <message>
-            <source>Decrease scale by 10%</source>
-            <translation>Decrease scale by 10%</translation>
-        </message>
-        <message>
             <source>Default</source>
             <translation>Default</translation>
-        </message>
-        <message>
-            <source>Default formatting</source>
-            <translation>Default formatting</translation>
-        </message>
-        <message>
-            <source>Default punctuation</source>
-            <translation>Default punctuation</translation>
-        </message>
-        <message>
-            <source>Default text color</source>
-            <translation>Default text color</translation>
-        </message>
-        <message>
-            <source>Default text font</source>
-            <translation>Default text font</translation>
-        </message>
-        <message>
-            <source>Default text font size</source>
-            <translation>Default text font size</translation>
-        </message>
-        <message>
-            <source>Defaults for newly pinned text; source formatting is preserved</source>
-            <translation>Defaults for newly pinned text; source formatting is preserved</translation>
-        </message>
-        <message>
-            <source>Delayed screenshot</source>
-            <translation>Delayed screenshot</translation>
         </message>
         <message>
             <source>Delete</source>
             <translation>Delete</translation>
         </message>
         <message>
-            <source>Delete closed windows</source>
-            <translation>Delete closed windows</translation>
-        </message>
-        <message>
-            <source>Delete closed windows after they reach this age</source>
-            <translation>Delete closed windows after they reach this age</translation>
-        </message>
-        <message>
             <source>Delete files</source>
             <translation>Delete files</translation>
-        </message>
-        <message>
-            <source>Delete files on recording close</source>
-            <translation>Delete files on recording close</translation>
-        </message>
-        <message>
-            <source>Delete history</source>
-            <translation>Delete history</translation>
-        </message>
-        <message>
-            <source>Delete screenshots after they reach this age</source>
-            <translation>Delete screenshots after they reach this age</translation>
         </message>
         <message>
             <source>Delete temporary recording files</source>
@@ -1723,10 +1091,6 @@
             <translation>Delete text after the cursor</translation>
         </message>
         <message>
-            <source>Delete the current recording files when closing an active recording. Stopping recording still saves the output</source>
-            <translation>Delete the current recording files when closing an active recording. Stopping recording still saves the output</translation>
-        </message>
-        <message>
             <source>Desktop access to your capture tools</source>
             <translation>Desktop access to your capture tools</translation>
         </message>
@@ -1739,20 +1103,8 @@
             <translation>Diagnostics</translation>
         </message>
         <message>
-            <source>Disable global mouse</source>
-            <translation>Disable global mouse</translation>
-        </message>
-        <message>
             <source>Disable global shortcuts</source>
             <translation>Disable global shortcuts</translation>
-        </message>
-        <message>
-            <source>Disable scope</source>
-            <translation>Disable scope</translation>
-        </message>
-        <message>
-            <source>Disable/enable global mouse</source>
-            <translation>Disable/enable global mouse</translation>
         </message>
         <message>
             <source>Disable/enable global shortcuts</source>
@@ -1763,16 +1115,8 @@
             <translation>Disabled</translation>
         </message>
         <message>
-            <source>Disk limit</source>
-            <translation>Disk limit</translation>
-        </message>
-        <message>
             <source>Disk usage</source>
             <translation>Disk usage</translation>
-        </message>
-        <message>
-            <source>Display the original image beside recognition and translation results</source>
-            <translation>Display the original image beside recognition and translation results</translation>
         </message>
         <message>
             <source>Distance annotation</source>
@@ -1783,20 +1127,8 @@
             <translation>Do not automatically select elements created with these tools</translation>
         </message>
         <message>
-            <source>Download automatically</source>
-            <translation>Download automatically</translation>
-        </message>
-        <message>
             <source>Drag annotation tools to reorder them or stack them in the same toolbar position</source>
             <translation>Drag annotation tools to reorder them or stack them in the same toolbar position</translation>
-        </message>
-        <message>
-            <source>Drag from a blank area to select text in a rectangle</source>
-            <translation>Drag from a blank area to select text in a rectangle</translation>
-        </message>
-        <message>
-            <source>Drag pinned tools to reorder them or stack them in the same toolbar position</source>
-            <translation>Drag pinned tools to reorder them or stack them in the same toolbar position</translation>
         </message>
         <message>
             <source>Drag recording tools to reorder, stack, or hide them on the recording toolbar</source>
@@ -1805,14 +1137,6 @@
         <message>
             <source>Drag screenshot tools to reorder them or stack them in the same toolbar position</source>
             <translation>Drag screenshot tools to reorder them or stack them in the same toolbar position</translation>
-        </message>
-        <message>
-            <source>Drag tools to reorder, group, or hide them on the floating toolbar</source>
-            <translation>Drag tools to reorder, group, or hide them on the floating toolbar</translation>
-        </message>
-        <message>
-            <source>Drag tools to reorder, stack, or hide them on the image editing toolbar</source>
-            <translation>Drag tools to reorder, stack, or hide them on the image editing toolbar</translation>
         </message>
         <message>
             <source>Draw a dashed crosshair at the pointer while guides are enabled</source>
@@ -1835,10 +1159,6 @@
             <translation>Draw solid grid lines along the screenshot selection edges</translation>
         </message>
         <message>
-            <source>Drop tools into wheel sectors to arrange them</source>
-            <translation>Drop tools into wheel sectors to arrange them</translation>
-        </message>
-        <message>
             <source>Duplicate the most recently added region at the pointer</source>
             <translation>Duplicate the most recently added region at the pointer</translation>
         </message>
@@ -1847,28 +1167,8 @@
             <translation>Each group's main button shows the active tool's icon and tooltip. When the group has no active tool, it shows the first item in its popover.</translation>
         </message>
         <message>
-            <source>Edit images</source>
-            <translation>Edit images</translation>
-        </message>
-        <message>
-            <source>Edit selected images</source>
-            <translation>Edit selected images</translation>
-        </message>
-        <message>
             <source>Edit selection</source>
             <translation>Edit selection</translation>
-        </message>
-        <message>
-            <source>Enable MCP integration</source>
-            <translation>Enable MCP integration</translation>
-        </message>
-        <message>
-            <source>Enable edit mode</source>
-            <translation>Enable edit mode</translation>
-        </message>
-        <message>
-            <source>Enable the translation page and the translate selected text shortcut</source>
-            <translation>Enable the translation page and the translate selected text shortcut</translation>
         </message>
         <message>
             <source>Enable tray</source>
@@ -1877,18 +1177,6 @@
         <message>
             <source>Encoder</source>
             <translation>Encoder</translation>
-        </message>
-        <message>
-            <source>Encoding options</source>
-            <translation>Encoding options</translation>
-        </message>
-        <message>
-            <source>Encoding preset</source>
-            <translation>Encoding preset</translation>
-        </message>
-        <message>
-            <source>Enter an HTTP or HTTPS address. Changes apply immediately. Clear to use the default server</source>
-            <translation>Enter an HTTP or HTTPS address. Changes apply immediately. Clear to use the default server</translation>
         </message>
         <message>
             <source>Enter or browse to a PNG or ICO file for dark theme; invalid files use the selected bundled icon</source>
@@ -1907,24 +1195,8 @@
             <translation>Eraser</translation>
         </message>
         <message>
-            <source>Excluded actions</source>
-            <translation>Excluded actions</translation>
-        </message>
-        <message>
-            <source>Execution order</source>
-            <translation>Execution order</translation>
-        </message>
-        <message>
             <source>Exit</source>
             <translation>Exit</translation>
-        </message>
-        <message>
-            <source>Exit annotation mode and keep the pinned window open when closing</source>
-            <translation>Exit annotation mode and keep the pinned window open when closing</translation>
-        </message>
-        <message>
-            <source>Exit annotation mode before closing</source>
-            <translation>Exit annotation mode before closing</translation>
         </message>
         <message>
             <source>Export</source>
@@ -1939,16 +1211,8 @@
             <translation>Export configuration</translation>
         </message>
         <message>
-            <source>Export encoding preset</source>
-            <translation>Export encoding preset</translation>
-        </message>
-        <message>
             <source>Export logs</source>
             <translation>Export logs</translation>
-        </message>
-        <message>
-            <source>Export recognition result as image</source>
-            <translation>Export recognition result as image</translation>
         </message>
         <message>
             <source>Export recording content</source>
@@ -1963,10 +1227,6 @@
             <translation>Export tasks</translation>
         </message>
         <message>
-            <source>Extended features settings</source>
-            <translation>Extended features settings</translation>
-        </message>
-        <message>
             <source>Fast</source>
             <translation>Fast</translation>
         </message>
@@ -1979,44 +1239,12 @@
             <translation>Fill color presets</translation>
         </message>
         <message>
-            <source>Fill style</source>
-            <translation>Fill style</translation>
-        </message>
-        <message>
-            <source>Fix bottom-left corner</source>
-            <translation>Fix bottom-left corner</translation>
-        </message>
-        <message>
-            <source>Fix bottom-right corner</source>
-            <translation>Fix bottom-right corner</translation>
-        </message>
-        <message>
-            <source>Fix center point</source>
-            <translation>Fix center point</translation>
-        </message>
-        <message>
-            <source>Fix top-left corner</source>
-            <translation>Fix top-left corner</translation>
-        </message>
-        <message>
-            <source>Fix top-right corner</source>
-            <translation>Fix top-right corner</translation>
-        </message>
-        <message>
             <source>Flip horizontally</source>
             <translation>Flip horizontally</translation>
         </message>
         <message>
             <source>Flip vertically</source>
             <translation>Flip vertically</translation>
-        </message>
-        <message>
-            <source>Floating toolbar</source>
-            <translation>Floating toolbar</translation>
-        </message>
-        <message>
-            <source>Floating toolbar settings</source>
-            <translation>Floating toolbar settings</translation>
         </message>
         <message>
             <source>Focused window</source>
@@ -2045,10 +1273,6 @@
         <message>
             <source>Font size</source>
             <translation>Font size</translation>
-        </message>
-        <message>
-            <source>Frame rate</source>
-            <translation>Frame rate</translation>
         </message>
         <message>
             <source>Full screen</source>
@@ -2083,10 +1307,6 @@
             <translation>GIF frame rate</translation>
         </message>
         <message>
-            <source>GIF, APNG and WebP resolution, frame rate and looping</source>
-            <translation>GIF, APNG and WebP resolution, frame rate and looping</translation>
-        </message>
-        <message>
             <source>GPU</source>
             <translation>GPU</translation>
         </message>
@@ -2107,48 +1327,12 @@
             <translation>Global canvas</translation>
         </message>
         <message>
-            <source>Global mouse</source>
-            <translation>Global mouse</translation>
-        </message>
-        <message>
             <source>Global shortcuts</source>
             <translation>Global shortcuts</translation>
         </message>
         <message>
             <source>Global shortcuts page</source>
             <translation>Global shortcuts page</translation>
-        </message>
-        <message>
-            <source>Group recognized text before translating</source>
-            <translation>Group recognized text before translating</translation>
-        </message>
-        <message>
-            <source>Group two or more checked actions in a submenu in the classic File Explorer context menu</source>
-            <translation>Group two or more checked actions in a submenu in the classic File Explorer context menu</translation>
-        </message>
-        <message>
-            <source>H.264</source>
-            <translation>H.264</translation>
-        </message>
-        <message>
-            <source>H.264 (hardware)</source>
-            <translation>H.264 (hardware)</translation>
-        </message>
-        <message>
-            <source>H.265</source>
-            <translation>H.265</translation>
-        </message>
-        <message>
-            <source>H.265 (hardware)</source>
-            <translation>H.265 (hardware)</translation>
-        </message>
-        <message>
-            <source>HTTP/HTTPS proxy</source>
-            <translation>HTTP/HTTPS proxy</translation>
-        </message>
-        <message>
-            <source>Hardware acceleration</source>
-            <translation>Hardware acceleration</translation>
         </message>
         <message>
             <source>HiDPI image scaling</source>
@@ -2159,40 +1343,12 @@
             <translation>Hidden tools</translation>
         </message>
         <message>
-            <source>Hide at top</source>
-            <translation>Hide at top</translation>
-        </message>
-        <message>
-            <source>Hide or show all windows in the current group</source>
-            <translation>Hide or show all windows in the current group</translation>
-        </message>
-        <message>
-            <source>Hide other windows</source>
-            <translation>Hide other windows</translation>
-        </message>
-        <message>
-            <source>Hide the mask and hints while selecting an area</source>
-            <translation>Hide the mask and hints while selecting an area</translation>
-        </message>
-        <message>
-            <source>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</source>
-            <translation>Hide the toolbar near the left or right screen edge. Hover over the edge control to show it again</translation>
-        </message>
-        <message>
             <source>Hide when outside selection</source>
             <translation>Hide when outside selection</translation>
         </message>
         <message>
-            <source>Hide/show all windows</source>
-            <translation>Hide/show all windows</translation>
-        </message>
-        <message>
             <source>High</source>
             <translation>High</translation>
-        </message>
-        <message>
-            <source>Highest</source>
-            <translation>Highest</translation>
         </message>
         <message>
             <source>Highlight</source>
@@ -2209,30 +1365,6 @@
         <message>
             <source>Icon</source>
             <translation>Icon</translation>
-        </message>
-        <message>
-            <source>Ignore image processing on export</source>
-            <translation>Ignore image processing on export</translation>
-        </message>
-        <message>
-            <source>Image and document files</source>
-            <translation>Image and document files</translation>
-        </message>
-        <message>
-            <source>Image compression</source>
-            <translation>Image compression</translation>
-        </message>
-        <message>
-            <source>Image editing</source>
-            <translation>Image editing</translation>
-        </message>
-        <message>
-            <source>Image editing action toolbar</source>
-            <translation>Image editing action toolbar</translation>
-        </message>
-        <message>
-            <source>Image editing toolbar settings</source>
-            <translation>Image editing toolbar settings</translation>
         </message>
         <message>
             <source>Image export</source>
@@ -2255,10 +1387,6 @@
             <translation>Image format</translation>
         </message>
         <message>
-            <source>Image processing options</source>
-            <translation>Image processing options</translation>
-        </message>
-        <message>
             <source>Image quality</source>
             <translation>Image quality</translation>
         </message>
@@ -2267,32 +1395,12 @@
             <translation>Image recognition</translation>
         </message>
         <message>
-            <source>Image rendering</source>
-            <translation>Image rendering</translation>
-        </message>
-        <message>
-            <source>Image sampling for pinned content and scaled exports</source>
-            <translation>Image sampling for pinned content and scaled exports</translation>
-        </message>
-        <message>
             <source>Image save directory</source>
             <translation>Image save directory</translation>
         </message>
         <message>
-            <source>Image scaling effect</source>
-            <translation>Image scaling effect</translation>
-        </message>
-        <message>
             <source>Image size</source>
             <translation>Image size</translation>
-        </message>
-        <message>
-            <source>Image splitting</source>
-            <translation>Image splitting</translation>
-        </message>
-        <message>
-            <source>Image stitching</source>
-            <translation>Image stitching</translation>
         </message>
         <message>
             <source>Import</source>
@@ -2311,10 +1419,6 @@
             <translation>Import settings</translation>
         </message>
         <message>
-            <source>Include recognition results when exporting an image with the text recognition tool active.</source>
-            <translation>Include recognition results when exporting an image with the text recognition tool active.</translation>
-        </message>
-        <message>
             <source>Include saved annotation styles in the configuration archive</source>
             <translation>Include saved annotation styles in the configuration archive</translation>
         </message>
@@ -2323,24 +1427,8 @@
             <translation>Include the pointer and capture controls in screenshots</translation>
         </message>
         <message>
-            <source>Include the screen recording toolbar in the recorded video</source>
-            <translation>Include the screen recording toolbar in the recorded video</translation>
-        </message>
-        <message>
             <source>Include the screenshot window and its toolbar in the stitched scrolling screenshot</source>
             <translation>Include the screenshot window and its toolbar in the stitched scrolling screenshot</translation>
-        </message>
-        <message>
-            <source>Increase opacity by 10%</source>
-            <translation>Increase opacity by 10%</translation>
-        </message>
-        <message>
-            <source>Increase playback speed</source>
-            <translation>Increase playback speed</translation>
-        </message>
-        <message>
-            <source>Increase scale by 10%</source>
-            <translation>Increase scale by 10%</translation>
         </message>
         <message>
             <source>Input Monitoring</source>
@@ -2367,36 +1455,8 @@
             <translation>JPEG XL</translation>
         </message>
         <message>
-            <source>Jump to translation page</source>
-            <translation>Jump to translation page</translation>
-        </message>
-        <message>
-            <source>Keep annotations editable after pinning to screen</source>
-            <translation>Keep annotations editable after pinning to screen</translation>
-        </message>
-        <message>
-            <source>Keep closed windows available for restoration; disabling does not delete existing records</source>
-            <translation>Keep closed windows available for restoration; disabling does not delete existing records</translation>
-        </message>
-        <message>
-            <source>Keep full history</source>
-            <translation>Keep full history</translation>
-        </message>
-        <message>
             <source>Keep group main buttons visible</source>
             <translation>Keep group main buttons visible</translation>
-        </message>
-        <message>
-            <source>Keep records permanently</source>
-            <translation>Keep records permanently</translation>
-        </message>
-        <message>
-            <source>Keep results only</source>
-            <translation>Keep results only</translation>
-        </message>
-        <message>
-            <source>Keep screenshot annotations editable with undo and redo history. Pinned images retain the original layout without layout compaction</source>
-            <translation>Keep screenshot annotations editable with undo and redo history. Pinned images retain the original layout without layout compaction</translation>
         </message>
         <message>
             <source>Keep selection width and height consistent</source>
@@ -2407,20 +1467,12 @@
             <translation>Keep the Snow Shot save dialog open after saving to show the result</translation>
         </message>
         <message>
-            <source>Keep the recognition process running to avoid startup delays. Uses memory while idle</source>
-            <translation>Keep the recognition process running to avoid startup delays. Uses memory while idle</translation>
-        </message>
-        <message>
             <source>Keyboard shortcuts</source>
             <translation>Keyboard shortcuts</translation>
         </message>
         <message>
             <source>Keyboard shortcuts used within Snow Shot tools</source>
             <translation>Keyboard shortcuts used within Snow Shot tools</translation>
-        </message>
-        <message>
-            <source>Korean V5</source>
-            <translation>Korean V5</translation>
         </message>
         <message>
             <source>Landscape A4</source>
@@ -2431,32 +1483,12 @@
             <translation>Language</translation>
         </message>
         <message>
-            <source>Language detection confidence threshold</source>
-            <translation>Language detection confidence threshold</translation>
-        </message>
-        <message>
-            <source>Language, startup and updates</source>
-            <translation>Language, startup and updates</translation>
-        </message>
-        <message>
             <source>Last used tool</source>
             <translation>Last used tool</translation>
         </message>
         <message>
-            <source>Launch as administrator</source>
-            <translation>Launch as administrator</translation>
-        </message>
-        <message>
             <source>Launch at login</source>
             <translation>Launch at login</translation>
-        </message>
-        <message>
-            <source>Layout processing</source>
-            <translation>Layout processing</translation>
-        </message>
-        <message>
-            <source>Left-click action</source>
-            <translation>Left-click action</translation>
         </message>
         <message>
             <source>Leftover working files from finished or interrupted recordings will be removed</source>
@@ -2471,36 +1503,12 @@
             <translation>Light</translation>
         </message>
         <message>
-            <source>Limit how much disk space closed pinned windows can use</source>
-            <translation>Limit how much disk space closed pinned windows can use</translation>
-        </message>
-        <message>
-            <source>Limit how much disk space screenshot history can use</source>
-            <translation>Limit how much disk space screenshot history can use</translation>
-        </message>
-        <message>
-            <source>Limit the width of pinned text, including padding</source>
-            <translation>Limit the width of pinned text, including padding</translation>
-        </message>
-        <message>
             <source>Line</source>
             <translation>Line</translation>
         </message>
         <message>
             <source>Locale</source>
             <translation>Locale</translation>
-        </message>
-        <message>
-            <source>Lock mode</source>
-            <translation>Lock mode</translation>
-        </message>
-        <message>
-            <source>Locked border color</source>
-            <translation>Locked border color</translation>
-        </message>
-        <message>
-            <source>Locked shadow color</source>
-            <translation>Locked shadow color</translation>
         </message>
         <message>
             <source>Logs archive copied to the clipboard</source>
@@ -2513,14 +1521,6 @@
         <message>
             <source>Low</source>
             <translation>Low</translation>
-        </message>
-        <message>
-            <source>MCP</source>
-            <translation>MCP</translation>
-        </message>
-        <message>
-            <source>MCP connection and client setup</source>
-            <translation>MCP connection and client setup</translation>
         </message>
         <message>
             <source>MSAA</source>
@@ -2551,10 +1551,6 @@
             <translation>Manual</translation>
         </message>
         <message>
-            <source>Manual configuration</source>
-            <translation>Manual configuration</translation>
-        </message>
-        <message>
             <source>Manual save image filename format</source>
             <translation>Manual save image filename format</translation>
         </message>
@@ -2567,68 +1563,12 @@
             <translation>Match your system appearance or choose a light or dark theme</translation>
         </message>
         <message>
-            <source>Maximum compression</source>
-            <translation>Maximum compression</translation>
-        </message>
-        <message>
-            <source>Maximum disk usage</source>
-            <translation>Maximum disk usage</translation>
-        </message>
-        <message>
-            <source>Maximum entries</source>
-            <translation>Maximum entries</translation>
-        </message>
-        <message>
-            <source>Maximum text width</source>
-            <translation>Maximum text width</translation>
-        </message>
-        <message>
             <source>Medium</source>
             <translation>Medium</translation>
         </message>
         <message>
-            <source>Medium V6</source>
-            <translation>Medium V6</translation>
-        </message>
-        <message>
-            <source>Membership, credits and transactions</source>
-            <translation>Membership, credits and transactions</translation>
-        </message>
-        <message>
-            <source>Memory optimization policy</source>
-            <translation>Memory optimization policy</translation>
-        </message>
-        <message>
-            <source>Menu options</source>
-            <translation>Menu options</translation>
-        </message>
-        <message>
-            <source>Merge Windows context menu items</source>
-            <translation>Merge Windows context menu items</translation>
-        </message>
-        <message>
             <source>Microphone</source>
             <translation>Microphone</translation>
-        </message>
-        <message>
-            <source>Middle mouse button action</source>
-            <translation>Middle mouse button action</translation>
-        </message>
-        <message>
-            <source>Minimal mode</source>
-            <translation>Minimal mode</translation>
-        </message>
-        <message>
-            <source>Minimum confidence required to switch to the secondary target language</source>
-            <translation>Minimum confidence required to switch to the secondary target language</translation>
-        </message>
-        <message>
-            <source>Model hot start</source>
-            <translation>Model hot start</translation>
-        </message>
-        <message>
-            <source>Model type</source>
-            <translation>Model type</translation>
         </message>
         <message>
             <source>Monitor capture</source>
@@ -2643,36 +1583,8 @@
             <translation>Mosaic</translation>
         </message>
         <message>
-            <source>Mouse actions for the current selection or smart selection preview</source>
-            <translation>Mouse actions for the current selection or smart selection preview</translation>
-        </message>
-        <message>
-            <source>Mouse combinations for screenshot actions</source>
-            <translation>Mouse combinations for screenshot actions</translation>
-        </message>
-        <message>
-            <source>Mouse gestures for screenshots and pinned windows</source>
-            <translation>Mouse gestures for screenshots and pinned windows</translation>
-        </message>
-        <message>
-            <source>Mouse operations</source>
-            <translation>Mouse operations</translation>
-        </message>
-        <message>
             <source>Mouse pointer</source>
             <translation>Mouse pointer</translation>
-        </message>
-        <message>
-            <source>Mouse wheel opacity step</source>
-            <translation>Mouse wheel opacity step</translation>
-        </message>
-        <message>
-            <source>Mouse wheel zoom mode</source>
-            <translation>Mouse wheel zoom mode</translation>
-        </message>
-        <message>
-            <source>Mouse wheel zoom step</source>
-            <translation>Mouse wheel zoom step</translation>
         </message>
         <message>
             <source>Move cursor down</source>
@@ -2695,48 +1607,12 @@
             <translation>Move entire selection</translation>
         </message>
         <message>
-            <source>Network &amp; connections</source>
-            <translation>Network &amp; connections</translation>
-        </message>
-        <message>
-            <source>Network access and AI-client connections</source>
-            <translation>Network access and AI-client connections</translation>
-        </message>
-        <message>
-            <source>Network access, online providers and AI-client connections</source>
-            <translation>Network access, online providers and AI-client connections</translation>
-        </message>
-        <message>
-            <source>Network proxy</source>
-            <translation>Network proxy</translation>
-        </message>
-        <message>
-            <source>Next frame</source>
-            <translation>Next frame</translation>
-        </message>
-        <message>
             <source>Next recording area</source>
             <translation>Next recording area</translation>
         </message>
         <message>
-            <source>Next screenshot history</source>
-            <translation>Next screenshot history</translation>
-        </message>
-        <message>
             <source>Next selection type</source>
             <translation>Next selection type</translation>
-        </message>
-        <message>
-            <source>No action</source>
-            <translation>No action</translation>
-        </message>
-        <message>
-            <source>No automatic history cleanup</source>
-            <translation>No automatic history cleanup</translation>
-        </message>
-        <message>
-            <source>No proxy</source>
-            <translation>No proxy</translation>
         </message>
         <message>
             <source>None</source>
@@ -2751,28 +1627,12 @@
             <translation>Normal screenshot</translation>
         </message>
         <message>
-            <source>Notify after export completes</source>
-            <translation>Notify after export completes</translation>
-        </message>
-        <message>
             <source>OCR</source>
             <translation>OCR</translation>
         </message>
         <message>
-            <source>OCR model</source>
-            <translation>OCR model</translation>
-        </message>
-        <message>
-            <source>OCR models &amp; performance</source>
-            <translation>OCR models &amp; performance</translation>
-        </message>
-        <message>
             <source>Off</source>
             <translation>Off</translation>
-        </message>
-        <message>
-            <source>Only when displayed</source>
-            <translation>Only when displayed</translation>
         </message>
         <message>
             <source>Opacity</source>
@@ -2783,64 +1643,8 @@
             <translation>Open a canvas on the current display or toggle click-through</translation>
         </message>
         <message>
-            <source>Open at login</source>
-            <translation>Open at login</translation>
-        </message>
-        <message>
-            <source>Open image compression for each selected image file, or an empty window if no images are selected</source>
-            <translation>Open image compression for each selected image file, or an empty window if no images are selected</translation>
-        </message>
-        <message>
-            <source>Open image editing for each selected image file, or an empty window if no images are selected</source>
-            <translation>Open image editing for each selected image file, or an empty window if no images are selected</translation>
-        </message>
-        <message>
-            <source>Open image splitting for each selected image file, or an empty window if no images are selected</source>
-            <translation>Open image splitting for each selected image file, or an empty window if no images are selected</translation>
-        </message>
-        <message>
-            <source>Open image stitching with selected image files, or an empty window if no images are selected</source>
-            <translation>Open image stitching with selected image files, or an empty window if no images are selected</translation>
-        </message>
-        <message>
-            <source>Open pin to screen management</source>
-            <translation>Open pin to screen management</translation>
-        </message>
-        <message>
-            <source>Open screenshot history</source>
-            <translation>Open screenshot history</translation>
-        </message>
-        <message>
-            <source>Open screenshot settings</source>
-            <translation>Open screenshot settings</translation>
-        </message>
-        <message>
-            <source>Open selected text translation in a standalone window</source>
-            <translation>Open selected text translation in a standalone window</translation>
-        </message>
-        <message>
             <source>Open the folder where recorded videos are saved</source>
             <translation>Open the folder where recorded videos are saved</translation>
-        </message>
-        <message>
-            <source>Open the pin to screen management page in the main window</source>
-            <translation>Open the pin to screen management page in the main window</translation>
-        </message>
-        <message>
-            <source>Open the plain-text editor first when this setting is off</source>
-            <translation>Open the plain-text editor first when this setting is off</translation>
-        </message>
-        <message>
-            <source>Open the screenshot history page in the main window</source>
-            <translation>Open the screenshot history page in the main window</translation>
-        </message>
-        <message>
-            <source>Open the wheel menu at the pointer</source>
-            <translation>Open the wheel menu at the pointer</translation>
-        </message>
-        <message>
-            <source>OpenAI-compatible Chat Completions</source>
-            <translation>OpenAI-compatible Chat Completions</translation>
         </message>
         <message>
             <source>Optional. Record your microphone when microphone audio is enabled for recording</source>
@@ -2879,10 +1683,6 @@
             <translation>Pages</translation>
         </message>
         <message>
-            <source>Pause or resume configured global mouse gestures</source>
-            <translation>Pause or resume configured global mouse gestures</translation>
-        </message>
-        <message>
             <source>Pause the selected inputs while a matching focused window occupies an entire monitor</source>
             <translation>Pause the selected inputs while a matching focused window occupies an entire monitor</translation>
         </message>
@@ -2891,140 +1691,8 @@
             <translation>Performance</translation>
         </message>
         <message>
-            <source>Permanently remove all saved screenshots</source>
-            <translation>Permanently remove all saved screenshots</translation>
-        </message>
-        <message>
-            <source>Permanently remove closed pinned windows</source>
-            <translation>Permanently remove closed pinned windows</translation>
-        </message>
-        <message>
             <source>Permission status and access</source>
             <translation>Permission status and access</translation>
-        </message>
-        <message>
-            <source>Pin a live view of the window in the selected area</source>
-            <translation>Pin a live view of the window in the selected area</translation>
-        </message>
-        <message>
-            <source>Pin clipboard content to screen</source>
-            <translation>Pin clipboard content to screen</translation>
-        </message>
-        <message>
-            <source>Pin images, supported files, formatted text, or HTML from the clipboard to the screen</source>
-            <translation>Pin images, supported files, formatted text, or HTML from the clipboard to the screen</translation>
-        </message>
-        <message>
-            <source>Pin selected files to screen</source>
-            <translation>Pin selected files to screen</translation>
-        </message>
-        <message>
-            <source>Pin selected image or document files from File Explorer or the desktop to the screen</source>
-            <translation>Pin selected image or document files from File Explorer or the desktop to the screen</translation>
-        </message>
-        <message>
-            <source>Pin selected image or document files from Finder or the desktop to the screen</source>
-            <translation>Pin selected image or document files from Finder or the desktop to the screen</translation>
-        </message>
-        <message>
-            <source>Pin selection to screen</source>
-            <translation>Pin selection to screen</translation>
-        </message>
-        <message>
-            <source>Pin the confirmed screenshot selection to the screen</source>
-            <translation>Pin the confirmed screenshot selection to the screen</translation>
-        </message>
-        <message>
-            <source>Pin to screen</source>
-            <translation>Pin to screen</translation>
-        </message>
-        <message>
-            <source>Pin to screen (Current monitor)</source>
-            <translation>Pin to screen (Current monitor)</translation>
-        </message>
-        <message>
-            <source>Pin to screen (Focused window)</source>
-            <translation>Pin to screen (Focused window)</translation>
-        </message>
-        <message>
-            <source>Pin to screen (Normal)</source>
-            <translation>Pin to screen (Normal)</translation>
-        </message>
-        <message>
-            <source>Pin to screen (Scrolling screenshot)</source>
-            <translation>Pin to screen (Scrolling screenshot)</translation>
-        </message>
-        <message>
-            <source>Pin to screen and annotate</source>
-            <translation>Pin to screen and annotate</translation>
-        </message>
-        <message>
-            <source>Pin to screen management</source>
-            <translation>Pin to screen management</translation>
-        </message>
-        <message>
-            <source>Pin to screen shortcut</source>
-            <translation>Pin to screen shortcut</translation>
-        </message>
-        <message>
-            <source>Pin to screen shortcuts and actions</source>
-            <translation>Pin to screen shortcuts and actions</translation>
-        </message>
-        <message>
-            <source>Pin to screen toolbar settings</source>
-            <translation>Pin to screen toolbar settings</translation>
-        </message>
-        <message>
-            <source>Pin window to screen</source>
-            <translation>Pin window to screen</translation>
-        </message>
-        <message>
-            <source>Pinned screenshot</source>
-            <translation>Pinned screenshot</translation>
-        </message>
-        <message>
-            <source>Pinned toolbar</source>
-            <translation>Pinned toolbar</translation>
-        </message>
-        <message>
-            <source>Pinned window active border</source>
-            <translation>Pinned window active border</translation>
-        </message>
-        <message>
-            <source>Pinned window active shadow</source>
-            <translation>Pinned window active shadow</translation>
-        </message>
-        <message>
-            <source>Pinned window appearance settings</source>
-            <translation>Pinned window appearance settings</translation>
-        </message>
-        <message>
-            <source>Pinned window behavior settings</source>
-            <translation>Pinned window behavior settings</translation>
-        </message>
-        <message>
-            <source>Pinned window behavior, appearance and tools</source>
-            <translation>Pinned window behavior, appearance and tools</translation>
-        </message>
-        <message>
-            <source>Pinned window border</source>
-            <translation>Pinned window border</translation>
-        </message>
-        <message>
-            <source>Pinned window locked border</source>
-            <translation>Pinned window locked border</translation>
-        </message>
-        <message>
-            <source>Pinned window locked shadow</source>
-            <translation>Pinned window locked shadow</translation>
-        </message>
-        <message>
-            <source>Pinned window shadow</source>
-            <translation>Pinned window shadow</translation>
-        </message>
-        <message>
-            <source>Pinned-window shortcuts</source>
-            <translation>Pinned-window shortcuts</translation>
         </message>
         <message>
             <source>Play saved GIF, APNG, and WebP recordings repeatedly</source>
@@ -3035,76 +1703,28 @@
             <translation>Play shutter sound on export</translation>
         </message>
         <message>
-            <source>Play/pause</source>
-            <translation>Play/pause</translation>
-        </message>
-        <message>
             <source>Portrait A4</source>
             <translation>Portrait A4</translation>
-        </message>
-        <message>
-            <source>Power QoS</source>
-            <translation>Power QoS</translation>
-        </message>
-        <message>
-            <source>Power saving</source>
-            <translation>Power saving</translation>
-        </message>
-        <message>
-            <source>Preload the selected model for faster recognition. Requires a resident process and uses additional memory</source>
-            <translation>Preload the selected model for faster recognition. Requires a resident process and uses additional memory</translation>
         </message>
         <message>
             <source>Prevent left-click selection of matching elements while these tools are active</source>
             <translation>Prevent left-click selection of matching elements while these tools are active</translation>
         </message>
         <message>
-            <source>Preview and manage saved screenshot history</source>
-            <translation>Preview and manage saved screenshot history</translation>
-        </message>
-        <message>
-            <source>Preview window groups, then release the shortcut keys to switch</source>
-            <translation>Preview window groups, then release the shortcut keys to switch</translation>
-        </message>
-        <message>
-            <source>Previous frame</source>
-            <translation>Previous frame</translation>
-        </message>
-        <message>
             <source>Previous recording area</source>
             <translation>Previous recording area</translation>
-        </message>
-        <message>
-            <source>Previous screenshot history</source>
-            <translation>Previous screenshot history</translation>
         </message>
         <message>
             <source>Previous selection type</source>
             <translation>Previous selection type</translation>
         </message>
         <message>
-            <source>Primary target language</source>
-            <translation>Primary target language</translation>
-        </message>
-        <message>
             <source>Print</source>
             <translation>Print</translation>
         </message>
         <message>
-            <source>Process priority</source>
-            <translation>Process priority</translation>
-        </message>
-        <message>
             <source>Proxy</source>
             <translation>Proxy</translation>
-        </message>
-        <message>
-            <source>Quality of service (QoS)</source>
-            <translation>Quality of service (QoS)</translation>
-        </message>
-        <message>
-            <source>Quick annotation for selected text</source>
-            <translation>Quick annotation for selected text</translation>
         </message>
         <message>
             <source>Quick save</source>
@@ -3119,64 +1739,16 @@
             <translation>Quick selection modification</translation>
         </message>
         <message>
-            <source>Rapidly drag a pinned window back and forth to show hidden pinned windows in the current group, or hide the other pinned windows when none are hidden</source>
-            <translation>Rapidly drag a pinned window back and forth to show hidden pinned windows in the current group, or hide the other pinned windows when none are hidden</translation>
-        </message>
-        <message>
-            <source>Re-encode MP4 video to save space</source>
-            <translation>Re-encode MP4 video to save space</translation>
-        </message>
-        <message>
-            <source>Real-time</source>
-            <translation>Real-time</translation>
-        </message>
-        <message>
             <source>Recapture</source>
             <translation>Recapture</translation>
-        </message>
-        <message>
-            <source>Recognition output</source>
-            <translation>Recognition output</translation>
-        </message>
-        <message>
-            <source>Recognition shortcuts</source>
-            <translation>Recognition shortcuts</translation>
         </message>
         <message>
             <source>Recognize QR codes automatically after confirming the screenshot selection area</source>
             <translation>Recognize QR codes automatically after confirming the screenshot selection area</translation>
         </message>
         <message>
-            <source>Recognize global mouse gestures while you use other apps</source>
-            <translation>Recognize global mouse gestures while you use other apps</translation>
-        </message>
-        <message>
-            <source>Recognize text</source>
-            <translation>Recognize text</translation>
-        </message>
-        <message>
-            <source>Recognize text automatically when a pinned screenshot is created</source>
-            <translation>Recognize text automatically when a pinned screenshot is created</translation>
-        </message>
-        <message>
-            <source>Recognize text in the confirmed screenshot selection</source>
-            <translation>Recognize text in the confirmed screenshot selection</translation>
-        </message>
-        <message>
-            <source>Recognize text, copy it to the clipboard, and end the screenshot session</source>
-            <translation>Recognize text, copy it to the clipboard, and end the screenshot session</translation>
-        </message>
-        <message>
-            <source>Recognized text and language tools</source>
-            <translation>Recognized text and language tools</translation>
-        </message>
-        <message>
             <source>Record screen</source>
             <translation>Record screen</translation>
-        </message>
-        <message>
-            <source>Record separate audio tracks</source>
-            <translation>Record separate audio tracks</translation>
         </message>
         <message>
             <source>Record video</source>
@@ -3185,14 +1757,6 @@
         <message>
             <source>Record/copy video</source>
             <translation>Record/copy video</translation>
-        </message>
-        <message>
-            <source>Recording capture API</source>
-            <translation>Recording capture API</translation>
-        </message>
-        <message>
-            <source>Recording content</source>
-            <translation>Recording content</translation>
         </message>
         <message>
             <source>Recording folder</source>
@@ -3223,10 +1787,6 @@
             <translation>Rectangle mosaic</translation>
         </message>
         <message>
-            <source>Rectangular text selection when text is displayed</source>
-            <translation>Rectangular text selection when text is displayed</translation>
-        </message>
-        <message>
             <source>Redo</source>
             <translation>Redo</translation>
         </message>
@@ -3235,48 +1795,12 @@
             <translation>Remember last used tool</translation>
         </message>
         <message>
-            <source>Remove closed windows</source>
-            <translation>Remove closed windows</translation>
-        </message>
-        <message>
             <source>Remove leftover recording working files that are no longer needed</source>
             <translation>Remove leftover recording working files that are no longer needed</translation>
         </message>
         <message>
-            <source>Remove screenshots</source>
-            <translation>Remove screenshots</translation>
-        </message>
-        <message>
-            <source>Remove the oldest closed windows when this limit is exceeded</source>
-            <translation>Remove the oldest closed windows when this limit is exceeded</translation>
-        </message>
-        <message>
-            <source>Remove the oldest screenshots when this limit is exceeded</source>
-            <translation>Remove the oldest screenshots when this limit is exceeded</translation>
-        </message>
-        <message>
-            <source>Repeat action</source>
-            <translation>Repeat action</translation>
-        </message>
-        <message>
             <source>Reset canvas</source>
             <translation>Reset canvas</translation>
-        </message>
-        <message>
-            <source>Reset playback speed</source>
-            <translation>Reset playback speed</translation>
-        </message>
-        <message>
-            <source>Reset transform</source>
-            <translation>Reset transform</translation>
-        </message>
-        <message>
-            <source>Resident recognition process</source>
-            <translation>Resident recognition process</translation>
-        </message>
-        <message>
-            <source>Resize scrolling screenshots automatically to remain inside the monitor</source>
-            <translation>Resize scrolling screenshots automatically to remain inside the monitor</translation>
         </message>
         <message>
             <source>Resize window</source>
@@ -3287,68 +1811,24 @@
             <translation>Responsive</translation>
         </message>
         <message>
-            <source>Responsiveness</source>
-            <translation>Responsiveness</translation>
-        </message>
-        <message>
             <source>Restart</source>
             <translation>Restart</translation>
-        </message>
-        <message>
-            <source>Restart Snow Shot with administrator privileges</source>
-            <translation>Restart Snow Shot with administrator privileges</translation>
         </message>
         <message>
             <source>Restart app</source>
             <translation>Restart app</translation>
         </message>
         <message>
-            <source>Restart as administrator</source>
-            <translation>Restart as administrator</translation>
-        </message>
-        <message>
             <source>Restore application settings from a configuration archive</source>
             <translation>Restore application settings from a configuration archive</translation>
-        </message>
-        <message>
-            <source>Restore last closed window</source>
-            <translation>Restore last closed window</translation>
-        </message>
-        <message>
-            <source>Restore next selection</source>
-            <translation>Restore next selection</translation>
         </message>
         <message>
             <source>Restore original screen colors</source>
             <translation>Restore original screen colors</translation>
         </message>
         <message>
-            <source>Restore previous selection</source>
-            <translation>Restore previous selection</translation>
-        </message>
-        <message>
             <source>Restore settings</source>
             <translation>Restore settings</translation>
-        </message>
-        <message>
-            <source>Restore the most recently closed window in the current group</source>
-            <translation>Restore the most recently closed window in the current group</translation>
-        </message>
-        <message>
-            <source>Retain closed windows</source>
-            <translation>Retain closed windows</translation>
-        </message>
-        <message>
-            <source>Retain screenshot history</source>
-            <translation>Retain screenshot history</translation>
-        </message>
-        <message>
-            <source>Retention limits apply only to closed windows; retained windows are always protected</source>
-            <translation>Retention limits apply only to closed windows; retained windows are always protected</translation>
-        </message>
-        <message>
-            <source>Retention period</source>
-            <translation>Retention period</translation>
         </message>
         <message>
             <source>Reverse supported full-screen color filters in screenshots</source>
@@ -3363,68 +1843,24 @@
             <translation>Rotate counterclockwise</translation>
         </message>
         <message>
-            <source>Run after %1 seconds</source>
-            <translation>Run after %1 seconds</translation>
-        </message>
-        <message>
-            <source>Run after copying a pinned window</source>
-            <translation>Run after copying a pinned window</translation>
-        </message>
-        <message>
             <source>Run after copying a screenshot</source>
             <translation>Run after copying a screenshot</translation>
-        </message>
-        <message>
-            <source>Run after pinning a screenshot to the screen</source>
-            <translation>Run after pinning a screenshot to the screen</translation>
-        </message>
-        <message>
-            <source>Run after printing a pinned window</source>
-            <translation>Run after printing a pinned window</translation>
         </message>
         <message>
             <source>Run after printing a screenshot</source>
             <translation>Run after printing a screenshot</translation>
         </message>
         <message>
-            <source>Run after saving a pinned window</source>
-            <translation>Run after saving a pinned window</translation>
-        </message>
-        <message>
             <source>Run after saving a screenshot</source>
             <translation>Run after saving a screenshot</translation>
-        </message>
-        <message>
-            <source>Run after sharing a pinned window via AirDrop</source>
-            <translation>Run after sharing a pinned window via AirDrop</translation>
         </message>
         <message>
             <source>Run after sharing a screenshot via AirDrop</source>
             <translation>Run after sharing a screenshot via AirDrop</translation>
         </message>
         <message>
-            <source>Run after uploading a pinned window</source>
-            <translation>Run after uploading a pinned window</translation>
-        </message>
-        <message>
-            <source>Run after uploading a screenshot</source>
-            <translation>Run after uploading a screenshot</translation>
-        </message>
-        <message>
-            <source>Run screenshot actions in the background</source>
-            <translation>Run screenshot actions in the background</translation>
-        </message>
-        <message>
-            <source>Runs after a successful manual cloud upload</source>
-            <translation>Runs after a successful manual cloud upload</translation>
-        </message>
-        <message>
             <source>Runs after each successful Quick save or Save as file</source>
             <translation>Runs after each successful Quick save or Save as file</translation>
-        </message>
-        <message>
-            <source>Runs after each successful individual save</source>
-            <translation>Runs after each successful individual save</translation>
         </message>
         <message>
             <source>Runs after the print job is submitted</source>
@@ -3435,10 +1871,6 @@
             <translation>Runs when AirDrop confirms sharing</translation>
         </message>
         <message>
-            <source>Russian V5</source>
-            <translation>Russian V5</translation>
-        </message>
-        <message>
             <source>Save as file</source>
             <translation>Save as file</translation>
         </message>
@@ -3447,20 +1879,8 @@
             <translation>Save as file dialog</translation>
         </message>
         <message>
-            <source>Save history</source>
-            <translation>Save history</translation>
-        </message>
-        <message>
             <source>Save location</source>
             <translation>Save location</translation>
-        </message>
-        <message>
-            <source>Save locations, clipboard behavior, history and cleanup</source>
-            <translation>Save locations, clipboard behavior, history and cleanup</translation>
-        </message>
-        <message>
-            <source>Save system audio and microphone audio as separate MP4 or M4A tracks for independent editing. Most players play one track at a time</source>
-            <translation>Save system audio and microphone audio as separate MP4 or M4A tracks for independent editing. Most players play one track at a time</translation>
         </message>
         <message>
             <source>Save the confirmed screenshot selection to a file</source>
@@ -3469,10 +1889,6 @@
         <message>
             <source>Save the confirmed screenshot selection to the configured folder</source>
             <translation>Save the confirmed screenshot selection to the configured folder</translation>
-        </message>
-        <message>
-            <source>Saved screenshots</source>
-            <translation>Saved screenshots</translation>
         </message>
         <message>
             <source>Scale</source>
@@ -3519,10 +1935,6 @@
             <translation>Scale down to 80% (125%)</translation>
         </message>
         <message>
-            <source>Scale recordings that exceed the selected maximum resolution</source>
-            <translation>Scale recordings that exceed the selected maximum resolution</translation>
-        </message>
-        <message>
             <source>Scheduling</source>
             <translation>Scheduling</translation>
         </message>
@@ -3537,22 +1949,6 @@
         <message>
             <source>Screen recording</source>
             <translation>Screen recording</translation>
-        </message>
-        <message>
-            <source>Screen recording and animated image export settings</source>
-            <translation>Screen recording and animated image export settings</translation>
-        </message>
-        <message>
-            <source>Screen recording behavior</source>
-            <translation>Screen recording behavior</translation>
-        </message>
-        <message>
-            <source>Screen recording capture settings</source>
-            <translation>Screen recording capture settings</translation>
-        </message>
-        <message>
-            <source>Screen recording clarity</source>
-            <translation>Screen recording clarity</translation>
         </message>
         <message>
             <source>Screen recording folder</source>
@@ -3587,20 +1983,8 @@
             <translation>Screenshot capture API</translation>
         </message>
         <message>
-            <source>Screenshot count</source>
-            <translation>Screenshot count</translation>
-        </message>
-        <message>
             <source>Screenshot folder</source>
             <translation>Screenshot folder</translation>
-        </message>
-        <message>
-            <source>Screenshot history</source>
-            <translation>Screenshot history</translation>
-        </message>
-        <message>
-            <source>Screenshot history retention and cleanup settings</source>
-            <translation>Screenshot history retention and cleanup settings</translation>
         </message>
         <message>
             <source>Screenshot interface and visual guidance settings</source>
@@ -3635,24 +2019,12 @@
             <translation>Screenshot toolbar settings</translation>
         </message>
         <message>
-            <source>Screenshot translation settings</source>
-            <translation>Screenshot translation settings</translation>
-        </message>
-        <message>
             <source>Screenshots</source>
             <translation>Screenshots</translation>
         </message>
         <message>
             <source>Scrolling screenshot</source>
             <translation>Scrolling screenshot</translation>
-        </message>
-        <message>
-            <source>Secondary target language</source>
-            <translation>Secondary target language</translation>
-        </message>
-        <message>
-            <source>Select actions</source>
-            <translation>Select actions</translation>
         </message>
         <message>
             <source>Select dark theme tray icon</source>
@@ -3735,48 +2107,16 @@
             <translation>Sequence number</translation>
         </message>
         <message>
-            <source>Server address</source>
-            <translation>Server address</translation>
-        </message>
-        <message>
-            <source>Set how much Ctrl+mouse wheel changes pinned window opacity</source>
-            <translation>Set how much Ctrl+mouse wheel changes pinned window opacity</translation>
-        </message>
-        <message>
             <source>Set quality for image files saved outside the Snow Shot dialog</source>
             <translation>Set quality for image files saved outside the Snow Shot dialog</translation>
-        </message>
-        <message>
-            <source>Set the border color of locked pinned screenshots</source>
-            <translation>Set the border color of locked pinned screenshots</translation>
-        </message>
-        <message>
-            <source>Set the border color of pinned screenshots</source>
-            <translation>Set the border color of pinned screenshots</translation>
-        </message>
-        <message>
-            <source>Set the border color of pinned screenshots while they have focus</source>
-            <translation>Set the border color of pinned screenshots while they have focus</translation>
         </message>
         <message>
             <source>Set the border color of the screenshot selection</source>
             <translation>Set the border color of the screenshot selection</translation>
         </message>
         <message>
-            <source>Set the border width of pinned windows in logical pixels</source>
-            <translation>Set the border width of pinned windows in logical pixels</translation>
-        </message>
-        <message>
             <source>Set the color and opacity outside the screenshot selection</source>
             <translation>Set the color and opacity outside the screenshot selection</translation>
-        </message>
-        <message>
-            <source>Set the floating toolbar opacity when the mouse is not hovering over it</source>
-            <translation>Set the floating toolbar opacity when the mouse is not hovering over it</translation>
-        </message>
-        <message>
-            <source>Set the frame rate of exported animated images</source>
-            <translation>Set the frame rate of exported animated images</translation>
         </message>
         <message>
             <source>Set the generated filename used by automatic image file saves</source>
@@ -3791,40 +2131,8 @@
             <translation>Set the generated filename used when saving an image as a file</translation>
         </message>
         <message>
-            <source>Set the maximum resolution of exported animated images</source>
-            <translation>Set the maximum resolution of exported animated images</translation>
-        </message>
-        <message>
             <source>Set the overall opacity of screenshot shortcut hints</source>
             <translation>Set the overall opacity of screenshot shortcut hints</translation>
-        </message>
-        <message>
-            <source>Set the screen recording frame rate</source>
-            <translation>Set the screen recording frame rate</translation>
-        </message>
-        <message>
-            <source>Set the shadow color of locked pinned screenshots</source>
-            <translation>Set the shadow color of locked pinned screenshots</translation>
-        </message>
-        <message>
-            <source>Set the shadow color of pinned screenshots</source>
-            <translation>Set the shadow color of pinned screenshots</translation>
-        </message>
-        <message>
-            <source>Set the shadow color of pinned screenshots while they have focus</source>
-            <translation>Set the shadow color of pinned screenshots while they have focus</translation>
-        </message>
-        <message>
-            <source>Set the target bitrate for each MP4 or M4A audio track</source>
-            <translation>Set the target bitrate for each MP4 or M4A audio track</translation>
-        </message>
-        <message>
-            <source>Set the zoom percentage levels used by the mouse wheel</source>
-            <translation>Set the zoom percentage levels used by the mouse wheel</translation>
-        </message>
-        <message>
-            <source>Set up to two shortcuts for this pinned window action</source>
-            <translation>Set up to two shortcuts for this pinned window action</translation>
         </message>
         <message>
             <source>Set up to two shortcuts for this recording action</source>
@@ -3843,40 +2151,20 @@
             <translation>Settings</translation>
         </message>
         <message>
-            <source>Shadow active color</source>
-            <translation>Shadow active color</translation>
-        </message>
-        <message>
             <source>Shadow color</source>
             <translation>Shadow color</translation>
-        </message>
-        <message>
-            <source>Shake a window to hide/show other windows</source>
-            <translation>Shake a window to hide/show other windows</translation>
-        </message>
-        <message>
-            <source>Shake window</source>
-            <translation>Shake window</translation>
         </message>
         <message>
             <source>Shape tool</source>
             <translation>Shape tool</translation>
         </message>
         <message>
-            <source>Share preferences across devices signed in to the same account</source>
-            <translation>Share preferences across devices signed in to the same account</translation>
-        </message>
-        <message>
-            <source>Shared image export settings for screenshot and pin-to-screen windows</source>
-            <translation>Shared image export settings for screenshot and pin-to-screen windows</translation>
+            <source>Shared image export settings for screenshots</source>
+            <translation>Shared image export settings for screenshots</translation>
         </message>
         <message>
             <source>Sharp</source>
             <translation>Sharp</translation>
-        </message>
-        <message>
-            <source>Sharp keeps pixel edges crisp when enlarging. Both modes smooth reductions</source>
-            <translation>Sharp keeps pixel edges crisp when enlarging. Both modes smooth reductions</translation>
         </message>
         <message>
             <source>Shortcut hint opacity</source>
@@ -3891,36 +2179,12 @@
             <translation>Shortcut keys for image recognition tools</translation>
         </message>
         <message>
-            <source>Shortcut keys for pinned-to-screen windows</source>
-            <translation>Shortcut keys for pinned-to-screen windows</translation>
-        </message>
-        <message>
             <source>Shortcut keys for recording controls</source>
             <translation>Shortcut keys for recording controls</translation>
         </message>
         <message>
             <source>Shortcut keys for screenshot tools and cursor movement</source>
             <translation>Shortcut keys for screenshot tools and cursor movement</translation>
-        </message>
-        <message>
-            <source>Show a button in the text recognition toolbar that sends recognized text to the translation page</source>
-            <translation>Show a button in the text recognition toolbar that sends recognized text to the translation page</translation>
-        </message>
-        <message>
-            <source>Show a system notification when export finishes. Click it to locate the exported file</source>
-            <translation>Show a system notification when export finishes. Click it to locate the exported file</translation>
-        </message>
-        <message>
-            <source>Show all windows</source>
-            <translation>Show all windows</translation>
-        </message>
-        <message>
-            <source>Show border</source>
-            <translation>Show border</translation>
-        </message>
-        <message>
-            <source>Show border by default</source>
-            <translation>Show border by default</translation>
         </message>
         <message>
             <source>Show cursor</source>
@@ -3939,40 +2203,12 @@
             <translation>Show main interface</translation>
         </message>
         <message>
-            <source>Show main window</source>
-            <translation>Show main window</translation>
-        </message>
-        <message>
-            <source>Show original image preview</source>
-            <translation>Show original image preview</translation>
-        </message>
-        <message>
-            <source>Show recording status prompts</source>
-            <translation>Show recording status prompts</translation>
-        </message>
-        <message>
             <source>Show save result</source>
             <translation>Show save result</translation>
         </message>
         <message>
             <source>Show screenshot guides when a capture starts</source>
             <translation>Show screenshot guides when a capture starts</translation>
-        </message>
-        <message>
-            <source>Show shadow</source>
-            <translation>Show shadow</translation>
-        </message>
-        <message>
-            <source>Show shadow by default</source>
-            <translation>Show shadow by default</translation>
-        </message>
-        <message>
-            <source>Show text highlighting</source>
-            <translation>Show text highlighting</translation>
-        </message>
-        <message>
-            <source>Show the annotation and close buttons in the upper-right corner of pinned windows</source>
-            <translation>Show the annotation and close buttons in the upper-right corner of pinned windows</translation>
         </message>
         <message>
             <source>Show the application icon and menu in the system tray</source>
@@ -3983,44 +2219,12 @@
             <translation>Show the area type hint at the top of the screenshot window</translation>
         </message>
         <message>
-            <source>Show the border on new pinned windows</source>
-            <translation>Show the border on new pinned windows</translation>
-        </message>
-        <message>
-            <source>Show the floating toolbar on the desktop</source>
-            <translation>Show the floating toolbar on the desktop</translation>
-        </message>
-        <message>
-            <source>Show the recording format and audio source states in the recording region</source>
-            <translation>Show the recording format and audio source states in the recording region</translation>
-        </message>
-        <message>
-            <source>Show the shadow on new pinned windows</source>
-            <translation>Show the shadow on new pinned windows</translation>
-        </message>
-        <message>
             <source>Show the sub-toolbar for the edit selection tool</source>
             <translation>Show the sub-toolbar for the edit selection tool</translation>
         </message>
         <message>
-            <source>Show toolbar</source>
-            <translation>Show toolbar</translation>
-        </message>
-        <message>
-            <source>Show translation on the original image by default</source>
-            <translation>Show translation on the original image by default</translation>
-        </message>
-        <message>
-            <source>Show window buttons</source>
-            <translation>Show window buttons</translation>
-        </message>
-        <message>
             <source>Shutter sound notification</source>
             <translation>Shutter sound notification</translation>
-        </message>
-        <message>
-            <source>Silent execution</source>
-            <translation>Silent execution</translation>
         </message>
         <message>
             <source>Skin blur level</source>
@@ -4043,22 +2247,6 @@
             <translation>Small</translation>
         </message>
         <message>
-            <source>Small V6</source>
-            <translation>Small V6</translation>
-        </message>
-        <message>
-            <source>Smart control</source>
-            <translation>Smart control</translation>
-        </message>
-        <message>
-            <source>Smart control releases unused heap memory while the app is idle. Active captures and pinned images are kept</source>
-            <translation>Smart control releases unused heap memory while the app is idle. Active captures and pinned images are kept</translation>
-        </message>
-        <message>
-            <source>Smart merge</source>
-            <translation>Smart merge</translation>
-        </message>
-        <message>
             <source>Smart selection</source>
             <translation>Smart selection</translation>
         </message>
@@ -4069,10 +2257,6 @@
         <message>
             <source>Snow Shot</source>
             <translation>Snow Shot</translation>
-        </message>
-        <message>
-            <source>Snow Shot server</source>
-            <translation>Snow Shot server</translation>
         </message>
         <message>
             <source>Snowflake</source>
@@ -4095,36 +2279,8 @@
             <translation>Soften all three skin images with blur</translation>
         </message>
         <message>
-            <source>Software updates</source>
-            <translation>Software updates</translation>
-        </message>
-        <message>
-            <source>Software version and license information</source>
-            <translation>Software version and license information</translation>
-        </message>
-        <message>
-            <source>Source language</source>
-            <translation>Source language</translation>
-        </message>
-        <message>
             <source>Speech bubble</source>
             <translation>Speech bubble</translation>
-        </message>
-        <message>
-            <source>Speed first</source>
-            <translation>Speed first</translation>
-        </message>
-        <message>
-            <source>Speed first reduces computation on short text and may change recognition results</source>
-            <translation>Speed first reduces computation on short text and may change recognition results</translation>
-        </message>
-        <message>
-            <source>Split images</source>
-            <translation>Split images</translation>
-        </message>
-        <message>
-            <source>Split selected images</source>
-            <translation>Split selected images</translation>
         </message>
         <message>
             <source>Spotlight</source>
@@ -4139,20 +2295,12 @@
             <translation>Stack screenshot tools</translation>
         </message>
         <message>
-            <source>Standalone translation window</source>
-            <translation>Standalone translation window</translation>
-        </message>
-        <message>
             <source>Start Snow Shot in the background when Windows starts</source>
             <translation>Start Snow Shot in the background when Windows starts</translation>
         </message>
         <message>
             <source>Start Snow Shot in the background when you log in</source>
             <translation>Start Snow Shot in the background when you log in</translation>
-        </message>
-        <message>
-            <source>Start Snow Shot with administrator privileges when you sign in</source>
-            <translation>Start Snow Shot with administrator privileges when you sign in</translation>
         </message>
         <message>
             <source>Start a screen recording from a confirmed selection</source>
@@ -4163,8 +2311,8 @@
             <translation>Start a screen recording, or stop and copy the current recording</translation>
         </message>
         <message>
-            <source>Start new screenshot sessions and pin-to-screen annotation mode with the last used annotation tool instead of the move tool</source>
-            <translation>Start new screenshot sessions and pin-to-screen annotation mode with the last used annotation tool instead of the move tool</translation>
+            <source>Start new screenshot sessions with the last used annotation tool instead of the move tool</source>
+            <translation>Start new screenshot sessions with the last used annotation tool instead of the move tool</translation>
         </message>
         <message>
             <source>Start scrolling capture in the confirmed screenshot selection</source>
@@ -4177,18 +2325,6 @@
         <message>
             <source>Start/pause/resume recording</source>
             <translation>Start/pause/resume recording</translation>
-        </message>
-        <message>
-            <source>Startup &amp; updates</source>
-            <translation>Startup &amp; updates</translation>
-        </message>
-        <message>
-            <source>Stitch images</source>
-            <translation>Stitch images</translation>
-        </message>
-        <message>
-            <source>Stitch selected images</source>
-            <translation>Stitch selected images</translation>
         </message>
         <message>
             <source>Storage and privacy</source>
@@ -4219,10 +2355,6 @@
             <translation>Subtract screenshot region</translation>
         </message>
         <message>
-            <source>Switch window group</source>
-            <translation>Switch window group</translation>
-        </message>
-        <message>
             <source>Symbol annotation</source>
             <translation>Symbol annotation</translation>
         </message>
@@ -4235,10 +2367,6 @@
             <translation>System</translation>
         </message>
         <message>
-            <source>System default</source>
-            <translation>System default</translation>
-        </message>
-        <message>
             <source>System settings</source>
             <translation>System settings</translation>
         </message>
@@ -4247,24 +2375,12 @@
             <translation>System tray</translation>
         </message>
         <message>
-            <source>System tray icon, actions and menu</source>
-            <translation>System tray icon, actions and menu</translation>
-        </message>
-        <message>
             <source>TIFF</source>
             <translation>TIFF</translation>
         </message>
         <message>
-            <source>Table recognition</source>
-            <translation>Table recognition</translation>
-        </message>
-        <message>
             <source>Take a screenshot</source>
             <translation>Take a screenshot</translation>
-        </message>
-        <message>
-            <source>Take a screenshot after the configured delay</source>
-            <translation>Take a screenshot after the configured delay</translation>
         </message>
         <message>
             <source>Text</source>
@@ -4275,36 +2391,8 @@
             <translation>Text background</translation>
         </message>
         <message>
-            <source>Text detection processing</source>
-            <translation>Text detection processing</translation>
-        </message>
-        <message>
-            <source>Text recognition</source>
-            <translation>Text recognition</translation>
-        </message>
-        <message>
-            <source>Text recognition &amp; translation</source>
-            <translation>Text recognition &amp; translation</translation>
-        </message>
-        <message>
-            <source>Text recognition appearance</source>
-            <translation>Text recognition appearance</translation>
-        </message>
-        <message>
-            <source>Text recognition output settings</source>
-            <translation>Text recognition output settings</translation>
-        </message>
-        <message>
-            <source>Text selection on recognition results</source>
-            <translation>Text selection on recognition results</translation>
-        </message>
-        <message>
             <source>Text style</source>
             <translation>Text style</translation>
-        </message>
-        <message>
-            <source>Text translation</source>
-            <translation>Text translation</translation>
         </message>
         <message>
             <source>Theme</source>
@@ -4321,18 +2409,6 @@
         <message>
             <source>Theme primary color</source>
             <translation>Theme primary color</translation>
-        </message>
-        <message>
-            <source>Theme, accent color and application font</source>
-            <translation>Theme, accent color and application font</translation>
-        </message>
-        <message>
-            <source>Theme, font, skins and toolbar size</source>
-            <translation>Theme, font, skins and toolbar size</translation>
-        </message>
-        <message>
-            <source>Thumbnail mode</source>
-            <translation>Thumbnail mode</translation>
         </message>
         <message>
             <source>Toggle always on top for the window under the cursor</source>
@@ -4371,18 +2447,6 @@
             <translation>Tool positions</translation>
         </message>
         <message>
-            <source>Toolbar drop behavior</source>
-            <translation>Toolbar drop behavior</translation>
-        </message>
-        <message>
-            <source>Toolbar opacity</source>
-            <translation>Toolbar opacity</translation>
-        </message>
-        <message>
-            <source>Toolbar size</source>
-            <translation>Toolbar size</translation>
-        </message>
-        <message>
             <source>Toolbar skin path</source>
             <translation>Toolbar skin path</translation>
         </message>
@@ -4415,56 +2479,8 @@
             <translation>Transform</translation>
         </message>
         <message>
-            <source>Transform includes rotation and both flips</source>
-            <translation>Transform includes rotation and both flips</translation>
-        </message>
-        <message>
-            <source>Translate selected text</source>
-            <translation>Translate selected text</translation>
-        </message>
-        <message>
-            <source>Translate text</source>
-            <translation>Translate text</translation>
-        </message>
-        <message>
-            <source>Translate text between languages</source>
-            <translation>Translate text between languages</translation>
-        </message>
-        <message>
-            <source>Translate text in the confirmed screenshot selection</source>
-            <translation>Translate text in the confirmed screenshot selection</translation>
-        </message>
-        <message>
             <source>Translation</source>
             <translation>Translation</translation>
-        </message>
-        <message>
-            <source>Translation configurations</source>
-            <translation>Translation configurations</translation>
-        </message>
-        <message>
-            <source>Translation extensions</source>
-            <translation>Translation extensions</translation>
-        </message>
-        <message>
-            <source>Translation page</source>
-            <translation>Translation page</translation>
-        </message>
-        <message>
-            <source>Translation service</source>
-            <translation>Translation service</translation>
-        </message>
-        <message>
-            <source>Translation services</source>
-            <translation>Translation services</translation>
-        </message>
-        <message>
-            <source>Translation services &amp; AI models</source>
-            <translation>Translation services &amp; AI models</translation>
-        </message>
-        <message>
-            <source>Translation settings</source>
-            <translation>Translation settings</translation>
         </message>
         <message>
             <source>Tray</source>
@@ -4503,56 +2519,12 @@
             <translation>UIA</translation>
         </message>
         <message>
-            <source>Ultra fast</source>
-            <translation>Ultra fast</translation>
-        </message>
-        <message>
-            <source>Ultra small V6</source>
-            <translation>Ultra small V6</translation>
-        </message>
-        <message>
             <source>Undo</source>
             <translation>Undo</translation>
         </message>
         <message>
             <source>Updates</source>
             <translation>Updates</translation>
-        </message>
-        <message>
-            <source>Upload to cloud</source>
-            <translation>Upload to cloud</translation>
-        </message>
-        <message>
-            <source>Upload to cloud (Current monitor)</source>
-            <translation>Upload to cloud (Current monitor)</translation>
-        </message>
-        <message>
-            <source>Upload to cloud (Focused window)</source>
-            <translation>Upload to cloud (Focused window)</translation>
-        </message>
-        <message>
-            <source>Upload to cloud (Normal)</source>
-            <translation>Upload to cloud (Normal)</translation>
-        </message>
-        <message>
-            <source>Upload to cloud (Scrolling screenshot)</source>
-            <translation>Upload to cloud (Scrolling screenshot)</translation>
-        </message>
-        <message>
-            <source>Use GPU acceleration when available. Recognition uses the CPU while acceleration is unavailable</source>
-            <translation>Use GPU acceleration when available. Recognition uses the CPU while acceleration is unavailable</translation>
-        </message>
-        <message>
-            <source>Use an HTTP proxy for HTTP and HTTPS requests, for example http://127.0.0.1:7890</source>
-            <translation>Use an HTTP proxy for HTTP and HTTPS requests, for example http://127.0.0.1:7890</translation>
-        </message>
-        <message>
-            <source>Use global mouse gestures, select individual window elements, and translate selected text</source>
-            <translation>Use global mouse gestures, select individual window elements, and translate selected text</translation>
-        </message>
-        <message>
-            <source>Use one letter (A–Z) or digit (0–9) when the classic Windows context menu is open</source>
-            <translation>Use one letter (A–Z) or digit (0–9) when the classic Windows context menu is open</translation>
         </message>
         <message>
             <source>Use one shared stroke, fill, and highlight color for newly created annotations</source>
@@ -4563,50 +2535,6 @@
             <translation>Use regular icon settings</translation>
         </message>
         <message>
-            <source>Use system proxy</source>
-            <translation>Use system proxy</translation>
-        </message>
-        <message>
-            <source>Use the standard screenshot interface for these actions</source>
-            <translation>Use the standard screenshot interface for these actions</translation>
-        </message>
-        <message>
-            <source>Use the theme background until customized. Reset text style to restore it</source>
-            <translation>Use the theme background until customized. Reset text style to restore it</translation>
-        </message>
-        <message>
-            <source>Use the theme text color until customized. Reset text style to restore it</source>
-            <translation>Use the theme text color until customized. Reset text style to restore it</translation>
-        </message>
-        <message>
-            <source>Use this language when local language detection matches the primary target language at the configured confidence</source>
-            <translation>Use this language when local language detection matches the primary target language at the configured confidence</translation>
-        </message>
-        <message>
-            <source>User initiated</source>
-            <translation>User initiated</translation>
-        </message>
-        <message>
-            <source>Utility</source>
-            <translation>Utility</translation>
-        </message>
-        <message>
-            <source>Very fast</source>
-            <translation>Very fast</translation>
-        </message>
-        <message>
-            <source>Very slow</source>
-            <translation>Very slow</translation>
-        </message>
-        <message>
-            <source>Video &amp; audio</source>
-            <translation>Video &amp; audio</translation>
-        </message>
-        <message>
-            <source>Video encoder and compression speed</source>
-            <translation>Video encoder and compression speed</translation>
-        </message>
-        <message>
             <source>Video export</source>
             <translation>Video export</translation>
         </message>
@@ -4615,24 +2543,12 @@
             <translation>Video filename format</translation>
         </message>
         <message>
-            <source>Video quality</source>
-            <translation>Video quality</translation>
-        </message>
-        <message>
             <source>Video save directory</source>
             <translation>Video save directory</translation>
         </message>
         <message>
             <source>Video, audio and animated-image recording preferences</source>
             <translation>Video, audio and animated-image recording preferences</translation>
-        </message>
-        <message>
-            <source>View connection status and configure your MCP client</source>
-            <translation>View connection status and configure your MCP client</translation>
-        </message>
-        <message>
-            <source>Vision support</source>
-            <translation>Vision support</translation>
         </message>
         <message>
             <source>WGC</source>
@@ -4645,22 +2561,6 @@
         <message>
             <source>WebP</source>
             <translation>WebP</translation>
-        </message>
-        <message>
-            <source>Wheel Menu</source>
-            <translation>Wheel Menu</translation>
-        </message>
-        <message>
-            <source>Wheel layout</source>
-            <translation>Wheel layout</translation>
-        </message>
-        <message>
-            <source>Wheel menu</source>
-            <translation>Wheel menu</translation>
-        </message>
-        <message>
-            <source>When pinning duplicate content</source>
-            <translation>When pinning duplicate content</translation>
         </message>
         <message>
             <source>While editing text, press Delete to remove selected text or the character after the cursor</source>
@@ -4683,28 +2583,8 @@
             <translation>Window filter type</translation>
         </message>
         <message>
-            <source>Window grouping</source>
-            <translation>Window grouping</translation>
-        </message>
-        <message>
-            <source>Window interface</source>
-            <translation>Window interface</translation>
-        </message>
-        <message>
             <source>Window sub-element</source>
             <translation>Window sub-element</translation>
-        </message>
-        <message>
-            <source>Windows context menu</source>
-            <translation>Windows context menu</translation>
-        </message>
-        <message>
-            <source>Windows context menu options</source>
-            <translation>Windows context menu options</translation>
-        </message>
-        <message>
-            <source>Windows context menu scope</source>
-            <translation>Windows context menu scope</translation>
         </message>
         <message>
             <source>Zip archives (*.zip);;All files (*.*)</source>
@@ -4734,10 +2614,6 @@
             <translation>Could not open System Settings. Open System Settings &gt; Privacy &amp; Security &gt; %1</translation>
         </message>
         <message>
-            <source>Global mouse actions need access to: %1</source>
-            <translation>Global mouse actions need access to: %1</translation>
-        </message>
-        <message>
             <source>Go to settings</source>
             <translation>Go to settings</translation>
         </message>
@@ -4762,12 +2638,379 @@
             <translation>Screenshots and screen recording</translation>
         </message>
         <message>
-            <source>Selected-text translation</source>
-            <translation>Selected-text translation</translation>
-        </message>
-        <message>
             <source>To use %1, review access to: %2</source>
             <translation>To use %1, review access to: %2</translation>
+        </message>
+    </context>
+    <context>
+        <name>SettingsPreviewDock</name>
+        <message>
+            <source>Append this variable to the auto-save filename template</source>
+            <translation>Append this variable to the auto-save filename template</translation>
+        </message>
+        <message>
+            <source>Bundled icon</source>
+            <translation>Bundled icon</translation>
+        </message>
+        <message>
+            <source>Capture API</source>
+            <translation>Capture API</translation>
+        </message>
+        <message>
+            <source>Click the pad to focus, then press a key combination</source>
+            <translation>Click the pad to focus, then press a key combination</translation>
+        </message>
+        <message>
+            <source>Click the taskbar preview to toggle the tray tooltip</source>
+            <translation>Click the taskbar preview to toggle the tray tooltip</translation>
+        </message>
+        <message>
+            <source>Compression</source>
+            <translation>Compression</translation>
+        </message>
+        <message>
+            <source>Conflict: %1</source>
+            <translation>Conflict: %1</translation>
+        </message>
+        <message>
+            <source>Conflict: multiple actions share this shortcut</source>
+            <translation>Conflict: multiple actions share this shortcut</translation>
+        </message>
+        <message>
+            <source>Copy file to clipboard</source>
+            <translation>Copy file to clipboard</translation>
+        </message>
+        <message>
+            <source>Custom icon</source>
+            <translation>Custom icon</translation>
+        </message>
+        <message>
+            <source>Custom icon set</source>
+            <translation>Custom icon set</translation>
+        </message>
+        <message>
+            <source>Dark</source>
+            <translation>Dark</translation>
+        </message>
+        <message>
+            <source>Dark taskbar</source>
+            <translation>Dark taskbar</translation>
+        </message>
+        <message>
+            <source>Dark taskbar icon</source>
+            <translation>Dark taskbar icon</translation>
+        </message>
+        <message>
+            <source>Diagnostics</source>
+            <translation>Diagnostics</translation>
+        </message>
+        <message>
+            <source>Disabled</source>
+            <translation>Disabled</translation>
+        </message>
+        <message>
+            <source>Enabled</source>
+            <translation>Enabled</translation>
+        </message>
+        <message>
+            <source>Export options selected</source>
+            <translation>Export options selected</translation>
+        </message>
+        <message>
+            <source>Follow system</source>
+            <translation>Follow system</translation>
+        </message>
+        <message>
+            <source>Guides: off</source>
+            <translation>Guides: off</translation>
+        </message>
+        <message>
+            <source>Guides: on</source>
+            <translation>Guides: on</translation>
+        </message>
+        <message>
+            <source>HiDPI scaling</source>
+            <translation>HiDPI scaling</translation>
+        </message>
+        <message>
+            <source>Idle</source>
+            <translation>Idle</translation>
+        </message>
+        <message>
+            <source>Image format</source>
+            <translation>Image format</translation>
+        </message>
+        <message>
+            <source>Light</source>
+            <translation>Light</translation>
+        </message>
+        <message>
+            <source>Light taskbar</source>
+            <translation>Light taskbar</translation>
+        </message>
+        <message>
+            <source>Live preview</source>
+            <translation>Live preview</translation>
+        </message>
+        <message>
+            <source>Live preview · follows current settings</source>
+            <translation>Live preview · follows current settings</translation>
+        </message>
+        <message>
+            <source>Live viewfinder</source>
+            <translation>Live viewfinder</translation>
+        </message>
+        <message>
+            <source>Locale</source>
+            <translation>Locale</translation>
+        </message>
+        <message>
+            <source>Loop animated images</source>
+            <translation>Loop animated images</translation>
+        </message>
+        <message>
+            <source>Looping</source>
+            <translation>Looping</translation>
+        </message>
+        <message>
+            <source>Mask opacity</source>
+            <translation>Mask opacity</translation>
+        </message>
+        <message>
+            <source>Menu preview: %1</source>
+            <translation>Menu preview: %1</translation>
+        </message>
+        <message>
+            <source>Menu rows mirror the selected application language</source>
+            <translation>Menu rows mirror the selected application language</translation>
+        </message>
+        <message>
+            <source>No global action is bound to this combination</source>
+            <translation>No global action is bound to this combination</translation>
+        </message>
+        <message>
+            <source>Not set</source>
+            <translation>Not set</translation>
+        </message>
+        <message>
+            <source>Off</source>
+            <translation>Off</translation>
+        </message>
+        <message>
+            <source>On</source>
+            <translation>On</translation>
+        </message>
+        <message>
+            <source>Other data</source>
+            <translation>Other data</translation>
+        </message>
+        <message>
+            <source>Output and storage preview</source>
+            <translation>Output and storage preview</translation>
+        </message>
+        <message>
+            <source>PDF page size</source>
+            <translation>PDF page size</translation>
+        </message>
+        <message>
+            <source>Pad test events appear here</source>
+            <translation>Pad test events appear here</translation>
+        </message>
+        <message>
+            <source>Pause</source>
+            <translation>Pause</translation>
+        </message>
+        <message>
+            <source>Paused</source>
+            <translation>Paused</translation>
+        </message>
+        <message>
+            <source>Press a combination…</source>
+            <translation>Press a combination…</translation>
+        </message>
+        <message>
+            <source>Preview capture #%1 · %2 × %3 px · %4</source>
+            <translation>Preview capture #%1 · %2 × %3 px · %4</translation>
+        </message>
+        <message>
+            <source>Preview only — not triggered</source>
+            <translation>Preview only — not triggered</translation>
+        </message>
+        <message>
+            <source>Primary color</source>
+            <translation>Primary color</translation>
+        </message>
+        <message>
+            <source>QR recognition</source>
+            <translation>QR recognition</translation>
+        </message>
+        <message>
+            <source>Ready</source>
+            <translation>Ready</translation>
+        </message>
+        <message>
+            <source>Recording</source>
+            <translation>Recording</translation>
+        </message>
+        <message>
+            <source>Recording HUD monitor</source>
+            <translation>Recording HUD monitor</translation>
+        </message>
+        <message>
+            <source>Recording shortcut</source>
+            <translation>Recording shortcut</translation>
+        </message>
+        <message>
+            <source>Recording temp</source>
+            <translation>Recording temp</translation>
+        </message>
+        <message>
+            <source>Refresh storage usage</source>
+            <translation>Refresh storage usage</translation>
+        </message>
+        <message>
+            <source>Regular icon</source>
+            <translation>Regular icon</translation>
+        </message>
+        <message>
+            <source>Reset selection</source>
+            <translation>Reset selection</translation>
+        </message>
+        <message>
+            <source>Reset timer</source>
+            <translation>Reset timer</translation>
+        </message>
+        <message>
+            <source>Resume</source>
+            <translation>Resume</translation>
+        </message>
+        <message>
+            <source>Selection</source>
+            <translation>Selection</translation>
+        </message>
+        <message>
+            <source>Shortcut trigger bench</source>
+            <translation>Shortcut trigger bench</translation>
+        </message>
+        <message>
+            <source>Show save result</source>
+            <translation>Show save result</translation>
+        </message>
+        <message>
+            <source>Simulate a focused fullscreen application</source>
+            <translation>Simulate a focused fullscreen application</translation>
+        </message>
+        <message>
+            <source>Single pass</source>
+            <translation>Single pass</translation>
+        </message>
+        <message>
+            <source>Skin blur</source>
+            <translation>Skin blur</translation>
+        </message>
+        <message>
+            <source>Skin layout</source>
+            <translation>Skin layout</translation>
+        </message>
+        <message>
+            <source>Skin opacity</source>
+            <translation>Skin opacity</translation>
+        </message>
+        <message>
+            <source>Start recording</source>
+            <translation>Start recording</translation>
+        </message>
+        <message>
+            <source>Startup entry</source>
+            <translation>Startup entry</translation>
+        </message>
+        <message>
+            <source>Suppressed while a fullscreen application is focused</source>
+            <translation>Suppressed while a fullscreen application is focused</translation>
+        </message>
+        <message>
+            <source>Suppressed: %1</source>
+            <translation>Suppressed: %1</translation>
+        </message>
+        <message>
+            <source>System tray is disabled — enable it to show the icon</source>
+            <translation>System tray is disabled — enable it to show the icon</translation>
+        </message>
+        <message>
+            <source>Taskbar tray preview</source>
+            <translation>Taskbar tray preview</translation>
+        </message>
+        <message>
+            <source>Template: %1</source>
+            <translation>Template: %1</translation>
+        </message>
+        <message>
+            <source>Theme mode</source>
+            <translation>Theme mode</translation>
+        </message>
+        <message>
+            <source>Toolbar items</source>
+            <translation>Toolbar items</translation>
+        </message>
+        <message>
+            <source>Total storage</source>
+            <translation>Total storage</translation>
+        </message>
+        <message>
+            <source>Tray menu and startup</source>
+            <translation>Tray menu and startup</translation>
+        </message>
+        <message>
+            <source>Trigger shutter</source>
+            <translation>Trigger shutter</translation>
+        </message>
+        <message>
+            <source>Triggered action: %1</source>
+            <translation>Triggered action: %1</translation>
+        </message>
+        <message>
+            <source>Triggered: %1</source>
+            <translation>Triggered: %1</translation>
+        </message>
+        <message>
+            <source>Type here to light up keys</source>
+            <translation>Type here to light up keys</translation>
+        </message>
+        <message>
+            <source>Unbound: %1</source>
+            <translation>Unbound: %1</translation>
+        </message>
+        <message>
+            <source>Use sample backdrop when no skin path is set</source>
+            <translation>Use sample backdrop when no skin path is set</translation>
+        </message>
+        <message>
+            <source>Video output folder</source>
+            <translation>Video output folder</translation>
+        </message>
+        <message>
+            <source>Virtual keyboard matrix</source>
+            <translation>Virtual keyboard matrix</translation>
+        </message>
+        <message>
+            <source>Window</source>
+            <translation>Window</translation>
+        </message>
+        <message>
+            <source>Window API</source>
+            <translation>Window API</translation>
+        </message>
+        <message>
+            <source>Window element</source>
+            <translation>Window element</translation>
+        </message>
+        <message>
+            <source>Window skin stage</source>
+            <translation>Window skin stage</translation>
+        </message>
+        <message>
+            <source>You are already in settings</source>
+            <translation>You are already in settings</translation>
         </message>
     </context>
     <context>
@@ -4836,10 +3079,6 @@
     <context>
         <name>ShortcutKeyRow</name>
         <message>
-            <source>%1 (%2 s)</source>
-            <translation>%1 (%2 s)</translation>
-        </message>
-        <message>
             <source>%1: %2</source>
             <translation>%1: %2</translation>
         </message>
@@ -4850,10 +3089,6 @@
         <message>
             <source>Cancel</source>
             <translation>Cancel</translation>
-        </message>
-        <message>
-            <source>Delay: %1 seconds</source>
-            <translation>Delay: %1 seconds</translation>
         </message>
         <message>
             <source>Global shortcut status: %1</source>
@@ -4898,14 +3133,6 @@ Change the shortcut and try again</translation>
         <message>
             <source>Registration failed</source>
             <translation>Registration failed</translation>
-        </message>
-        <message>
-            <source>Set access key for "%1"</source>
-            <translation>Set access key for "%1"</translation>
-        </message>
-        <message>
-            <source>Set shortcut for "%1"</source>
-            <translation>Set shortcut for "%1"</translation>
         </message>
         <message>
             <source>Some shortcuts are unavailable
@@ -4973,10 +3200,6 @@ Unavailable: %2</translation>
         <message>
             <source>Storage directory paths must not contain symbolic links or junctions</source>
             <translation>Storage directory paths must not contain symbolic links or junctions</translation>
-        </message>
-        <message>
-            <source>Storage migration is in progress</source>
-            <translation>Storage migration is in progress</translation>
         </message>
         <message>
             <source>The default directory already contains %1. Snow Shot cannot merge existing data</source>
@@ -5082,14 +3305,6 @@ Unavailable: %2</translation>
             <translation>File logging unavailable</translation>
         </message>
         <message>
-            <source>History entries</source>
-            <translation>History entries</translation>
-        </message>
-        <message>
-            <source>History entry count</source>
-            <translation>History entry count</translation>
-        </message>
-        <message>
             <source>Latest error</source>
             <translation>Latest error</translation>
         </message>
@@ -5114,10 +3329,6 @@ Unavailable: %2</translation>
             <translation>Migrate existing data</translation>
         </message>
         <message>
-            <source>Migrating OCR assets — %1/%2</source>
-            <translation>Migrating OCR assets — %1/%2</translation>
-        </message>
-        <message>
             <source>Migrating logs — %1/%2</source>
             <translation>Migrating logs — %1/%2</translation>
         </message>
@@ -5126,24 +3337,8 @@ Unavailable: %2</translation>
             <translation>Migrating other data — %1/%2</translation>
         </message>
         <message>
-            <source>Migrating pinned windows — %1/%2</source>
-            <translation>Migrating pinned windows — %1/%2</translation>
-        </message>
-        <message>
-            <source>Migrating screenshot history — %1/%2</source>
-            <translation>Migrating screenshot history — %1/%2</translation>
-        </message>
-        <message>
             <source>None</source>
             <translation>None</translation>
-        </message>
-        <message>
-            <source>OCR asset disk usage</source>
-            <translation>OCR asset disk usage</translation>
-        </message>
-        <message>
-            <source>OCR assets</source>
-            <translation>OCR assets</translation>
         </message>
         <message>
             <source>OK</source>
@@ -5156,14 +3351,6 @@ Unavailable: %2</translation>
         <message>
             <source>Other files</source>
             <translation>Other files</translation>
-        </message>
-        <message>
-            <source>Pinned windows</source>
-            <translation>Pinned windows</translation>
-        </message>
-        <message>
-            <source>Pinned windows disk usage</source>
-            <translation>Pinned windows disk usage</translation>
         </message>
         <message>
             <source>Portable</source>
@@ -5208,14 +3395,6 @@ Unavailable: %2</translation>
         <message>
             <source>Scanning…</source>
             <translation>Scanning…</translation>
-        </message>
-        <message>
-            <source>Screenshot history</source>
-            <translation>Screenshot history</translation>
-        </message>
-        <message>
-            <source>Screenshot history disk usage</source>
-            <translation>Screenshot history disk usage</translation>
         </message>
         <message>
             <source>Settings will be copied to %1. Other app data will stay in the old directory. Continue?</source>
@@ -5267,10 +3446,6 @@ Unavailable: %2</translation>
         <message>
             <source>File logging could not be restarted</source>
             <translation>File logging could not be restarted</translation>
-        </message>
-        <message>
-            <source>Some pinned windows could not be prepared in the new directory</source>
-            <translation>Some pinned windows could not be prepared in the new directory</translation>
         </message>
         <message>
             <source>Storage is busy or unavailable. Try again when current operations finish</source>

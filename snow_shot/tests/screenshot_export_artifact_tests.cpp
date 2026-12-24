@@ -15,7 +15,6 @@
 
 #include "snow_draw_qt/snow_canvas_runtime.h"
 #include "snow_draw_qt/snow_canvas_image.h"
-#include "../../snow_draw_qt/src/rendering/snow_canvas_export.h"
 #include "../../test-support/virtualmemory.h"
 
 #include <QCoreApplication>
@@ -274,9 +273,6 @@ void derivedArtifactsShareNativeRowsAndCancelIndependently() {
         int loads = 0;
         int materializations = 0;
         std::function<void(QImage)> deliver;
-        ScreenshotClipboardAppearance appearance;
-        appearance.rasterSize = original.size();
-        appearance.checkerboardEnabled = true;
         auto source = rowOnly ? ScreenshotExportSource::fromProducer(
                                     [&](const ScreenshotExportCancellation&) {
                                         ++materializations;
@@ -285,15 +281,12 @@ void derivedArtifactsShareNativeRowsAndCancelIndependently() {
                                     [&](auto cancelled) {
                                         ++loads;
                                         return rowSourceFor(original, std::move(cancelled));
-                                    },
-                                    {}, appearance)
-                              : ScreenshotExportSource::fromImageLoader(
-                                    [&](QObject*, auto complete) {
-                                        ++loads;
-                                        deliver = std::move(complete);
-                                        return true;
-                                    },
-                                    {}, appearance);
+                                    })
+                              : ScreenshotExportSource::fromImageLoader([&](QObject*, auto complete) {
+                                    ++loads;
+                                    deliver = std::move(complete);
+                                    return true;
+                                });
         auto native = std::make_shared<ScreenshotExportArtifact>(std::move(source));
         const std::weak_ptr<ScreenshotExportArtifact> retainedNative = native;
         ScreenshotExportArtifact scaled(
@@ -317,10 +310,6 @@ void derivedArtifactsShareNativeRowsAndCancelIndependently() {
         require(scaledImage.size() == QSize(19, 10) && loads == 1 && materializations == 0 &&
                     cancelledCallbacks == 0,
                 "scaled outputs share rows without native materialization or cancelled delivery");
-        const auto metadata = scaled.clipboardAppearance();
-        require(metadata && metadata->rasterSize == scaledImage.size() &&
-                    metadata->checkerboardEnabled,
-                "derived outputs preserve clipboard appearance with scaled dimensions");
         bool encoded = false;
         require(scaled.requestCanonicalPng(&receiver,
                                            [&](auto result) {
@@ -333,7 +322,7 @@ void derivedArtifactsShareNativeRowsAndCancelIndependently() {
                 "derived PNG encoding schedules");
         processUntil([&] { return encoded; });
         require(native->requestImage(&receiver, [&](auto result) { nativeImage = result.image; }),
-                "native pin and history remain available after a derived export");
+                "native pixels remain available after a derived export");
         processUntil([&] { return !nativeImage.isNull(); });
         require(hasSamePixels(nativeImage, original) && loads == 1,
                 "derived output does not alter native pixels or repeat row acquisition");
@@ -384,28 +373,22 @@ void hiDpiOutputScalingIsSharedByEveryConsumer() {
         QTemporaryDir directory;
         int loads = 0;
         std::function<void(QImage)> deliver;
-        ScreenshotClipboardAppearance appearance;
-        appearance.rasterSize = original.size();
-        appearance.checkerboardEnabled = true;
         ScreenshotExportSource source;
         if (kind == 0)
-            source = ScreenshotExportSource::fromImage(original, {}, appearance);
+            source = ScreenshotExportSource::fromImage(original);
         else if (kind == 1)
-            source = ScreenshotExportSource::fromImageLoader(
-                [&](QObject*, auto done) {
-                    ++loads;
-                    deliver = std::move(done);
-                    return true;
-                },
-                {}, appearance);
+            source = ScreenshotExportSource::fromImageLoader([&](QObject*, auto done) {
+                ++loads;
+                deliver = std::move(done);
+                return true;
+            });
         else
             source = ScreenshotExportSource::fromProducer(
                 [&](const ScreenshotExportCancellation&) {
                     ++loads;
                     return original;
                 },
-                [original](auto cancelled) { return rowSourceFor(original, std::move(cancelled)); },
-                {}, appearance);
+                [original](auto cancelled) { return rowSourceFor(original, std::move(cancelled)); });
         source.setOutputScale(100.0 / 150.0);
         ScreenshotExportArtifact artifact(std::move(source));
         QImage raster;
@@ -473,9 +456,6 @@ void hiDpiOutputScalingIsSharedByEveryConsumer() {
                 hasSamePixels(QImage(directory.filePath(QStringLiteral("scaled.png"))), raster) &&
                 hasSamePixels(QImage::fromData(clipboard.pngBytes(), "PNG"), raster),
             "raster, rows, clipboard and file consumers must apply the scale exactly once");
-        const auto metadata = decodeScreenshotClipboardAppearance(clipboard.appearanceBytes());
-        require(metadata && metadata->rasterSize == raster.size() && metadata->checkerboardEnabled,
-                "clipboard metadata must describe the scaled raster");
         require(raster.colorSpace() == QColorSpace(QColorSpace::SRgb) &&
                     raster.pixelColor(0, 0).alpha() < 255 && original == originalCopy,
                 "scaling must preserve sRGB, transparency and the original capture");
@@ -1283,13 +1263,9 @@ void clipboardFilesReleaseDestroyedReceivers() {
     }
 }
 
-void clipboardFilesUseTemporaryStorageAndKeepExportOptions() {
+void clipboardFilesUseCacheStorageAndKeepExportOptions() {
     QImage image = testImage();
     image.setPixelColor(0, 0, QColor(23, 117, 209, 127));
-    ScreenshotClipboardAppearance appearance;
-    appearance.rasterSize = image.size();
-    appearance.checkerboardEnabled = true;
-    appearance.showBorder = false;
     QObject receiver;
     QTemporaryDir output;
     require(output.isValid(), "clipboard file export fixture unavailable");
@@ -1299,7 +1275,7 @@ void clipboardFilesUseTemporaryStorageAndKeepExportOptions() {
         for (const auto format : {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Jpeg,
                                   ScreenshotImageFileFormat::Bmp, ScreenshotImageFileFormat::Pdf}) {
             auto artifact = std::make_unique<ScreenshotExportArtifact>(
-                ScreenshotExportSource::fromImage(image, {}, appearance),
+                ScreenshotExportSource::fromImage(image),
                 ScreenshotCompressionLevel::Low,
                 ScreenshotExportArtifact::PngCachePolicy{streaming ? 1 : 64 * 1024 * 1024, {}});
             const ScreenshotImageEncodingOptions encoding{35, ScreenshotCompressionLevel::High};
@@ -1324,21 +1300,14 @@ void clipboardFilesUseTemporaryStorageAndKeepExportOptions() {
                                       image),
                     "file copy must also preserve lossless image pixels and alpha for every export "
                     "format");
-            const auto copiedAppearance =
-                decodeScreenshotClipboardAppearance(payload.appearanceBytes());
-            require(copiedAppearance && copiedAppearance->filePath.isEmpty() &&
-                        copiedAppearance->rasterSize == image.size() &&
-                        copiedAppearance->checkerboardEnabled &&
-                        copiedAppearance->showBorder == false,
-                    "combined clipboard metadata must belong to the canonical image");
             const QString path = payload.filePath();
-            require(QDir::fromNativeSeparators(path).startsWith(
-                        QDir::fromNativeSeparators(QDir::tempPath()) + QLatin1Char('/')) &&
+            require(QDir::fromNativeSeparators(path).contains(
+                        QStringLiteral("/cache/clipboard/")) &&
                         QFileInfo(path).fileName() ==
                             ScreenshotImageFileService::suggestedBaseName(filename, requestedAt) +
                                 QLatin1Char('.') + ScreenshotImageFileService::extension(format) &&
                         QDir(output.path()).entryList(QDir::Files).isEmpty(),
-                    "clipboard files must use temporary storage and the requested filename");
+                    "clipboard files must use clipboard cache storage and the requested filename");
             QFile file(path);
             require(file.open(QIODevice::ReadOnly),
                     "clipboard files must outlive their source artifact");
@@ -2273,16 +2242,7 @@ void sharedEncodingsCoverNativeAndConvertedImages() {
                 image.setPixelColor(x, y, color);
             }
         image = image.convertToFormat(format);
-        if (format == QImage::Format_ARGB32_Premultiplied) {
-            ScreenshotPinnedViewportExportSource pinned;
-            pinned.backgroundImage = image;
-            pinned.backgroundCanvasRect = image.rect();
-            pinned.contentPixelSize = image.size();
-            pinned.resultStyle.cornerRadius = 5;
-            image = renderScreenshotPinnedViewport(pinned);
-            require(!image.isNull() && image.format() == format,
-                    "shared encoding fixture uses production pinned rendering");
-        } else if (format == QImage::Format_RGBA64_Premultiplied) {
+        if (format == QImage::Format_RGBA64_Premultiplied) {
             image.setColorSpace(QColorSpace::DisplayP3);
         }
         const bool loaded = format != QImage::Format_RGBA8888;
@@ -3512,384 +3472,6 @@ void cancelledEncodersDestroyArtifactOnGuiThread() {
     }
 }
 
-void pinnedTextAnnotationsExportBelowOrdinaryDrawingAndInsideCrop() {
-    QImage background(80, 60, QImage::Format_ARGB32_Premultiplied);
-    background.fill(Qt::white);
-    SnowCanvasRuntime runtime;
-    require(
-        !runtime
-             .applyAnnotationTransaction(
-                 R"({"version":1,"operations":[{"type":"rectangle","bounds":[15,15,10,10],"style":{"fill":[0,0,255,255],"stroke":[0,0,0,0]}}]})")
-             .isEmpty(),
-        "create ordinary annotation above text marks");
-    QPainterPath highlight;
-    highlight.addRect(QRectF(5, 5, 40, 30));
-    ScreenshotTextAnnotationRenderSnapshot marks;
-    marks.items.append({highlight, QColor(255, 0, 0), true});
-    marks.bounds = highlight.boundingRect();
-    QObject receiver;
-    for (const bool drawing : {false, true}) {
-        for (const bool crop : {false, true}) {
-            ScreenshotPinnedViewportExportSource source{drawing ? runtime.serializeDocumentSession()
-                                                                : QByteArray{},
-                                                        background,
-                                                        QRectF(0, 0, 80, 60),
-                                                        background.size(),
-                                                        {},
-                                                        {},
-                                                        1};
-            source.textAnnotations = marks;
-            if (crop)
-                source.visibleCanvasRect = QRectF(10, 10, 40, 30);
-            ScreenshotExportArtifact artifact(ScreenshotExportSource::fromPinnedViewport(source));
-            QImage image;
-            require(artifact.requestImage(&receiver,
-                                          [&](ScreenshotExportImageResult result) {
-                                              require(result.succeeded(),
-                                                      "text annotation export succeeds");
-                                              image = std::move(result.image);
-                                          }),
-                    "text annotation export is scheduled");
-            processUntil([&] { return !image.isNull(); });
-            const QPoint offset = crop ? QPoint(10, 10) : QPoint();
-            require(image.pixelColor(QPoint(12, 12) - offset) == QColor(Qt::red),
-                    "image exports include quick highlights in unchanged canvas coordinates");
-            require(image.pixelColor(QPoint(20, 20) - offset) ==
-                        QColor(drawing ? Qt::blue : Qt::red),
-                    "ordinary annotations render above quick text marks");
-            require(image.size() == (crop ? QSize(40, 30) : background.size()),
-                    "quick text marks retain viewport export dimensions");
-        }
-    }
-    require(background.pixelColor(12, 12) == QColor(Qt::white),
-            "exporting text marks never changes the original image");
-}
-
-void pinnedTextAnnotationsProjectAtOutputResolutionAndKeepDonorsPristine() {
-    const QRectF canvas(100, -50, 160, 100);
-    const QRectF visible(140, -30, 60, 40);
-    QImage background(80, 50, QImage::Format_ARGB32_Premultiplied);
-    background.fill(QColor(180, 160, 120, 200));
-    background.setColorSpace(QColorSpace::SRgb);
-    const QImage pristineBackground = background;
-    QImage donor(background.size(), background.format());
-    donor.fill(Qt::green);
-    SnowCanvasRuntime runtime;
-    require(
-        !runtime
-             .applyAnnotationTransaction(
-                 R"({"version":1,"operations":[{"type":"rectangle","bounds":[150,-20,10,10],"style":{"fill":[0,0,255,255],"stroke":[0,0,0,0]}}]})")
-             .isEmpty(),
-        "create drawing over output-resolution text annotations");
-    QPainterPath highlight;
-    highlight.addRect(QRectF(130, -40, 70, 40));
-    QPainterPath underline;
-    underline.addRect(QRectF(130, 0, 70, 2));
-    ScreenshotTextAnnotationRenderSnapshot marks;
-    const QColor colour(255, 30, 10, 150);
-    marks.items.append({highlight, colour, true});
-    marks.items.append({underline, Qt::red, false});
-    marks.bounds = highlight.boundingRect().united(underline.boundingRect());
-    for (const bool drawing : {false, true}) {
-        for (const bool separateDonor : {false, true}) {
-            for (const bool annotated : {false, true}) {
-                for (const qreal scale : {0.5, 1.0, 2.0}) {
-                    ScreenshotPinnedViewportExportSource source{
-                        drawing ? runtime.serializeDocumentSession() : QByteArray{},
-                        background,
-                        canvas,
-                        QSize(qRound(canvas.width() * scale), qRound(canvas.height() * scale)),
-                        {},
-                        {},
-                        0.75};
-                    source.visibleCanvasRect = visible;
-                    if (annotated)
-                        source.textAnnotations = marks;
-                    const QImage sampling = separateDonor ? donor : background;
-                    source.samplingSources = {{sampling, canvas}};
-                    const QSize output(qRound(visible.width() * scale),
-                                       qRound(visible.height() * scale));
-                    QImage projected = SnowCanvasRuntime::renderImageSourcesToImage(
-                        visible, output, {{background, canvas}});
-                    if (annotated) {
-                        QPainter painter(&projected);
-                        painter.setRenderHint(QPainter::Antialiasing);
-                        painter.scale(scale, scale);
-                        painter.translate(-visible.x(), -visible.y());
-                        painter.setPen(Qt::NoPen);
-                        painter.setCompositionMode(QPainter::CompositionMode_Multiply);
-                        painter.fillPath(highlight, colour);
-                        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-                        painter.fillPath(underline, Qt::red);
-                    }
-                    QImage expected = drawing
-                                          ? runtime.renderToImage(visible, output,
-                                                                  {{sampling, canvas}}, projected)
-                                          : projected;
-                    expected = ScreenshotResultCompositor::compose(expected, {}, 1, 0.75);
-                    snow_canvas_export::resetDiagnosticsForCurrentThread();
-                    const QImage actual = renderScreenshotPinnedViewport(source);
-                    require(!actual.isNull() && hasSamePixels(actual, expected) &&
-                                actual.colorSpace() == background.colorSpace(),
-                            "cropped exports preserve vector scale, alpha, ordering, backdrop and "
-                            "colour profile");
-                    if (drawing && annotated && !separateDonor) {
-                        const auto diagnostics = snow_canvas_export::diagnosticsForCurrentThread();
-                        require(diagnostics.directBackgroundOverlayCount == 1 &&
-                                    diagnostics.backgroundOverlayScratchBytes == 0,
-                                "ordinary drawings compose text marks directly into the output");
-                    }
-                }
-            }
-        }
-    }
-    require(hasSamePixels(background, pristineBackground) &&
-                donor.pixelColor(0, 0) == QColor(Qt::green),
-            "annotation composition leaves source and sampling pixels unchanged");
-}
-
-void backgroundOverlaysPreserveFilteringAndCancellation() {
-    QImage background(90, 60, QImage::Format_ARGB32_Premultiplied);
-    background.fill(QColor(180, 160, 120, 200));
-    const QImage pristine = background;
-    const QRectF full(100, -20, 90, 60);
-    QPainterPath path;
-    path.addRect(QRectF(110, -10, 50, 30));
-    ScreenshotTextAnnotationRenderSnapshot marks;
-    marks.items.append({path, QColor(240, 40, 80, 150), true});
-    marks.bounds = path.boundingRect();
-    for (bool filtered : {false, true}) {
-        SnowCanvasRuntime runtime;
-        const auto operations =
-            filtered
-                ? R"({"version":1,"operations":[{"type":"rectangle_filter","bounds":[100,-20,90,60],"style":{"filter":"gaussian_blur","strength":0.3}}]})"
-                : R"({"version":1,"operations":[{"type":"rectangle","bounds":[120,0,10,10],"style":{"fill":[0,0,255,180],"stroke_width":0}}]})";
-        require(!runtime.applyAnnotationTransaction(operations).isEmpty(),
-                "prepare direct and effectful background overlay scenes");
-        for (qreal scale : {.5, 1., 2.}) {
-            const QSize size(qRound(full.width() * scale), qRound(full.height() * scale));
-            auto prepared =
-                SnowCanvasRuntime::renderImageSourcesToImage(full, size, {{background, full}});
-            prepared = renderScreenshotTextAnnotations(prepared, full, marks);
-            const auto expected = runtime.renderToImage(full, size, {{background, full}}, prepared);
-            ScreenshotPinnedViewportExportSource source{
-                runtime.serializeDocumentSession(), background, full, size, {}, {}, 1};
-            source.textAnnotations = marks;
-            snow_canvas_export::resetDiagnosticsForCurrentThread();
-            const auto actual = renderScreenshotPinnedViewport(source);
-            const auto diagnostics = snow_canvas_export::diagnosticsForCurrentThread();
-            require(hasSamePixels(actual, expected),
-                    "background overlays preserve filtering, alpha and output-scale sampling");
-            require(filtered ? diagnostics.backgroundOverlayScratchBytes > 0
-                             : diagnostics.directBackgroundOverlayCount == 1 &&
-                                   diagnostics.backgroundOverlayScratchBytes == 0,
-                    "only an effectful scene needs a composed backdrop raster");
-            auto highDpr =
-                SnowCanvasRuntime::renderImageSourcesToImage(full, size, {{background, full}});
-            highDpr.setDevicePixelRatio(2.0);
-            const auto highDprResult = runtime.renderToImage(
-                full, size, {{background, full}}, highDpr,
-                [&](QPainter& painter, const QTransform& mapping) {
-                    return paintScreenshotTextAnnotations(painter, marks, mapping);
-                });
-            require(hasSamePixels(highDprResult, expected) && highDpr.devicePixelRatio() == 2.0,
-                    "overlay projection uses physical pixels without mutating prepared donors");
-            int calls = 0;
-            require(runtime.renderToImage(full, size, {{background, full}}, {},
-                                          [&](QPainter&, const QTransform&) {
-                                              ++calls;
-                                              return false;
-                                          })
-                            .isNull() &&
-                        calls == 1,
-                    "a cancelled overlay stops both direct and effectful exports");
-        }
-    }
-    require(hasSamePixels(background, pristine), "overlay export preserves pristine donors");
-}
-
-void styledPinnedTextAnnotationsKeepTheirFullSourceOrigin() {
-    QImage background(80, 60, QImage::Format_ARGB32_Premultiplied);
-    background.fill(QColor(90, 160, 210));
-    background.setColorSpace(QColorSpace::DisplayP3);
-    QPainterPath ink;
-    ink.addRect(QRectF(10, 15, 60, 25));
-    ScreenshotTextAnnotationRenderSnapshot marks;
-    marks.items.append({ink, Qt::red, true});
-    marks.bounds = ink.boundingRect();
-    for (const bool drawing : {false, true}) {
-        SnowCanvasRuntime runtime;
-        for (const bool shaped : {false, true}) {
-            ScreenshotPinnedViewportExportSource source{drawing ? runtime.serializeDocumentSession()
-                                                                : QByteArray{},
-                                                        background,
-                                                        QRectF(0, 0, 80, 60),
-                                                        background.size(),
-                                                        {},
-                                                        {},
-                                                        0.5};
-            source.textAnnotations = marks;
-            source.resultStyle.borderType = ScreenshotSelectionBorderType::Shadow;
-            source.resultStyle.shadowWidth = 4;
-            source.resultStyle.cornerRadius = 3;
-            if (shaped)
-                source.resultStyle.region = QRegion(0, 0, 30, 60) + QRect(50, 0, 30, 60);
-            const auto full = renderScreenshotPinnedViewport(source);
-            const auto reference = ScreenshotResultCompositor::compose(
-                renderScreenshotTextAnnotations(background, source.backgroundCanvasRect, marks),
-                source.resultStyle, 1, source.outputOpacity);
-            source.visibleCanvasRect = QRectF(10, 10, 40, 30);
-            const auto cropped = renderScreenshotPinnedViewport(source);
-            const auto layout = ScreenshotResultCompositor::layoutForContent(
-                source.contentPixelSize, source.resultStyle);
-            const auto expected =
-                full.copy(QRect(QPoint(10, 10) - layout.outputRect.topLeft(), QSize(40, 30)));
-            require(!full.isNull() && hasSamePixels(cropped, expected),
-                    "styled text annotation crops retain the full mask, shadow and opacity origin");
-            require(
-                hasSamePixels(full, reference) &&
-                    full.colorSpace() == QColorSpace(QColorSpace::SRgb) &&
-                    cropped.colorSpace() == full.colorSpace(),
-                "styled exports use the source profile for the compositor's sRGB normalization");
-        }
-    }
-    ScreenshotPinnedViewportExportSource source{
-        {}, background, QRectF(0, 0, 80, 60), background.size(), {}, {}, 1};
-    source.textAnnotations = marks;
-    require(renderScreenshotPinnedViewport(source, [] { return true; }).isNull(),
-            "cancelled pinned rendering does not publish annotation pixels");
-}
-
-void pinnedViewportSourceRendersExpectedPixels() {
-    SnowCanvasRuntime runtime;
-    const QByteArray session = runtime.serializeDocumentSession();
-    require(!session.isEmpty(), "runtime session could not be serialized");
-    QImage background(QSize(64, 48), QImage::Format_ARGB32_Premultiplied);
-    background.fill(QColor(12, 24, 36, 255));
-    ScreenshotPinnedViewportExportSource source{
-        session, std::move(background), QRectF(0.0, 0.0, 64.0, 48.0), QSize(64, 48), {}, {}, 1.0,
-    };
-    ScreenshotExportArtifact artifact(
-        ScreenshotExportSource::fromPinnedViewport(std::move(source)));
-    require(!artifact.clipboardPlacement(),
-            "pinned-window copies must not acquire screenshot placement");
-    QObject receiver;
-    QImage rendered;
-    require(artifact.requestImage(&receiver,
-                                  [&rendered](ScreenshotExportImageResult result) {
-                                      require(result.succeeded(),
-                                              "pinned viewport artifact render failed");
-                                      rendered = std::move(result.image);
-                                  }),
-            "pinned viewport artifact render was not scheduled");
-    processUntil([&rendered]() { return !rendered.isNull(); });
-    require(rendered.size() == QSize(64, 48) &&
-                rendered.pixelColor(rendered.width() / 2, rendered.height() / 2) ==
-                    QColor(12, 24, 36, 255),
-            "pinned viewport artifact did not return the rendered pixels");
-}
-
-void pinnedRegionExportPreservesGapAnnotations() {
-    SnowCanvasRuntime runtime;
-    require(
-        !runtime
-             .applyAnnotationTransaction(
-                 R"({"version":1,"operations":[{"type":"rectangle","bounds":[80,-35,160,10],"style":{"fill":[230,30,70,128],"stroke":[0,0,0,0]}}]})")
-             .isEmpty(),
-        "create the pinned export gap annotation");
-    QImage background(120, 80, QImage::Format_ARGB32_Premultiplied);
-    background.fill(Qt::blue);
-    for (const auto type :
-         {ScreenshotSelectionBorderType::Border, ScreenshotSelectionBorderType::Shadow}) {
-        for (const qreal scale : {1.0, 1.5}) {
-            for (const qreal opacity : {1.0, 0.5}) {
-                ScreenshotResultStyle style;
-                style.borderType = type;
-                style.borderWidth = 4;
-                style.shadowWidth = 4;
-                style.region = QRegion(0, 0, 40, 80) + QRect(80, 0, 40, 80);
-                style = ScreenshotResultCompositor::scaledStyle(style, scale);
-                const QSize pixels(qRound(120 * scale), qRound(80 * scale));
-                ScreenshotExportArtifact artifact(
-                    ScreenshotExportSource::fromPinnedViewport({runtime.serializeDocumentSession(),
-                                                                background,
-                                                                QRectF(100, -70, 120, 80),
-                                                                pixels,
-                                                                style,
-                                                                {},
-                                                                opacity}));
-                QObject receiver;
-                QImage rendered;
-                require(artifact.requestImage(&receiver,
-                                              [&](ScreenshotExportImageResult result) {
-                                                  require(result.succeeded(),
-                                                          "render the shaped document pin export");
-                                                  rendered = std::move(result.image);
-                                              }),
-                        "schedule the shaped document pin export");
-                processUntil([&] { return !rendered.isNull(); });
-                const int padding = style.effectWidth();
-                const auto pixel = [&](int x, int y) {
-                    return rendered.pixelColor(padding + qRound(x * scale),
-                                               padding + qRound(y * scale));
-                };
-                const auto annotation = pixel(60, 40);
-                // Premultiplied 8-bit channels lose at most two levels when faded to alpha 64.
-                require(qAbs(annotation.alpha() - qRound(128 * opacity)) <= 1 &&
-                            qAbs(annotation.red() - 230) <= 2 &&
-                            qAbs(annotation.green() - 30) <= 2 && qAbs(annotation.blue() - 70) <= 2,
-                        "pinned exports preserve gap annotations and apply opacity once");
-                const auto capture = pixel(20, 50);
-                require(pixel(60, 28).alpha() == 0 && capture.blue() == 255 && capture.red() == 0 &&
-                            capture.green() == 0 &&
-                            qAbs(capture.alpha() - qRound(255 * opacity)) <= 1,
-                        "pinned exports scale selection masks and offset capture pixels");
-            }
-        }
-    }
-}
-
-void pinnedViewportRenderingReleasesCompositorCaches() {
-    struct Observation {
-        uchar* pixels = nullptr;
-        std::atomic_bool released = false;
-        std::atomic_bool cachesEmpty = false;
-    } observation;
-    observation.pixels = new uchar[64 * 48 * 4];
-    QImage background(
-        observation.pixels, 64, 48, 64 * 4, QImage::Format_ARGB32_Premultiplied,
-        [](void* data) {
-            auto& result = *static_cast<Observation*>(data);
-            const auto caches = ScreenshotSelectionShadowRenderer::diagnosticsForCurrentThread();
-            result.cachesEmpty = caches.retainedBytes == 0 &&
-                                 caches.regionCacheRetainedBytes == 0 &&
-                                 caches.regionPathCacheElements == 0;
-            delete[] result.pixels;
-            result.released = true;
-        },
-        &observation);
-    background.fill(Qt::green);
-    ScreenshotPinnedViewportExportSource source{
-        {}, std::move(background), QRectF(0, 0, 64, 48), QSize(64, 48), {}, {}, 1.0};
-    source.resultStyle = {
-        4, 3, Qt::black,
-        ScreenshotRegionGeometry(QRegion(0, 0, 20, 48).united(QRegion(44, 0, 20, 48)))};
-    ScreenshotExportArtifact artifact(
-        ScreenshotExportSource::fromPinnedViewport(std::move(source)));
-    QObject receiver;
-    bool completed = false;
-    require(artifact.requestImage(&receiver,
-                                  [&](ScreenshotExportImageResult result) {
-                                      require(result.succeeded(),
-                                              "pinned compositor fixture renders");
-                                      completed = true;
-                                  }),
-            "pinned compositor fixture is admitted");
-    processUntil([&] { return completed && observation.released.load(); });
-    require(observation.cachesEmpty,
-            "pinned rendering releases compositor caches before retiring its source snapshot");
-}
-
 void verifiedTransparentRowsAvoidCodecMaterialization() {
     using Alpha = ScreenshotImageAlphaContent;
     QImage image(67, 131, QImage::Format_RGBA8888);
@@ -3959,55 +3541,6 @@ void codecWorkingEstimatesAreDimensionOnlyAndConservative() {
         require(!encodeWorkingBytes({}, codec, options),
                 "invalid dimensions do not produce a usable memory estimate");
     }
-}
-
-void nativePinnedSourceSharesImmutablePixels() {
-    QImage original = testImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    for (int y = 0; y < original.height(); ++y)
-        for (int x = 0; x < original.width(); ++x)
-            original.setPixelColor(x, y, QColor(x * 5, y * 11, x + y, (x * 7 + y * 3) % 256));
-    original.setDotsPerMeterX(6000);
-    original.setDotsPerMeterY(7000);
-    original.setOffset({3, 4});
-    original.setText(QStringLiteral("description"), QStringLiteral("input metadata"));
-    const QRectF rect(QPointF(-17.25, 4.5), QSizeF(original.size()));
-    for (const auto& colorSpace :
-         {QColorSpace{}, QColorSpace(QColorSpace::SRgb), QColorSpace(QColorSpace::DisplayP3)}) {
-        original.setColorSpace(colorSpace);
-        ScreenshotPinnedViewportExportSource source{{}, original, rect, original.size(),
-                                                    {}, {},       1.0};
-        QImage expected =
-            SnowCanvasRuntime::renderImageSourcesToImage(rect, original.size(), {{original, rect}});
-        expected.setColorSpace(colorSpace);
-        expected = ScreenshotResultCompositor::compose(expected, {});
-        auto actual = renderScreenshotPinnedViewport(source);
-        require(hasSamePixels(actual, expected) && actual.format() == expected.format() &&
-                    actual.colorSpace() == expected.colorSpace() &&
-                    actual.devicePixelRatio() == expected.devicePixelRatio() &&
-                    actual.dotsPerMeterX() == expected.dotsPerMeterX() &&
-                    actual.dotsPerMeterY() == expected.dotsPerMeterY() &&
-                    actual.offset() == expected.offset() &&
-                    actual.textKeys() == expected.textKeys(),
-                "native pinned export must match projected pixels and fresh raster metadata");
-        if (!colorSpace.isValid() || colorSpace == QColorSpace(QColorSpace::SRgb)) {
-            require(actual.constBits() == original.constBits(),
-                    "identity export must retain native premultiplied storage");
-            source.backgroundImage.fill(Qt::red);
-            require(hasSamePixels(actual, expected), "input mutation must not modify an export");
-            actual.fill(Qt::blue);
-            require(hasSamePixels(original, expected), "export mutation must not modify input");
-        }
-        require(renderScreenshotPinnedViewport(source, [] { return true; }).isNull(),
-                "identity export must honor cancellation");
-    }
-    ScreenshotPinnedViewportExportSource source{{}, original, rect, original.size(), {}, {}, 0.5};
-    auto expected =
-        SnowCanvasRuntime::renderImageSourcesToImage(rect, original.size(), {{original, rect}});
-    expected.setColorSpace(original.colorSpace());
-    expected = ScreenshotResultCompositor::compose(expected, {}, 1, 0.5);
-    const auto actual = renderScreenshotPinnedViewport(source);
-    require(hasSamePixels(actual, expected) && actual.constBits() != original.constBits(),
-            "opacity changes must detach shared pixels and preserve composition rounding");
 }
 
 void croppedCompositionMatchesFullResult() {
@@ -4123,128 +3656,7 @@ void croppedSourceProjectionMatchesFullResult() {
                     .copy(crop);
             require(hasSamePixels(layered, layeredReference),
                     "cropped projection preserves fractional sources and coverage clips");
-            ScreenshotResultStyle style;
-            style.cornerRadius = 23;
-            style.shadowWidth = 9;
-            ScreenshotPinnedViewportExportSource pinned{{},    background, canvas, size,
-                                                        style, {},         .55};
-            pinned.visibleCanvasRect =
-                QRectF(canvas.x() + crop.x() * canvas.width() / size.width(),
-                       canvas.y() + crop.y() * canvas.height() / size.height(),
-                       crop.width() * canvas.width() / size.width(),
-                       crop.height() * canvas.height() / size.height());
-            const auto pinnedActual = renderScreenshotPinnedViewport(pinned);
-            const auto pinnedExpected =
-                ScreenshotResultCompositor::compose(full, style, 1, .55).copy(crop);
-            if (!hasSamePixels(pinnedActual, pinnedExpected)) {
-                const auto plan = screenshotPinnedViewportRenderPlan(pinned);
-                qWarning() << "Pinned cropped projection mismatch" << size << crop
-                           << pinnedActual.size() << plan->outputPixelRect
-                           << plan->contentPixelRect.value_or(QRect());
-                bool reported = false;
-                for (int y = 0;
-                     y < std::min(pinnedActual.height(), pinnedExpected.height()) && !reported; ++y)
-                    for (int x = 0;
-                         x < std::min(pinnedActual.width(), pinnedExpected.width()) && !reported;
-                         ++x)
-                        if (pinnedActual.pixel(x, y) != pinnedExpected.pixel(x, y)) {
-                            qWarning() << QPoint(x, y) << pinnedActual.pixelColor(x, y)
-                                       << pinnedExpected.pixelColor(x, y);
-                            reported = true;
-                        }
-            }
-            require(hasSamePixels(pinnedActual, pinnedExpected),
-                    "pinned styled crop preserves scaled source sampling and composition");
         }
-    }
-}
-
-void emptyPinnedSourceMatchesCanvasProjection() {
-    SnowCanvasRuntime runtime;
-    QImage background(37, 19, QImage::Format_RGBA8888);
-    for (int y = 0; y < background.height(); ++y)
-        for (int x = 0; x < background.width(); ++x)
-            background.setPixelColor(x, y,
-                                     QColor(x * 5, y * 11, (x + y) * 4, (x * 7 + y * 3) % 256));
-    background.setColorSpace(QColorSpace::SRgb);
-    QObject receiver;
-    for (const QSize size : {QSize(37, 19), QSize(13, 7), QSize(74, 38)}) {
-        const QRectF rect(-17.25, 4.5, 37.25, 19.75);
-        QImage expected = runtime.renderToImage(rect, size, {{background, rect}});
-        expected.setColorSpace(background.colorSpace());
-        ScreenshotPinnedViewportExportSource source{{}, background, rect, size, {}, {}, 1.0};
-        ScreenshotExportArtifact artifact(
-            ScreenshotExportSource::fromPinnedViewport(std::move(source)));
-        QImage rendered;
-        require(artifact.requestImage(&receiver,
-                                      [&](ScreenshotExportImageResult result) {
-                                          require(result.succeeded(), "empty pinned export failed");
-                                          rendered = result.image;
-                                      }),
-                "empty pinned export rejected");
-        processUntil([&] { return !rendered.isNull(); });
-        require(hasSamePixels(rendered, expected) && rendered.colorSpace() == expected.colorSpace(),
-                "empty document fast path changed projection, alpha, or color metadata");
-    }
-}
-
-void pinnedViewportExportsReleaseImportedSnapshots() {
-    QTemporaryDir directory;
-    auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    require(directory.isValid() &&
-                storage.initialize({directory.filePath(QStringLiteral("bin")), directory.path(), 0})
-                    .success,
-            "snapshot lifetime fixture initializes isolated storage on the main thread");
-    const auto cleanup = qScopeGuard([&] { storage.shutdown(); });
-    for (const bool serializedDocument : {false, true}) {
-        std::weak_ptr<const SnowCanvasSmartEraseSnapshot::Data> snapshot;
-        QObject receiver;
-        int completed = 0;
-        {
-            SnowCanvasRuntime runtime;
-            auto smartErase = runtime.smartEraseSnapshot();
-            require(smartErase.data != nullptr, "snapshot lifetime fixture must own data");
-            snapshot = smartErase.data;
-            QImage background(64, 48, QImage::Format_ARGB32_Premultiplied);
-            background.fill(Qt::green);
-            ScreenshotPinnedViewportExportSource source{
-                serializedDocument ? runtime.serializeDocumentSession() : QByteArray{},
-                std::move(background),
-                QRectF(0, 0, 64, 48),
-                QSize(64, 48),
-                {},
-                std::move(smartErase),
-                1.0,
-            };
-            const auto exportSource = ScreenshotExportSource::fromPinnedViewport(std::move(source));
-            ScreenshotExportArtifact artifact(exportSource);
-            ScreenshotExportArtifact otherArtifact(exportSource);
-            QImage firstImage;
-            QImage secondImage;
-            require(artifact.requestImage(&receiver,
-                                          [&](ScreenshotExportImageResult result) {
-                                              require(result.succeeded(),
-                                                      "lifetime export succeeds");
-                                              firstImage = std::move(result.image);
-                                              ++completed;
-                                          }),
-                    "snapshot lifetime export is scheduled");
-            require(otherArtifact.requestImage(&receiver,
-                                               [&](ScreenshotExportImageResult result) {
-                                                   require(result.succeeded(),
-                                                           "copied pinned source succeeds");
-                                                   secondImage = std::move(result.image);
-                                                   ++completed;
-                                               }),
-                    "copied pinned source is scheduled");
-            processUntil([&] { return completed == 2; });
-            require(firstImage.constBits() == secondImage.constBits(),
-                    "copied pinned sources share immutable prepared pixels");
-            processUntil([&] { return snapshot.expired(); });
-        }
-        processUntil([&] { return snapshot.expired(); });
-        require(ScreenshotExportCoordinator::shared().pendingJobCount() == 0,
-                "completed exports release snapshots while the shared pool remains available");
     }
 }
 
@@ -4453,105 +3865,10 @@ void quickSaveUsesOnlyConfiguredOutput() {
 }
 } // namespace
 
-void clipboardPlacementIsAnImmutableArtifactProperty() {
-    ScreenshotClipboardPlacement placement;
-    placement.placement = {QStringLiteral("display"), {}, QPointF(50, 60), QSize(20, 10)};
-    placement.windowRect = QRect(50, 60, 20, 10);
-    placement.rasterSize = QSize(40, 20);
-    placement.displays = {{QStringLiteral("display"),
-                           {},
-                           QRect(0, 0, 200, 200),
-                           QRect(0, 0, 200, 200),
-                           QRect(0, 0, 200, 200),
-                           1}};
-    QImage pixels(40, 20, QImage::Format_ARGB32);
-    pixels.fill(Qt::red);
-    ScreenshotClipboardAppearance appearance;
-    appearance.rasterSize = pixels.size();
-    appearance.borderAppearance =
-        snow_shot::storage::PinnedBorderAppearance{QSize(20, 10), QRectF(2, 2, 16, 6), 2, true, {}};
-    appearance.showBorder = false;
-    ScreenshotExportArtifact artifact(
-        ScreenshotExportSource::fromImage(pixels, placement, appearance),
-        ScreenshotCompressionLevel::Low);
-    appearance.checkerboardEnabled = true;
-    placement.windowRect.moveTopLeft(QPoint(100, 110));
-    QObject receiver;
-    bool completed = false;
-    require(artifact.requestClipboard(
-                &receiver,
-                [&](ScreenshotExportClipboardResult result) {
-                    require(result.succeeded(), "artifact clipboard preparation must succeed");
-                    const auto metadata =
-                        decodeScreenshotClipboardPlacement(result.payload.placementBytes());
-                    require(metadata && metadata->windowRect == QRect(50, 60, 20, 10) &&
-                                metadata->rasterSize == pixels.size(),
-                            "artifact observes later caller placement");
-                    const auto copiedAppearance =
-                        decodeScreenshotClipboardAppearance(result.payload.appearanceBytes());
-                    require(copiedAppearance && !copiedAppearance->checkerboardEnabled &&
-                                copiedAppearance->rasterSize == pixels.size() &&
-                                copiedAppearance->showBorder == false &&
-                                copiedAppearance->borderAppearance == appearance.borderAppearance,
-                            "artifact observes later caller appearance");
-                    completed = true;
-                }),
-            "artifact clipboard request must schedule");
-    processUntil([&] { return completed; });
-    for (const auto format : {ScreenshotImageFileFormat::Png, ScreenshotImageFileFormat::Jpeg,
-                              ScreenshotImageFileFormat::Pdf}) {
-        bool saved = false;
-        require(
-            artifact.requestClipboardFile(
-                &receiver, format, QStringLiteral("metadata"),
-                ScreenshotImageEncodingOptions{100, ScreenshotCompressionLevel::Low},
-                [&](ScreenshotExportClipboardResult result) {
-                    require(result.succeeded() && QFileInfo::exists(result.payload.filePath()),
-                            "combined metadata export must include an existing file");
-                    const auto cleanup = qScopeGuard([&] {
-                        static_cast<void>(
-                            QDir(QFileInfo(result.payload.filePath()).path()).removeRecursively());
-                    });
-                    const auto metadata =
-                        decodeScreenshotClipboardPlacement(result.payload.placementBytes());
-                    const auto copiedAppearance =
-                        decodeScreenshotClipboardAppearance(result.payload.appearanceBytes());
-                    require(metadata && metadata->windowRect == QRect(50, 60, 20, 10) &&
-                                metadata->rasterSize == pixels.size() &&
-                                metadata->filePath.isEmpty(),
-                            "combined copy must bind immutable placement to its image");
-                    require(copiedAppearance &&
-                                copiedAppearance->borderAppearance == appearance.borderAppearance &&
-                                copiedAppearance->rasterSize == pixels.size() &&
-                                !copiedAppearance->checkerboardEnabled &&
-                                copiedAppearance->showBorder == false &&
-                                copiedAppearance->filePath.isEmpty(),
-                            "combined copy must bind immutable appearance to its image");
-                    saved = true;
-                }),
-            "combined metadata export must schedule");
-        processUntil([&] { return saved; });
-    }
-    require(artifact.clipboardPlacement()->windowRect == QRect(50, 60, 20, 10),
-            "file-save subscriber must share the same immutable placement");
-    ScreenshotExportArtifact imported(ScreenshotExportSource::fromImage(pixels),
-                                      ScreenshotCompressionLevel::Low);
-    require(!imported.clipboardPlacement() && !imported.clipboardAppearance(),
-            "ordinary image artifacts invent clipboard metadata");
-}
-
 void boundedExportRowsTests();
 int runExportRowBenchmark(const QStringList& arguments);
-#if defined(SNOW_SHOT_TEXT_ANNOTATION_BENCHMARKS)
-int runTextAnnotationPerformanceBenchmark(int argc, char** argv);
-#endif
 
 int main(int argc, char** argv) {
-#if defined(SNOW_SHOT_TEXT_ANNOTATION_BENCHMARKS)
-    for (int i = 1; i < argc; ++i)
-        if (std::strcmp(argv[i], "--text-annotation-benchmark") == 0)
-            return runTextAnnotationPerformanceBenchmark(argc, argv);
-#endif
     QCoreApplication application(argc, argv);
     if (application.arguments().contains(QStringLiteral("--hidpi-scaling-only"))) {
         try {
@@ -4563,19 +3880,6 @@ int main(int argc, char** argv) {
         return EXIT_SUCCESS;
     }
 
-    if (application.arguments().contains(QStringLiteral("--text-annotations-only"))) {
-        try {
-            pinnedTextAnnotationsExportBelowOrdinaryDrawingAndInsideCrop();
-            pinnedTextAnnotationsProjectAtOutputResolutionAndKeepDonorsPristine();
-            backgroundOverlaysPreserveFilteringAndCancellation();
-            styledPinnedTextAnnotationsKeepTheirFullSourceOrigin();
-            emptyPinnedSourceMatchesCanvasProjection();
-        } catch (const std::exception& error) {
-            std::cerr << error.what() << '\n';
-            return EXIT_FAILURE;
-        }
-        return EXIT_SUCCESS;
-    }
     if (application.arguments().contains(QStringLiteral("--row-export-benchmark")))
         return runExportRowBenchmark(application.arguments());
     try {
@@ -4600,11 +3904,6 @@ int main(int argc, char** argv) {
             diagnostics.shutdown();
             return EXIT_SUCCESS;
         }
-        if (application.arguments().contains(QStringLiteral("--compositor-cache-only"))) {
-            pinnedViewportRenderingReleasesCompositorCaches();
-            diagnostics.shutdown();
-            return EXIT_SUCCESS;
-        }
         if (application.arguments().contains(QStringLiteral("--subscriber-lifecycle-only"))) {
             cancelledEncodersDestroyArtifactOnGuiThread();
             cancelledEncodersRetainEveryConsumerLease();
@@ -4614,7 +3913,6 @@ int main(int argc, char** argv) {
             diagnostics.shutdown();
             return EXIT_SUCCESS;
         }
-        clipboardPlacementIsAnImmutableArtifactProperty();
         {
             QObject receiver;
             ScreenshotExportArtifact artifact(ScreenshotExportSource::fromImageLoader(
@@ -4673,15 +3971,6 @@ int main(int argc, char** argv) {
         if (application.arguments().contains(QStringLiteral("--print-snapshots-only"))) {
             croppedSourceProjectionMatchesFullResult();
             croppedCompositionMatchesFullResult();
-            pinnedRegionExportPreservesGapAnnotations();
-            pinnedViewportSourceRendersExpectedPixels();
-            emptyPinnedSourceMatchesCanvasProjection();
-            nativePinnedSourceSharesImmutablePixels();
-            pinnedViewportExportsReleaseImportedSnapshots();
-            return EXIT_SUCCESS;
-        }
-        if (application.arguments().contains(QStringLiteral("--pinned-lifetime-only"))) {
-            pinnedViewportExportsReleaseImportedSnapshots();
             return EXIT_SUCCESS;
         }
         if (application.arguments().contains(QStringLiteral("--quick-save-only"))) {
@@ -4720,14 +4009,14 @@ int main(int argc, char** argv) {
             clipboardFilesShareOnePngAndRowPass();
             clipboardFileFailuresCompleteOnceAndReleaseConsumers();
             clipboardFilesReleaseDestroyedReceivers();
-            clipboardFilesUseTemporaryStorageAndKeepExportOptions();
+            clipboardFilesUseCacheStorageAndKeepExportOptions();
             return EXIT_SUCCESS;
         }
         quickSaveUsesOnlyConfiguredOutput();
         clipboardFilesShareOnePngAndRowPass();
         clipboardFileFailuresCompleteOnceAndReleaseConsumers();
         clipboardFilesReleaseDestroyedReceivers();
-        clipboardFilesUseTemporaryStorageAndKeepExportOptions();
+        clipboardFilesUseCacheStorageAndKeepExportOptions();
         automaticSavesUseRequestedEncoding();
         automaticSaveRetriesANameTakenDuringEncoding();
         configuredAutomaticDirectoryResolvesInTheSaveWorker();
@@ -4777,16 +4066,8 @@ int main(int argc, char** argv) {
         cancellationSuppressesPendingCallbacks();
         cancelledEncodersRetainEveryConsumerLease();
         cancelledEncodersDestroyArtifactOnGuiThread();
-        pinnedViewportSourceRendersExpectedPixels();
-        pinnedTextAnnotationsExportBelowOrdinaryDrawingAndInsideCrop();
-        pinnedTextAnnotationsProjectAtOutputResolutionAndKeepDonorsPristine();
-        styledPinnedTextAnnotationsKeepTheirFullSourceOrigin();
-        pinnedRegionExportPreservesGapAnnotations();
-        emptyPinnedSourceMatchesCanvasProjection();
-        nativePinnedSourceSharesImmutablePixels();
         croppedCompositionMatchesFullResult();
         croppedSourceProjectionMatchesFullResult();
-        pinnedViewportExportsReleaseImportedSnapshots();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return EXIT_FAILURE;

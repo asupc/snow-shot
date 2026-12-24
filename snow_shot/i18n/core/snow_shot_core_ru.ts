@@ -180,11 +180,18 @@
         </message>
     </context>
     <context>
-        <name>MainWindow</name>
+        <name>MainContentHeaderWidget</name>
         <message>
-            <source>Failed to retrieve selected text</source>
-            <translation>Не удалось получить выделенный текст</translation>
+            <source>Live preview</source>
+            <translation>Живой предпросмотр</translation>
         </message>
+        <message>
+            <source>Show or hide the live preview panel</source>
+            <translation>Показать или скрыть панель предпросмотра в реальном времени</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainWindow</name>
         <message>
             <source>Grant the required permission to continue</source>
             <translation>Предоставьте необходимое разрешение, чтобы продолжить</translation>
@@ -195,10 +202,6 @@
         <message>
             <source>%1 cannot be registered as a global shortcut, try another key</source>
             <translation>Не удалось зарегистрировать %1 как глобальную горячую клавишу, попробуйте другое сочетание</translation>
-        </message>
-        <message>
-            <source>%1 cannot be used as a pinned window shortcut, try another key</source>
-            <translation>%1 нельзя использовать как горячую клавишу закреплённого окна, попробуйте другое сочетание</translation>
         </message>
         <message>
             <source>%1 cannot be used as a recording shortcut, try another key</source>
@@ -237,16 +240,8 @@
             <translation>Недопустимая горячая клавиша разметки</translation>
         </message>
         <message>
-            <source>Invalid context menu access key</source>
-            <translation>Недопустимая клавиша доступа к контекстному меню</translation>
-        </message>
-        <message>
             <source>Invalid global shortcut</source>
             <translation>Недопустимая глобальная горячая клавиша</translation>
-        </message>
-        <message>
-            <source>Invalid pinned window shortcut</source>
-            <translation>Недопустимая горячая клавиша закреплённого окна</translation>
         </message>
         <message>
             <source>Invalid recording shortcut</source>
@@ -257,24 +252,12 @@
             <translation>Недопустимая горячая клавиша скриншота</translation>
         </message>
         <message>
-            <source>Press a letter or digit</source>
-            <translation>Нажмите букву или цифру</translation>
-        </message>
-        <message>
             <source>Press a shortcut</source>
             <translation>Нажмите сочетание клавиш</translation>
         </message>
         <message>
-            <source>This context menu access key is already assigned</source>
-            <translation>Эта клавиша доступа к контекстному меню уже используется</translation>
-        </message>
-        <message>
             <source>This key cannot be registered as a global shortcut, try another key</source>
             <translation>Эту клавишу нельзя зарегистрировать как глобальную горячую клавишу, попробуйте другую</translation>
-        </message>
-        <message>
-            <source>This key cannot be used as a pinned window shortcut, try another key</source>
-            <translation>Эту клавишу нельзя использовать как горячую клавишу закреплённого окна, попробуйте другую</translation>
         </message>
         <message>
             <source>This key cannot be used as a recording shortcut, try another key</source>
@@ -299,10 +282,6 @@
         <message>
             <source>Unsupported key</source>
             <translation>Неподдерживаемая клавиша</translation>
-        </message>
-        <message>
-            <source>Use one letter (A–Z) or digit (0–9) without modifier keys</source>
-            <translation>Используйте одну букву (A–Z) или цифру (0–9) без клавиш-модификаторов</translation>
         </message>
     </context>
     <context>
@@ -353,24 +332,13 @@
             <source>Search function</source>
             <translation>Поиск</translation>
         </message>
-    </context>
-    <context>
-        <name>SystemTrayController</name>
         <message>
-            <source>Delete empty groups</source>
-            <translation>Удалить пустые группы</translation>
+            <source>Switch to dark theme</source>
+            <translation>Переключить на тёмную тему</translation>
         </message>
         <message>
-            <source>Delete specified group</source>
-            <translation>Удалить указанную группу</translation>
-        </message>
-        <message>
-            <source>New group</source>
-            <translation>Новая группа</translation>
-        </message>
-        <message>
-            <source>Window group: %1</source>
-            <translation>Группа окон: %1</translation>
+            <source>Switch to light theme</source>
+            <translation>Переключить на светлую тему</translation>
         </message>
     </context>
     <context>
@@ -395,44 +363,12 @@
     <context>
         <name>snow_shot::app::ApplicationController</name>
         <message>
-            <source>%1 %2 is available. Open About for update options</source>
-            <translation>Доступна версия %1 %2. Откройте «О программе», чтобы выбрать способ обновления</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update %1</source>
-            <translation>Обновление готово. Откройте «О программе», чтобы перезапустить приложение и обновить %1</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update Snow Shot</source>
-            <translation>Обновление готово. Откройте «О программе», чтобы перезапустить приложение и обновить Snow Shot</translation>
-        </message>
-        <message>
-            <source>Could not pin selected files to screen</source>
-            <translation>Не удалось закрепить выбранные файлы на экране</translation>
-        </message>
-        <message>
             <source>Finish capturing, recording, or exporting before changing storage</source>
             <translation>Завершите захват, запись или экспорт перед изменением хранилища</translation>
         </message>
         <message>
-            <source>Finish capturing, recording, or exporting before updating</source>
-            <translation>Завершите захват, запись или экспорт перед обновлением</translation>
-        </message>
-        <message>
             <source>Restart failed</source>
             <translation>Не удалось перезапустить</translation>
-        </message>
-        <message>
-            <source>Snow Shot %1 is available. Open About for update options</source>
-            <translation>Доступна версия Snow Shot %1. Откройте «О программе», чтобы выбрать способ обновления</translation>
-        </message>
-        <message>
-            <source>The selected file path is invalid</source>
-            <translation>Путь к выбранному файлу недопустим</translation>
-        </message>
-        <message>
-            <source>Your settings could not be saved. Please retry before updating</source>
-            <translation>Не удалось сохранить настройки. Повторите попытку перед обновлением</translation>
         </message>
     </context>
     <context>

@@ -2,8 +2,7 @@
 !define SNOW_SHOT_INSTALLER_PAYLOAD_INCLUDED
 
 !ifdef SNOW_SHOT_PAYLOAD_ARCHIVE
-; Share the same embedded archive with the upgrade bootstrap. Extracting only
-; its updater entry avoids bundling another copy of the updater executable.
+; Extract the embedded archive and the bundled payload extractor on demand.
 Function SnowShotPreparePayloadResources
   Push $0
   StrCpy $0 $OUTDIR

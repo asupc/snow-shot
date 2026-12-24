@@ -46,6 +46,10 @@
             <translation>图像源不可用</translation>
         </message>
         <message>
+            <source>No available output filename was found</source>
+            <translation>未找到可用的输出文件名</translation>
+        </message>
+        <message>
             <source>The image save directory is not configured</source>
             <translation>尚未配置图像保存目录</translation>
         </message>

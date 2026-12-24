@@ -158,6 +158,17 @@ void rendererDetachesOnDestruction() {
 
 void cursorTogglesPreserveAnnotationsAndSmartEraseHistory();
 
+QImage materializeSourceForTest(const ScreenshotImageSource& source, const QRectF& canvasRect,
+                               const QSize& pixelSize) {
+    if (source.isMaterialized())
+        return source.materializedImage;
+    QList<CanvasExportSource> sources;
+    for (const auto& layer : source.layers)
+        sources.push_back({layer.image, layer.imageCanvasRect, layer.coverage()});
+    SnowCanvasRuntime runtime;
+    return runtime.renderToImage(canvasRect, pixelSize, sources);
+}
+
 void runScreenshotCursorTests() {
     rendererDetachesOnDestruction();
     cursorTogglesPreserveAnnotationsAndSmartEraseHistory();
@@ -191,7 +202,7 @@ void runScreenshotCursorTests() {
                 recognized.pixelColor(1, 1) == display.image.pixelColor(1, 1),
             "export and recognition must preserve the replacement and surrounding pixels");
         requireCursor(
-            materializeScreenshotImageSource(shown, display.canvasRect, display.image.size())
+            materializeSourceForTest(shown, display.canvasRect, display.image.size())
                         .pixelColor(point) == QColor(0, 0, 255, 128) &&
                 shown.layers.size() == 5 &&
                 shown.layers.back().cleanImage.constBits() == display.image.constBits() &&
@@ -223,7 +234,7 @@ void runScreenshotCursorTests() {
         for (bool visible : {false, true, false, true}) {
             session.cursorVisible = visible;
             const auto source = screenshotDisplayImageSource(display, visible);
-            const auto preview = materializeScreenshotImageSource(
+            const auto preview = materializeSourceForTest(
                 source, QRectF(display.canvasRect), display.image.size());
             requireCursor(
                 !preview.isNull() && preview.pixelColor(62, 47) ==
@@ -252,7 +263,7 @@ void runScreenshotCursorTests() {
             requireCursor(!recognized.isNull() &&
                               recognized.pixelColor(62, 47) == preview.pixelColor(62, 47),
                           "recognition and color sampling sources must share cursor visibility");
-            const auto frozenOutput = materializeScreenshotImageSource(
+            const auto frozenOutput = materializeSourceForTest(
                 queued, QRectF(display.canvasRect), display.image.size());
             requireCursor(frozenOutput.pixelColor(62, 47) == QColor(200, 100, 50),
                           "queued output must retain its captured visibility after later toggles");

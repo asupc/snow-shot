@@ -1883,7 +1883,7 @@ void returningFromRestrictedInputRefreshesGuidesAndPickerTogether() {
         if (scrolling)
             fixture.interaction.enterScrollingCapture();
         else
-            fixture.interaction.setOcrTool();
+            fixture.interaction.setQrTool();
         fixture.services->updateOverlayState();
         require(!fixture.services->toggleGuideLines(),
                 "a suspended guide shortcut must leave the session choice intact");
@@ -1918,7 +1918,7 @@ void pickerRefreshesOnlyWhenItsEffectivePolicyChanges() {
     fixture.interaction.confirmSelection();
     fixture.enableColorPicker(ScreenshotColorPickerDisplayMode::FollowGuideVisibility);
     auto* picker = fixture.coordinator.colorPicker();
-    fixture.interaction.setOcrTool();
+    fixture.interaction.setQrTool();
     fixture.services->updateOverlayState();
     fixture.requestPointer(QPointF(503, 176));
     cursor.position = QPointF(173, 139);
@@ -2230,7 +2230,7 @@ void restrictedToolsPreserveSessionGuides() {
                 mode == Mode::AlwaysShow || (mode != Mode::AlwaysHide && visible);
             require(renderer->guideLinesVisible() == visible && picker->isVisible() == showPicker,
                     "Move must respect the initial guide preference and session changes");
-            for (const auto tool : {ScreenshotActiveTool::Ocr, ScreenshotActiveTool::Qr}) {
+            for (const auto tool : {ScreenshotActiveTool::Qr}) {
                 fixture.requestMagnifier(QPointF(270, 170));
                 fixture.interaction.setCanvasTool(tool);
                 fixture.services->updateOverlayState();

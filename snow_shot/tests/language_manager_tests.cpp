@@ -123,12 +123,6 @@ int main(int argc, char** argv) {
     require(sourceCatalog.translate("LanguageCatalog", "Language name") ==
                 QStringLiteral("English"),
             "source-language catalog compaction must retain language-name metadata");
-    require(QCoreApplication::translate("PinnedWindowManagementPageWidget", "%n pinned window(s)",
-                                        nullptr, 1) == QStringLiteral("1 pinned window") &&
-                QCoreApplication::translate("PinnedWindowManagementPageWidget",
-                                            "%n pinned window(s)", nullptr,
-                                            2) == QStringLiteral("2 pinned windows"),
-            "source-language catalog compaction must preserve singular and plural forms");
 
     SnowCanvasRuntime canvasRuntime;
     SnowCanvasWidget canvas{canvasRuntime};
@@ -142,18 +136,10 @@ int main(int argc, char** argv) {
     requireShortcutHintLabels(QStringLiteral("从中心绘制"), QStringLiteral("复制最近添加的区域"));
     requireSequenceNumberToolTips(canvas, {QStringLiteral("减小序号"), QStringLiteral("增大序号"),
                                            QStringLiteral("创建文本")});
-    require(QCoreApplication::translate("SettingsCatalog", "Close window") ==
-                QStringLiteral("关闭窗口"),
-            "pinned mouse actions should use consistent window terminology");
     require(QCoreApplication::translate("SettingsCatalog",
                                         "Keep selection width and height consistent") ==
                 QString::fromUtf8("保持选区宽高一致"),
             "Simplified Chinese should describe the square selection shortcut");
-    require(QCoreApplication::translate("SettingsCatalog", "Mouse wheel opacity step") ==
-                    QString::fromUtf8("鼠标滚轮不透明度步长") &&
-                QCoreApplication::translate("SettingsCatalog", "Mouse wheel zoom step") ==
-                    QString::fromUtf8("鼠标滚轮缩放步长"),
-            "Simplified Chinese translates pinned wheel step labels");
     require(QCoreApplication::translate("CanvasStatusReadout", "Scale: %1%") ==
                     QString::fromUtf8("缩放：%1%") &&
                 QCoreApplication::translate("CanvasStatusReadout", "Locked") ==
@@ -161,18 +147,6 @@ int main(int argc, char** argv) {
                 QCoreApplication::translate("CanvasStatusReadout", "Rendering preview") ==
                     QString::fromUtf8("正在渲染预览"),
             "Simplified Chinese must load the shared canvas hint context");
-    require(QCoreApplication::translate("SettingsCatalog", "When pinning duplicate content") ==
-                    QString::fromUtf8("将重复内容固定到屏幕时") &&
-                QCoreApplication::translate("SettingsCatalog", "Shake window") ==
-                    QString::fromUtf8("摇动窗口") &&
-                QCoreApplication::translate("SettingsCatalog", "Repeat action") ==
-                    QString::fromUtf8("重复执行"),
-            "language changes translate duplicate pin settings and option labels");
-    require(QCoreApplication::translate("ScreenshotPinnedWindow", "Decrease 10%") ==
-                    QString::fromUtf8("减少 10%") &&
-                QCoreApplication::translate("SettingsCatalog", "Increase scale by 10%") ==
-                    QString::fromUtf8("缩放比例增加 10%"),
-            "Simplified Chinese must translate pinned image adjustment commands");
     require(manager.languagePreference() == QStringLiteral("zh_CN") &&
                 manager.currentLocale().name() == QStringLiteral("zh_CN"),
             "the selected locale should become active immediately");
@@ -180,19 +154,6 @@ int main(int argc, char** argv) {
             "Ant Design Qt should follow Simplified Chinese");
     require(settings.language() == QStringLiteral("zh_CN"),
             "a selected locale should persist immediately");
-    require(QCoreApplication::translate("ScreenshotPinnedWindow", "Window management") ==
-                QString::fromUtf8("窗口管理"),
-            "Simplified Chinese should translate the pinned window management menu");
-    require(QCoreApplication::translate("PinnedWindowManagementPageWidget",
-                                        "Pin to screen management") ==
-                QString::fromUtf8("固定到屏幕管理"),
-            "Simplified Chinese should use Pin to Screen terminology in management");
-    require(QCoreApplication::translate("SettingsCatalog", "Pin to screen management") ==
-                QString::fromUtf8("固定到屏幕管理"),
-            "Simplified Chinese settings should use the same management title");
-    require(QCoreApplication::translate("PinnedWindowManagementPageWidget", "No pinned windows") ==
-                QString::fromUtf8("暂无固定到屏幕窗口"),
-            "Simplified Chinese management should use the same window terminology");
 
     require(manager.setLanguage(QStringLiteral("zh_TW")), "Traditional Chinese should load");
     requireShortcutHintLabels(QStringLiteral("從中心繪製"), QStringLiteral("複製最近新增的區域"));
@@ -209,36 +170,6 @@ int main(int argc, char** argv) {
                 QCoreApplication::translate("CanvasStatusReadout", "Rendering preview") ==
                     QString::fromUtf8("正在算繪預覽"),
             "Traditional Chinese must load the shared canvas hint context");
-    require(QCoreApplication::translate("SettingsCatalog", "When pinning duplicate content") ==
-                    QString::fromUtf8("將重複內容固定到螢幕時") &&
-                QCoreApplication::translate("SettingsCatalog", "Shake window") ==
-                    QString::fromUtf8("搖動視窗") &&
-                QCoreApplication::translate("SettingsCatalog", "Repeat action") ==
-                    QString::fromUtf8("重複執行"),
-            "language changes translate duplicate pin settings and option labels");
-    require(QCoreApplication::translate("SettingsCatalog", "Mouse wheel opacity step") ==
-                    QString::fromUtf8("滑鼠滾輪不透明度步長") &&
-                QCoreApplication::translate("SettingsCatalog", "Mouse wheel zoom step") ==
-                    QString::fromUtf8("滑鼠滾輪縮放步長"),
-            "Traditional Chinese translates pinned wheel step labels");
-    require(QCoreApplication::translate("ScreenshotPinnedWindow", "Decrease 10%") ==
-                    QString::fromUtf8("減少 10%") &&
-                QCoreApplication::translate("SettingsCatalog", "Increase scale by 10%") ==
-                    QString::fromUtf8("縮放比例增加 10%"),
-            "Traditional Chinese must translate pinned image adjustment commands");
-    require(QCoreApplication::translate("ScreenshotPinnedWindow", "Window management") ==
-                QString::fromUtf8("視窗管理"),
-            "Traditional Chinese should translate the pinned window management menu");
-    require(QCoreApplication::translate("PinnedWindowManagementPageWidget",
-                                        "Pin to screen management") ==
-                QString::fromUtf8("固定到螢幕管理"),
-            "Traditional Chinese should use Pin to Screen terminology in management");
-    require(QCoreApplication::translate("SettingsCatalog", "Pin to screen management") ==
-                QString::fromUtf8("固定到螢幕管理"),
-            "Traditional Chinese settings should use the same management title");
-    require(QCoreApplication::translate("PinnedWindowManagementPageWidget", "No pinned windows") ==
-                QString::fromUtf8("尚無固定到螢幕視窗"),
-            "Traditional Chinese management should use the same window terminology");
 
     require(manager.setLanguage(QStringLiteral("ru")), "Russian should load by its language tag");
     requireShortcutHintLabels(QStringLiteral("Рисовать от центра"),
@@ -254,14 +185,6 @@ int main(int argc, char** argv) {
                                         "Keep selection width and height consistent") ==
                 QString::fromUtf8("Сохранять ширину и высоту выделения одинаковыми"),
             "Russian should describe the square selection shortcut");
-    require(
-        QCoreApplication::translate("PinnedWindowManagementPageWidget", "%n pinned window(s)",
-                                    nullptr, 1) == QString::fromUtf8("1 закреплённое окно") &&
-            QCoreApplication::translate("PinnedWindowManagementPageWidget", "%n pinned window(s)",
-                                        nullptr, 2) == QString::fromUtf8("2 закреплённых окна") &&
-            QCoreApplication::translate("PinnedWindowManagementPageWidget", "%n pinned window(s)",
-                                        nullptr, 5) == QString::fromUtf8("5 закреплённых окон"),
-        "the embedded Russian catalog must preserve all three plural forms");
     require(QCoreApplication::translate("QFileDialog", "File &name:") ==
                 QString::fromUtf8("&Имя файла:"),
             "the embedded Russian catalog must include Qt's file dialog translations");

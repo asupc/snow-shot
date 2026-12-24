@@ -220,7 +220,7 @@ void ContentCardWidget::setSkinMaskOpacity(qreal opacity) {
 }
 
 void ContentCardWidget::updateBackgroundBrush() {
-    QColor background = m_colorScheme.map.colorBgContainer;
+    QColor background = m_colorScheme.map.colorBgLayout;
     if (m_skinMaskOpacity != 1.0) {
         background.setAlphaF(background.alphaF() * static_cast<float>(m_skinMaskOpacity));
     }
@@ -238,11 +238,8 @@ void ContentCardWidget::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event)
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    const auto mainWindowMetric =
-        snow_shot::presentation::styles::buildMainWindowComponentMetricToken(m_colorScheme);
     const QRectF cardRect = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
     painter.setPen(Qt::NoPen);
     painter.setBrush(m_backgroundBrush);
-    painter.drawRoundedRect(cardRect, static_cast<qreal>(mainWindowMetric.cardRadius),
-                            static_cast<qreal>(mainWindowMetric.cardRadius));
+    painter.drawRoundedRect(cardRect, 4.0, 4.0);
 }

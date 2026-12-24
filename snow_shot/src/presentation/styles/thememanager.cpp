@@ -96,6 +96,7 @@ ThemeManager::ThemeManager(QObject* parent)
       m_scheme(generateThemeColorScheme(m_config)),
       m_mode(decodeThemeMode(snow_shot::storage::InterfaceSettings().themeMode())) {
     m_config.colorPrimary = storage::InterfaceSettings().themePrimaryColor();
+    m_config.borderRadius = 4;
     auto& adqtThemeManager = adqt::theme::ThemeManager::instance();
     adqtThemeManager.setConfig(detail::toAdqtThemeConfig(m_config));
     m_config = toThemeStyleConfig(adqt::theme::makeResolvedTheme(adqtThemeManager.config()));
@@ -171,10 +172,10 @@ void ThemeManager::setThemePreset(ThemePreset preset) {
         return;
     }
 
-    auto& adqtThemeManager = adqt::theme::ThemeManager::instance();
-    adqtThemeManager.setDensity(detail::toAdqtDensity(preset));
-    m_config = toThemeStyleConfig(adqt::theme::makeResolvedTheme(adqtThemeManager.config()));
-    rebuildScheme();
+    auto config = m_config;
+    config.preset = preset;
+    config.borderRadius = 4;
+    setThemeStyleConfig(config);
 }
 
 void ThemeManager::rebuildScheme() {
@@ -208,9 +209,9 @@ void ThemeManager::applyThemeMode() {
         return;
     }
 
-    auto& adqtThemeManager = adqt::theme::ThemeManager::instance();
-    adqtThemeManager.setColorScheme(detail::toAdqtScheme(appearance));
-    m_config = toThemeStyleConfig(adqt::theme::makeResolvedTheme(adqtThemeManager.config()));
-    rebuildScheme();
+    auto config = m_config;
+    config.appearance = appearance;
+    config.borderRadius = 4;
+    setThemeStyleConfig(config);
 }
 } // namespace snow_shot::presentation::styles

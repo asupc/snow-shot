@@ -30,14 +30,6 @@
     <context>
         <name>ScreenshotController</name>
         <message>
-            <source>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</source>
-            <translation>請在「系統設定 &gt; 隱私權與安全性 &gt; 自動化」中允許 Snow Shot 存取 Finder，然後再試一次</translation>
-        </message>
-        <message>
-            <source>Barcode content copied to clipboard</source>
-            <translation>條碼內容已複製到剪貼簿</translation>
-        </message>
-        <message>
             <source>Cancel</source>
             <translation>取消</translation>
         </message>
@@ -46,28 +38,12 @@
             <translation>捲動截圖時擷取介面</translation>
         </message>
         <message>
-            <source>Copy and end screenshot</source>
-            <translation>複製並結束截圖</translation>
-        </message>
-        <message>
-            <source>Copy recognized text and end screenshot</source>
-            <translation>複製辨識出的文字並結束截圖</translation>
-        </message>
-        <message>
             <source>Could not insert the annotation template</source>
             <translation>無法插入標註範本</translation>
         </message>
         <message>
-            <source>Could not read the selected files from Finder. Please try again</source>
-            <translation>無法讀取 Finder 中所選的檔案，請重試</translation>
-        </message>
-        <message>
             <source>Could not recapture the screen</source>
             <translation>無法重新擷取螢幕</translation>
-        </message>
-        <message>
-            <source>Document copied to clipboard</source>
-            <translation>文件已複製到剪貼簿</translation>
         </message>
         <message>
             <source>Exit</source>
@@ -76,18 +52,6 @@
         <message>
             <source>Exit screenshot?</source>
             <translation>結束截圖？</translation>
-        </message>
-        <message>
-            <source>Finder is unavailable. Open Finder and try again</source>
-            <translation>Finder 無法使用，請開啟 Finder 後再試一次</translation>
-        </message>
-        <message>
-            <source>Finder took too long to return the selected files. Please try again</source>
-            <translation>讀取 Finder 中所選檔案的要求逾時，請重試</translation>
-        </message>
-        <message>
-            <source>HTML copied to clipboard</source>
-            <translation>HTML 已複製到剪貼簿</translation>
         </message>
         <message>
             <source>Hide interface</source>
@@ -102,72 +66,12 @@
             <translation>我正在使用遠端桌面</translation>
         </message>
         <message>
-            <source>LaTeX formula copied to clipboard</source>
-            <translation>LaTeX 公式已複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>Live window display could not be initialized</source>
-            <translation>無法初始化視窗即時顯示</translation>
-        </message>
-        <message>
-            <source>Markdown copied to clipboard</source>
-            <translation>Markdown 已複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>No HTML content recognized</source>
-            <translation>未辨識到 HTML 內容</translation>
-        </message>
-        <message>
-            <source>No LaTeX formula recognized</source>
-            <translation>未辨識到 LaTeX 公式</translation>
-        </message>
-        <message>
-            <source>No Markdown content recognized</source>
-            <translation>未辨識到 Markdown 內容</translation>
-        </message>
-        <message>
-            <source>No barcode recognized</source>
-            <translation>未辨識到條碼</translation>
-        </message>
-        <message>
-            <source>No capturable window was found in the selection</source>
-            <translation>選取範圍內找不到可擷取的視窗</translation>
-        </message>
-        <message>
-            <source>No document recognized</source>
-            <translation>未辨識到文件</translation>
-        </message>
-        <message>
-            <source>No recognition result is available to copy</source>
-            <translation>沒有可複製的辨識結果</translation>
-        </message>
-        <message>
-            <source>No table recognized</source>
-            <translation>未辨識到表格</translation>
-        </message>
-        <message>
-            <source>No text recognized</source>
-            <translation>未辨識到文字</translation>
-        </message>
-        <message>
-            <source>Preparing cloud upload...</source>
-            <translation>正在準備雲端上傳…</translation>
-        </message>
-        <message>
-            <source>Save recognition result</source>
-            <translation>儲存辨識結果</translation>
-        </message>
-        <message>
             <source>Save screenshot</source>
             <translation>儲存截圖</translation>
         </message>
         <message>
             <source>Screenshot copied to clipboard</source>
             <translation>截圖已複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>Screenshot pinned to screen</source>
-            <translation>截圖已固定到螢幕</translation>
         </message>
         <message>
             <source>Screenshot saved</source>
@@ -186,36 +90,8 @@
             <translation>智慧選取正在使用視窗模式。請在截圖設定中啟用輔助使用權限，以選取視窗元素</translation>
         </message>
         <message>
-            <source>Table copied to clipboard</source>
-            <translation>表格已複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>Text copied to clipboard</source>
-            <translation>文字已複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>The clipboard content could not be pinned</source>
-            <translation>無法將剪貼簿內容固定到螢幕</translation>
-        </message>
-        <message>
-            <source>The clipboard content could not be pinned: %1</source>
-            <translation>無法將剪貼簿內容固定到螢幕：%1</translation>
-        </message>
-        <message>
-            <source>The clipboard does not contain content that can be pinned</source>
-            <translation>剪貼簿中沒有可固定到螢幕的內容</translation>
-        </message>
-        <message>
             <source>The clipboard export directory could not be locked</source>
             <translation>無法鎖定剪貼簿匯出目錄</translation>
-        </message>
-        <message>
-            <source>The clipboard pin could not be presented</source>
-            <translation>無法顯示已固定到螢幕的剪貼簿內容</translation>
-        </message>
-        <message>
-            <source>The clipboard pin queue is full</source>
-            <translation>將剪貼簿內容固定到螢幕的佇列已滿</translation>
         </message>
         <message>
             <source>The current selection may capture the screenshot toolbar or the scrolling screenshot thumbnail preview. Exclude these elements from the scrolling screenshot? If you’re using Remote Desktop, excluding them may make them disappear from your view and prevent you from using them.</source>
@@ -224,30 +100,6 @@
         <message>
             <source>The display configuration changed during capture</source>
             <translation>截圖期間顯示器設定已變更</translation>
-        </message>
-        <message>
-            <source>The dropped content could not be opened</source>
-            <translation>無法開啟拖放的內容</translation>
-        </message>
-        <message>
-            <source>The dropped content could not be queued</source>
-            <translation>無法將拖放的內容加入佇列</translation>
-        </message>
-        <message>
-            <source>The pin window could not be opened</source>
-            <translation>無法開啟固定截圖視窗</translation>
-        </message>
-        <message>
-            <source>The pinned window could not be restored</source>
-            <translation>無法還原固定到螢幕視窗</translation>
-        </message>
-        <message>
-            <source>The pinned windows could not be hidden</source>
-            <translation>無法隱藏固定到螢幕視窗</translation>
-        </message>
-        <message>
-            <source>The recognition result could not be saved: %1</source>
-            <translation>無法儲存辨識結果：%1</translation>
         </message>
         <message>
             <source>The screen could not be captured</source>
@@ -260,14 +112,6 @@
         <message>
             <source>The screenshot could not be copied to the clipboard</source>
             <translation>無法將截圖複製到剪貼簿</translation>
-        </message>
-        <message>
-            <source>The screenshot could not be opened in Image editing</source>
-            <translation>無法在影像編輯中開啟截圖</translation>
-        </message>
-        <message>
-            <source>The screenshot could not be pinned</source>
-            <translation>無法將截圖固定到螢幕</translation>
         </message>
         <message>
             <source>The screenshot could not be prepared for saving</source>
@@ -286,47 +130,16 @@
             <translation>截圖匯出佇列已滿</translation>
         </message>
         <message>
-            <source>The scrolling screenshot could not be pinned</source>
-            <translation>無法將捲動截圖固定到螢幕</translation>
-        </message>
-        <message>
             <source>The scrolling screenshot could not be prepared</source>
             <translation>無法準備捲動截圖</translation>
-        </message>
-        <message>
-            <source>The selected screenshot could not be pinned</source>
-            <translation>無法將所選截圖固定到螢幕</translation>
-        </message>
-        <message>
-            <source>This screenshot cannot be pinned</source>
-            <translation>此截圖無法固定到螢幕</translation>
-        </message>
-        <message>
-            <source>Translation results copied to clipboard</source>
-            <translation>翻譯結果已複製到剪貼簿</translation>
         </message>
         <message>
             <source>Unable to save scrolling screenshot settings</source>
             <translation>無法儲存捲動截圖設定</translation>
         </message>
         <message>
-            <source>Uploading to cloud... %1%</source>
-            <translation>正在上傳至雲端… %1%</translation>
-        </message>
-        <message>
-            <source>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</source>
-            <translation>啟用此選項後，在截圖視窗中啟動文字辨識會立即結束本次截圖。辨識完成後，辨識出的文字會複製到剪貼簿。你可以稍後在截圖設定的「文字辨識後自動執行」中變更此行為。</translation>
-        </message>
-        <message>
             <source>Your current screenshot will be discarded</source>
             <translation>目前的截圖將被捨棄</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotOverlayWindow</name>
-        <message>
-            <source>Loading screenshot history</source>
-            <translation>正在載入截圖歷史</translation>
         </message>
     </context>
     <context>
@@ -707,10 +520,6 @@
             <translation>切換元素層級</translation>
         </message>
         <message>
-            <source>Switch screenshot history</source>
-            <translation>切換截圖歷史</translation>
-        </message>
-        <message>
             <source>Vertical scroll</source>
             <translation>垂直捲動</translation>
         </message>
@@ -735,10 +544,6 @@
         <message>
             <source>The clipboard write operation could not be queued</source>
             <translation>無法將剪貼簿寫入操作加入佇列</translation>
-        </message>
-        <message>
-            <source>The history write operation could not be queued</source>
-            <translation>無法將歷史記錄寫入操作加入佇列</translation>
         </message>
     </context>
 </TS>

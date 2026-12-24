@@ -1,7 +1,6 @@
 #include "snow_shot/platform/screenshotnative.h"
 #include "platform/macos/capturewindowlayers_p.h"
 #include "platform/macos/capturewindowanimation_p.h"
-#include "presentation/pinned/pinnedwindowplatform.h"
 #include "snow_shot/presentation/screenshotdisplaysession.h"
 #include "snow_shot/presentation/screenshotgeometry.h"
 
@@ -228,37 +227,15 @@ void captureInteractionSurvivesNativeUpdates(bool cocoa) {
         verify();
         [previous release];
     }
-    if (!cocoa)
-        return;
-    ToolFixture toolbar;
-    configureScreenshotToolbarWindow(&toolbar);
-    auto* auxiliary = snow_shot::presentation::configurePinnedAuxiliary(&toolbar);
-    toolbar.show();
-    toolbar.windowHandle()->setFlag(Qt::WindowDoesNotAcceptFocus, true);
-    NSWindow* native = reinterpret_cast<NSView*>(toolbar.internalWinId()).window;
-    using namespace snow_shot::platform::detail;
-    require(!native.movable &&
-                captureLayer(toolbar.windowHandle()).family == CaptureFamily::Screenshot,
-            "pinned auxiliary interaction must preserve the toolbar's explicit capture role");
-    delete auxiliary;
-    require(!native.movable &&
-                captureLayer(toolbar.windowHandle()).family == CaptureFamily::Screenshot,
-            "releasing an auxiliary must preserve the toolbar's remaining policy owners");
 }
 
 void captureFamiliesFollowOwnership() {
     using namespace snow_shot::platform::detail;
-    const auto pinLevel = pinnedWindowLevel();
-    require(pinLevel > CGWindowLevelForKey(kCGMainMenuWindowLevelKey) &&
-                pinLevel > CGWindowLevelForKey(kCGDockWindowLevelKey),
-            "topmost pins must cover both the menu bar and Dock");
-    require(captureWindowLevel({CaptureFamily::Pinned, 1000}) <
-                CGWindowLevelForKey(kCGDraggingWindowLevelKey),
-            "pins and their deepest descendants must accept native content drags");
-    require(pinLevel < captureWindowLevel({CaptureFamily::Recording, kOverlayLayer}) &&
+    require(captureWindowLevel({CaptureFamily::Recording, kOverlayLayer}) <
+                captureWindowLevel({CaptureFamily::Screenshot, kOverlayLayer}) &&
                 captureWindowLevel({CaptureFamily::Recording, 1000}) <
                     captureWindowLevel({CaptureFamily::Screenshot, kOverlayLayer}),
-            "native bands must preserve screenshot > recording descendants > pin");
+            "native bands must preserve screenshot above recording descendants");
     QWindow screenshot;
     screenshot.setProperty(kScreenshotLayer, kOverlayLayer);
     QWindow recording;
@@ -267,13 +244,10 @@ void captureFamiliesFollowOwnership() {
     QWindow toolbar;
     toolbar.setProperty(kScreenshotLayer, kToolbarLayer);
     toolbar.setProperty(kCaptureFamily, static_cast<int>(CaptureFamily::Recording));
-    QWindow pin;
-    pin.setProperty(kScreenshotLayer, kOverlayLayer);
-    pin.setProperty(kCaptureFamily, static_cast<int>(CaptureFamily::Pinned));
     QWindow popup;
     QWindow nested;
     nested.setTransientParent(&popup);
-    for (QWindow* owner : {&pin, &recording, &screenshot, &toolbar}) {
+    for (QWindow* owner : {&recording, &screenshot, &toolbar}) {
         popup.setTransientParent(owner);
         const auto parent = captureLayer(owner);
         const auto child = captureLayer(&popup);
@@ -283,18 +257,12 @@ void captureFamiliesFollowOwnership() {
                 "nested popups must remain above their parent");
     }
     popup.setModality(Qt::WindowModal);
-    const ModalFloors floors{20, 7, 3, 11};
+    const ModalFloors floors{20, 7, 3};
     require(captureLayer(&popup, floors).layer == 7,
             "recording modals must not inherit the screenshot modal floor");
     popup.setTransientParent(&screenshot);
     require(captureLayer(&popup, floors).layer == 20,
             "reparented modals must use the new family's floor");
-    popup.setTransientParent(&pin);
-    require(captureLayer(&popup, floors).layer == 11 &&
-                captureWindowLevel(captureLayer(&nested, floors)) > pinLevel &&
-                captureWindowLevel({CaptureFamily::Pinned, 1000}) <
-                    captureWindowLevel({CaptureFamily::Recording, kOverlayLayer}),
-            "pin modals and nested popups must share an inherited band below recording");
     popup.setTransientParent(nullptr);
     require(!captureLayer(&popup).valid() && !captureLayer(&nested).valid(),
             "detached popups must release inherited capture roles");
@@ -306,51 +274,31 @@ void captureFamiliesFollowOwnership() {
 
 void captureFamiliesKeepNativeOrder() {
     using namespace snow_shot::platform;
-    using namespace snow_shot::presentation;
     OverlayFixture screenshot;
-    ToolFixture pin;
-    ToolFixture pinPopup;
     ToolFixture recording;
     ToolFixture toolbar;
     ToolFixture popup;
     ToolFixture nested;
-    for (QWidget* widget : {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&pin),
-                            static_cast<QWidget*>(&recording), static_cast<QWidget*>(&toolbar),
-                            static_cast<QWidget*>(&popup), static_cast<QWidget*>(&nested)}) {
+    for (QWidget* widget : {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&recording),
+                            static_cast<QWidget*>(&toolbar), static_cast<QWidget*>(&popup),
+                            static_cast<QWidget*>(&nested)}) {
         widget->setGeometry(100, 100, 80, 80);
         static_cast<void>(widget->winId());
     }
-    auto pinnedPlatform = createPinnedWindowPlatform(static_cast<QWidget*>(&pin));
-    require(pinnedPlatform->attach(), "pin must attach to its real Cocoa policy");
-    pinPopup.winId();
-    pinPopup.windowHandle()->setTransientParent(pin.windowHandle());
-    pinPopup.show();
     configureScreenRecordingAreaWindow(static_cast<QWidget*>(&recording));
     configureScreenRecordingToolbarWindow(static_cast<QWidget*>(&toolbar));
     toolbar.windowHandle()->setTransientParent(recording.windowHandle());
     popup.windowHandle()->setTransientParent(toolbar.windowHandle());
     nested.windowHandle()->setTransientParent(popup.windowHandle());
     auto native = [](QWidget& widget) { return reinterpret_cast<NSView*>(widget.winId()).window; };
-    bool pinTopmost = true;
     auto verify = [&] {
         // Let Cocoa commit newly shown windows before querying WindowServer order.
         finishNativeModalTransition();
-        require(native(pin).level < native(recording).level &&
-                    native(recording).level < native(toolbar).level &&
+        require(native(recording).level < native(toolbar).level &&
                     native(toolbar).level < native(popup).level &&
                     native(popup).level < native(nested).level &&
                     native(nested).level < native(screenshot).level,
-                "native levels must enforce screenshot > recording and its popups > pin");
-        if (pinTopmost)
-            require(native(pin).level > CGWindowLevelForKey(kCGMainMenuWindowLevelKey) &&
-                        native(pin).level > CGWindowLevelForKey(kCGDockWindowLevelKey),
-                    "raising capture windows must leave topmost pins above system chrome");
-        require(native(pinPopup).level > native(pin).level &&
-                    native(pinPopup).level < native(recording).level,
-                "pin popups must inherit their owner's band below recording windows");
-        if (!pinTopmost)
-            require(native(pinPopup).level < detail::pinnedWindowLevel(),
-                    "disabling pin topmost must also release its descendants' elevated levels");
+                "native levels must enforce screenshot > recording and its popups");
         require(native(recording).level > CGWindowLevelForKey(kCGMainMenuWindowLevelKey) &&
                     native(recording).level > CGWindowLevelForKey(kCGDockWindowLevelKey),
                 "recording must retain its position above system chrome");
@@ -375,7 +323,7 @@ void captureFamiliesKeepNativeOrder() {
             for (QWidget* widget :
                  {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&nested),
                   static_cast<QWidget*>(&popup), static_cast<QWidget*>(&toolbar),
-                  static_cast<QWidget*>(&recording), static_cast<QWidget*>(&pin)}) {
+                  static_cast<QWidget*>(&recording)}) {
                 if (position(native(*widget)) < 0)
                     return false;
             }
@@ -394,12 +342,11 @@ void captureFamiliesKeepNativeOrder() {
         CFIndex previous = -1;
         for (QWidget* widget : {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&nested),
                                 static_cast<QWidget*>(&popup), static_cast<QWidget*>(&toolbar),
-                                static_cast<QWidget*>(&recording), static_cast<QWidget*>(&pin)}) {
+                                static_cast<QWidget*>(&recording)}) {
             const CFIndex current = position(native(*widget));
             if (!(current >= 0 && current > previous))
                 std::cerr << "capture ordering: level=" << native(*widget).level
-                          << " position=" << current << " previous=" << previous
-                          << " pinTopmost=" << pinTopmost << '\n';
+                          << " position=" << current << " previous=" << previous << '\n';
             require(current >= 0 && current > previous,
                     "WindowServer must preserve the capture hierarchy after raising windows");
             previous = current;
@@ -409,20 +356,15 @@ void captureFamiliesKeepNativeOrder() {
     for (int attempt = 0; attempt != 2; ++attempt) {
         for (QWidget* widget : {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&nested),
                                 static_cast<QWidget*>(&popup), static_cast<QWidget*>(&toolbar),
-                                static_cast<QWidget*>(&recording), static_cast<QWidget*>(&pin)})
+                                static_cast<QWidget*>(&recording)})
             widget->show();
-        for (QWidget* widget :
-             {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&recording),
-              static_cast<QWidget*>(&pin), static_cast<QWidget*>(&toolbar)}) {
+        for (QWidget* widget : {static_cast<QWidget*>(&screenshot), static_cast<QWidget*>(&recording),
+                                static_cast<QWidget*>(&toolbar)}) {
             widget->raise();
             widget->activateWindow();
             verify();
         }
-        for (bool topmost : {false, true}) {
-            pinTopmost = topmost;
-            require(pinnedPlatform->setStaysOnTop(topmost), "pin topmost toggle must succeed");
-            verify();
-        }
+        verify();
         const NSInteger recordingLevel = native(recording).level;
         native(recording).level = NSNormalWindowLevel;
         require(native(recording).level == recordingLevel,
@@ -567,8 +509,7 @@ void captureWindowAnimationPolicy() {
                                             {CaptureFamily::Screenshot, kToolbarLayer},
                                             {CaptureFamily::Screenshot, kPopupLayer},
                                             {CaptureFamily::Recording, kOverlayLayer},
-                                            {CaptureFamily::GlobalCanvas, kOverlayLayer},
-                                            {CaptureFamily::Pinned, kOverlayLayer}}) {
+                                            {CaptureFamily::GlobalCanvas, kOverlayLayer}}) {
                 const auto expected =
                     requested == NSWindowAnimationBehaviorDefault ? fallback : requested;
                 require(captureWindowAnimation(role, requested, fallback) == expected,

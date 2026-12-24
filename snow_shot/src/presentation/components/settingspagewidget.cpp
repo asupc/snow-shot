@@ -14,6 +14,7 @@
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/styles/mainwindowcomponenttoken.h"
 #include "snow_shot/presentation/styles/thememanager.h"
+#include "snow_shot/presentation/styles/opticslabtheme.h"
 
 #include "widgets/button.h"
 #include "widgets/message.h"
@@ -32,7 +33,9 @@
 #include <QHideEvent>
 #include <QLabel>
 #include <QPointer>
+#include <QObject>
 #include <QPainter>
+#include <QPaintEvent>
 
 #include <QScrollBar>
 #include <QScopedValueRollback>
@@ -61,24 +64,90 @@ class RelatedSettingsPanel final : public QWidget {
     }
 
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
-        background = scheme.map.colorFillQuaternary;
-        radius = scheme.metricAlias.borderRadiusLG;
+        background = snow_shot::presentation::styles::opticsPlateColor(scheme);
+        border = snow_shot::presentation::styles::opticsHairlineColor(scheme);
+        radius = 4;
         update();
     }
 
   protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(Qt::NoPen);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        painter.setPen(QPen(border, 1));
         painter.setBrush(
             snow_shot::presentation::styles::mainWindowBackgroundColor(this, background));
-        painter.drawRoundedRect(QRectF(rect()), radius, radius);
+        painter.drawRoundedRect(r, 4.0, 4.0);
     }
 
   private:
     QColor background;
-    int radius = 0;
+    QColor border;
+    int radius = 4;
+};
+
+// Section plate container: 4px corners, 1px hairline border and plate surface fill.
+class OpticsSectionPlate final : public QFrame {
+  public:
+    explicit OpticsSectionPlate(QWidget* parent) : QFrame(parent) {
+        setFrameShape(QFrame::NoFrame);
+        setAutoFillBackground(false);
+        setAttribute(Qt::WA_StyledBackground, false);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    }
+
+  protected:
+    void paintEvent(QPaintEvent*) override {
+        namespace styles = snow_shot::presentation::styles;
+        const auto& scheme = styles::ThemeManager::instance().themeColorScheme();
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+        painter.setPen(QPen(styles::opticsHairlineColor(scheme), 1));
+        painter.setBrush(styles::mainWindowBackgroundColor(this, styles::opticsPlateColor(scheme)));
+        painter.drawRoundedRect(r, 4.0, 4.0);
+    }
+};
+
+// Row wrapper supplying consistent plate padding and a bottom hairline divider.
+class OpticsRowFrame final : public QWidget {
+  public:
+    OpticsRowFrame(QWidget* child, QWidget* parent, bool showSeparator, bool compact)
+        : QWidget(parent), m_showSeparator(showSeparator), m_compact(compact) {
+        setObjectName(QStringLiteral("settingsRowFrame"));
+        setAutoFillBackground(false);
+        setAttribute(Qt::WA_StyledBackground, false);
+        auto* rowLayout = new QHBoxLayout(this);
+        rowLayout->setContentsMargins(16, compact ? 7 : 10, 16, compact ? 7 : 10);
+        rowLayout->setSpacing(0);
+        rowLayout->addWidget(child, 0, Qt::AlignVCenter);
+        setSizePolicy(QSizePolicy::Expanding, compact ? QSizePolicy::Fixed
+                                                    : QSizePolicy::Preferred);
+    }
+
+    void setShowSeparator(bool show) {
+        m_showSeparator = show;
+        update();
+    }
+
+  protected:
+    void paintEvent(QPaintEvent*) override {
+        if (!m_showSeparator) {
+            return;
+        }
+        namespace styles = snow_shot::presentation::styles;
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, false);
+        painter.setPen(
+            QPen(styles::opticsHairlineColor(styles::ThemeManager::instance().themeColorScheme()),
+                 1));
+        painter.drawLine(0, height() - 1, width(), height() - 1);
+    }
+
+  private:
+    bool m_showSeparator = true;
+    bool m_compact = false;
 };
 
 std::optional<snow_shot::presentation::AppPermission>
@@ -122,6 +191,7 @@ class SettingsPageWidget::Impl {
     struct RuntimeSection {
         const settings::SettingsSectionDefinition* definition = nullptr;
         SectionHeaderWidget* header = nullptr;
+        QPointer<QFrame> plate;
         settings::SettingsSectionReset reset = settings::SettingsSectionReset::None;
         settings::SettingsSectionItemLayout itemLayout =
             settings::SettingsSectionItemLayout::VerticalList;
@@ -187,7 +257,9 @@ class SettingsPageWidget::Impl {
         contentWidget->setObjectName(
             settings::generatedObjectName(QStringLiteral("settings-content"), page->id));
         contentLayout = pageContainer->contentLayout();
-        contentLayout->setSpacing(0);
+        contentLayout->setContentsMargins(metric.paddingXXS, metric.paddingXS,
+                                          metric.paddingXXS, metric.padding);
+        contentLayout->setSpacing(metric.padding);
 
         if (!page->relatedLinks.isEmpty()) {
             relatedPanel = new RelatedSettingsPanel(contentWidget);
@@ -205,7 +277,6 @@ class SettingsPageWidget::Impl {
             auto* linksLayout =
                 new adqt::widgets::detail::FlowLayout(links, 0, metric.paddingContentHorizontal, 0);
             panelLayout->addWidget(links);
-            contentLayout->addSpacing(metric.marginSM);
             contentLayout->addWidget(relatedPanel);
             for (const auto& link : page->relatedLinks) {
                 auto* button = new adqt::widgets::AdButton(links);
@@ -295,6 +366,7 @@ class SettingsPageWidget::Impl {
         runtimeSection.expanded = !sectionDefinition.collapsedByDefault;
         runtimeSection.header =
             new SectionHeaderWidget(sectionDefinition.title.translated(), metric, contentWidget);
+        runtimeSection.header->setDescription(sectionDefinition.searchDescription.translated());
         runtimeSection.header->setObjectName(settings::generatedObjectName(
             QStringLiteral("settings-section"),
             QStringLiteral("%1-%2").arg(page->id, sectionDefinition.id)));
@@ -311,9 +383,17 @@ class SettingsPageWidget::Impl {
             });
         }
 #endif
-        contentLayout->addWidget(runtimeSection.header);
+        auto* card = new OpticsSectionPlate(contentWidget);
+        card->setObjectName(settings::generatedObjectName(
+            QStringLiteral("settings-section-plate"),
+            QStringLiteral("%1-%2").arg(page->id, sectionDefinition.id)));
+        auto* cardLayout = new QVBoxLayout(card);
+        cardLayout->setContentsMargins(0, 0, 0, 0);
+        cardLayout->setSpacing(0);
+        cardLayout->addWidget(runtimeSection.header);
+        runtimeSection.plate = card;
 
-        auto* list = new QWidget(contentWidget);
+        auto* list = new QWidget(card);
         list->setObjectName(settings::generatedObjectName(
             QStringLiteral("settings-section-list"),
             QStringLiteral("%1-%2").arg(page->id, sectionDefinition.id)));
@@ -327,7 +407,8 @@ class SettingsPageWidget::Impl {
         list->setFixedHeight(estimatedSectionHeight(runtimeSection));
         sections.push_back(runtimeSection);
         sectionIndexes.insert(sectionDefinition.id, static_cast<int>(sections.size()) - 1);
-        contentLayout->addWidget(list);
+        cardLayout->addWidget(list);
+        contentLayout->addWidget(card);
         list->setVisible(runtimeSection.expanded);
         connect(runtimeSection.header, &SectionHeaderWidget::expandedChanged, &q,
                 [this, id = sectionDefinition.id](bool expanded) {
@@ -350,19 +431,17 @@ class SettingsPageWidget::Impl {
             return 0;
         }
         const auto& metric = colorScheme.metricAlias;
-        const int rowHeight = metric.controlHeight + metric.fontSize + metric.paddingSM;
+        const int rowHeight = metric.controlHeight + metric.fontSize + metric.paddingSM + 14;
         int height = 0;
         for (int fieldIndex : section.plan->fieldIndexes) {
             height += registry.fields().at(fieldIndex).kind == settings::SettingsFieldKind::Custom
-                          ? rowHeight * 4
+                          ? rowHeight * 3
                           : rowHeight;
         }
         if (section.itemLayout == settings::SettingsSectionItemLayout::TwoColumnGrid) {
-            return (height + rowHeight) / 2 +
-                   static_cast<int>(section.plan->fieldIndexes.size() / 2) * metric.marginLG;
+            return (height + rowHeight) / 2 + 8;
         }
-        return height +
-               qMax(0, static_cast<int>(section.plan->fieldIndexes.size()) - 1) * metric.paddingLG;
+        return height + 2;
     }
 
     void materializeSection(RuntimeSection& section) {
@@ -388,19 +467,14 @@ class SettingsPageWidget::Impl {
         listLayout->setContentsMargins(0, 0, 0, 0);
         const bool twoColumnItemGrid =
             itemLayout == settings::SettingsSectionItemLayout::TwoColumnGrid;
-        const bool dividedItemList = itemLayout == settings::SettingsSectionItemLayout::DividedList;
-        listLayout->setSpacing(twoColumnItemGrid ? 0
-                                                 : (dividedItemList ? 0
-                                                    : page->id == QStringLiteral("global-hotkeys")
-                                                        ? metric.padding
-                                                        : metric.paddingLG));
+        listLayout->setSpacing(0);
 
         QGridLayout* itemGrid = nullptr;
         if (twoColumnItemGrid) {
             itemGrid = new QGridLayout;
-            itemGrid->setContentsMargins(0, 0, 0, 0);
-            itemGrid->setHorizontalSpacing(metric.marginLG);
-            itemGrid->setVerticalSpacing(metric.marginLG);
+            itemGrid->setContentsMargins(0, 4, 0, 4);
+            itemGrid->setHorizontalSpacing(0);
+            itemGrid->setVerticalSpacing(0);
             itemGrid->setColumnStretch(0, 1);
             itemGrid->setColumnStretch(1, 1);
             listLayout->addLayout(itemGrid);
@@ -422,7 +496,8 @@ class SettingsPageWidget::Impl {
                     continue;
                 }
                 buildItem(*descriptor.definition, &descriptor, fieldIndex, list, listLayout,
-                          itemLayout, itemGrid, itemIndex);
+                          itemLayout, itemGrid, itemIndex,
+                          static_cast<int>(plannedFieldIndexes->size()));
             }
         }
         if (initialized) {
@@ -446,25 +521,21 @@ class SettingsPageWidget::Impl {
                    const settings::SettingsFieldDescriptor* descriptor, int fieldIndex,
                    QWidget* list, QVBoxLayout* listLayout,
                    settings::SettingsSectionItemLayout itemLayout, QGridLayout* itemGrid = nullptr,
-                   int itemIndex = 0) {
+                   int itemIndex = 0, int plannedCount = 1) {
         RuntimeItem runtime;
         runtime.descriptor = descriptor;
         runtime.definition = &definition;
 
-        const auto addItemWidget = [list, listLayout, itemGrid, itemIndex,
-                                    itemLayout](QWidget* widget) {
+        const bool compactRows = itemLayout != settings::SettingsSectionItemLayout::VerticalList;
+        const auto addItemWidget = [list, listLayout, itemGrid, itemIndex, plannedCount,
+                                    compactRows](QWidget* widget) {
+            const bool showSeparator =
+                itemGrid != nullptr ? itemIndex + 2 < plannedCount : itemIndex + 1 < plannedCount;
+            auto* frame = new OpticsRowFrame(widget, list, showSeparator, compactRows);
             if (itemGrid != nullptr) {
-                itemGrid->addWidget(widget, itemIndex / 2, itemIndex % 2);
+                itemGrid->addWidget(frame, itemIndex / 2, itemIndex % 2);
             } else {
-                if (itemLayout == settings::SettingsSectionItemLayout::DividedList &&
-                    itemIndex > 0) {
-                    auto* divider = new adqt::widgets::AdDivider(list);
-                    divider->setObjectName(
-                        QStringLiteral("settings-item-divider-%1").arg(itemIndex));
-                    divider->setDividerSize(adqt::widgets::AdDivider::Size::Small);
-                    listLayout->addWidget(divider);
-                }
-                listLayout->addWidget(widget);
+                listLayout->addWidget(frame);
             }
         };
 
@@ -496,7 +567,7 @@ class SettingsPageWidget::Impl {
                         config.shortcuts = shortcutState.shortcuts;
                         config.registrationState = shortcutState;
                         config.rowState = QStringLiteral("normal");
-                        config.useStableBorder = true;
+                        config.useStableBorder = false;
                         config.maxShortcutCount = 2;
                         config.shortcutValidator =
                             [this, action = payload.shortcutAction](const auto& shortcut) {
@@ -1124,7 +1195,11 @@ class SettingsPageWidget::Impl {
         }
         if (firstItem == 0) {
             for (RuntimeSection& runtime : sections) {
-                runtime.header->setTitle(runtime.definition->title.translated());
+                if (runtime.header != nullptr && runtime.definition != nullptr) {
+                    runtime.header->setTitle(runtime.definition->title.translated());
+                    runtime.header->setDescription(
+                        runtime.definition->searchDescription.translated());
+                }
                 runtime.list->setAccessibleName(runtime.definition->title.translated());
             }
         }
@@ -1204,9 +1279,17 @@ class SettingsPageWidget::Impl {
             }
             for (RuntimeSection& runtime : sections) {
                 // Headers subscribe to ThemeManager themselves.
+                if (runtime.plate != nullptr) {
+                    runtime.plate->update();
+                }
                 if (!runtime.materialized) {
                     runtime.list->setFixedHeight(estimatedSectionHeight(runtime));
                 }
+            }
+            const auto frames =
+                contentWidget->findChildren<QWidget*>(QStringLiteral("settingsRowFrame"));
+            for (auto* frame : frames) {
+                frame->update();
             }
         }
         for (int runtimeIndex = firstItem; runtimeIndex < items.size(); ++runtimeIndex) {
@@ -1322,7 +1405,7 @@ class SettingsPageWidget::Impl {
             if (section.materialized || !section.expanded) {
                 continue;
             }
-            const int top = section.list->y();
+            const int top = section.list->mapTo(contentWidget, QPoint(0, 0)).y();
             if (top > bar->value() + viewportHeight + overscan ||
                 top + section.list->height() < bar->value() - overscan) {
                 continue;

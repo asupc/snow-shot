@@ -336,18 +336,6 @@
             <translation>Клавиши управления</translation>
         </message>
         <message>
-            <source>Convert to HTML</source>
-            <translation>Преобразовать в HTML</translation>
-        </message>
-        <message>
-            <source>Convert to Markdown</source>
-            <translation>Преобразовать в Markdown</translation>
-        </message>
-        <message>
-            <source>Copy immediately after recognition</source>
-            <translation>Копировать сразу после распознавания</translation>
-        </message>
-        <message>
             <source>Copy recording</source>
             <translation>Копировать запись</translation>
         </message>
@@ -420,14 +408,6 @@
             <translation>Знаков после запятой</translation>
         </message>
         <message>
-            <source>Dedicated Models</source>
-            <translation>Специализированные модели</translation>
-        </message>
-        <message>
-            <source>Dedicated model</source>
-            <translation>Специализированная модель</translation>
-        </message>
-        <message>
             <source>Default</source>
             <translation>По умолчанию</translation>
         </message>
@@ -490,14 +470,6 @@
         <message>
             <source>Distribute vertically</source>
             <translation>Распределить по вертикали</translation>
-        </message>
-        <message>
-            <source>Document Recognition Model</source>
-            <translation>Модель распознавания документов</translation>
-        </message>
-        <message>
-            <source>Document recognition</source>
-            <translation>Распознавание документов</translation>
         </message>
         <message>
             <source>Dotted arrow line</source>
@@ -644,10 +616,6 @@
             <translation>Шрифт</translation>
         </message>
         <message>
-            <source>Formatting</source>
-            <translation>Форматирование</translation>
-        </message>
-        <message>
             <source>Freehand region</source>
             <translation>Область от руки</translation>
         </message>
@@ -708,14 +676,6 @@
             <translation>Толщина контура подсветки %1 px</translation>
         </message>
         <message>
-            <source>Horizontal crop</source>
-            <translation>Обрезка по горизонтали</translation>
-        </message>
-        <message>
-            <source>Horizontal expansion</source>
-            <translation>Расширение по горизонтали</translation>
-        </message>
-        <message>
             <source>Horizontal scrolling</source>
             <translation>Горизонтальная прокрутка</translation>
         </message>
@@ -726,14 +686,6 @@
         <message>
             <source>Image</source>
             <translation>Изображение</translation>
-        </message>
-        <message>
-            <source>Image editing</source>
-            <translation>Редактирование изображения</translation>
-        </message>
-        <message>
-            <source>Image splitting</source>
-            <translation>Разделение изображения</translation>
         </message>
         <message>
             <source>Integers</source>
@@ -748,10 +700,6 @@
             <translation>Курсив</translation>
         </message>
         <message>
-            <source>Jump to translation page</source>
-            <translation>Перейти на страницу перевода</translation>
-        </message>
-        <message>
             <source>Keyboard background color</source>
             <translation>Цвет фона клавиатуры</translation>
         </message>
@@ -762,18 +710,6 @@
         <message>
             <source>Keyboard size</source>
             <translation>Размер клавиатуры</translation>
-        </message>
-        <message>
-            <source>Korean</source>
-            <translation>Корейский</translation>
-        </message>
-        <message>
-            <source>LaTeX formula recognition</source>
-            <translation>Распознавание формул LaTeX</translation>
-        </message>
-        <message>
-            <source>LaTeX-specific model</source>
-            <translation>Модель для LaTeX</translation>
         </message>
         <message>
             <source>Laser pointer</source>
@@ -852,10 +788,6 @@
             <translation>Цвет маски %1</translation>
         </message>
         <message>
-            <source>Merge cells</source>
-            <translation>Объединить ячейки</translation>
-        </message>
-        <message>
             <source>Message box</source>
             <translation>Рамка сообщения</translation>
         </message>
@@ -932,18 +864,6 @@
             <translation>Переместить выделение по вертикали (нажмите и удерживайте для перетаскивания)</translation>
         </message>
         <message>
-            <source>Multilingual</source>
-            <translation>Многоязычное</translation>
-        </message>
-        <message>
-            <source>Multilingual (Accurate)</source>
-            <translation>Многоязычное (точное)</translation>
-        </message>
-        <message>
-            <source>Multilingual (Fast)</source>
-            <translation>Многоязычное (быстрое)</translation>
-        </message>
-        <message>
             <source>No fill</source>
             <translation>Без заливки</translation>
         </message>
@@ -972,16 +892,8 @@
             <translation>Непрозрачность</translation>
         </message>
         <message>
-            <source>Open document file</source>
-            <translation>Открыть документ</translation>
-        </message>
-        <message>
             <source>Open recording folder</source>
             <translation>Открыть папку записей</translation>
-        </message>
-        <message>
-            <source>Open spreadsheet file</source>
-            <translation>Открыть файл таблицы</translation>
         </message>
         <message>
             <source>Optimize full-screen recording</source>
@@ -1010,14 +922,6 @@
         <message>
             <source>Pick color from canvas</source>
             <translation>Взять цвет с холста</translation>
-        </message>
-        <message>
-            <source>Pin to screen</source>
-            <translation>Закрепить на экране</translation>
-        </message>
-        <message>
-            <source>Pin window to screen</source>
-            <translation>Закрепить окно на экране</translation>
         </message>
         <message>
             <source>Plain shaft</source>
@@ -1060,10 +964,6 @@
             <translation>Размер индикатора выполнения</translation>
         </message>
         <message>
-            <source>Punctuation</source>
-            <translation>Знаки препинания</translation>
-        </message>
-        <message>
             <source>Quick save</source>
             <translation>Быстрое сохранение</translation>
         </message>
@@ -1074,14 +974,6 @@
         <message>
             <source>Recapture</source>
             <translation>Захватить заново</translation>
-        </message>
-        <message>
-            <source>Recognition model</source>
-            <translation>Модель распознавания</translation>
-        </message>
-        <message>
-            <source>Recognition: %1</source>
-            <translation>Распознавание: %1</translation>
         </message>
         <message>
             <source>Record microphone</source>
@@ -1176,10 +1068,6 @@
             <translation>Римские цифры</translation>
         </message>
         <message>
-            <source>Russian</source>
-            <translation>Русский</translation>
-        </message>
-        <message>
             <source>Save as file</source>
             <translation>Сохранить как файл</translation>
         </message>
@@ -1198,10 +1086,6 @@
         <message>
             <source>Select elements</source>
             <translation>Выбрать элементы</translation>
-        </message>
-        <message>
-            <source>Selected model (%1)</source>
-            <translation>Выбранная модель (%1)</translation>
         </message>
         <message>
             <source>Selection background opacity</source>
@@ -1296,10 +1180,6 @@
             <translation>Показывать нажатия клавиш при записи</translation>
         </message>
         <message>
-            <source>Show original image</source>
-            <translation>Показать исходное изображение</translation>
-        </message>
-        <message>
             <source>Show playback time</source>
             <translation>Показывать время воспроизведения</translation>
         </message>
@@ -1314,10 +1194,6 @@
         <message>
             <source>Smooth movement</source>
             <translation>Плавное движение</translation>
-        </message>
-        <message>
-            <source>Snow Shot visual understanding</source>
-            <translation>Визуальное понимание Snow Shot</translation>
         </message>
         <message>
             <source>Solid arrow line</source>
@@ -1362,10 +1238,6 @@
         <message>
             <source>Speech bubble</source>
             <translation>Речевое облачко</translation>
-        </message>
-        <message>
-            <source>Split cells</source>
-            <translation>Разделить ячейки</translation>
         </message>
         <message>
             <source>Spotlight</source>
@@ -1508,24 +1380,12 @@
             <translation>Ширина символа %1 (%2 пикс.)</translation>
         </message>
         <message>
-            <source>Table recognition</source>
-            <translation>Распознавание таблиц</translation>
-        </message>
-        <message>
-            <source>Table-specific model</source>
-            <translation>Модель для таблиц</translation>
-        </message>
-        <message>
             <source>Tapered shaft</source>
             <translation>Расширяющееся древко</translation>
         </message>
         <message>
             <source>Tapered shafts support standard, triangle, triangle outline, and indented triangle arrowheads</source>
             <translation>Расширяющееся древко поддерживает стандартный, треугольный, контурный треугольный и вогнутый треугольный наконечники</translation>
-        </message>
-        <message>
-            <source>Target language</source>
-            <translation>Целевой язык</translation>
         </message>
         <message>
             <source>Template</source>
@@ -1612,24 +1472,8 @@
             <translation>Толщина обводки текста %1 px</translation>
         </message>
         <message>
-            <source>Text recognition</source>
-            <translation>Распознавание текста</translation>
-        </message>
-        <message>
-            <source>Text translation</source>
-            <translation>Перевод текста</translation>
-        </message>
-        <message>
             <source>Thought bubble</source>
             <translation>Облачко мыслей</translation>
-        </message>
-        <message>
-            <source>Translation service</source>
-            <translation>Сервис перевода</translation>
-        </message>
-        <message>
-            <source>Translation settings</source>
-            <translation>Настройки перевода</translation>
         </message>
         <message>
             <source>Transparent</source>
@@ -1644,28 +1488,12 @@
             <translation>Отменить</translation>
         </message>
         <message>
-            <source>Upload to cloud</source>
-            <translation>Загрузить в облако</translation>
-        </message>
-        <message>
             <source>Uppercase letters</source>
             <translation>Прописные буквы</translation>
         </message>
         <message>
-            <source>Vertical crop</source>
-            <translation>Вертикальная обрезка</translation>
-        </message>
-        <message>
-            <source>Vertical expansion</source>
-            <translation>Расширение по вертикали</translation>
-        </message>
-        <message>
             <source>Vertical scrolling</source>
             <translation>Вертикальная прокрутка</translation>
-        </message>
-        <message>
-            <source>Vision model</source>
-            <translation>Визуальная модель</translation>
         </message>
         <message>
             <source>Watermark</source>

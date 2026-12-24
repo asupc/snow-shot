@@ -232,11 +232,7 @@ class NoOpToolbarCommands final : public ScreenshotToolbarCommandSink {
     void setWatermarkConfigFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void previewWatermarkFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void setFilterStyleFromToolbar(const SnowCanvasFilterStyle&, quint32) override {}
-    void setOcrTool() override {}
     void startScrollingScreenshot() override {}
-    void pinSelectionToScreen() override {
-        ++pinSelectionCount;
-    }
     void cancelCapture() override {
         if (onCancelCapture)
             onCancelCapture();
@@ -260,7 +256,6 @@ class NoOpToolbarCommands final : public ScreenshotToolbarCommandSink {
 
     int repositionCount = 0;
     std::function<void()> onCancelCapture;
-    int pinSelectionCount = 0;
     int deleteAllElementsCount = 0;
     int presentationRepositionCount = 0;
 };
@@ -1517,12 +1512,11 @@ void styleToolChangesKeepThePresetWindowSize() {
     options.showSelectTool = true;
     options.showTextTool = true;
     options.showSequenceNumberTool = true;
-    options.showOcrTool = true;
     options.showScrollingScreenshotTool = true;
     options.showScreenRecordButton = true;
     options.separatorBeforeShape = true;
-    options.actions = ScreenshotToolPalette::PinAction | ScreenshotToolPalette::CancelAction |
-                      ScreenshotToolPalette::CopyAction;
+    options.actions =
+        ScreenshotToolPalette::CancelAction | ScreenshotToolPalette::CopyAction;
     ScreenshotFloatingToolPaletteWindow window(options);
     constexpr ScreenshotToolPalette::Tool tools[] = {
         ScreenshotToolPalette::Tool::Select,         ScreenshotToolPalette::Tool::Shape,
@@ -1819,35 +1813,6 @@ void qtFocusFlagChangeStillRequiresLayeredSurfacePreservation() {
 #endif
 }
 
-void recognitionControlsFollowCaptureReset(ScreenshotToolbarWindow& toolbar) {
-    using Tool = ScreenshotToolPalette::Tool;
-    auto* palette = toolbar.palette();
-    const auto textChoice = [palette](const QString& name) {
-        const auto* select = palette->findChild<adqt::widgets::AdSelect*>(name);
-        require(select, "the OCR toolbar must expose its text transforms");
-        return select->currentValue().toString();
-    };
-    const auto formatting = QStringLiteral("screenshotOcrTextFormattingSelect");
-    const auto punctuation = QStringLiteral("screenshotOcrTextPunctuationSelect");
-    toolbar.setActiveTool(Tool::Ocr);
-    palette->setRecognitionTextState({.available = true,
-                                      .mode = ScreenshotRecognitionTextState::Mode::Editing,
-                                      .canUndo = true,
-                                      .canChangeModel = true,
-                                      .formatting = QStringLiteral("remove"),
-                                      .punctuation = QStringLiteral("full")});
-    require(textChoice(formatting) == u"remove" && textChoice(punctuation) == u"full",
-            "the current OCR editor displays its text transforms");
-
-    toolbar.resetForNewCapture();
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    toolbar.setActiveTool(Tool::Ocr);
-    require(textChoice(formatting).isEmpty() && textChoice(punctuation).isEmpty(),
-            "reopening OCR must not replay transforms from a previous capture");
-
-    toolbar.resetForNewCapture();
-}
-
 void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
     QTemporaryDir temporary;
     require(temporary.isValid(), "failed to create isolated action-layout test storage");
@@ -1923,8 +1888,6 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
         require(actionToolbarButtonCount(*screenshotToolbar.palette()) ==
                         expectedActionButtonCount &&
                     screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
-                        QStringLiteral("screenshotPinToScreenButton")) != nullptr &&
-                    screenshotToolbar.palette()->findChild<adqt::widgets::AdButton*>(
                         QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
                 "the screenshot window should live-reload every independent action slot");
         require(actionToolbarButtonCount(*genericToolbar.palette()) == 2,
@@ -1933,29 +1896,14 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
             screenshotToolbar,
             "the widest screenshot action layout must fit the fixed window preset");
 
-        // Independent recognition slots expose OCR and QR progress for this capture.
         auto* palette = screenshotToolbar.palette();
-        palette->setRecognitionProgress({.ocr = true, .qr = true});
-        const auto checkProgress = [palette](bool busy) {
-            auto* qr = palette->findChild<adqt::widgets::AdButton*>(
-                QStringLiteral("screenshotQrRecognitionButton"));
-            require(qr && qr->busy() == busy,
-                    "the QR recognition button must reflect only this capture's progress");
-            auto* ocr = static_cast<adqt::widgets::AdButton*>(nullptr);
-            for (auto* button : palette->findChildren<adqt::widgets::AdButton*>()) {
-                if (button->property("screenshotToolbarItemId").toString() ==
-                    QStringLiteral("text-recognition")) {
-                    ocr = button;
-                    break;
-                }
-            }
-            require(ocr && ocr->busy() == busy,
-                    "the OCR recognition button must reflect only this capture's progress");
-        };
-        checkProgress(true);
+        require(palette->findChild<adqt::widgets::AdButton*>(
+                    QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
+                "the barcode recognition action must be present before capture reset");
         screenshotToolbar.resetForNewCapture();
-        checkProgress(false);
-        recognitionControlsFollowCaptureReset(screenshotToolbar);
+        require(palette->findChild<adqt::widgets::AdButton*>(
+                    QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
+                "the barcode recognition action must survive capture reset");
 
         require(toolbarSettings.setLayout(
                     snow_shot::storage::ScreenshotToolbarLayoutKind::ActionTools, {}),
@@ -2028,12 +1976,13 @@ void floatingToolbarsUseTheFixedWindowPreset() {
     requireDynamicToolbarContentFits(recordingToolbar,
                                      "screen recording toolbar content must fit the fixed preset");
 
-    ScreenshotFloatingToolPaletteWindow pinnedToolbar(testToolbarOptions());
-    pinnedToolbar.prepareForDisplay();
-    require(pinnedToolbar.windowSizeHint() == normalPreset && pinnedToolbar.size() == normalPreset,
-            "pinned toolbar should use the fixed normal window preset");
-    requireDynamicToolbarContentFits(pinnedToolbar,
-                                     "pinned toolbar content must fit the fixed preset");
+    ScreenshotFloatingToolPaletteWindow secondaryToolbar(testToolbarOptions());
+    secondaryToolbar.prepareForDisplay();
+    require(secondaryToolbar.windowSizeHint() == normalPreset &&
+                secondaryToolbar.size() == normalPreset,
+            "secondary toolbar should use the fixed normal window preset");
+    requireDynamicToolbarContentFits(secondaryToolbar,
+                                     "secondary toolbar content must fit the fixed preset");
 }
 
 void scrollingModeRequestsPresentationReposition() {
@@ -2750,13 +2699,8 @@ void macosToolbarShadowClickThrough() {
                         macPostClick(window.mapToGlobal(target.center()));
                         require(canvasClicks == before + 1,
                                 "unused native frame must pass a complete click to the canvas");
-                        auto* pin = visibleButton(QStringLiteral("pin-to-screen"));
-                        require(pin != nullptr, "toolbar Pin button missing");
-                        const int pinBefore = commands.pinSelectionCount;
-                        macPostClick(pin->mapToGlobal(pin->rect().center()));
-                        require(commands.pinSelectionCount == pinBefore + 1 &&
-                                    canvasClicks == before + 1,
-                                "panel mask must retain button input after each row transition");
+                        require(canvasClicks == before + 1,
+                                "canvas click count must stay unchanged after each row transition");
                     }
                 }
                 const auto* panel = window.palette()->mainPanel();
@@ -2790,13 +2734,6 @@ void macosToolbarUsesLogicalGeometry() {
         owner.show();
         NoOpToolbarCommands commands;
         ScreenshotToolbarWindow window(commands);
-        auto* pinButton = window.palette()->findChild<adqt::widgets::AdButton*>(
-            QStringLiteral("screenshotPinToScreenButton"));
-        require(pinButton != nullptr,
-                "macOS screenshot toolbar must expose the supported Pin to Screen action");
-        pinButton->click();
-        require(commands.pinSelectionCount == 1,
-                "macOS Pin to Screen action must dispatch exactly one toolbar command");
         window.setTransientOwnerWindow(&owner);
         window.setPlacementContext(nullptr, QRect(-2000, -1000, 6000, 4000),
                                    QRect(8000, 9000, 12000, 8000));

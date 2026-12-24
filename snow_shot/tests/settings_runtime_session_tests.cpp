@@ -54,14 +54,8 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
         return {};
     }
 
-    mutable int fontOptionRequests = 0;
-
     QVector<settings::SettingsRuntimeOption>
     dynamicSelectOptions(settings::SettingsSelectBinding binding) const override {
-        if (binding == settings::SettingsSelectBinding::PinTextFont) {
-            ++fontOptionRequests;
-            return {{QStringLiteral("Test Font"), QStringLiteral("Test Font")}};
-        }
         if (binding == settings::SettingsSelectBinding::Language) {
             return {{QStringLiteral("en_US"), QStringLiteral("English")}};
         }
@@ -111,18 +105,18 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     int integerValue(settings::SettingsIntegerBinding binding) const override {
-        if (binding == settings::SettingsIntegerBinding::PinTextMaximumWidth) {
-            return m_pinTextMaximumWidth;
+        if (binding == settings::SettingsIntegerBinding::None) {
+            return m_integerValue;
         }
         return 0;
     }
 
     bool applyIntegerValue(settings::SettingsIntegerBinding binding, int value) override {
-        if (binding != settings::SettingsIntegerBinding::PinTextMaximumWidth) {
+        if (binding != settings::SettingsIntegerBinding::None) {
             return false;
         }
-        return applyField(QStringLiteral("pin-text-maximum-width"), value,
-                          [this](const QVariant& next) { m_pinTextMaximumWidth = next.toInt(); });
+        return applyField(QStringLiteral("integer-value"), value,
+                          [this](const QVariant& next) { m_integerValue = next.toInt(); });
     }
 
     int sliderValue(settings::SettingsSliderBinding) const override {
@@ -242,8 +236,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
 
     storage::ScreenshotToolbarLayout
     toolbarLayout(storage::ScreenshotToolbarLayoutKind kind) const override {
-        if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools)
-            return m_pinnedToolbar;
         if (kind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools)
             return m_recordingToolbar;
         return kind == storage::ScreenshotToolbarLayoutKind::DrawingTools ? m_drawingToolbar
@@ -418,9 +410,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     bool trayEnabled() const {
         return m_trayEnabled;
     }
-    int pinTextMaximumWidth() const {
-        return m_pinTextMaximumWidth;
-    }
 
   private:
     template <typename Setter>
@@ -453,14 +442,12 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
             m_theme = value.toString();
         } else if (fieldId == QStringLiteral("tray-enabled")) {
             m_trayEnabled = value.toBool();
-        } else if (fieldId == QStringLiteral("pin-text-maximum-width")) {
-            m_pinTextMaximumWidth = value.toInt();
+        } else if (fieldId == QStringLiteral("integer-value")) {
+            m_integerValue = value.toInt();
         } else if (fieldId == QStringLiteral("export_tasks.screenshot_copy")) {
             m_exportTasks = value.toList();
         } else if (fieldId == QStringLiteral("toolbar")) {
             m_drawingToolbar = value.value<storage::ScreenshotToolbarLayout>();
-        } else if (fieldId == QStringLiteral("pinned-toolbar")) {
-            m_pinnedToolbar = value.value<storage::ScreenshotToolbarLayout>();
         } else if (fieldId == QStringLiteral("action-toolbar")) {
             m_actionToolbar = value.value<storage::ScreenshotToolbarLayout>();
         } else if (fieldId == QStringLiteral("recording-toolbar")) {
@@ -469,8 +456,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     static QString toolbarFieldId(storage::ScreenshotToolbarLayoutKind kind) {
-        if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools)
-            return QStringLiteral("pinned-toolbar");
         if (kind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools)
             return QStringLiteral("recording-toolbar");
         return kind == storage::ScreenshotToolbarLayoutKind::DrawingTools
@@ -480,8 +465,6 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
 
     storage::ScreenshotToolbarLayout&
     toolbarLayoutStorage(storage::ScreenshotToolbarLayoutKind kind) {
-        if (kind == storage::ScreenshotToolbarLayoutKind::PinnedActionTools)
-            return m_pinnedToolbar;
         if (kind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools)
             return m_recordingToolbar;
         return kind == storage::ScreenshotToolbarLayoutKind::DrawingTools ? m_drawingToolbar
@@ -495,15 +478,14 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     QString m_trayIconPath;
     QString m_trayDarkIconPath;
     bool m_trayEnabled = true;
-    int m_pinTextMaximumWidth = 1024;
+    int m_integerValue = 1024;
     QVariantList m_exportTasks;
     storage::ScreenshotToolbarLayout m_drawingToolbar{{{QStringLiteral("select")}},
                                                       {QStringLiteral("eraser")}};
-    storage::ScreenshotToolbarLayout m_pinnedToolbar;
     storage::ScreenshotToolbarLayout m_recordingToolbar{
         {{QStringLiteral("start-stop")}, {QStringLiteral("copy")}}, {QStringLiteral("duration")}};
     storage::ScreenshotToolbarLayout m_actionToolbar{
-        {{QStringLiteral("table-recognition")}, {QStringLiteral("save-as-file")}},
+        {{QStringLiteral("record-screen")}, {QStringLiteral("save-as-file")}},
         {QStringLiteral("barcode-recognition")}};
     storage::StorageStatus m_status;
     QHash<QString, WriteMode> m_modes;
@@ -529,9 +511,9 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
     settings::SettingsSwitchDefinition trayEnabled;
     trayEnabled.binding = settings::SettingsSwitchBinding::TrayEnabled;
 
-    settings::SettingsIntegerDefinition pinTextMaximumWidth;
-    pinTextMaximumWidth.binding = settings::SettingsIntegerBinding::PinTextMaximumWidth;
-    pinTextMaximumWidth.suffix = text("px");
+    settings::SettingsIntegerDefinition integerValue;
+    integerValue.binding = settings::SettingsIntegerBinding::None;
+    integerValue.suffix = text("px");
 
     settings::SettingsCustomDefinition toolbar;
     toolbar.renderer = settings::SettingsCustomRenderer::DrawingToolbarEditor;
@@ -559,25 +541,18 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
           {},
           QStringLiteral("tray/enabled"),
           trayEnabled},
-         {QStringLiteral("pin-text-maximum-width"),
-          text("Pin text maximum width"),
-          text("Limit the width of pinned text"),
+         {QStringLiteral("integer-value"),
+          text("Integer value"),
+          text("Integer value setting"),
           {},
-          QStringLiteral("pin_to_screen/text_maximum_width"),
-          pinTextMaximumWidth},
+          QStringLiteral("test/integer_value"),
+          integerValue},
          {QStringLiteral("toolbar"),
           text("Toolbar"),
           text("Toolbar"),
           {},
           QStringLiteral("screenshot_toolbar/layout"),
           toolbar},
-         {QStringLiteral("pinned-toolbar"),
-          text("Pinned toolbar"),
-          text("Pinned toolbar"),
-          {},
-          QStringLiteral("pin_to_screen/action_tools_layout"),
-          settings::SettingsCustomDefinition{
-              settings::SettingsCustomRenderer::PinnedToolbarEditor}},
          {QStringLiteral("action-toolbar"),
           text("Action toolbar"),
           text("Action toolbar"),
@@ -610,26 +585,6 @@ testRegistry(settings::SettingsSectionReset reset = settings::SettingsSectionRes
     return settings::SettingsRegistry::fromCatalog(catalog, QStringLiteral("test-provider"));
 }
 
-void fontOptionsLoadOnlyWhenRequested() {
-    const auto registry = settings::buildBuiltInSettingsRegistry();
-    FakeSettingsBackend backend;
-    settings::SettingsRuntimeSession session(registry, backend);
-    session.refreshAll();
-    require(
-        backend.fontOptionRequests == 0 &&
-            session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).isEmpty(),
-        "session construction and refresh must not enumerate fonts");
-    session.requestFontOptions();
-    require(backend.fontOptionRequests == 1 &&
-                session.dynamicSelectOptions(settings::SettingsSelectBinding::PinTextFont).size() ==
-                    1,
-            "explicit font request loads options");
-    session.requestFontOptions();
-    session.refreshAll();
-    require(backend.fontOptionRequests == 1,
-            "font options are reused across requests and refreshes");
-}
-
 void exportTasksUseMultiSelectRuntimeState() {
     const auto registry = settings::buildBuiltInSettingsRegistry();
     FakeSettingsBackend backend;
@@ -639,7 +594,7 @@ void exportTasksUseMultiSelectRuntimeState() {
         settings::exportTaskBinding(snow_shot::storage::ExportTrigger::ScreenshotCopy);
     require(session.multiSelectValue(binding).isEmpty() &&
                 session.state(fieldId).acceptedValue.toList().isEmpty() &&
-                session.options(fieldId).values.size() == 10,
+                session.options(fieldId).values.size() == 5,
             "automatic image saving must start empty with all execution options available");
 
     for (const auto& option : session.options(fieldId).values) {
@@ -649,7 +604,7 @@ void exportTasksUseMultiSelectRuntimeState() {
                     backend.multiSelectValue(binding) == selection && !session.state(fieldId).dirty,
                 "each automatic image saving action must be independently selectable");
     }
-    const QVariantList mixed{QStringLiteral("auto_save"), QStringLiteral("pin_to_screen")};
+    const QVariantList mixed{QStringLiteral("auto_save"), QStringLiteral("auto_save.normal")};
     require(session.applyMultiSelectValue(binding, mixed) &&
                 session.state(fieldId).acceptedValue.toList() == mixed,
             "multiple execution scenarios must share one persisted multi-select value");
@@ -751,12 +706,12 @@ void storageUsagePropagation() {
                      });
 
     storage::AppStorageUsage usage;
-    usage.pinnedWindowBytes = 2048;
+    usage.diagnosticsBytes = 2048;
     usage.recordingTempBytes = 4096;
     backend.setAppUsage(usage);
     flushEvents();
     require(statusChanges >= 1, "an app usage change must emit storageStateChanged");
-    require(latest.appUsage.pinnedWindowBytes == 2048 &&
+    require(latest.appUsage.diagnosticsBytes == 2048 &&
                 latest.appUsage.recordingTempBytes == 4096 && latest.appUsage.totalBytes() == 6144,
             "the emitted status must carry the updated app usage");
 
@@ -784,7 +739,7 @@ void synchronousWriteAndFieldSignals() {
                 signalCounts.value("theme") > 0,
             "synchronous write must settle the field and emit its field signal");
     require(signalCounts.value(QStringLiteral("tray-enabled")) == 0 &&
-                signalCounts.value(QStringLiteral("pin-text-maximum-width")) == 0,
+                signalCounts.value(QStringLiteral("integer-value")) == 0,
             "a field write must not refresh unrelated field subscribers");
     require(session.selectValue(settings::SettingsSelectBinding::Theme) == QStringLiteral("dark"),
             "compatibility reads must expose the accepted draft");
@@ -936,27 +891,27 @@ void conflictAndScopedErrorSnapshots() {
     require(session.state(QStringLiteral("theme")).phase == settings::SettingsWritePhase::Clean,
             "a stale global error must not turn a successful write into a failure");
 
-    backend.setMode(QStringLiteral("pin-text-maximum-width"), WriteMode::Pending);
-    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 7),
+    backend.setMode(QStringLiteral("integer-value"), WriteMode::Pending);
+    require(session.submitDraft(QStringLiteral("integer-value"), 7),
             "the delayed field must enter pending state");
     backend.setConfigurationError(QStringLiteral("new configuration failure"));
     flushEvents();
     const settings::SettingsFieldState failed =
-        session.state(QStringLiteral("pin-text-maximum-width"));
+        session.state(QStringLiteral("integer-value"));
     require(failed.dirty && !failed.busy && failed.phase == settings::SettingsWritePhase::Failed &&
                 failed.error == QStringLiteral("new configuration failure") &&
                 failed.draftValue == 7,
             "a new scoped backend error must fail only the affected pending write and retain its "
             "draft");
 
-    require(session.discard(QStringLiteral("pin-text-maximum-width")),
+    require(session.discard(QStringLiteral("integer-value")),
             "a failed asynchronous write must be discardable");
-    require(session.state(QStringLiteral("pin-text-maximum-width")).draftValue == 1024 &&
-                !session.state(QStringLiteral("pin-text-maximum-width")).dirty,
+    require(session.state(QStringLiteral("integer-value")).draftValue == 1024 &&
+                !session.state(QStringLiteral("integer-value")).dirty,
             "discard after failure must restore the accepted baseline");
-    backend.complete(QStringLiteral("pin-text-maximum-width"));
+    backend.complete(QStringLiteral("integer-value"));
     flushEvents();
-    require(session.state(QStringLiteral("pin-text-maximum-width")).acceptedValue == 1024,
+    require(session.state(QStringLiteral("integer-value")).acceptedValue == 1024,
             "a completion that arrives after a failed draft was discarded must stay quarantined");
 }
 
@@ -1032,17 +987,17 @@ void deterministicDirtyOrderAndCustomValues() {
     FakeSettingsBackend backend;
     settings::SettingsRuntimeSession session(registry, backend);
 
-    backend.setMode(QStringLiteral("pin-text-maximum-width"), WriteMode::Pending);
+    backend.setMode(QStringLiteral("integer-value"), WriteMode::Pending);
     backend.setMode(QStringLiteral("theme"), WriteMode::Pending);
-    require(session.submitDraft(QStringLiteral("pin-text-maximum-width"), 8),
+    require(session.submitDraft(QStringLiteral("integer-value"), 8),
             "integer draft must be accepted");
     require(session.submitDraft(QStringLiteral("theme"), QStringLiteral("dark")),
             "select draft must be accepted");
     require(session.dirtyFieldIds() ==
-                QStringList{QStringLiteral("theme"), QStringLiteral("pin-text-maximum-width")},
+                QStringList{QStringLiteral("theme"), QStringLiteral("integer-value")},
             "dirty fields must follow catalog order even when submitted in reverse order");
     backend.complete(QStringLiteral("theme"));
-    backend.complete(QStringLiteral("pin-text-maximum-width"));
+    backend.complete(QStringLiteral("integer-value"));
     flushEvents();
     require(session.dirtyFieldIds().isEmpty(), "completed writes must leave no dirty fields");
 
@@ -1063,20 +1018,6 @@ void deterministicDirtyOrderAndCustomValues() {
                     actionLayout &&
                 session.toolbarLayout(storage::ScreenshotToolbarLayoutKind::DrawingTools) == layout,
             "drawing and screenshot toolbar compatibility bindings must be independent");
-    const storage::ScreenshotToolbarLayout pinnedLayout{
-        {{QStringLiteral("text-translation"), QStringLiteral("table-recognition")}},
-        {QStringLiteral("barcode-recognition")}};
-    require(session.applyToolbarLayout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools,
-                                       pinnedLayout) &&
-                session.toolbarLayout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools) ==
-                    pinnedLayout &&
-                session.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools) ==
-                    actionLayout &&
-                session.toolbarLayout(storage::ScreenshotToolbarLayoutKind::DrawingTools) ==
-                    layout &&
-                session.state(QStringLiteral("pinned-toolbar")).phase ==
-                    settings::SettingsWritePhase::Clean,
-            "pinned toolbar values must use their own runtime descriptor and accepted state");
 }
 
 void toolbarLayoutsMaintainIndependentWriteState() {
@@ -1115,7 +1056,7 @@ void toolbarLayoutsMaintainIndependentWriteState() {
             "completing one toolbar write must preserve the other accepted state");
 
     const storage::ScreenshotToolbarLayout rejectedActionLayout{
-        {{QStringLiteral("table-recognition")}}, {QStringLiteral("save-as-file")}};
+        {{QStringLiteral("record-screen")}}, {QStringLiteral("save-as-file")}};
     backend.setMode(QStringLiteral("action-toolbar"), WriteMode::Reject);
     require(!session.applyToolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools,
                                         rejectedActionLayout) &&
@@ -1467,7 +1408,6 @@ void surfaceSkinPathsRemainIndependent() {
 
 int main(int argc, char** argv) {
     QCoreApplication application(argc, argv);
-    fontOptionsLoadOnlyWhenRequested();
     exportTasksUseMultiSelectRuntimeState();
     notificationBurstsAreCoalesced();
     initialStateAndNoOp();

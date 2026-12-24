@@ -139,20 +139,15 @@ class ToolbarEditorTranslator final : public QTranslator {
             if (source == QStringLiteral("Cancel screenshot")) {
                 return QStringLiteral("Translated cancel screenshot");
             }
+            if (source == QStringLiteral("Copy to clipboard")) {
+                return QStringLiteral("Translated copy to clipboard");
+            }
             if (source == QStringLiteral("Barcode recognition")) {
                 return QStringLiteral("Translated barcode recognition");
             }
             if (source == QStringLiteral("Screenshot toolbar preview")) {
                 return QStringLiteral("Translated screenshot preview");
             }
-        }
-        if (translationContext == QStringLiteral("PinnedToolbarEditorSettingsWidget") &&
-            source == QStringLiteral("Confirm edit")) {
-            return QStringLiteral("Translated confirm edit");
-        }
-        if (translationContext == QStringLiteral("PinnedToolbarEditorSettingsWidget") &&
-            source == QStringLiteral("Copy to clipboard")) {
-            return QStringLiteral("Translated copy to clipboard");
         }
         return {};
     }
@@ -165,10 +160,9 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
         m_status.effectiveMode = storage::StorageMode::ApplicationData;
         m_status.effectiveDirectory = QStringLiteral("C:/storage-status-widget-tests");
         m_status.paths.defaultDirectory = m_status.effectiveDirectory;
-        m_status.appUsage.pinnedWindowBytes = 2048;
-        m_status.appUsage.ocrAssetBytes = 5 * 1024 * 1024;
         m_status.appUsage.recordingTempBytes = 3 * 1024 * 1024;
-        m_status.appUsage.otherBytes = 128;
+        m_status.appUsage.otherBytes = 1024 * 1024;
+        m_status.appUsage.diagnosticsBytes = 0;
     }
 
     QVariant selectValue(settings::SettingsSelectBinding) const override {
@@ -410,6 +404,8 @@ void widgetRendersAppUsageBreakdown() {
     StorageStatusSettingsWidget widget(session);
 
     QLabel* total = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-total"));
+    QLabel* diagnostics =
+        widget.findChild<QLabel*>(QStringLiteral("settings-status-value-diagnostics"));
     QLabel* pinned = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-pinned"));
     QLabel* ocr = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-ocr"));
     QLabel* thumbnails =
@@ -420,17 +416,16 @@ void widgetRendersAppUsageBreakdown() {
     QLabel* location = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-location"));
     QLabel* mode = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-mode"));
     QLabel* error = widget.findChild<QLabel*>(QStringLiteral("settings-status-value-error"));
-    require(total != nullptr && pinned != nullptr && ocr != nullptr && thumbnails == nullptr &&
-                recordingTemp != nullptr && other != nullptr && location != nullptr &&
-                mode != nullptr && error != nullptr,
-            "storage status keeps active categories and removes obsolete history rows");
+    require(total != nullptr && diagnostics != nullptr && pinned == nullptr && ocr == nullptr &&
+                thumbnails == nullptr && recordingTemp != nullptr && other != nullptr &&
+                location != nullptr && mode != nullptr && error != nullptr,
+            "storage status keeps active categories and removes obsolete rows");
 
-    require(total->text() == QStringLiteral("8.00 MiB"), "total usage must be formatted");
-    require(pinned->text() == QStringLiteral("2.00 KiB"), "pinned window usage must be formatted");
-    require(ocr->text() == QStringLiteral("5.00 MiB"), "ocr usage must be formatted");
+    require(total->text() == QStringLiteral("4.00 MiB"), "total usage must be formatted");
+    require(diagnostics->text() == QStringLiteral("0 B"), "diagnostics usage must be formatted");
     require(recordingTemp->text() == QStringLiteral("3.00 MiB"),
             "recording temp usage must be formatted");
-    require(other->text() == QStringLiteral("128 B"), "other usage must be formatted");
+    require(other->text() == QStringLiteral("1.00 MiB"), "other usage must be formatted");
     require(location->text() == QStringLiteral("C:/storage-status-widget-tests"),
             "storage location must be rendered");
     require(mode->text() == QStringLiteral("Application data"), "storage mode must be rendered");
@@ -479,46 +474,6 @@ void widgetShowsScanningStateAndForwardsRefresh() {
             "a settled status must restore the total usage");
 }
 
-void pinnedToolbarSectionResetRefreshesEditor() {
-    namespace layout = snow_shot::presentation::toolbar_layout;
-    const auto kind = storage::ScreenshotToolbarLayoutKind::PinnedActionTools;
-    presentation::GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    const auto& registry = settings::builtInSettingsRegistry();
-    settings::SettingsRuntimeSession session(registry, backend);
-    const auto renderer = settings::SettingsCustomRenderer::PinnedToolbarEditor;
-    const auto* field = registry.fieldForCustom(renderer);
-    require(field != nullptr, "pinned editor field must exist");
-    std::unique_ptr<SettingsCustomWidget> editor(
-        createSettingsCustomWidget(renderer, registry, *field->definition, session));
-    const auto screenshotLayout =
-        backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools);
-    const storage::ScreenshotToolbarLayout hidden{{}, layout::defaultOrder(kind)};
-    require(session.applyToolbarLayout(kind, hidden),
-            "pinned editor writes must reach the real backend");
-    flushEvents();
-    auto* barcode = editor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-barcode-recognition"));
-    require(backend.toolbarLayout(kind) == hidden && barcode != nullptr &&
-                !barcode->property("screenshotToolbarMainButton").toBool(),
-            "accepted hidden layout must update the editor preview");
-    require(backend.resetSection(settings::SettingsSectionReset::PinToScreen),
-            "pinned window appearance reset must succeed");
-    flushEvents();
-    require(backend.toolbarLayout(kind) == hidden && session.toolbarLayout(kind) == hidden &&
-                !barcode->property("screenshotToolbarMainButton").toBool(),
-            "appearance reset must preserve the customized pinned toolbar");
-    require(backend.resetSection(settings::SettingsSectionReset::PinToScreenToolbar),
-            "pinned toolbar section reset must succeed");
-    flushEvents();
-    require(backend.toolbarLayout(kind) == layout::normalizedLayout({}, kind) &&
-                session.toolbarLayout(kind) == backend.toolbarLayout(kind) &&
-                barcode->property("screenshotToolbarMainButton").toBool() &&
-                backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools) ==
-                    screenshotLayout,
-            "section reset must restore the pinned preview without changing the screenshot layout");
-}
-
 void toolbarEditorsUseSeparateDefinitionsAndRetranslate() {
     const settings::SettingsRegistry& registry = settings::builtInSettingsRegistry();
     FakeSettingsBackend backend;
@@ -556,34 +511,9 @@ void toolbarEditorsUseSeparateDefinitionsAndRetranslate() {
     require(barcode->property("screenshotToolbarMainButton").toBool(),
             "the default screenshot preview exposes Barcode as its recognition action");
 
-    auto pinnedEditor = createEditor(settings::SettingsCustomRenderer::PinnedToolbarEditor);
-    require(pinnedEditor != nullptr, "the pinned renderer must reuse the toolbar editor");
-    for (const QString& id :
-         {QStringLiteral("barcode-recognition"), QStringLiteral("text-recognition"),
-          QStringLiteral("separator"), QStringLiteral("save-as-file"), QStringLiteral("quick-save"),
-          QStringLiteral("print"), QStringLiteral("copy"), QStringLiteral("confirm")}) {
-        require(pinnedEditor->findChild<QAbstractButton*>(
-                    QStringLiteral("settings-pinned-toolbar-item-%1").arg(id)) != nullptr,
-                "the pinned editor must expose each configurable tool");
-    }
-    require(pinnedEditor->findChild<QAbstractButton*>(
-                QStringLiteral("settings-pinned-toolbar-item-record-screen")) == nullptr,
-            "the pinned editor must not offer screenshot-only actions");
-    auto* pinnedBarcode = pinnedEditor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-barcode-recognition"));
-    require(pinnedBarcode->property("screenshotToolbarMainButton").toBool(),
-            "pinned preview must expose Barcode as the default recognition entry");
-
     ToolbarEditorTranslator translator;
     require(QCoreApplication::installTranslator(&translator),
             "the toolbar editor test translator must install");
-    QEvent pinnedLanguageChange(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(pinnedEditor.get(), &pinnedLanguageChange);
-    require(pinnedEditor
-                    ->findChild<QAbstractButton*>(
-                        QStringLiteral("settings-pinned-toolbar-item-barcode-recognition"))
-                    ->accessibleName() == QStringLiteral("Translated barcode recognition"),
-            "pinned tool labels must retranslate on language change");
     QEvent drawingLanguageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(drawingEditor.get(), &drawingLanguageChange);
     QEvent screenshotLanguageChange(QEvent::LanguageChange);
@@ -796,7 +726,7 @@ void screenshotToolbarResultToolsCanMoveAndHideByDrop() {
                              std::pair{"copy", "Translated copy to clipboard"}}) {
         auto* button = editor->findChild<QAbstractButton*>(
             QStringLiteral("settings-screenshot-toolbar-item-%1").arg(QLatin1String(item.first)));
-        require(button->accessibleName() == QLatin1String(item.second),
+        require(button && button->accessibleName() == QLatin1String(item.second),
                 "result tool labels must refresh on LanguageChange");
     }
     QCoreApplication::removeTranslator(&translator);
@@ -926,8 +856,6 @@ void recordingToolbarToolsCanMoveStackHideAndReset() {
     QCoreApplication::removeTranslator(&translator);
     const auto screenshot =
         backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools);
-    const auto pinned =
-        backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools);
     const auto drawing = backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::DrawingTools);
     require(session.reset(settings::SettingsSectionReset::ScreenRecordingActionToolbar),
             "recording action toolbar category reset succeeds");
@@ -940,150 +868,9 @@ void recordingToolbarToolsCanMoveStackHideAndReset() {
                 .toBool() &&
             backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools) ==
                 screenshot &&
-            backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::PinnedActionTools) ==
-                pinned &&
             backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::DrawingTools) == drawing,
         "recording category reset restores its preview and preserves unrelated toolbar layouts");
     require(settingsStore.setLayout(kind, original), "restore recording toolbar layout");
-}
-
-void pinnedToolbarExportToolsCanMoveAndHideByDrop() {
-    const auto kind = storage::ScreenshotToolbarLayoutKind::PinnedActionTools;
-    const storage::ScreenshotToolbarSettings settingsStore;
-    const storage::ScreenshotToolbarLayout original = settingsStore.layout(kind);
-    presentation::GlobalShortcutManager shortcuts;
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    const auto& registry = settings::builtInSettingsRegistry();
-    settings::SettingsRuntimeSession session(registry, backend);
-    const auto renderer = settings::SettingsCustomRenderer::PinnedToolbarEditor;
-    const auto* field = registry.fieldForCustom(renderer);
-    require(field != nullptr, "pinned editor field must exist");
-    std::unique_ptr<SettingsCustomWidget> editor(
-        createSettingsCustomWidget(renderer, registry, *field->definition, session));
-    editor->show();
-    flushEvents();
-    require(editor->findChild<QAbstractButton*>(
-                QStringLiteral("settings-pinned-toolbar-item-drawing-separator")) == nullptr,
-            "the operation toolbar editor must not offer the annotation section boundary");
-    auto* separator = editor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-separator"));
-    auto* copy =
-        editor->findChild<QAbstractButton*>(QStringLiteral("settings-pinned-toolbar-item-copy"));
-    auto* quickSave = editor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-quick-save"));
-    auto* confirm =
-        editor->findChild<QAbstractButton*>(QStringLiteral("settings-pinned-toolbar-item-confirm"));
-    QWidget* surface =
-        editor->findChild<QWidget*>(QStringLiteral("settings-pinned-toolbar-surface"));
-    QWidget* hidden =
-        editor->findChild<QWidget*>(QStringLiteral("settings-pinned-toolbar-hidden-zone"));
-    require(separator != nullptr && copy != nullptr && quickSave != nullptr && confirm != nullptr &&
-                confirm->accessibleName() == QStringLiteral("Confirm edit") && surface != nullptr &&
-                hidden != nullptr &&
-                separator->accessibleName() == QStringLiteral("Separator component"),
-            "pinned editor must expose the separator and both export actions");
-
-    const auto drop = [](QWidget* target, const QString& itemId, const QPoint& point) {
-        QMimeData mime;
-        mime.setData("application/x-snow-shot-toolbar-item", itemId.toUtf8());
-        QDragEnterEvent enter(QPointF(point), Qt::MoveAction, &mime, Qt::LeftButton,
-                              Qt::NoModifier);
-        QCoreApplication::sendEvent(target, &enter);
-        QDropEvent event(QPointF(point), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(target, &event);
-        return event.isAccepted();
-    };
-    require(drop(surface, QStringLiteral("separator"), QPoint(1, surface->height() - 1)),
-            "separator drop into the toolbar must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).positions.constFirst() ==
-                QStringList{QStringLiteral("separator")},
-            "dragging separator to the start must move its standalone position");
-    require(drop(hidden, QStringLiteral("separator"), QPoint(1, 1)),
-            "separator drop into Hidden tools must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).hidden.contains(QStringLiteral("separator")) &&
-                !separator->property("screenshotToolbarMainButton").toBool(),
-            "dragging separator into Hidden tools must remove it from the preview");
-    require(drop(surface, QStringLiteral("separator"), QPoint(1, surface->height() - 1)),
-            "restoring separator from Hidden tools must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).positions.constFirst() ==
-                    QStringList{QStringLiteral("separator")} &&
-                separator->property("screenshotToolbarMainButton").toBool(),
-            "restored separator must return as its own toolbar position");
-
-    auto* save = editor->findChild<QAbstractButton*>(
-        QStringLiteral("settings-pinned-toolbar-item-save-as-file"));
-    require(save != nullptr, "pinned editor must expose a target for export stacking");
-    const auto stackWithSave = [&](const QString& itemId) {
-        const QPoint aboveSave = save->mapTo(surface, QPoint(save->width() / 2, 1));
-        require(drop(surface, itemId, aboveSave), "export action stack drop must be accepted");
-        flushEvents();
-        const auto updated = backend.toolbarLayout(kind);
-        return std::any_of(updated.positions.cbegin(), updated.positions.cend(),
-                           [&itemId](const QStringList& position) {
-                               return position.contains(itemId) &&
-                                      position.contains(QStringLiteral("save-as-file"));
-                           });
-    };
-    require(stackWithSave(QStringLiteral("copy")),
-            "Copy must be draggable into an ordinary export tool stack");
-    require(drop(hidden, QStringLiteral("copy"), QPoint(1, 1)),
-            "Copy drop into Hidden tools must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).hidden.contains(QStringLiteral("copy")) &&
-                !copy->property("screenshotToolbarMainButton").toBool(),
-            "dragging Copy into Hidden tools must hide it");
-    require(stackWithSave(QStringLiteral("quick-save")),
-            "Quick Save must be draggable into an ordinary export tool stack");
-    require(drop(hidden, QStringLiteral("quick-save"), QPoint(1, 1)),
-            "Quick Save drop into Hidden tools must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).hidden.contains(QStringLiteral("quick-save")) &&
-                !quickSave->property("screenshotToolbarMainButton").toBool(),
-            "dragging Quick Save into Hidden tools must hide it");
-    require(stackWithSave(QStringLiteral("confirm")),
-            "Confirm Edit must be draggable into an ordinary export tool stack");
-    require(drop(hidden, QStringLiteral("confirm"), QPoint(1, 1)),
-            "Confirm Edit drop into Hidden tools must be accepted");
-    flushEvents();
-    require(backend.toolbarLayout(kind).hidden.contains(QStringLiteral("confirm")) &&
-                !confirm->property("screenshotToolbarMainButton").toBool(),
-            "dragging Confirm Edit into Hidden tools must hide it");
-    require(drop(surface, QStringLiteral("confirm"), QPoint(1, surface->height() - 1)),
-            "Confirm Edit must be restorable from Hidden tools");
-    flushEvents();
-    require(backend.toolbarLayout(kind).positions.first() == QStringList{QStringLiteral("confirm")},
-            "restored Confirm Edit must support an independent position");
-    for (const QString& id : {QStringLiteral("separator"), QStringLiteral("confirm-separator")}) {
-        auto* divider = editor->findChild<QAbstractButton*>(
-            QStringLiteral("settings-pinned-toolbar-item-%1").arg(id));
-        require(divider && divider->accessibleName() == QStringLiteral("Separator component"),
-                "pinned editor must expose the export and Confirm section dividers");
-        require(drop(hidden, id, QPoint(1, 1)), "section divider must be hideable");
-        flushEvents();
-        require(backend.toolbarLayout(kind).hidden.contains(id),
-                "hidden section dividers must remain hidden in storage");
-        require(drop(surface, id, confirm->mapTo(surface, QPoint(confirm->width() / 2, 1))),
-                "section divider must be restorable beside Confirm Edit");
-        flushEvents();
-        const auto updated = backend.toolbarLayout(kind);
-        require(
-            std::any_of(updated.positions.cbegin(), updated.positions.cend(),
-                        [&id](const QStringList& position) { return position == QStringList{id}; }),
-            "section dividers must always occupy independent positions");
-    }
-    ToolbarEditorTranslator translator;
-    require(QCoreApplication::installTranslator(&translator), "editor translator must install");
-    QEvent languageChange(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(editor.get(), &languageChange);
-    require(confirm->accessibleName() == QStringLiteral("Translated confirm edit") &&
-                separator->accessibleName() == QStringLiteral("Translated separator"),
-            "pinned Confirm Edit and separator labels must refresh after a language change");
-    QCoreApplication::removeTranslator(&translator);
-    require(settingsStore.setLayout(kind, original),
-            "pinned toolbar editor test must restore the original layout");
 }
 
 class LogExportTranslator final : public QTranslator {
@@ -1488,7 +1275,7 @@ void directoryDialogLifecycle() {
     require(modal->isOpen() && backend.migrations == 1,
             "close escape and duplicate submit ignored");
     emit backend.directoryChangeProgress(
-        {storage::StorageDirectoryProgress::Stage::Copying, QStringLiteral("pinned"), 3, 5});
+        {storage::StorageDirectoryProgress::Stage::Copying, QStringLiteral("other"), 3, 5});
     auto* progress =
         modal->contentWidget()->findChild<QLabel*>(QStringLiteral("storage-directory-progress"));
     require(progress && progress->text().contains(QStringLiteral("3/5")) && progress->isVisible(),
@@ -1498,7 +1285,7 @@ void directoryDialogLifecycle() {
     QCoreApplication::installTranslator(&translator);
     QEvent language(QEvent::LanguageChange);
     QCoreApplication::sendEvent(&widget, &language);
-    require(progress->text() == QStringLiteral("Translated: Migrating pinned windows — 3/5") &&
+    require(progress->text() == QStringLiteral("Translated: Migrating other data — 3/5") &&
                 choose->text() == QStringLiteral("Translated: Choose directory") &&
                 modal->windowTitle() == QStringLiteral("Translated: Storage directory") &&
                 restore->text() == QStringLiteral("Translated: Restore default directory") &&
@@ -1627,8 +1414,6 @@ int main(int argc, char** argv) {
         drawingToolbarSeparatorCanMoveAndHideByDrop();
         screenshotToolbarResultToolsCanMoveAndHideByDrop();
         recordingToolbarToolsCanMoveStackHideAndReset();
-        pinnedToolbarExportToolsCanMoveAndHideByDrop();
-        pinnedToolbarSectionResetRefreshesEditor();
         storage::ApplicationStorage::instance().shutdown();
         return 0;
     }
@@ -1651,8 +1436,6 @@ int main(int argc, char** argv) {
     drawingToolbarSeparatorCanMoveAndHideByDrop();
     screenshotToolbarResultToolsCanMoveAndHideByDrop();
     recordingToolbarToolsCanMoveStackHideAndReset();
-    pinnedToolbarExportToolsCanMoveAndHideByDrop();
-    pinnedToolbarSectionResetRefreshesEditor();
     diagnosticsStateAndExportRow();
     copyPublishesStableFileAndPreservesClipboardOnFailure();
     storage::ApplicationStorage::instance().shutdown();

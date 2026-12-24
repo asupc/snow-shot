@@ -30,8 +30,6 @@ Section "Uninstall"
   ClearErrors
   Delete "$INSTDIR\bin\${SNOW_SHOT_INSTALLER_EXECUTABLE}.exe"
   Delete "$INSTDIR\bin\${HELPER}.exe"
-  Delete "$INSTDIR\bin\${SNOW_SHOT_INSTALLER_UPDATER}.exe"
-  Delete "$INSTDIR\snow-shot-updater-ran.txt"
   Delete "$INSTDIR\snow-shot-installation.json"
   IfErrors 0 +2
     SetErrorLevel 20

@@ -5,6 +5,7 @@
 
 #include <QEvent>
 #include <QItemSelectionModel>
+#include <QPainter>
 #include <QPalette>
 #include <QSize>
 #include <QSizePolicy>
@@ -18,6 +19,7 @@
 
 #include "antd_icons.h"
 #include "snow_shot/presentation/styles/thememanager.h"
+#include "snow_shot/presentation/styles/opticslabtheme.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "widgets/button.h"
 #include "widgets/navigation_menu.h"
@@ -27,8 +29,8 @@ namespace {
 using adqt::widgets::AdNavigationMenu;
 namespace outlined_icons = adqt::icons::antd::outlined;
 
-constexpr int SIDEBAR_EXPANDED_WIDTH = 220;
-constexpr int SIDEBAR_COLLAPSED_WIDTH = 80;
+constexpr int SIDEBAR_EXPANDED_WIDTH = 232;
+constexpr int SIDEBAR_COLLAPSED_WIDTH = 68;
 constexpr int COLLAPSE_TRIGGER_HEIGHT = 48;
 constexpr int COLLAPSE_TRIGGER_ICON_SIZE = 18;
 
@@ -260,6 +262,7 @@ void SidebarWidget::applyRouteSelection(const QString& routeKey, bool revealAnce
 }
 
 void SidebarWidget::applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
+    using namespace snow_shot::presentation::styles;
     if (m_globalSearch != nullptr) {
         m_globalSearch->applyTheme(scheme);
         m_searchButton->setFixedSize(scheme.metricAlias.controlHeight,
@@ -272,27 +275,59 @@ void SidebarWidget::applyTheme(const snow_shot::presentation::styles::ThemeColor
         return;
     }
 
-    if (!m_skinActive) {
-        // Keep the original theme path free of skin token and opacity work.
-        const QColor background = m_menu->resolvedColorTokens().itemBackground;
-        applyWindowSurface(this, background, true);
-        applyWindowSurface(m_menu, background);
-        applyWindowSurface(m_collapseTrigger, background);
-        update();
-        return;
-    }
+    const QColor chassis = opticsChassisColor(scheme);
+    auto menuTokens = m_menu->componentTokens();
+    menuTokens.metrics.itemBorderRadius = 4;
+    menuTokens.metrics.subMenuItemBorderRadius = 4;
+    menuTokens.metrics.itemMarginInline = 8;
+    menuTokens.metrics.itemMarginBlock = 2;
+    menuTokens.metrics.groupTitleFontSize = 11;
+    menuTokens.metrics.groupTitleLineHeight = 28;
+    menuTokens.colors.shared.itemText = scheme.map.colorTextSecondary;
+    menuTokens.colors.shared.itemSelectedText = scheme.map.colorText;
+    menuTokens.colors.shared.subMenuItemSelectedText = scheme.map.colorText;
+    menuTokens.colors.shared.itemSelectedBackground = opticsBlendColor(
+        scheme.map.colorPrimary, chassis, scheme.appearance == ThemeAppearance::Dark ? 0.16 : 0.12);
+    menuTokens.colors.shared.itemHoverBackground =
+        opticsBlendColor(scheme.map.colorText, chassis, 0.06);
+    menuTokens.colors.shared.itemHoverText = scheme.map.colorText;
+    menuTokens.colors.shared.groupTitleText = scheme.map.colorTextTertiary;
 
-    // The sidebar supplies one translucent surface. Its menu, scroll viewport,
-    // and collapse trigger must not composite the same mask a second time.
-    const QColor background = AdNavigationMenu::resolveColorTokens(this).itemBackground;
-    QColor maskedBackground = background;
-    if (m_skinMaskOpacity != 1.0) {
-        maskedBackground.setAlphaF(background.alphaF() * static_cast<float>(m_skinMaskOpacity));
+    if (!m_skinActive) {
+        menuTokens.colors.shared.itemBackground = chassis;
+        menuTokens.colors.shared.subMenuItemBackground = chassis;
+        m_menu->setComponentTokens(menuTokens);
+        const QColor menuBackground = m_menu->resolvedColorTokens().itemBackground;
+        applyWindowSurface(this, menuBackground, true);
+        applyWindowSurface(m_menu, menuBackground, true);
+        applyWindowSurface(m_collapseTrigger, menuBackground);
+        m_menu->setAutoFillBackground(true);
+        m_collapseTrigger->setAutoFillBackground(true);
+        applyWindowSurface(m_menuScroll, menuBackground);
+        if (QWidget* viewport = m_menuScroll->viewport(); viewport != nullptr) {
+            QPalette vpPalette = viewport->palette();
+            vpPalette.setColor(QPalette::Window, menuBackground);
+            vpPalette.setColor(QPalette::Base, menuBackground);
+            viewport->setPalette(vpPalette);
+        }
+    } else {
+        menuTokens.colors.shared.itemBackground.reset();
+        menuTokens.colors.shared.subMenuItemBackground.reset();
+        m_menu->setComponentTokens(menuTokens);
+        // The sidebar supplies one translucent surface. Its menu, scroll viewport,
+        // and collapse trigger must not composite the same mask a second time.
+        QColor maskedBackground = opticsChassisColor(scheme);
+        if (m_skinMaskOpacity != 1.0) {
+            maskedBackground.setAlphaF(maskedBackground.alphaF() *
+                                       static_cast<float>(m_skinMaskOpacity));
+        }
+        QPalette sidebarPalette = palette();
+        sidebarPalette.setColor(QPalette::Window, maskedBackground);
+        sidebarPalette.setColor(QPalette::Base, maskedBackground);
+        setPalette(sidebarPalette);
+        applyWindowSurface(m_collapseTrigger, maskedBackground);
     }
-    QPalette sidebarPalette = palette();
-    sidebarPalette.setColor(QPalette::Window, maskedBackground);
-    sidebarPalette.setColor(QPalette::Base, background);
-    setPalette(sidebarPalette);
+    syncThemeToggleButton();
     update();
 }
 
@@ -407,7 +442,7 @@ SidebarWidget::SidebarWidget(const snow_shot::presentation::settings::SettingsRe
     m_collapseTrigger->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     m_collapseTrigger->setFixedHeight(COLLAPSE_TRIGGER_HEIGHT);
 
-    auto* collapseTriggerLayout = new QVBoxLayout(m_collapseTrigger);
+    auto* collapseTriggerLayout = new QHBoxLayout(m_collapseTrigger);
     collapseTriggerLayout->setContentsMargins(0, 0, 0, 0);
     collapseTriggerLayout->setSpacing(0);
 
@@ -420,7 +455,18 @@ SidebarWidget::SidebarWidget(const snow_shot::presentation::settings::SettingsRe
     m_collapseButton->setFixedHeight(COLLAPSE_TRIGGER_HEIGHT);
     m_collapseButton->setIconSize(QSize(COLLAPSE_TRIGGER_ICON_SIZE, COLLAPSE_TRIGGER_ICON_SIZE));
     m_collapseButton->setCursor(Qt::PointingHandCursor);
-    collapseTriggerLayout->addWidget(m_collapseButton);
+    collapseTriggerLayout->addWidget(m_collapseButton, 1);
+
+    m_themeToggleButton = new adqt::widgets::AdButton(m_collapseTrigger);
+    m_themeToggleButton->setObjectName(QStringLiteral("sidebarThemeToggleButton"));
+    m_themeToggleButton->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
+    m_themeToggleButton->setAccentRole(adqt::widgets::AdButton::AccentRole::Neutral);
+    m_themeToggleButton->setShape(adqt::widgets::AdButton::Shape::Rectangle);
+    m_themeToggleButton->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    m_themeToggleButton->setFixedSize(COLLAPSE_TRIGGER_HEIGHT, COLLAPSE_TRIGGER_HEIGHT);
+    m_themeToggleButton->setIconSize(QSize(COLLAPSE_TRIGGER_ICON_SIZE, COLLAPSE_TRIGGER_ICON_SIZE));
+    m_themeToggleButton->setCursor(Qt::PointingHandCursor);
+    collapseTriggerLayout->addWidget(m_themeToggleButton, 0);
     sidebarLayout->addWidget(m_collapseTrigger);
 
     const auto& themeManager = snow_shot::presentation::styles::ThemeManager::instance();
@@ -430,6 +476,14 @@ SidebarWidget::SidebarWidget(const snow_shot::presentation::settings::SettingsRe
 
     connect(m_collapseButton, &adqt::widgets::AdButton::clicked, this,
             [this]() { setCollapsed(!m_isCollapsed); });
+    connect(m_themeToggleButton, &adqt::widgets::AdButton::clicked, this, [this]() {
+        auto& themeManager = snow_shot::presentation::styles::ThemeManager::instance();
+        const auto next = themeManager.themeColorScheme().appearance ==
+                                  snow_shot::presentation::styles::ThemeAppearance::Dark
+                              ? snow_shot::presentation::styles::ThemeMode::Light
+                              : snow_shot::presentation::styles::ThemeMode::Dark;
+        themeManager.setThemeMode(next);
+    });
 
     connect(m_menu, &AdNavigationMenu::activated, this, [this](const QModelIndex& index) {
         if (!index.isValid() || m_menuModel == nullptr || m_menuModel->rowCount(index) > 0) {
@@ -487,4 +541,37 @@ void SidebarWidget::syncCollapsedPresentation() {
     const QString actionText = expanding ? tr("Expand navigation") : tr("Collapse navigation");
     m_collapseButton->setToolTip(actionText);
     m_collapseButton->setAccessibleName(actionText);
+    syncThemeToggleButton();
+}
+
+void SidebarWidget::syncThemeToggleButton() {
+    if (m_themeToggleButton == nullptr) {
+        return;
+    }
+    const bool dark = snow_shot::presentation::styles::ThemeManager::instance()
+                          .themeColorScheme()
+                          .appearance == snow_shot::presentation::styles::ThemeAppearance::Dark;
+    m_themeToggleButton->setIconRef(dark ? outlined_icons::Sun() : outlined_icons::Moon());
+    const QString label = dark ? tr("Switch to light theme") : tr("Switch to dark theme");
+    m_themeToggleButton->setToolTip(label);
+    m_themeToggleButton->setAccessibleName(label);
+}
+
+void SidebarWidget::paintEvent(QPaintEvent* event) {
+    QFrame::paintEvent(event);
+    const auto& scheme = snow_shot::presentation::styles::ThemeManager::instance()
+                             .themeColorScheme();
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const QColor line = snow_shot::presentation::styles::opticsHairlineColor(scheme);
+    painter.setPen(QPen(line, 1));
+    painter.drawLine(width() - 1, 0, width() - 1, height());
+    if (m_collapseTrigger != nullptr) {
+        const int barTop = m_collapseTrigger->y();
+        painter.drawLine(0, barTop, width(), barTop);
+        if (m_themeToggleButton != nullptr && m_themeToggleButton->isVisible()) {
+            const int dividerX = m_themeToggleButton->x();
+            painter.drawLine(dividerX, barTop, dividerX, barTop + COLLAPSE_TRIGGER_HEIGHT);
+        }
+    }
 }

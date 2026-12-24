@@ -1,6 +1,5 @@
 #include "snow_shot/image/screenshotlayoutcompaction.h"
 #include "snow_shot/presentation/screenshotresultcompositor.h"
-#include "snow_shot/presentation/screenshotselectionpin.h"
 #include "snow_draw_qt/snow_canvas_runtime.h"
 #include "snow_draw_qt/snow_canvas_widget.h"
 #include <QMouseEvent>
@@ -16,6 +15,28 @@ void require(bool condition, const char* message) {
         std::cerr << message << '\n';
         std::exit(EXIT_FAILURE);
     }
+}
+
+struct CompactionAppearance {
+    QSize sourceSize;
+    QRectF contentRect;
+};
+
+CompactionAppearance compactionAppearance(const QSize& contentSize,
+                                          const ScreenshotResultStyle& style,
+                                          ScreenshotLayoutCompaction compaction = {}) {
+    const auto normalized = ScreenshotResultCompositor::normalizedStyle(style);
+    if (compaction.enabled && style.region) {
+        const auto plan = ScreenshotResultCompositor::layoutCompactionForContent(
+            contentSize, normalized, compaction);
+        if (!plan->isValid())
+            return {};
+        if (plan->changed)
+            return compactionAppearance(
+                plan->outputSize, compactedScreenshotResultStyle(style, *plan));
+    }
+    const auto layout = ScreenshotResultCompositor::layoutForContent(contentSize, normalized);
+    return {layout.outputRect.size(), QRectF(layout.contentRect)};
 }
 
 ScreenshotRegionGeometry regions(std::initializer_list<QRect> rectangles) {
@@ -181,7 +202,7 @@ void asymmetricFootprintsDefineSpacing() {
     const auto shifted =
         ScreenshotResultCompositor::layoutCompactionForContent({80, 70}, style, {true, 3});
     require(shifted && shifted->outputSize == QSize(59, 54) &&
-                screenshotSelectionBorderAppearance({80, 70}, style, {true, 3}).contentRect ==
+                compactionAppearance({80, 70}, style, {true, 3}).contentRect ==
                     QRectF(0, 11, 59, 54),
             "compaction separates each pair of shifted footprints by the requested spacing");
     style.shadowOffset = QPoint();
@@ -198,7 +219,7 @@ void shadowFootprintsDefineSpacing() {
         for (int spacing : {0, 5}) {
             const ScreenshotResultStyle style{6, shadow, Qt::black, geometry};
             const auto appearance =
-                screenshotSelectionBorderAppearance({80, 70}, style, {true, spacing});
+                compactionAppearance({80, 70}, style, {true, spacing});
             require(appearance.sourceSize ==
                             QSize(40 + 4 * shadow + spacing, 40 + 4 * shadow + spacing) &&
                         appearance.contentRect == QRectF(shadow, shadow, 40 + 2 * shadow + spacing,

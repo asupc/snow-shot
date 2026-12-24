@@ -85,17 +85,6 @@ class FakeComposer final : public ScreenshotSelectionImageComposerPort {
         return true;
     }
 
-    std::optional<ScreenshotPinnedSelectionRequest>
-    preparePinnedSelection(const QRect&, const ScreenshotResultStyle&,
-                           ScreenshotLayoutCompaction) const override {
-        return std::nullopt;
-    }
-
-    bool schedulePinnedSelection(ScreenshotPinnedSelectionRequest, QObject*,
-                                 PinRequestCallback) override {
-        return false;
-    }
-
     bool scheduleSucceeds = true;
     bool produceValidPayload = true;
     int requestCount = 0;
@@ -116,32 +105,16 @@ class FakeDestination final : public ScreenshotSelectionExportDestinationPort {
         return true;
     }
 
-    bool presentPinnedSelection(const ScreenshotPinnedSelectionRequest& request,
-                                ScreenshotPinnedSelectionResultHandle result,
-                                PinnedCompletion completion) override {
-        Q_UNUSED(result);
-        ++presentCount;
-        if (!presentationSucceeds) {
-            return false;
-        }
-        QImage image(request.initialWindowSize, QImage::Format_ARGB32);
-        image.fill(Qt::white);
-        completion(true, std::move(image));
-        return true;
-    }
-
     bool publicationSucceeds = true;
     bool schedulingSucceeds = true;
     bool receivedValidPayload = false;
     int publishCount = 0;
-    int presentCount = 0;
-    bool presentationSucceeds = true;
 };
 
 struct Fixture {
     Fixture()
         : workflow(ScreenshotSelectionExportWorkflowContext{
-              captureState, geometry, selection, composer, destination, callbackContext, {}}) {
+              captureState, geometry, selection, composer, destination, callbackContext}) {
         CapturedDisplayModel display;
         display.physicalRect = QRect(0, 0, 100, 80);
         display.canvasRect = display.physicalRect;

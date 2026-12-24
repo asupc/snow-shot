@@ -468,7 +468,6 @@ constexpr SchemaString kSchemaStrings65[] = {u"C"};
 [[maybe_unused]] constexpr SchemaString kSchemaStrings67[] = {u"Ctrl+Q"};
 constexpr SchemaString kSchemaStrings68[] = {u"Ctrl+R"};
 constexpr SchemaString kSchemaStrings69[] = {u"Ctrl+D"};
-constexpr SchemaString kOcrCopyShortcutDefault[] = {u"Shift+D"};
 constexpr SchemaString kSchemaStrings71[] = {u"L"};
 constexpr SchemaString kSchemaStrings72[] = {u"Ctrl+Shift+S"};
 constexpr SchemaString kSchemaStrings73[] = {u"Ctrl+P"};
@@ -580,7 +579,7 @@ constexpr SchemaEntryDescriptor kEntryDescriptors[] = {
      ConfigurationValueKind::Integer, &kSchemaRange1},
     {u"interface/theme_mode", stringDefault(u"system"), ConfigurationValueKind::String, nullptr,
      &kSchemaAllowed1},
-    {u"interface/theme_primary_color", stringDefault(u"#1677FFFF"), ConfigurationValueKind::String},
+    {u"interface/theme_primary_color", stringDefault(u"#FF5C38FF"), ConfigurationValueKind::String},
     {u"interface/language", stringDefault(u"system"), ConfigurationValueKind::String},
     {u"interface/skin_path", stringDefault({}), ConfigurationValueKind::String},
     {u"interface/skin_position", stringDefault(u"center"), ConfigurationValueKind::String, nullptr,
@@ -1523,7 +1522,6 @@ ConfigurationNormalization normalizeToolbarLayout(const QJsonValue& value,
                                                   const QStringList& itemIds,
                                                   const QVector<QStringList>& defaultPositions,
                                                   const QStringList& defaultHidden = {},
-                                                  bool legacyDefaults = true,
                                                   const QStringList& standaloneItemIds = {}) {
     if (!value.isObject()) {
         return {};
@@ -1618,12 +1616,6 @@ ConfigurationNormalization normalizeToolbarLayout(const QJsonValue& value,
         for (const QString& id : missingAnnotations)
             positioned.insert(id);
     }
-    if (legacyDefaults && app::edition::isMini &&
-        known.contains(QStringLiteral("text-recognition")) &&
-        !positioned.contains(QStringLiteral("text-recognition")) &&
-        !hiddenSet.contains(QStringLiteral("text-recognition"))) {
-        appendHidden({QStringLiteral("text-recognition")});
-    }
 
     if (known.contains(QStringLiteral("quick-save")) &&
         !positioned.contains(QStringLiteral("quick-save")) &&
@@ -1658,23 +1650,6 @@ ConfigurationNormalization normalizeToolbarLayout(const QJsonValue& value,
             hiddenSet.contains(QStringLiteral("save-as-file"))) {
             hidden.push_back(QStringLiteral("print"));
             hiddenSet.insert(QStringLiteral("print"));
-        }
-    }
-    if (known.contains(QStringLiteral("pin-window-to-screen")) &&
-        !positioned.contains(QStringLiteral("pin-window-to-screen")) &&
-        !hiddenSet.contains(QStringLiteral("pin-window-to-screen"))) {
-        for (QStringList& position : positions) {
-            const qsizetype pin = position.indexOf(QStringLiteral("pin-to-screen"));
-            if (pin >= 0) {
-                position.insert(pin, QStringLiteral("pin-window-to-screen"));
-                positioned.insert(QStringLiteral("pin-window-to-screen"));
-                break;
-            }
-        }
-        if (!positioned.contains(QStringLiteral("pin-window-to-screen")) &&
-            hiddenSet.contains(QStringLiteral("pin-to-screen"))) {
-            hidden.push_back(QStringLiteral("pin-window-to-screen"));
-            hiddenSet.insert(QStringLiteral("pin-window-to-screen"));
         }
     }
     if (known.contains(QStringLiteral("airdrop")) &&
@@ -1907,7 +1882,7 @@ ConfigurationNormalization ConfigurationSchema::normalize(const QString& key,
     }
     if (key == QStringLiteral("screen_recording/action_tools_layout")) {
         return normalizeToolbarLayout(value, kRecordingActionToolbarItemIds,
-                                      defaultRecordingActionToolbarPositions(), {}, false,
+                                      defaultRecordingActionToolbarPositions(), {},
                                       {QStringLiteral("duration")});
     }
     if (key == QStringLiteral("drawing/shared_tool_color")) {

@@ -4,6 +4,7 @@
 #include "brandwordmark_p.h"
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/presentation/styles/themecolorscheme.h"
+#include "snow_shot/presentation/styles/opticslabtheme.h"
 
 #include "antd_icons.h"
 #include "icon_renderer.h"
@@ -301,6 +302,12 @@ void TitleBarWidget::paintEvent(QPaintEvent* event) {
     QFrame::paintEvent(event);
 
     QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    const auto& scheme = snow_shot::presentation::styles::ThemeManager::instance()
+                             .themeColorScheme();
+    painter.setPen(QPen(snow_shot::presentation::styles::opticsHairlineColor(scheme), 1));
+    painter.drawLine(0, height() - 1, width(), height() - 1);
+    painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
     const QPixmap wordmark = snow_shot::presentation::icons::renderBrandWordmark(
         m_logoHeight, palette().color(QPalette::WindowText), devicePixelRatioF());
@@ -347,7 +354,7 @@ bool TitleBarWidget::eventFilter(QObject* watched, QEvent* event) {
 }
 
 void TitleBarWidget::applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
-    m_surfaceColor = adqt::widgets::AdNavigationMenu::resolveColorTokens(this).itemBackground;
+    m_surfaceColor = snow_shot::presentation::styles::opticsChassisColor(scheme);
     QPalette colors = palette();
     colors.setColor(QPalette::Active, QPalette::WindowText, scheme.map.colorText);
     colors.setColor(QPalette::Inactive, QPalette::WindowText, scheme.map.colorTextTertiary);

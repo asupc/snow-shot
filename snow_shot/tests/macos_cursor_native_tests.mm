@@ -1,5 +1,4 @@
 #include "../src/platform/macos/windowcursorcoordinator.h"
-#include "../src/presentation/pinned/pinnedwindowplatform.h"
 #include "../../cmake/test-support/macos_native_input.h"
 
 #import <AppKit/AppKit.h>
@@ -177,41 +176,20 @@ void familyHoverAndCache(bool enabled) {
     f.hover(f.recognition);
     f.expect(f.recognition, QCursor(Qt::IBeamCursor), NSCursor.IBeamCursor);
 
-    // Pin registration uses the real platform adapter; recording/screenshot roots
-    // use the same shared entry point. Isolated fixture levels avoid manipulating
-    // any windows of the user's running application.
-    Surface pin, recording;
-    pin.setObjectName(QStringLiteral("pin"));
+    // Recording surfaces use the shared cursor coordinator entry point. Isolated
+    // fixture levels avoid manipulating any windows of the user's running application.
+    Surface recording;
     recording.setObjectName(QStringLiteral("recording"));
-    pin.setGeometry(f.image.geometry());
     recording.setGeometry(f.recognition.geometry());
-    auto platform = snow_shot::presentation::createPinnedWindowPlatform(&pin);
-    pin.show();
     recording.show();
-    require(platform->attach(), "pin platform attachment failed");
     snow_shot::platform::macos::configureWindowCursorUpdates(&recording);
-    macRaiseTestWindow(&pin, NSScreenSaverWindowLevel + 21);
     macRaiseTestWindow(&recording, NSScreenSaverWindowLevel + 21);
-    f.toolbar.windowHandle()->setTransientParent(pin.windowHandle());
-    f.focus(f.toolbar);
-    f.hover(pin);
-    f.expect(pin, QCursor(Qt::OpenHandCursor), NSCursor.openHandCursor);
     f.toolbar.windowHandle()->setTransientParent(recording.windowHandle());
+    f.focus(f.toolbar);
     f.hover(recording);
     f.expect(recording, QCursor(Qt::CrossCursor), NSCursor.crosshairCursor);
     f.expect(recording, QCursor(Qt::IBeamCursor), NSCursor.IBeamCursor);
 
-    require(platform->setInputTransparent(true), "pin click-through failed");
-    // attach() restores the production pin level during both transparency changes.
-    // Reapply the fixture's isolation band so the overlapping windows still test
-    // click-through, rather than accidentally testing an occluded pin.
-    macRaiseTestWindow(&pin, NSScreenSaverWindowLevel + 21);
-    f.hover(f.image);
-    f.expect(f.image, QCursor(Qt::PointingHandCursor), NSCursor.pointingHandCursor);
-    require(platform->setInputTransparent(false), "pin click-through restoration failed");
-    macRaiseTestWindow(&pin, NSScreenSaverWindowLevel + 21);
-    f.hover(pin);
-    f.expect(pin, QCursor(Qt::CrossCursor), NSCursor.crosshairCursor);
     recording.setAttribute(Qt::WA_TransparentForMouseEvents);
     recording.windowHandle()->setFlag(Qt::WindowTransparentForInput);
     f.hover(f.recognition);

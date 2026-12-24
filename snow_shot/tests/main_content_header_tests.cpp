@@ -235,7 +235,7 @@ void sidebarPlacesSearchAboveNavigation() {
     auto* searchButton =
         sidebar.findChild<adqt::widgets::AdButton*>(QStringLiteral("sidebarSearchButton"));
     require(searchButton != nullptr && searchButton->isVisible() && search->isHidden() &&
-                sidebar.width() == 80,
+                sidebar.width() == 68,
             "collapsed navigation should offer an accessible search icon without clipping text");
     verifyFixedSearchGap(searchButton, false);
     searchButton->click();
@@ -346,14 +346,14 @@ void headerSurfaceFollowsTheme() {
     themeManager.setThemeAppearance(ThemeAppearance::Dark);
     flushEvents();
     require(header.palette().color(QPalette::Window) ==
-                themeManager.themeColorScheme().map.colorBgContainer,
-            "the content header should follow the dark container surface");
+                themeManager.themeColorScheme().map.colorBgLayout,
+            "the content header should follow the dark shell surface");
 
     themeManager.setThemeAppearance(ThemeAppearance::Light);
     flushEvents();
     require(header.palette().color(QPalette::Window) ==
-                themeManager.themeColorScheme().map.colorBgContainer,
-            "the content header should restore the light container surface");
+                themeManager.themeColorScheme().map.colorBgLayout,
+            "the content header should restore the light shell surface");
 }
 
 void searchTagsLeaveDescriptionsFullWidth() {

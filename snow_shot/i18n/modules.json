@@ -29,6 +29,7 @@
     "SettingsBackend",
     "SettingsCatalog",
     "SettingsPageWidget",
+    "SettingsPreviewDock",
     "SettingsVariableHelp",
     "ShortcutKeyRow",
     "StorageDirectoryChange",
@@ -81,7 +82,7 @@
     "ScreenRecordingToolbarWindow"
   ],
   "recognition": [
-    "ScreenshotOcrController",
+    "ScreenshotQrOverlayController",
     "ScreenshotRecognitionWindow"
   ]
 }

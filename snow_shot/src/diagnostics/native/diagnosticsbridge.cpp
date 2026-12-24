@@ -15,7 +15,6 @@
 #include <exception>
 #include <mutex>
 #include <string>
-#include <string_view>
 #include <thread>
 
 #ifdef _WIN32
@@ -29,7 +28,6 @@
 
 namespace {
 constexpr DWORD kRuntimeFailureException = 0xE0534E4F;
-constexpr size_t kStderrRecordBytes = 1100;
 
 crashpad::CrashpadClient client;
 crashpad::SimpleStringDictionary annotations;
@@ -52,8 +50,6 @@ crashpad::Annotation fatalAnnotation(crashpad::Annotation::Type::kString, "snow.
 std::terminate_handler previousTerminate = nullptr;
 std::atomic<bool> fatalEntered{false};
 std::atomic<bool> collectorReady{false};
-enum class ProcessRole { Application, Ocr, Updater };
-std::atomic<ProcessRole> processRole{ProcessRole::Application};
 std::array<char, 64> sessionIdentity{};
 
 void emergencyWrite(const char* record, DWORD length) noexcept {
@@ -90,66 +86,6 @@ std::wstring wide(const char* value) {
     return result;
 }
 
-void tryWritePipeStderr(HANDLE pipe, const char* record, size_t length) noexcept {
-    // A cancelled write can still be pending when we return. Keep its buffer and event alive
-    // and leave them untouched until Windows signals completion.
-    static OVERLAPPED operation{};
-    static std::array<char, kStderrRecordBytes> buffer{};
-    static bool pending = false;
-    if (length > buffer.size() ||
-        (pending && WaitForSingleObject(operation.hEvent, 0) != WAIT_OBJECT_0))
-        return;
-    pending = false;
-    if (!operation.hEvent)
-        operation.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!operation.hEvent)
-        return;
-
-    // Qt's stderr handle is overlapped. Other launchers can pass a synchronous pipe.
-    DWORD mode = PIPE_NOWAIT;
-    if (!SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr))
-        return;
-    std::memcpy(buffer.data(), record, length);
-    const auto deadline = GetTickCount64() + 25;
-    for (size_t offset = 0; offset < length && GetTickCount64() < deadline;) {
-        if (!WriteFile(pipe, buffer.data() + offset, static_cast<DWORD>(length - offset), nullptr,
-                       &operation)) {
-            if (GetLastError() != ERROR_IO_PENDING)
-                break;
-            const auto now = GetTickCount64();
-            const auto timeout = now < deadline ? static_cast<DWORD>(deadline - now) : 0;
-            if (WaitForSingleObject(operation.hEvent, timeout) != WAIT_OBJECT_0) {
-                CancelIoEx(pipe, &operation);
-                pending = true;
-                break;
-            }
-        }
-        DWORD written = 0;
-        if (!GetOverlappedResult(pipe, &operation, &written, FALSE) || written == 0)
-            break;
-        offset += written;
-    }
-    mode = PIPE_WAIT;
-    SetNamedPipeHandleState(pipe, &mode, nullptr, nullptr);
-}
-
-// Serialize use of the pipe's write buffer and changes to its wait mode.
-void tryWriteStderr(const char* record, size_t length, bool managed) noexcept {
-    static std::atomic_flag writing;
-    if (writing.test_and_set())
-        return;
-    HANDLE stderrHandle = GetStdHandle(STD_ERROR_HANDLE);
-    const DWORD type = GetFileType(stderrHandle);
-    if (type == FILE_TYPE_PIPE) {
-        tryWritePipeStderr(stderrHandle, record, length);
-    } else if (!managed && (type == FILE_TYPE_CHAR || type == FILE_TYPE_DISK)) {
-        // Standalone updater invocations also report the redacted location to a console or file.
-        DWORD written = 0;
-        WriteFile(stderrHandle, record, static_cast<DWORD>(length), &written, nullptr);
-    }
-    writing.clear();
-}
-
 void captureFatal(const char* event, const unsigned char* location, size_t length,
                   DWORD exceptionCode = kRuntimeFailureException) noexcept {
     if (fatalEntered.exchange(true)) {
@@ -159,8 +95,6 @@ void captureFatal(const char* event, const unsigned char* location, size_t lengt
     const size_t count = std::min(length, fatalLocation.size() - 1);
     std::memcpy(fatalLocation.data(), location, count);
     fatalAnnotation.SetSize(static_cast<crashpad::Annotation::ValueSizeType>(count));
-    if (processRole.load() == ProcessRole::Updater && std::strcmp(event, "runtime.panic") == 0)
-        snow_diag_report_updater_panic(location, length);
     snow_diag_fatal(event);
     if (!collectorReady.load()) {
         TerminateProcess(GetCurrentProcess(), exceptionCode);
@@ -215,9 +149,6 @@ void configure(const char* role, const char* session, const char* version, const
     // Crashpad handles a stack overflow on the exception thread itself.
     ULONG guaranteedStack = 64 * 1024;
     SetThreadStackGuarantee(&guaranteedStack);
-    processRole.store(std::strcmp(role, "ocr") == 0       ? ProcessRole::Ocr
-                      : std::strcmp(role, "updater") == 0 ? ProcessRole::Updater
-                                                          : ProcessRole::Application);
     strncpy_s(sessionIdentity.data(), sessionIdentity.size(), session, _TRUNCATE);
     annotations.SetKeyValue("product", product);
     if (phase)
@@ -350,27 +281,6 @@ const char* snow_diag_run_id(void) {
     return collectorReady.load() ? runIdentity.c_str() : "";
 }
 
-int snow_diag_prepare_updater(const char* session, const char* version, const char* product,
-                              const char* phase) {
-    try {
-        std::lock_guard lock(captureMutex);
-        if (captureAttempted)
-            return 0;
-        configure("updater", session, version, product, phase);
-        return 1;
-    } catch (...) {
-        return 0;
-    }
-}
-
-int snow_diag_connect_updater(const char* pipe) {
-    try {
-        std::lock_guard lock(captureMutex);
-        return connectChildCollector(pipe);
-    } catch (...) {
-        return 0;
-    }
-}
 #endif
 
 const char* snow_diag_pipe(void) {
@@ -410,13 +320,6 @@ void snow_diag_open_emergency(const char* path) {
 
 void snow_diag_fatal(const char* event) {
 #ifdef _WIN32
-    if (processRole.load() != ProcessRole::Application) {
-        std::array<char, 128> marker{};
-        const int size =
-            std::snprintf(marker.data(), marker.size(), "snow.diagnostics: fatal %s\n", event);
-        if (size > 0 && static_cast<size_t>(size) < marker.size())
-            tryWriteStderr(marker.data(), static_cast<size_t>(size), true);
-    }
     SYSTEMTIME time{};
     GetSystemTime(&time);
     std::array<char, 1024> record{};
@@ -478,22 +381,6 @@ void snow_diag_qt_fatal(const char* event, const char* location, size_t length) 
     std::abort();
 #endif
 }
-
-#ifdef _WIN32
-void snow_diag_report_updater_panic(const unsigned char* location, size_t length) {
-    std::string_view source(reinterpret_cast<const char*>(location), length);
-    constexpr std::string_view prefix = "rust.panic ";
-    if (source.starts_with(prefix))
-        source.remove_prefix(prefix.size());
-    std::array<char, kStderrRecordBytes> record{};
-    const int size =
-        std::snprintf(record.data(), record.size(), "updater.runtime_panic %.*s\n",
-                      static_cast<int>(std::min<size_t>(source.size(), 1024)), source.data());
-    if (size > 0 && static_cast<size_t>(size) < record.size())
-        tryWriteStderr(record.data(), static_cast<size_t>(size),
-                       processRole.load() == ProcessRole::Updater);
-}
-#endif
 
 void snow_diag_panic(const unsigned char* location, size_t length) {
 #ifdef _WIN32

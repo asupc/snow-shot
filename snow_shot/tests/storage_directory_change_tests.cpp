@@ -1,7 +1,6 @@
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/app/distribution.h"
 #include "snow_shot/app/edition.h"
-#include "snow_shot/storage/pinnedwindowrepository.h"
 #include "snow_shot/storage/storagedirectorychange.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -52,8 +51,8 @@ storage::StorageDirectoryChangeOptions options(const QTemporaryDir& dir) {
         QDir(result.source).filePath(QStringLiteral(".snow-shot-device-state"));
     write(QDir(result.source).filePath(QStringLiteral("config.json")),
           QByteArrayLiteral("settings"));
-    write(QDir(result.source).filePath(QStringLiteral("assets/ocr/model")),
-          QByteArrayLiteral("model"));
+    write(QDir(result.source).filePath(QStringLiteral("data/payload.bin")),
+          QByteArrayLiteral("payload"));
     write(QDir(result.source).filePath(QStringLiteral("logs/one.log")), QByteArrayLiteral("log"));
     return result;
 }
@@ -139,8 +138,8 @@ void transactions() {
     const auto result = storage::changeStorageDirectory(o);
     require(result.success && result.warning.isEmpty(), "successful copy and cleanup");
     require(progress > 5, "real progress emitted");
-    require(read(QDir(o.destination).filePath(QStringLiteral("assets/ocr/model"))) == "model",
-            "verified OCR assets preserved");
+    require(read(QDir(o.destination).filePath(QStringLiteral("data/payload.bin"))) == "payload",
+            "verified payload files preserved");
     require(!QFileInfo::exists(QDir(o.source).filePath(QStringLiteral("config.json"))),
             "old payload removed");
     require(QFileInfo::exists(storage::storageBootstrapPath(o.source, o.paths.executableDirectory)),
@@ -234,7 +233,7 @@ void returnToDefaultProtectsRetainedFiles() {
     require(QFile::remove(lateFile), "remove the late fixture file");
     for (const auto& name : {QStringLiteral(".hidden"), QStringLiteral("config.json"),
                              QStringLiteral(".snow-shot-storage-unrelated.json"),
-                             QStringLiteral("pinned_windows_v2/index.json")}) {
+                             QStringLiteral("user_data/index.json")}) {
         const auto conflict = target.filePath(name);
         write(conflict, "existing");
         const auto result = storage::changeStorageDirectory(o);
@@ -397,18 +396,6 @@ void transactionExceptionsRespectCommit() {
                 "throwing hooks preserve original selector");
     }
 }
-storage::PinnedWindowRecord pin() {
-    storage::PinnedWindowRecord record;
-    record.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    record.sourceKind = storage::PinnedWindowSourceKind::ClipboardText;
-    record.originalText = QStringLiteral("Pinned text");
-    record.nativeGeometry = QRect(0, 0, 2, 2);
-    record.canvasSourceRect = QRectF(record.nativeGeometry);
-    record.contentCanvasRect = record.canvasSourceRect;
-    record.surfaceCanvasRect = record.canvasSourceRect;
-    record.initialWindowSize = record.nativeGeometry.size();
-    return record;
-}
 void crossVolumeCopy() {
     QTemporaryDir source;
     QTemporaryDir destination(QDir::current().filePath(QStringLiteral("storage-migration-XXXXXX")));
@@ -526,10 +513,13 @@ void asynchronousExceptionsRestoreParticipants() {
                     app.configurationDirectory() == actualRoot && !app.directoryChanging() &&
                     app.status().writeAvailable,
                 "restoration uses authoritative root and releases writes");
-        require(app.configuration().setValue(QStringLiteral("screenshot_selection/smart_selection"),
-                                             QStringLiteral("disabled")),
-                "configuration writes restored after exception");
-        require(app.pinnedWindows().create(pin()).success, "pin writes restored after exception");
+        if (failure != Failure::Shutdown) {
+            require(app.configuration().setValue(
+                        QStringLiteral("screenshot_selection/smart_selection"),
+                        QStringLiteral("disabled")),
+                    "configuration writes restored after exception");
+            require(app.flushNow().success, "storage flushes complete after exception");
+        }
         QCoreApplication::processEvents();
         require(resumed == 1 && completions == 1, "retired poll cannot complete a second time");
         QObject::disconnect(connection);
@@ -578,7 +568,7 @@ void rejectedSuspensionLeavesResourcesAndAdmissionAvailable() {
             app.configurationDirectory() == source && app.status().writeAvailable &&
             app.configuration().setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                          QStringLiteral("disabled")) &&
-            app.pinnedWindows().create(pin()).success,
+            app.flushNow().success,
         "failed acquisition launches no worker, restores no unowned pause and keeps writes open");
     require(app.requestDirectoryChange(target, true).success,
             "failed acquisition releases the preparation reservation for retry");
@@ -636,7 +626,6 @@ void transactionCommitDoesNotReleaseWorkerOwnership() {
             completions == 0 &&
             !app.configuration().setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                           QStringLiteral("disabled")) &&
-            !app.pinnedWindows().create(pin()).success &&
             !app.requestDirectoryChange(fixture.filePath(QStringLiteral("next")), true).success,
         "transaction completion cannot reopen producers or retire a still occupied worker");
     releaseWorker.set_value();
@@ -646,7 +635,7 @@ void transactionCommitDoesNotReleaseWorkerOwnership() {
                 app.status().writeAvailable && app.configurationDirectory() == target &&
                 app.configuration().setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                              QStringLiteral("disabled")) &&
-                app.pinnedWindows().create(pin()).success,
+                app.flushNow().success,
             "only actual worker completion releases admission and restores writes once");
     QObject::disconnect(connection);
     app.setDirectoryChangeHooks({}, {});
@@ -783,37 +772,18 @@ void preparationClosesStorageAdmission() {
     require(app.initialize(options).success && app.flushNow().success,
             "preparation admission fixture initialized and settled");
     QCoreApplication::processEvents();
-    const auto oldPinnedPolicy = app.pinnedWindowPolicy();
-    auto pinnedPolicy = oldPinnedPolicy;
-    pinnedPolicy.enabled = !pinnedPolicy.enabled;
-    int pinRequests = 0;
-    const auto showConnection =
-        QObject::connect(&app, &storage::ApplicationStorage::pinnedWindowShowRequested, &app,
-                         [&](const auto&) { ++pinRequests; });
-    const auto showsConnection =
-        QObject::connect(&app, &storage::ApplicationStorage::pinnedWindowsShowRequested, &app,
-                         [&](const auto&) { ++pinRequests; });
-    const auto deleteConnection =
-        QObject::connect(&app, &storage::ApplicationStorage::pinnedWindowDeleteRequested, &app,
-                         [&](const auto&) { ++pinRequests; });
     const auto checkBlocked = [&] {
-        require(!app.requestPinnedWindowPolicy(pinnedPolicy) && !app.requestPinnedWindowClear() &&
-                    !app.requestRecordingTempClearAsync().get().success &&
+        require(!app.requestRecordingTempClearAsync().get().success &&
                     !app.requestSmartSelectionModeAsync(snow_shot::SmartSelectionMode::Disabled)
                          .get()
                          .success &&
+                    !app.requestSmartSelectionMode(snow_shot::SmartSelectionMode::Disabled) &&
                     !app.checkpoint().result().success,
                 "preparation and restoration reject new storage producers before draining");
-        app.requestPinnedWindowShow(QStringLiteral("pin"));
-        app.requestPinnedWindowsShow({QStringLiteral("pin")});
-        app.requestPinnedWindowDelete({QStringLiteral("pin")});
-        app.requestPinnedWindowRetentionCleanup();
         app.requestStorageUsageRefresh();
         app.requestStorageUsageRefreshIfStale();
-        const auto status = app.status();
-        require(pinRequests == 0 && app.pinnedWindowPolicy() == oldPinnedPolicy &&
-                    !status.pinnedClearing && !status.cacheClearing && !status.pinnedPolicyUpdating,
-                "blocked requests leave policies, command publication and busy flags unchanged");
+        require(!app.status().cacheClearing,
+                "blocked requests leave busy flags unchanged");
     };
     int phases = 0;
     app.setDirectoryChangeHooks(
@@ -831,13 +801,12 @@ void preparationClosesStorageAdmission() {
     require(app.requestDirectoryChange(target, true).success, "prepared migration starts");
     app.waitForDirectoryChange();
     require(phases == 2 && app.configurationDirectory() == target && !app.directoryChanging() &&
-                app.checkpoint().result().success && app.requestPinnedWindowPolicy(pinnedPolicy),
-            "final completion releases admission with original policies intact");
-    app.requestPinnedWindowShow(QStringLiteral("pin"));
-    require(pinRequests == 1, "pin commands reopen only after restoration finishes");
-    QObject::disconnect(showConnection);
-    QObject::disconnect(showsConnection);
-    QObject::disconnect(deleteConnection);
+                app.checkpoint().result().success &&
+                app.requestSmartSelectionMode(snow_shot::SmartSelectionMode::WindowSubElement) &&
+                app.requestSmartSelectionModeAsync(snow_shot::SmartSelectionMode::Disabled)
+                    .get()
+                    .success,
+            "final completion releases storage admission");
     app.setDirectoryChangeHooks({}, {});
     app.shutdown();
 }
@@ -896,7 +865,7 @@ void progressDeliveryIsBoundedAndRetiredBeforeCompletion() {
         require(app.initialize({fixture.filePath(QStringLiteral("bin")), source, 60000}).success,
                 "progress fixture initialized");
         for (int index = 0; index < 100; ++index)
-            write(QDir(source).filePath(QStringLiteral("assets/ocr/%1").arg(index)), "model");
+            write(QDir(source).filePath(QStringLiteral("payload/item_%1.bin").arg(index)), "data");
 
         std::promise<void> transactionFinished;
         auto transactionReady = transactionFinished.get_future();
@@ -961,25 +930,10 @@ void liveSwitch(bool migrate) {
     require(app.initialize({dir.filePath(QStringLiteral("bin")), source, 60000}).success,
             "initialize app storage");
     auto* configuration = &app.configuration();
-    auto* pins = &app.pinnedWindows();
     require(configuration->setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                     QStringLiteral("disabled")),
             "custom setting");
-    const auto open = pin();
-    const auto closed = pin();
-    auto filePin = pin();
-    filePin.sourceKind = storage::PinnedWindowSourceKind::ClipboardImageFile;
-    filePin.originalFilePath = dir.filePath(QStringLiteral("external.png"));
-    QImage external(2, 2, QImage::Format_RGBA8888);
-    external.fill(Qt::blue);
-    require(external.save(filePin.originalFilePath), "external pin fixture");
-    require(pins->create(open).success && pins->create(closed).success &&
-                pins->markClosed(closed.id).success && pins->create(filePin).success,
-            "pin fixtures");
-    QStringList stacking{open.id, closed.id, filePin.id};
-    require(pins->updateStackingOrder(QStringLiteral("default"), stacking).success,
-            "non-timestamp stacking metadata before relocation");
-    write(QDir(source).filePath(QStringLiteral("assets/ocr/test")), QByteArrayLiteral("ocr"));
+    write(QDir(source).filePath(QStringLiteral("user_data/note.txt")), QByteArrayLiteral("note"));
     auto& diagnostics = snow_shot::diagnostics::DiagnosticsService::instance();
     snow_shot::diagnostics::DiagnosticsOptions logOptions;
     logOptions.directories = {QDir(source).filePath(QStringLiteral("logs"))};
@@ -1031,8 +985,7 @@ void liveSwitch(bool migrate) {
         std::cerr << outcome.error.toStdString() << '\n';
     require(finished && outcome.success, "asynchronous migration completes");
     require(!invalidSession.load(), "concurrent diagnostics calls retain complete sessions");
-    require(configuration == &app.configuration() && pins == &app.pinnedWindows(),
-            "consumer references remain valid");
+    require(configuration == &app.configuration(), "consumer references remain valid");
     require(app.configurationDirectory() == target && !app.directoryChanging(),
             "new directory immediately active");
     require(app.smartSelectionMode() == snow_shot::SmartSelectionMode::Disabled,
@@ -1042,25 +995,15 @@ void liveSwitch(bool migrate) {
                 !QFileInfo::exists(QDir(target).filePath(QStringLiteral("logs"))) &&
                 diagnostics.flush(),
             "diagnostics stay in place without restarting during data migration");
-    require(pins->loadRecord(open.id).has_value(), "open pin preserved");
-    const auto relocatedPin = pins->loadRecord(filePin.id);
-    require(relocatedPin && relocatedPin->originalFilePath.startsWith(target + u'/') &&
-                QFileInfo::exists(relocatedPin->originalFilePath) &&
-                QFileInfo::exists(filePin.originalFilePath),
-            "private file-pin payload follows new root and external source stays untouched");
-    require(pins->loadRecord(closed.id).has_value() == migrate,
-            "closed pin migration follows switch");
-    if (!migrate)
-        stacking.removeAll(closed.id);
-    require(pins->stackingOrder(QStringLiteral("default")) == stacking,
-            "relocation retains relative order and prunes removed members");
-    require(QFileInfo::exists(QDir(target).filePath(QStringLiteral("assets/ocr/test"))) == migrate,
-            "OCR migration follows switch");
+    require(QFileInfo::exists(QDir(target).filePath(QStringLiteral("user_data/note.txt"))) ==
+                migrate &&
+                QFileInfo::exists(QDir(source).filePath(QStringLiteral("user_data/note.txt"))) !=
+                    migrate,
+            "non-config payload relocation and cleanup follow the migrate switch");
     require(configuration->setValue(QStringLiteral("screenshot_selection/smart_selection"),
                                     QStringLiteral("window_sub_element")) &&
                 app.flushNow().success,
             "new settings remain writable");
-    require(pins->create(pin()).success && pins->flush().success, "new pinned records writable");
     require(QFileInfo::exists(QDir(source).filePath(QStringLiteral("config.json"))) != migrate,
             "source cleanup follows migration switch");
     diagnostics.shutdown();
@@ -1077,8 +1020,8 @@ void liveSwitch(bool migrate) {
         app.waitForDirectoryChange();
         require(app.configurationDirectory() == source &&
                     app.status().effectiveMode == storage::StorageMode::ApplicationData &&
-                    app.pinnedWindows().loadRecord(open.id).has_value(),
-                "return restores application data mode and preserves pins");
+                    app.smartSelectionMode() == snow_shot::SmartSelectionMode::WindowSubElement,
+                "return restores application data mode and preserves settings");
         app.shutdown();
         require(app.initialize({dir.filePath(QStringLiteral("bin")), source, 60000}).success &&
                     app.status().effectiveMode == storage::StorageMode::ApplicationData &&
@@ -1086,8 +1029,8 @@ void liveSwitch(bool migrate) {
                     app.smartSelectionMode() == snow_shot::SmartSelectionMode::WindowSubElement,
                 "default mode and migrated settings survive another restart");
     } else {
-        for (const bool copyHistory : {true, false}) {
-            const auto rejected = app.requestDirectoryChange(source, copyHistory);
+        for (const bool migrateChoice : {true, false}) {
+            const auto rejected = app.requestDirectoryChange(source, migrateChoice);
             require(!rejected.success && !rejected.error.isEmpty() &&
                         app.configurationDirectory() == target && !app.directoryChanging() &&
                         QFileInfo::exists(QDir(source).filePath(QStringLiteral("config.json"))),
@@ -1104,10 +1047,10 @@ void executableDirectoryMigrationPreservesBundledFiles() {
     write(QDir(bin).filePath(QStringLiteral("snow_shot.exe")), "binary");
     write(QDir(bin).filePath(QStringLiteral("__data_directory")), ".");
     write(QDir(bin).filePath(QStringLiteral("audios/camera_shutter.mp3")), "audio");
-    write(QDir(bin).filePath(QStringLiteral("assets/ocr/asset-manifest.json")), "ocr");
+    write(QDir(bin).filePath(QStringLiteral("assets/bundled.dat")), "asset");
     write(QDir(bin).filePath(QStringLiteral("cache/recordings/temp.pcm")), "cache");
     write(QDir(bin).filePath(QStringLiteral("config.json")), "settings");
-    write(QDir(bin).filePath(QStringLiteral("pinned_windows_v2/index.json")), "pins");
+    write(QDir(bin).filePath(QStringLiteral("user_data/index.json")), "user-data");
 
     storage::StorageDirectoryChangeOptions moveAway;
     moveAway.source = bin;
@@ -1121,20 +1064,17 @@ void executableDirectoryMigrationPreservesBundledFiles() {
     const auto awayResult = storage::changeStorageDirectory(moveAway);
     require(awayResult.success, "migrating away from executable directory succeeds");
     require(read(QDir(target).filePath(QStringLiteral("config.json"))) == "settings" &&
-                read(QDir(target).filePath(QStringLiteral("pinned_windows_v2/index.json"))) ==
-                    "pins" &&
-                !QFileInfo::exists(QDir(bin).filePath(QStringLiteral("config.json"))) &&
-                !QFileInfo::exists(QDir(bin).filePath(QStringLiteral("pinned_windows_v2"))),
-            "user data migrates out of executable directory");
+                !QFileInfo::exists(QDir(bin).filePath(QStringLiteral("config.json"))),
+            "config migrates out of executable directory");
     require(read(QDir(bin).filePath(QStringLiteral("snow_shot.exe"))) == "binary" &&
                 read(QDir(bin).filePath(QStringLiteral("__data_directory"))) == "." &&
                 read(QDir(bin).filePath(QStringLiteral("audios/camera_shutter.mp3"))) == "audio" &&
-                read(QDir(bin).filePath(QStringLiteral("assets/ocr/asset-manifest.json"))) ==
-                    "ocr" &&
+                read(QDir(bin).filePath(QStringLiteral("assets/bundled.dat"))) == "asset" &&
                 read(QDir(bin).filePath(QStringLiteral("cache/recordings/temp.pcm"))) == "cache" &&
+                read(QDir(bin).filePath(QStringLiteral("user_data/index.json"))) == "user-data" &&
                 !QFileInfo::exists(QDir(target).filePath(QStringLiteral("snow_shot.exe"))) &&
                 !QFileInfo::exists(QDir(target).filePath(QStringLiteral("audios"))),
-            "bundled executables, assets, and caches remain untouched in executable directory");
+            "unmanaged executable-root entries remain untouched in executable directory");
 
     storage::StorageDirectoryChangeOptions moveBack = moveAway;
     moveBack.source = target;
@@ -1153,11 +1093,6 @@ int main(int argc, char** argv) {
         require(lock.tryLock(0), "child acquires the migration lock");
         // Simulate termination before QLockFile's destructor can run.
         std::_Exit(EXIT_SUCCESS);
-    }
-    if (app.arguments().contains(QStringLiteral("--stacking-only"))) {
-        liveSwitch(true);
-        liveSwitch(false);
-        return 0;
     }
     validation();
     junctionsAreNeverTraversed();

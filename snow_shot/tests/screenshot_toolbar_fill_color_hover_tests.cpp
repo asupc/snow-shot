@@ -68,9 +68,7 @@ class ToolbarCommands final : public ScreenshotToolbarCommandSink {
     void setWatermarkConfigFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void previewWatermarkFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void setFilterStyleFromToolbar(const SnowCanvasFilterStyle&, quint32) override {}
-    void setOcrTool() override {}
     void startScrollingScreenshot() override {}
-    void pinSelectionToScreen() override {}
     void cancelCapture() override {}
     void copySelectionToClipboard() override {}
     void startScreenRecording() override {}

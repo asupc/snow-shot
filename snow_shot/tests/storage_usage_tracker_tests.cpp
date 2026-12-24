@@ -125,10 +125,9 @@ void scanCategorizesAppOwnedLocations() {
         tracker.drain();
         const storage::AppStorageUsage usage = tracker.usage();
         require(!usage.scanning, "a drained tracker must not report scanning");
-        require(usage.pinnedWindowBytes == 25, "pinned window bytes must match payload");
-        require(usage.ocrAssetBytes == 200, "ocr asset bytes must match payload");
         require(usage.recordingTempBytes == 40, "recording temp bytes must match payload");
-        require(usage.otherBytes == 15, "other bytes must cover config and stray files");
+        require(usage.otherBytes == 240,
+                "other bytes must cover config, stray files, and legacy data folders");
         require(usage.diagnosticsBytes == 40, "fallback diagnostics are counted exactly once");
         require(usage.totalBytes() == 320, "total bytes must be the sum of all categories");
     }
@@ -205,8 +204,8 @@ void missingLocationsReportZeroUsage() {
     tracker.requestRefresh();
     tracker.drain();
     const storage::AppStorageUsage usage = tracker.usage();
-    require(!usage.scanning && usage.totalBytes() == 0 && usage.pinnedWindowBytes == 0 &&
-                usage.ocrAssetBytes == 0 && usage.recordingTempBytes == 0 && usage.otherBytes == 0,
+    require(!usage.scanning && usage.totalBytes() == 0 && usage.recordingTempBytes == 0 &&
+                usage.otherBytes == 0 && usage.diagnosticsBytes == 0,
             "missing locations must report zero usage");
 }
 
@@ -400,7 +399,7 @@ void executableDirectoryScanSkipsBundledBinaries() {
     tracker.requestRefresh();
     tracker.drain();
     const auto usage = tracker.usage();
-    require(usage.otherBytes == 128 && usage.pinnedWindowBytes == 64,
+    require(usage.otherBytes == 192,
             "executable directory usage scan must exclude bundled binaries and runtime assets");
 }
 } // namespace

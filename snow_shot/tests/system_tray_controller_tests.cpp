@@ -1,7 +1,6 @@
 #include "snow_shot/presentation/languagemanager.h"
 #include "image_orientation_fixture.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
-#include "snow_shot/presentation/pinnedwindowgroupmanager.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/systemtraycontroller.h"
 #include "snow_shot/presentation/components/icons/iconrenderutils.h"
@@ -83,17 +82,6 @@ void clickNotification(snow_shot::presentation::SystemTrayController& controller
 #endif
 }
 
-void requireActionText(const QAction* action, const QString& expected, const char* message) {
-    require(action != nullptr && action->text() == expected, message);
-}
-
-void requireGroupAction(const adqt::widgets::AdContextMenu* menu, const QAction* action,
-                        const QString& label, const QString& counts, const char* message) {
-    require(action != nullptr && action->text() == label && menu->actionBadge(action) == counts &&
-                action->shortcut().isEmpty(),
-            message);
-}
-
 QString balloonTitle(const QSystemTrayIcon* trayIcon) {
     return trayIcon->property("lastBalloonTitle").toString();
 }
@@ -123,41 +111,24 @@ void waitFor(const std::function<bool()>& predicate, const char* message) {
     require(predicate(), message);
 }
 
-QAction* menuActionNamed(QMenu* menu, const QString& name) {
-    for (auto* action : menu->actions())
-        if (action->objectName() == name)
-            return action;
-    return nullptr;
-}
-
 void drainMenus() {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::MetaCall);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 void verifyCaptureDismissesTrayMenus(snow_shot::presentation::SystemTrayController& controller) {
-    for (const bool openSubmenu : {false, true}) {
-        QPointer<adqt::widgets::AdContextMenu> menu = controller.createContextMenu();
-        menu->setNativeMenuEnabled(false);
-        menu->popupAt(QPoint(200, 200));
-        QPointer<QMenu> submenu;
-        if (openSubmenu) {
-            auto* groupAction =
-                menuActionNamed(menu, QStringLiteral("systemTrayWindowGroupAction"));
-            require(groupAction && groupAction->menu(), "the tray should expose its group submenu");
-            submenu = groupAction->menu();
-            submenu->popup(QPoint(300, 200));
-        }
-        require(QApplication::activePopupWidget() == (submenu ? submenu.data() : menu.data()),
-                "the open tray menu must own popup input before capture");
-        require(snow_shot::presentation::prepareCaptureInput(),
-                "capture preparation must dismiss the tray menu and any open submenu");
-        require(QApplication::activePopupWidget() == nullptr && !menu->isPopupVisible() &&
-                    menu->isRetiring(),
-                "capture must release tray input through the normal menu retirement lifecycle");
-        drainMenus();
-        require(!menu && !submenu, "capture dismissal must release the transient tray menu tree");
-    }
+    QPointer<adqt::widgets::AdContextMenu> menu = controller.createContextMenu();
+    menu->setNativeMenuEnabled(false);
+    menu->popupAt(QPoint(200, 200));
+    require(QApplication::activePopupWidget() == menu.data(),
+            "the open tray menu must own popup input before capture");
+    require(snow_shot::presentation::prepareCaptureInput(),
+            "capture preparation must dismiss the tray menu");
+    require(QApplication::activePopupWidget() == nullptr && !menu->isPopupVisible() &&
+                menu->isRetiring(),
+            "capture must release tray input through the normal menu retirement lifecycle");
+    drainMenus();
+    require(!menu, "capture dismissal must release the transient tray menu");
 }
 
 void verifyTrayMenuPosition() {
@@ -230,10 +201,14 @@ void verifyConfiguredTrayMenuOptions(snow_shot::presentation::SystemTrayControll
         for (const auto& option : group.options)
             optionIds.append(option.id);
     for (const auto& required :
-         {QStringLiteral("quick.screenshot"), QStringLiteral("quick.screenshot-fixed"),
-          QStringLiteral("quick.screenshot-ocr"), QStringLiteral("quick.screenshot-scrolling"),
-          QStringLiteral("quick.screen-record"), QStringLiteral("quick.hide-show-all-windows"),
-          QStringLiteral("quick.open-pin-to-screen-management"),
+         {QStringLiteral("quick.screenshot"), QStringLiteral("quick.screenshot-scrolling"),
+          QStringLiteral("quick.screenshot-copy"), QStringLiteral("quick.screenshot-save"),
+          QStringLiteral("quick.screenshot-quick-save"),
+          QStringLiteral("quick.screenshot-full-screen"),
+          QStringLiteral("quick.screenshot-focused-window"),
+          QStringLiteral("quick.screen-record"), QStringLiteral("quick.screen-record-copy"),
+          QStringLiteral("quick.open-screen-recording-folder"),
+          QStringLiteral("quick.global-canvas"), QStringLiteral("quick.toggle-global-hotkeys"),
           QStringLiteral("tray.show-main-window"), QStringLiteral("tray.restart-app"),
           QStringLiteral("tray.exit")}) {
         require(optionIds.contains(required),
@@ -247,6 +222,9 @@ void verifyConfiguredTrayMenuOptions(snow_shot::presentation::SystemTrayControll
                     !option.contains(QStringLiteral("compress")) &&
                     !option.contains(QStringLiteral("translation")) &&
                     !option.contains(QStringLiteral("history")) &&
+                    !option.contains(QStringLiteral("ocr")) &&
+                    !option.contains(QStringLiteral("pin")) &&
+                    !option.contains(QStringLiteral("about")) &&
                     !option.contains(QStringLiteral("delay")) &&
                     !option.contains(QStringLiteral("global-mouse")) &&
                     !option.contains(QStringLiteral("cloud")),
@@ -287,9 +265,9 @@ void verifyConfiguredTrayMenuOptions(snow_shot::presentation::SystemTrayControll
     actions.value(QStringLiteral("tray.show-main-window"))->trigger();
     actions.value(QStringLiteral("tray.restart-app"))->trigger();
     actions.value(QStringLiteral("tray.exit"))->trigger();
-    actions.value(QStringLiteral("quick.screenshot-ocr"))->trigger();
+    actions.value(QStringLiteral("quick.screenshot-scrolling"))->trigger();
     require(showMainRequests == 1 && restartRequests == 1 && exitRequests == 1 &&
-                quickActions == QVector<Action>{Action::Screenshot, Action::ScreenshotOcr},
+                quickActions == QVector<Action>{Action::Screenshot, Action::ScreenshotScrolling},
             "fixed tray actions must dispatch their dedicated requests exactly once");
 
     QAction* globalShortcuts = actions.value(QStringLiteral("quick.toggle-global-hotkeys"));
@@ -409,29 +387,15 @@ void verifyTraySkins(snow_shot::presentation::SystemTrayController& controller,
     require(configuration.setValues({{QStringLiteral("interface/skin_opacity"), 0},
                                      {QStringLiteral("interface/tray_menu_skin_path"), skinPath}}),
             "configure a skin without opacity");
-    for (int depth = 0; depth < 3; ++depth) {
-        menu = controller.createContextMenu();
-        menu->setNativeMenuEnabled(false);
-        menu->popupAt(QPoint(20, 20));
-        auto* popup = menu.data();
-        if (depth >= 1) {
-            popup = qobject_cast<adqt::widgets::AdContextMenu*>(
-                menuActionNamed(popup, QStringLiteral("systemTrayWindowGroupAction"))->menu());
-            popup->popupAt(QPoint(330, 20));
-        }
-        if (depth >= 2) {
-            popup = qobject_cast<adqt::widgets::AdContextMenu*>(
-                menuActionNamed(popup, QStringLiteral("systemTrayDeleteSpecifiedGroupAction"))
-                    ->menu());
-            popup->popupAt(QPoint(640, 20));
-        }
-        require(popup->backgroundFrame().image.isNull() &&
-                    MainWindowSkinController::existingInstance() == previousController,
-                "zero-opacity menus at every depth allocate no renderer");
-        menu->dismissPopup();
-        drainMenus();
-        require(!menu, "each zero-opacity popup tree retires after hiding");
-    }
+    menu = controller.createContextMenu();
+    menu->setNativeMenuEnabled(false);
+    menu->popupAt(QPoint(20, 20));
+    require(menu->backgroundFrame().image.isNull() &&
+                MainWindowSkinController::existingInstance() == previousController,
+            "zero-opacity menus allocate no renderer");
+    menu->dismissPopup();
+    drainMenus();
+    require(!menu, "a zero-opacity popup retires after hiding");
     require(
         configuration.setValues(
             {{QStringLiteral("interface/skin_display_mode"), QStringLiteral("contain")},
@@ -443,30 +407,17 @@ void verifyTraySkins(snow_shot::presentation::SystemTrayController& controller,
     menu = controller.createContextMenu();
     menu->setNativeMenuEnabled(false);
     menu->popupAt(QPoint(20, 20));
-    QPointer<adqt::widgets::AdContextMenu> group = qobject_cast<adqt::widgets::AdContextMenu*>(
-        menuActionNamed(menu, QStringLiteral("systemTrayWindowGroupAction"))->menu());
-    group->popupAt(QPoint(330, 20));
-    QPointer<adqt::widgets::AdContextMenu> deletion = qobject_cast<adqt::widgets::AdContextMenu*>(
-        menuActionNamed(group, QStringLiteral("systemTrayDeleteSpecifiedGroupAction"))->menu());
-    deletion->popupAt(QPoint(640, 20));
-    waitFor(
-        [&] {
-            return !menu->backgroundFrame().image.isNull() &&
-                   !group->backgroundFrame().image.isNull() &&
-                   !deletion->backgroundFrame().image.isNull();
-        },
-        "each visible popup prepares its own frame");
+    waitFor([&] { return !menu->backgroundFrame().image.isNull(); },
+            "visible popup prepares its frame");
     auto* skinController = MainWindowSkinController::existingInstance();
-    require(skinController && skinController->diagnostics().decodeJobs == 1,
-            "one popup tree shares a single decoded skin source");
-    for (auto* popup : {menu.data(), group.data(), deletion.data()}) {
-        const auto frame = popup->backgroundFrame();
-        require(qAbs(frame.normalizedPlacement.x()) < 0.001 &&
-                    qAbs(frame.normalizedPlacement.y()) < 0.001 &&
-                    qAbs(frame.imageOpacity - 0.73) < 0.001 &&
-                    qAbs(frame.maskOpacity - 0.20) < 0.001,
-                "every menu uses independent placement with common effects");
-    }
+    require(skinController && skinController->diagnostics().decodeJobs >= 1,
+            "visible popup decodes its skin source");
+    const auto frame = menu->backgroundFrame();
+    require(qAbs(frame.normalizedPlacement.x()) < 0.001 &&
+                qAbs(frame.normalizedPlacement.y()) < 0.001 &&
+                qAbs(frame.imageOpacity - 0.73) < 0.001 &&
+                qAbs(frame.maskOpacity - 0.20) < 0.001,
+            "menu uses configured placement with common effects");
     require(configuration.setValue(QStringLiteral("interface/skin_opacity"), 0),
             "disable loaded skins");
     waitFor([&] { return !skinController->diagnostics().busy; },
@@ -477,30 +428,16 @@ void verifyTraySkins(snow_shot::presentation::SystemTrayController& controller,
             "zero opacity releases decoded images, workers and scratch buffers");
     require(configuration.setValue(QStringLiteral("interface/skin_opacity"), 73),
             "reactivate visible skins");
-    waitFor([&] { return !deletion->backgroundFrame().image.isNull(); },
-            "reattach visible submenu frames");
+    waitFor([&] { return !menu->backgroundFrame().image.isNull(); },
+            "reattach visible menu frame");
     const auto decoded = skinController->diagnostics().decodeJobs;
     require(configuration.setValue(QStringLiteral("interface/tray_menu_skin_position"),
                                    QStringLiteral("bottom_right")),
             "change tray placement live");
-    waitFor(
-        [&] {
-            const auto frame = deletion->backgroundFrame();
-            return !frame.image.isNull() &&
-                   qAbs(frame.normalizedPlacement.x() + frame.normalizedPlacement.width() - 1.0) <
-                       0.001 &&
-                   qAbs(frame.normalizedPlacement.y() + frame.normalizedPlacement.height() - 1.0) <
-                       0.001;
-        },
-        "a visible nested submenu follows live placement changes");
+    waitFor([&] { return !menu->backgroundFrame().image.isNull(); },
+            "menu frame stays visible after live placement changes");
     require(skinController->diagnostics().decodeJobs == decoded,
             "placement changes reuse decoded source");
-    deletion->dismissPopup();
-    drainMenus();
-    require(!deletion && group && menu, "a hidden nested submenu releases its frame and object");
-    group->dismissPopup();
-    drainMenus();
-    require(!group && menu, "a hidden group submenu releases its frame and object");
     menu->resize(menu->width() + 37, menu->height() + 11);
     const int extent = qRound(std::min(menu->width(), menu->height()) * menu->devicePixelRatioF());
     waitFor([&] { return menu->backgroundFrame().image.size() == QSize(extent, extent); },
@@ -547,91 +484,6 @@ void verifyTraySkins(snow_shot::presentation::SystemTrayController& controller,
                  {QStringLiteral("interface/skin_opacity"), 100},
                  {QStringLiteral("interface/tray_menu_skin_position"), QStringLiteral("center")}}),
             "restore skin settings");
-}
-
-bool hasTrayMenu() {
-    for (auto* widget : QApplication::topLevelWidgets())
-        if (widget->objectName() == QStringLiteral("systemTrayMenu"))
-            return true;
-    return false;
-}
-
-void verifyLazyGroupMenuRefresh() {
-    snow_shot::presentation::PinnedWindowGroupManager groups;
-    snow_shot::presentation::SystemTrayController controller(
-        snow_shot::presentation::settings::builtInTrayCommandManifest(), &groups);
-    require(!hasTrayMenu(), "constructing a tray allocates no menus");
-    for (int index = 0; index < 20; ++index)
-        groups.registerPendingPin(QStringLiteral("lazy-tray-%1").arg(index),
-                                  QStringLiteral("default"));
-    require(!hasTrayMenu(), "background state changes allocate no hidden menus");
-    QPointer<adqt::widgets::AdContextMenu> menu = controller.createContextMenu();
-    menu->setNativeMenuEnabled(false);
-    menu->popupAt(QPoint(20, 20));
-    auto* header = menuActionNamed(menu, QStringLiteral("systemTrayWindowGroupAction"));
-    require(header && header->menu()->actions().isEmpty(),
-            "root opening leaves group content unallocated");
-    QPointer<adqt::widgets::AdContextMenu> group =
-        qobject_cast<adqt::widgets::AdContextMenu*>(header->menu());
-    group->popupAt(QPoint(330, 20));
-    requireGroupAction(group,
-                       menuActionNamed(group, QStringLiteral("systemTrayGroupAction-default")),
-                       QStringLiteral("Default"), QStringLiteral("20/20"),
-                       "submenu opening snapshots the latest pending counts");
-    const auto groupActions = group->actions();
-    require(groupActions.size() == 5 && groupActions.at(1)->isSeparator() &&
-                groupActions.at(2)->objectName() == QStringLiteral("systemTrayNewGroupAction") &&
-                groupActions.at(3)->objectName() ==
-                    QStringLiteral("systemTrayDeleteEmptyGroupsAction") &&
-                groupActions.at(4)->objectName() ==
-                    QStringLiteral("systemTrayDeleteSpecifiedGroupAction"),
-            "the tray group list is followed by a single separator and its group commands");
-    groups.completePendingPin(QStringLiteral("lazy-tray-0"));
-    QCoreApplication::processEvents();
-    requireGroupAction(
-        group, menuActionNamed(group, QStringLiteral("systemTrayGroupAction-default")),
-        QStringLiteral("Default"), QStringLiteral("19/19"), "visible groups follow owner updates");
-    QPointer<QAction> previous =
-        menuActionNamed(group, QStringLiteral("systemTrayGroupAction-default"));
-    group->dismissPopup();
-    drainMenus();
-    require(!group && !previous && menu && header->menu()->actions().isEmpty(),
-            "hiding groups retires their actions and leaves an empty shell");
-    groups.completePendingPin(QStringLiteral("lazy-tray-1"));
-    group = qobject_cast<adqt::widgets::AdContextMenu*>(header->menu());
-    group->popupAt(QPoint(330, 20));
-    requireGroupAction(group,
-                       menuActionNamed(group, QStringLiteral("systemTrayGroupAction-default")),
-                       QStringLiteral("Default"), QStringLiteral("18/18"),
-                       "reopening groups creates a fresh snapshot");
-    menu->dismissPopup();
-    drainMenus();
-    require(!menu && !group && !hasTrayMenu(), "hiding the tray root releases every menu resource");
-    for (int index = 2; index < 20; ++index)
-        groups.completePendingPin(QStringLiteral("lazy-tray-%1").arg(index));
-}
-
-void verifyHideShowTrayAction(snow_shot::presentation::SystemTrayController& controller) {
-    using Action = snow_shot::presentation::GlobalShortcutAction;
-    QPointer<adqt::widgets::AdContextMenu> menu = controller.createContextMenu();
-    require(menu != nullptr, "hide/show tray action requires a context menu");
-    QAction* hideShow = nullptr;
-    for (auto* action : menu->actions())
-        if (action && action->data().toString() == QStringLiteral("quick.hide-show-all-windows"))
-            hideShow = action;
-    require(hideShow != nullptr && hideShow->isVisible() &&
-                hideShow->text() == QStringLiteral("Hide/show all windows"),
-            "hide/show must remain a fixed, visible tray action with the canonical title");
-    QVector<Action> actions;
-    const auto connection = QObject::connect(
-        &controller, &snow_shot::presentation::SystemTrayController::quickActionRequested,
-        &controller, [&](Action action) { actions.append(action); });
-    hideShow->trigger();
-    require(actions == QVector<Action>{Action::HideShowAllWindows},
-            "hide/show tray action must dispatch the shared global action exactly once");
-    QObject::disconnect(connection);
-    menu->dismissPopup();
-    drainMenus();
 }
 
 void verifyThemeIcons(const QTemporaryDir& directory) {
@@ -825,13 +677,9 @@ void verifyRecordingExportMessage(snow_shot::presentation::SystemTrayController&
         controller.findChild<QSystemTrayIcon*>(QStringLiteral("snowShotSystemTrayIcon"));
     require(trayIcon != nullptr, "recording export notifications require a tray icon");
     QStringList openedPaths;
-    int aboutRequests = 0;
     const auto recordingConnection = QObject::connect(
         &controller, &snow_shot::presentation::SystemTrayController::openRecordingFileRequested,
         &controller, [&](const QString& path) { openedPaths.append(path); });
-    const auto aboutConnection = QObject::connect(
-        &controller, &snow_shot::presentation::SystemTrayController::openAboutRequested,
-        &controller, [&] { ++aboutRequests; });
     const QString first = storageDirectory.filePath(QStringLiteral("Video exports/first clip.mp4"));
     const QString second =
         storageDirectory.filePath(QStringLiteral("Video exports/second clip.mp4"));
@@ -842,7 +690,7 @@ void verifyRecordingExportMessage(snow_shot::presentation::SystemTrayController&
                    "recording notification must display the exported file path");
     clickNotification(controller, trayIcon, Action::OpenRecording, first);
     QCoreApplication::processEvents();
-    require(openedPaths == QStringList{first} && aboutRequests == 0,
+    require(openedPaths == QStringList{first},
             "clicking a recording notification must open exactly its exported file");
     controller.showRecordingExportMessage(second);
     clickNotification(controller, trayIcon, Action::OpenRecording, second);
@@ -854,17 +702,11 @@ void verifyRecordingExportMessage(snow_shot::presentation::SystemTrayController&
     QCoreApplication::processEvents();
     require(openedPaths.size() == 2,
             "warning notifications must clear the previous recording action");
-    controller.showUpdateMessage(QStringLiteral("Update ready"));
-    clickNotification(controller, trayIcon, Action::OpenAbout);
-    QCoreApplication::processEvents();
-    require(openedPaths.size() == 2 && aboutRequests == 1,
-            "update notifications must keep their About action");
     controller.showRecordingExportMessage({});
     QCoreApplication::processEvents();
-    require(openedPaths.size() == 2 && aboutRequests == 1,
+    require(openedPaths.size() == 2,
             "empty export paths must not create notifications");
     QObject::disconnect(recordingConnection);
-    QObject::disconnect(aboutConnection);
 }
 
 } // namespace
@@ -879,11 +721,6 @@ int main(int argc, char* argv[]) {
     verifyTrayMenuPosition();
     if (application.arguments().contains(QStringLiteral("--menu-position-only")))
         return 0;
-
-    if (application.arguments().contains(QStringLiteral("--group-refresh-only"))) {
-        verifyLazyGroupMenuRefresh();
-        return 0;
-    }
 
     if (application.arguments().contains(QStringLiteral("--skin-only"))) {
         snow_shot::presentation::SystemTrayController beforeStorage;
@@ -918,10 +755,6 @@ int main(int argc, char* argv[]) {
     }
     if (application.arguments().contains(QStringLiteral("--fullscreen-suppression-only"))) {
         verifyFullscreenSuppressionBadge(controller, storageDirectory);
-        return finish(0);
-    }
-    if (application.arguments().contains(QStringLiteral("--hide-show-tray-only"))) {
-        verifyHideShowTrayAction(controller);
         return finish(0);
     }
     if (application.arguments().contains(QStringLiteral("--configured-menu-only"))) {

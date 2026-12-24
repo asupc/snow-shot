@@ -77,7 +77,7 @@
 #include "snow_shot/presentation/screenshotintelligentselectionmodel.h"
 #include "snow_shot/presentation/screenshotinteractionstate.h"
 #include "snow_shot/presentation/screenshotmessageservice.h"
-#include "snow_shot/presentation/screenshotocrcontroller.h"
+#include "snow_shot/presentation/screenshotqroverlaycontroller.h"
 #include "snow_shot/presentation/screenshotqrrecognitionservice.h"
 #include "snow_shot/presentation/screenshotselectioneditworkflow.h"
 #include "snow_shot/presentation/screenshotselectionexportuiservices.h"
@@ -625,7 +625,7 @@ struct ScreenshotController::Impl final : public ScreenshotToolbarCommandSink,
     QPointer<ScreenshotToolPalette> m_qrPalette;
 #endif
     std::unique_ptr<ScreenshotMessageService> m_messages;
-    std::unique_ptr<ScreenshotOcrController> m_ocrController;
+    std::unique_ptr<ScreenshotQrOverlayController> m_qrOverlayController;
     std::unique_ptr<ScreenshotSelectionResizeWorkflow> m_selectionResizeWorkflow;
     std::unique_ptr<ScreenshotScrollingCaptureController> m_scrollingCaptureController;
     struct PendingScrollingStart {
@@ -1083,7 +1083,7 @@ void ScreenshotController::Impl::createPresentationInfrastructure() {
 }
 
 bool ScreenshotController::Impl::ensureRecognitionFeature() {
-    if (m_ocrController != nullptr) {
+    if (m_qrOverlayController != nullptr) {
         return true;
     }
     if (m_constructingRecognitionFeature || m_overlayCoordinator == nullptr ||
@@ -1096,8 +1096,8 @@ bool ScreenshotController::Impl::ensureRecognitionFeature() {
     if (!m_qrRecognition)
         m_qrRecognition = std::make_unique<ScreenshotQrRecognitionService>(&owner);
 #endif
-    m_ocrController = std::make_unique<ScreenshotOcrController>(
-        ScreenshotOcrControllerContext{
+    m_qrOverlayController = std::make_unique<ScreenshotQrOverlayController>(
+        ScreenshotQrOverlayControllerContext{
             m_captureState,
             m_interaction,
             m_selection,
@@ -1258,13 +1258,13 @@ auto ScreenshotController::Impl::beginToolActivation() {
 
 auto ScreenshotController::Impl::deactivateRecognition(ScreenshotToolActivationReason reason) {
     const auto current = beginToolActivation();
-    if (!m_ocrController)
+    if (!m_qrOverlayController)
         return current;
-    const bool wasActive = m_ocrController->active();
+    const bool wasActive = m_qrOverlayController->active();
     if (reason == ScreenshotToolActivationReason::SelectionResize) {
-        m_ocrController->deactivateForSelectionResize();
+        m_qrOverlayController->deactivateForSelectionResize();
     } else {
-        m_ocrController->deactivate();
+        m_qrOverlayController->deactivate();
     }
     if (wasActive && current())
         restoreKeyboardOwnerQueued(nullptr);
@@ -1278,8 +1278,8 @@ void ScreenshotController::Impl::invalidateRecognitionSession() {
     if (m_qrController)
         m_qrController->invalidate();
 #endif
-    if (m_ocrController != nullptr) {
-        m_ocrController->invalidateSession();
+    if (m_qrOverlayController != nullptr) {
+        m_qrOverlayController->invalidateSession();
     }
 }
 
@@ -2064,7 +2064,7 @@ bool ScreenshotController::Impl::setScreenshotCursorVisible(bool visible) {
     // The source pixels changed. Leave recognition through the normal tool transition
     // unless a callback has already activated another tool or recognition session.
     if (isScreenshotRecognitionTool(m_interaction.activeTool()) &&
-        (!m_ocrController || !m_ocrController->active()))
+        (!m_qrOverlayController || !m_qrOverlayController->active()))
         setMoveTool();
     if (!lifetime)
         return true;
@@ -2082,14 +2082,14 @@ void ScreenshotController::Impl::createToolbarCommands() {
 }
 
 void ScreenshotController::Impl::undoCanvasEdit() {
-    if (m_ocrController != nullptr && m_ocrController->qrModeActive()) {
+    if (m_qrOverlayController != nullptr && m_qrOverlayController->qrModeActive()) {
         return;
     }
     m_overlayCoordinator->undoCanvasEdit();
 }
 
 void ScreenshotController::Impl::redoCanvasEdit() {
-    if (m_ocrController != nullptr && m_ocrController->qrModeActive()) {
+    if (m_qrOverlayController != nullptr && m_qrOverlayController->qrModeActive()) {
         return;
     }
     m_overlayCoordinator->redoCanvasEdit();
@@ -2243,7 +2243,7 @@ void ScreenshotController::Impl::activateRecognitionTool(ScreenshotActiveTool to
     if (stopped && m_interaction.scrollingCapture())
         m_interaction.setMoveTool(m_selection.hasPixelSelection(), false);
 
-    m_ocrController->activate(tool);
+    m_qrOverlayController->activate(tool);
     if (!current())
         return;
     m_presentationServices->updateOverlayState();
@@ -3303,8 +3303,8 @@ void ScreenshotController::Impl::terminateCapture(ScreenshotCaptureEndReason rea
     if (m_qrController)
         m_qrController->endSession();
 #endif
-    if (m_ocrController)
-        m_ocrController->invalidateSession();
+    if (m_qrOverlayController)
+        m_qrOverlayController->invalidateSession();
 
     if (reason != ScreenshotCaptureEndReason::Shutdown) {
         emit owner.captureActivityChanged(QStringLiteral("selection"), false);
@@ -3376,8 +3376,8 @@ CaptureActionStart ScreenshotController::Impl::copySelection(bool userInitiated,
                                                              ActionFeedback feedback) {
     if (scrollingFileOnly())
         return {};
-    if (m_ocrController && m_ocrController->active()) {
-        if (!m_ocrController->copyRecognitionToClipboard())
+    if (m_qrOverlayController && m_qrOverlayController->active()) {
+        if (!m_qrOverlayController->copyRecognitionToClipboard())
             return {};
         detachCaptureForExport(ScreenshotCaptureFocusDisposition::RestorePrevious);
         return {true};
@@ -4153,7 +4153,7 @@ void ScreenshotController::Impl::shutdown() {
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     m_qrController.reset();
 #endif
-    m_ocrController.reset();
+    m_qrOverlayController.reset();
     if (m_captureWorkflow)
         m_captureWorkflow->shutdown();
     // Activity observers also need a final notification for an idle controller.

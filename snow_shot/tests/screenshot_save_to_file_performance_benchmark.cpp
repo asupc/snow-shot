@@ -2,7 +2,6 @@
 #include "screenshotexportfiletransfer_p.h"
 
 #include "snow_shot/presentation/screenshotexportcoordinator.h"
-#include "snow_shot/storage/capturehistoryrepository.h"
 
 #include <QCommandLineOption>
 #include <QCommandLineParser>
@@ -17,7 +16,6 @@
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QThread>
-#include <QUuid>
 
 #include <algorithm>
 #include <atomic>
@@ -279,7 +277,6 @@ double milliseconds(qint64 nanoseconds) {
 
 void benchmarkPublication(int samples) {
     namespace transfer = screenshot_export_file_transfer;
-    namespace storage = snow_shot::storage;
     QTemporaryDir root;
     require(root.isValid(), root.errorString());
     QDir out(root.path());
@@ -328,29 +325,6 @@ void benchmarkPublication(int samples) {
             require(result.success, result.error);
         });
     }
-
-    auto repository = storage::makeCaptureHistoryRepository(root.path());
-    storage::CaptureHistoryDraft draft;
-    draft.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    draft.contentKind = storage::CaptureHistoryContentKind::ResultOnly;
-    draft.createdUtc = QDateTime::currentDateTimeUtc();
-    draft.resultImage = makeImage({256, 144});
-    draft.canvasBounds = draft.resultImage->rect();
-    draft.selection.rectangle = draft.canvasBounds;
-    draft.selection.shadowColor = Qt::black;
-    draft.desktopGeometry = storage::CaptureHistoryDesktopGeometry{};
-    const auto saved = repository->publish(std::move(draft)).get();
-    require(saved.storage.success, saved.storage.error);
-    repository->drain();
-    measure("history_png", 64, [&](const QString& path) {
-        const auto staging = transfer::newStagingPath(out);
-        const auto copy =
-            repository->copyResultPngPreservingRecord(saved.record, staging, [] { return false; });
-        require(copy.success, copy.error);
-        transfer::StagedFile file(staging);
-        const auto result = file.publish(path, {});
-        require(result.success, result.error);
-    });
 }
 
 void report(const Scenario& scenario, const std::vector<Sample>& samples) {
@@ -420,7 +394,7 @@ int main(int argc, char* argv[]) {
     parser.addOption(samplesOption);
     const QCommandLineOption publication(
         QStringLiteral("publication"),
-        QStringLiteral("Measure cached image and history export only."));
+        QStringLiteral("Measure cached image file export."));
     parser.addOption(publication);
     parser.process(application);
     bool validSamples = false;

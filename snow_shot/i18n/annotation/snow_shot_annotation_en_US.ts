@@ -336,18 +336,6 @@
             <translation>Control keys</translation>
         </message>
         <message>
-            <source>Convert to HTML</source>
-            <translation>Convert to HTML</translation>
-        </message>
-        <message>
-            <source>Convert to Markdown</source>
-            <translation>Convert to Markdown</translation>
-        </message>
-        <message>
-            <source>Copy immediately after recognition</source>
-            <translation>Copy immediately after recognition</translation>
-        </message>
-        <message>
             <source>Copy recording</source>
             <translation>Copy recording</translation>
         </message>
@@ -420,14 +408,6 @@
             <translation>Decimal places</translation>
         </message>
         <message>
-            <source>Dedicated Models</source>
-            <translation>Dedicated Models</translation>
-        </message>
-        <message>
-            <source>Dedicated model</source>
-            <translation>Dedicated model</translation>
-        </message>
-        <message>
             <source>Default</source>
             <translation>Default</translation>
         </message>
@@ -490,14 +470,6 @@
         <message>
             <source>Distribute vertically</source>
             <translation>Distribute vertically</translation>
-        </message>
-        <message>
-            <source>Document Recognition Model</source>
-            <translation>Document Recognition Model</translation>
-        </message>
-        <message>
-            <source>Document recognition</source>
-            <translation>Document recognition</translation>
         </message>
         <message>
             <source>Dotted arrow line</source>
@@ -644,10 +616,6 @@
             <translation>Font family</translation>
         </message>
         <message>
-            <source>Formatting</source>
-            <translation>Formatting</translation>
-        </message>
-        <message>
             <source>Freehand region</source>
             <translation>Freehand region</translation>
         </message>
@@ -708,14 +676,6 @@
             <translation>Highlight outline width %1px</translation>
         </message>
         <message>
-            <source>Horizontal crop</source>
-            <translation>Horizontal crop</translation>
-        </message>
-        <message>
-            <source>Horizontal expansion</source>
-            <translation>Horizontal expansion</translation>
-        </message>
-        <message>
             <source>Horizontal scrolling</source>
             <translation>Horizontal scrolling</translation>
         </message>
@@ -726,14 +686,6 @@
         <message>
             <source>Image</source>
             <translation>Image</translation>
-        </message>
-        <message>
-            <source>Image editing</source>
-            <translation>Image editing</translation>
-        </message>
-        <message>
-            <source>Image splitting</source>
-            <translation>Image splitting</translation>
         </message>
         <message>
             <source>Integers</source>
@@ -748,10 +700,6 @@
             <translation>Italic</translation>
         </message>
         <message>
-            <source>Jump to translation page</source>
-            <translation>Jump to translation page</translation>
-        </message>
-        <message>
             <source>Keyboard background color</source>
             <translation>Keyboard background color</translation>
         </message>
@@ -762,18 +710,6 @@
         <message>
             <source>Keyboard size</source>
             <translation>Keyboard size</translation>
-        </message>
-        <message>
-            <source>Korean</source>
-            <translation>Korean</translation>
-        </message>
-        <message>
-            <source>LaTeX formula recognition</source>
-            <translation>LaTeX formula recognition</translation>
-        </message>
-        <message>
-            <source>LaTeX-specific model</source>
-            <translation>LaTeX-specific model</translation>
         </message>
         <message>
             <source>Laser pointer</source>
@@ -852,10 +788,6 @@
             <translation>Mask color %1</translation>
         </message>
         <message>
-            <source>Merge cells</source>
-            <translation>Merge cells</translation>
-        </message>
-        <message>
             <source>Message box</source>
             <translation>Message box</translation>
         </message>
@@ -932,18 +864,6 @@
             <translation>Move selection vertically (press and hold to drag)</translation>
         </message>
         <message>
-            <source>Multilingual</source>
-            <translation>Multilingual</translation>
-        </message>
-        <message>
-            <source>Multilingual (Accurate)</source>
-            <translation>Multilingual (Accurate)</translation>
-        </message>
-        <message>
-            <source>Multilingual (Fast)</source>
-            <translation>Multilingual (Fast)</translation>
-        </message>
-        <message>
             <source>No fill</source>
             <translation>No fill</translation>
         </message>
@@ -972,16 +892,8 @@
             <translation>Opacity</translation>
         </message>
         <message>
-            <source>Open document file</source>
-            <translation>Open document file</translation>
-        </message>
-        <message>
             <source>Open recording folder</source>
             <translation>Open recording folder</translation>
-        </message>
-        <message>
-            <source>Open spreadsheet file</source>
-            <translation>Open spreadsheet file</translation>
         </message>
         <message>
             <source>Optimize full-screen recording</source>
@@ -1010,14 +922,6 @@
         <message>
             <source>Pick color from canvas</source>
             <translation>Pick color from canvas</translation>
-        </message>
-        <message>
-            <source>Pin to screen</source>
-            <translation>Pin to screen</translation>
-        </message>
-        <message>
-            <source>Pin window to screen</source>
-            <translation>Pin window to screen</translation>
         </message>
         <message>
             <source>Plain shaft</source>
@@ -1060,10 +964,6 @@
             <translation>Progress bar size</translation>
         </message>
         <message>
-            <source>Punctuation</source>
-            <translation>Punctuation</translation>
-        </message>
-        <message>
             <source>Quick save</source>
             <translation>Quick save</translation>
         </message>
@@ -1074,14 +974,6 @@
         <message>
             <source>Recapture</source>
             <translation>Recapture</translation>
-        </message>
-        <message>
-            <source>Recognition model</source>
-            <translation>Recognition model</translation>
-        </message>
-        <message>
-            <source>Recognition: %1</source>
-            <translation>Recognition: %1</translation>
         </message>
         <message>
             <source>Record microphone</source>
@@ -1176,10 +1068,6 @@
             <translation>Roman numerals</translation>
         </message>
         <message>
-            <source>Russian</source>
-            <translation>Russian</translation>
-        </message>
-        <message>
             <source>Save as file</source>
             <translation>Save as file</translation>
         </message>
@@ -1198,10 +1086,6 @@
         <message>
             <source>Select elements</source>
             <translation>Select elements</translation>
-        </message>
-        <message>
-            <source>Selected model (%1)</source>
-            <translation>Selected model (%1)</translation>
         </message>
         <message>
             <source>Selection background opacity</source>
@@ -1296,10 +1180,6 @@
             <translation>Show keystrokes in recording</translation>
         </message>
         <message>
-            <source>Show original image</source>
-            <translation>Show original image</translation>
-        </message>
-        <message>
             <source>Show playback time</source>
             <translation>Show playback time</translation>
         </message>
@@ -1314,10 +1194,6 @@
         <message>
             <source>Smooth movement</source>
             <translation>Smooth movement</translation>
-        </message>
-        <message>
-            <source>Snow Shot visual understanding</source>
-            <translation>Snow Shot visual understanding</translation>
         </message>
         <message>
             <source>Solid arrow line</source>
@@ -1362,10 +1238,6 @@
         <message>
             <source>Speech bubble</source>
             <translation>Speech bubble</translation>
-        </message>
-        <message>
-            <source>Split cells</source>
-            <translation>Split cells</translation>
         </message>
         <message>
             <source>Spotlight</source>
@@ -1508,24 +1380,12 @@
             <translation>Symbol width %1 (%2px)</translation>
         </message>
         <message>
-            <source>Table recognition</source>
-            <translation>Table recognition</translation>
-        </message>
-        <message>
-            <source>Table-specific model</source>
-            <translation>Table-specific model</translation>
-        </message>
-        <message>
             <source>Tapered shaft</source>
             <translation>Tapered shaft</translation>
         </message>
         <message>
             <source>Tapered shafts support standard, triangle, triangle outline, and indented triangle arrowheads</source>
             <translation>Tapered shafts support standard, triangle, triangle outline, and indented triangle arrowheads</translation>
-        </message>
-        <message>
-            <source>Target language</source>
-            <translation>Target language</translation>
         </message>
         <message>
             <source>Template</source>
@@ -1612,24 +1472,8 @@
             <translation>Text outline width %1px</translation>
         </message>
         <message>
-            <source>Text recognition</source>
-            <translation>Text recognition</translation>
-        </message>
-        <message>
-            <source>Text translation</source>
-            <translation>Text translation</translation>
-        </message>
-        <message>
             <source>Thought bubble</source>
             <translation>Thought bubble</translation>
-        </message>
-        <message>
-            <source>Translation service</source>
-            <translation>Translation service</translation>
-        </message>
-        <message>
-            <source>Translation settings</source>
-            <translation>Translation settings</translation>
         </message>
         <message>
             <source>Transparent</source>
@@ -1644,28 +1488,12 @@
             <translation>Undo</translation>
         </message>
         <message>
-            <source>Upload to cloud</source>
-            <translation>Upload to cloud</translation>
-        </message>
-        <message>
             <source>Uppercase letters</source>
             <translation>Uppercase letters</translation>
         </message>
         <message>
-            <source>Vertical crop</source>
-            <translation>Vertical crop</translation>
-        </message>
-        <message>
-            <source>Vertical expansion</source>
-            <translation>Vertical expansion</translation>
-        </message>
-        <message>
             <source>Vertical scrolling</source>
             <translation>Vertical scrolling</translation>
-        </message>
-        <message>
-            <source>Vision model</source>
-            <translation>Vision model</translation>
         </message>
         <message>
             <source>Watermark</source>

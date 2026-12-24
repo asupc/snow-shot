@@ -25,7 +25,7 @@ struct Binding {
 
 [[nodiscard]] Qt::KeyboardModifiers modifiers(Qt::KeyboardModifiers keys);
 
-// Screenshot and pinned-window mouse handling is intentionally fixed. The
+// Screenshot mouse handling is intentionally fixed. The
 // configurable global/mouse gesture pages were removed from the basic product.
 class Bindings {
   public:

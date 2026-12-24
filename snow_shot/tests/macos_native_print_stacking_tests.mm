@@ -73,7 +73,7 @@ void nativeSheetsInheritCaptureFloors() {
     nested.setTransientParent(&popup);
     ModalFloors floors{};
     for (auto family :
-         {CaptureFamily::Screenshot, CaptureFamily::Pinned, CaptureFamily::GlobalCanvas}) {
+         {CaptureFamily::Screenshot, CaptureFamily::Recording, CaptureFamily::GlobalCanvas}) {
         screenshot.setProperty(kCaptureFamily, static_cast<int>(family));
         toolbar.setProperty(kCaptureFamily, static_cast<int>(family));
         const auto owner = captureLayer(&screenshot);
@@ -87,7 +87,7 @@ void nativeSheetsInheritCaptureFloors() {
         if (family != CaptureFamily::Screenshot) {
             require(captureWindowLevel(sheet) <
                         captureWindowLevel({CaptureFamily::Screenshot, kOverlayLayer}),
-                    "printing from a pin or canvas must preserve capture-family ordering");
+                    "printing from recording or canvas must preserve capture-family ordering");
         }
     }
     require(!nativePanelLayer({}, floors).valid(),
@@ -145,18 +145,13 @@ void nativeSheetsFollowToolChanges() {
 }
 
 void nativePrintPanelCoversToolbar() {
-    for (bool pinned : {false, true}) {
+    {
         QWidget owner(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
         owner.resize(320, 200);
-        if (pinned)
-            setPinnedWindowLayer(&owner, true);
-        else
-            snow_shot::platform::configureScreenshotOverlayWindow(&owner);
+        snow_shot::platform::configureScreenshotOverlayWindow(&owner);
         QWidget toolbar(&owner, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
         toolbar.resize(120, 40);
-        // Pin toolbars inherit their pin's family through the transient owner.
-        if (!pinned)
-            snow_shot::platform::configureScreenshotToolbarWindow(&toolbar);
+        snow_shot::platform::configureScreenshotToolbarWindow(&toolbar);
         QWidget popup(&toolbar, Qt::Tool);
         popup.resize(80, 40);
         QWidget unrelated(nullptr, Qt::Tool | Qt::WindowStaysOnTopHint);

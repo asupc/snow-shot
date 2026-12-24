@@ -18,7 +18,6 @@
 #include <QTranslator>
 
 #ifdef Q_OS_MACOS
-#include "../src/presentation/pinned/pinnedwindowplatform.h"
 #import <AppKit/AppKit.h>
 #endif
 
@@ -442,25 +441,12 @@ void plainHexPreservesSixUppercaseDigits() {
 }
 
 void pickerUsesASeparateClickThroughWindow() {
-#ifdef Q_OS_MACOS
-    // The application prewarms pinned shells before they have a native surface.
-    // Keep their application event filter active throughout capture presentation.
-    QWidget prewarmedPin;
-    auto pinPlatform = snow_shot::presentation::createPinnedWindowPlatform(&prewarmedPin);
-    require(prewarmedPin.windowHandle() == nullptr,
-            "the prewarmed pin must have no native surface");
-#endif
     QWidget owner;
     owner.setGeometry(320, 180, 800, 600);
     QWidget canvas(&owner);
     canvas.setGeometry(owner.rect());
     canvas.setMouseTracking(true);
     owner.show();
-#ifdef Q_OS_MACOS
-    require(owner.findChild<QObject*>(QStringLiteral("snowPinnedWindowPlatform"),
-                                      Qt::FindDirectChildrenOnly) == nullptr,
-            "a prewarmed pin must not adopt the unrelated screenshot overlay");
-#endif
 
     ScreenshotColorPickerWindow picker;
     picker.setOwnerWindow(&owner);

@@ -3,7 +3,6 @@
 #include "snow_shot/presentation/screenshotdefaultstyles.h"
 #include "snow_shot/presentation/screenshotexportservice.h"
 #include "snow_shot/presentation/screenshotresultcompositor.h"
-#include "snow_shot/presentation/screenshotselectionpin.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/settingsadapters.h"
 #include "snow_shot/runtime/runtimeactivitytracker.h"
@@ -154,50 +153,6 @@ QImage waitForResult(ScheduleRequest scheduleRequest, ResultImage resultImage) {
     loop.exec();
     timeout.stop();
     require(!timedOut, "selection export timed out");
-    return image;
-}
-
-QImage
-waitForPinnedResult(ScreenshotExportService& service,
-                    const ScreenshotPinnedSelectionRequest& request,
-                    std::optional<ScreenshotPinnedSelectionRequest>* deliveredRequest = nullptr,
-                    bool* deliveredSuccess = nullptr, std::function<void()> afterScheduled = {}) {
-    QObject receiver;
-    QEventLoop loop;
-    QTimer timeout;
-    timeout.setSingleShot(true);
-    timeout.setInterval(5000);
-    QImage image;
-    bool timedOut = false;
-    QObject::connect(&timeout, &QTimer::timeout, &loop, [&]() {
-        timedOut = true;
-        loop.quit();
-    });
-    const bool scheduled = service.schedulePinnedSelection(
-        request, &receiver,
-        [&receiver, &image, &loop, deliveredRequest,
-         deliveredSuccess](ScreenshotPinnedSelectionRequest delivered,
-                           ScreenshotPinnedSelectionResultHandle result) mutable {
-            if (deliveredRequest != nullptr) {
-                *deliveredRequest = delivered;
-            }
-            const bool subscribed = result.subscribe(
-                &receiver, [&image, &loop, deliveredSuccess](bool success, QImage value) mutable {
-                    if (deliveredSuccess != nullptr) {
-                        *deliveredSuccess = success;
-                    }
-                    image = std::move(value);
-                    loop.quit();
-                });
-            require(subscribed, "pinned result handle could not be subscribed");
-        });
-    require(scheduled, "pinned export was not scheduled");
-    if (afterScheduled)
-        afterScheduled();
-    timeout.start();
-    loop.exec();
-    timeout.stop();
-    require(!timedOut, "pinned image materialization timed out");
     return image;
 }
 
@@ -355,22 +310,6 @@ void selectionClipboardPreservesEffects() {
                     require(result.isValid(), "selection clipboard export has no payload");
                     require(result.payload.isValid() && !result.payload.pngBytes().isEmpty(),
                             "clipboard export must prepare PNG and its bitmap fallback");
-                    const auto appearance =
-                        decodeScreenshotClipboardAppearance(result.payload.appearanceBytes());
-                    require(
-                        appearance && appearance->rasterSize == result.image.size() &&
-                            appearance->borderAppearance ==
-                                screenshotSelectionBorderAppearance(selection.size(), style) &&
-                            appearance->checkerboardEnabled ==
-                                screenshotSelectionNeedsCheckerboard(appearance->borderAppearance),
-                        "clipboard appearance differs from a direct selection pin");
-                    const auto direct = fixture.service().preparePinnedSelection(selection, style);
-                    const auto placement =
-                        decodeScreenshotClipboardPlacement(result.payload.placementBytes());
-                    require(direct && placement &&
-                                placement->windowRect == direct->geometry.nativeGeometry &&
-                                placement->rasterSize == result.image.size(),
-                            "plain or styled clipboard geometry differs from direct pinning");
                     return std::move(result.image);
                 });
             require(image.size() == selection.size() + QSize(shadow * 2, shadow * 2),
@@ -413,7 +352,7 @@ void fractionalDpiExportsPreserveCapturePixels() {
     }
 }
 
-void pinnedSelectionPreservesFiltersAfterUndoRedo() {
+void selectionExportsPreserveFiltersAfterUndoRedo() {
     for (const auto tool : {SnowCanvasTool::RectangleFilter, SnowCanvasTool::PenFilter}) {
         for (const auto type : {SnowCanvasFilterType::Mosaic, SnowCanvasFilterType::GaussianBlur,
                                 SnowCanvasFilterType::Grayscale, SnowCanvasFilterType::Inversion,
@@ -453,98 +392,18 @@ void pinnedSelectionPreservesFiltersAfterUndoRedo() {
             const QImage expected =
                 fixture.runtime().renderToImage(selection, selection.size(), sources);
             require(!expected.isNull(), "filter reference image is unavailable");
-            const auto request = fixture.service().preparePinnedSelection(selection, {});
-            require(request.has_value(), "filter pin request was not prepared");
-            bool success = false;
-            const QImage pinned =
-                waitForPinnedResult(fixture.service(), *request, nullptr, &success);
-            require(success && hasSamePixels(pinned, expected),
-                    "filter pin worker did not preserve the live document pixels");
+            const QImage exported = waitForResult(
+                [&](QObject* receiver, auto callback) {
+                    return fixture.service().requestSelectionResult(selection, {}, receiver,
+                                                                    std::move(callback));
+                },
+                [](QImage image) { return image; });
+            require(hasSamePixels(exported, expected),
+                    "selection export worker did not preserve the live document pixels");
         }
     }
 }
 
-void pinnedSelectionMaterializesCompositedImage() {
-    ExportFixture fixture;
-    require(fixture.isValid(), "export fixture could not initialize the canvas runtime");
-
-    const QRect selection(12, 8, 37, 29);
-    const ScreenshotResultStyle style{5, 4, QColor(0, 0, 0, 160)};
-    SnowCanvasWidget canvas(fixture.runtime());
-    canvas.resize(fixture.displaySnapshot().size());
-    canvas.show();
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-    require(canvas.setViewportCamera(40.0, 30.0, 1.0), "pinned export canvas camera setup failed");
-    require(canvas.setCanvasTool(SnowCanvasTool::Shape),
-            "pinned export canvas should activate the shape tool");
-    SnowCanvasShapeStyle shapeStyle;
-    shapeStyle.stroke = QColor(240, 24, 24);
-    shapeStyle.strokeWidth = 4.0;
-    require(canvas.setCanvasShapeStylePatch(shapeStyle,
-                                            SnowCanvasShapeStylePropertyStrokeColor |
-                                                SnowCanvasShapeStylePropertyStrokeWidth,
-                                            SnowCanvasShapeKind::Rectangle),
-            "pinned export canvas should configure a detectable rectangle stroke");
-    QMouseEvent press(QEvent::MouseButtonPress, QPointF(15.0, 10.0),
-                      canvas.mapToGlobal(QPoint(15, 10)), Qt::LeftButton, Qt::LeftButton,
-                      Qt::NoModifier);
-    QMouseEvent move(QEvent::MouseMove, QPointF(68.0, 48.0), canvas.mapToGlobal(QPoint(68, 48)),
-                     Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-    QMouseEvent release(QEvent::MouseButtonRelease, QPointF(68.0, 48.0),
-                        canvas.mapToGlobal(QPoint(68, 48)), Qt::LeftButton, Qt::NoButton,
-                        Qt::NoModifier);
-    QCoreApplication::sendEvent(&canvas, &press);
-    QCoreApplication::sendEvent(&canvas, &move);
-    QCoreApplication::sendEvent(&canvas, &release);
-    require(canvas.canvasHistoryState().canUndo,
-            "pinned export canvas should commit a drawing before pinning");
-
-    const QImage annotatedCopy = waitForResult(
-        [&](QObject* receiver, auto callback) {
-            return fixture.service().requestSelectionClipboard(selection, {}, receiver,
-                                                               std::move(callback));
-        },
-        [&](ScreenshotSelectionClipboardResult result) {
-            require(result.isValid(), "annotated selection did not prepare a clipboard payload");
-            require(result.payload.isValid() && !result.payload.pngBytes().isEmpty(),
-                    "clipboard export must prepare PNG and its bitmap fallback");
-            const auto direct = fixture.service().preparePinnedSelection(selection, {});
-            const auto placement =
-                decodeScreenshotClipboardPlacement(result.payload.placementBytes());
-            require(direct && placement && placement->windowRect == direct->geometry.nativeGeometry,
-                    "annotation must not alter clipboard placement");
-            return std::move(result.image);
-        });
-    require(annotatedCopy.size() == selection.size() &&
-                !hasSamePixels(annotatedCopy, fixture.displaySnapshot().copy(selection)),
-            "clipboard fixture did not export its annotation");
-
-    const std::optional<ScreenshotPinnedSelectionRequest> prepared =
-        fixture.service().preparePinnedSelection(selection, style);
-    require(prepared.has_value() && prepared->isPrepared(),
-            "pinned selection should be prepared before its image is rendered");
-
-    std::optional<ScreenshotPinnedSelectionRequest> materialized;
-    bool pinnedSuccess = false;
-    const QImage pinnedImage =
-        waitForPinnedResult(fixture.service(), *prepared, &materialized, &pinnedSuccess);
-    require(materialized.has_value() && materialized->isPrepared(),
-            "pinned selection callback did not receive a valid prepared request");
-    require(pinnedSuccess && !pinnedImage.isNull(),
-            "pinned selection result handle did not publish a rendered image");
-
-    const QImage expected = waitForResult(
-        [&](QObject* receiver, auto callback) {
-            return fixture.service().requestSelectionResult(selection, style, receiver,
-                                                            std::move(callback));
-        },
-        [](QImage image) { return image; });
-    require(hasSamePixels(pinnedImage, expected),
-            "pinned selection image differed from the clipboard/result render");
-    require(materialized->resultStyle.cornerRadius == style.cornerRadius &&
-                materialized->resultStyle.shadowWidth == style.shadowWidth,
-            "pinned selection request lost its result style metadata");
-}
 void pointSelectionRetainsBackingPixelsAndScalesEffects() {
     ExportFixture fixture(true);
     const QRect selection(0, 0, 40, 30);
@@ -560,25 +419,6 @@ void pointSelectionRetainsBackingPixelsAndScalesEffects() {
         });
     require(hasSamePixels(copied, fixture.displaySnapshot()),
             "point-space clipboard resampled native Retina pixels");
-    for (const QRect bounds : {QRect(0, 0, 40, 30), QRect(3, 5, 21, 13)}) {
-        for (const int padding : {0, 3}) {
-            const ScreenshotResultStyle style{0, padding, Qt::black};
-            const auto request = fixture.service().preparePinnedSelection(bounds, style);
-            require(request.has_value(), "point-space pin preparation failed");
-            const auto layout = ScreenshotResultCompositor::layoutForContent(bounds.size(), style);
-            const int inset = layout.effectInsets.left();
-            require(
-                request->geometry.nativeGeometry == bounds.adjusted(-inset, -inset, inset, inset) &&
-                    request->initialWindowSize == layout.outputRect.size(),
-                "pin bounds and 100 percent size must remain logical, including shadow padding");
-            const QImage result = waitForPinnedResult(fixture.service(), *request);
-            const QImage content = fixture.displaySnapshot().copy(
-                bounds.x() * 2, bounds.y() * 2, bounds.width() * 2, bounds.height() * 2);
-            require(hasSamePixels(result, ScreenshotResultCompositor::compose(
-                                              content, {0, padding * 2, Qt::black})),
-                    "pin export must preserve Retina pixels and scale the shadow exactly once");
-        }
-    }
     SnowCanvasWidget canvas(fixture.runtime());
     canvas.resize(40, 30);
     canvas.show();
@@ -654,10 +494,7 @@ void compoundExportsPreserveAnnotationsInGaps() {
                                                                        std::move(callback));
                 },
                 [](ScreenshotSelectionClipboardResult value) { return value.image; });
-            const auto pin = fixture.service().preparePinnedSelection(selection, style);
-            require(pin && hasSamePixels(clipboard, result) &&
-                        hasSamePixels(waitForPinnedResult(fixture.service(), *pin), result),
-                    "copy and pin must preserve the same gap annotations");
+            require(hasSamePixels(clipboard, result), "copy must preserve the same gap annotations");
             for (const auto& [opacity, blur] :
                  {std::pair{0, 0}, std::pair{50, 0}, std::pair{100, 0}, std::pair{0, 65},
                   std::pair{50, 65}, std::pair{100, 65}}) {
@@ -692,12 +529,8 @@ void compoundExportsPreserveAnnotationsInGaps() {
                                 selection, style, receiver, std::move(callback));
                         },
                         [](ScreenshotSelectionClipboardResult value) { return value.image; });
-                    const auto blurredPin =
-                        fixture.service().preparePinnedSelection(selection, style);
-                    require(blurredPin && hasSamePixels(blurredClipboard, actual) &&
-                                hasSamePixels(waitForPinnedResult(fixture.service(), *blurredPin),
-                                              actual),
-                            "copy, pin and export must preserve the same blurred background");
+                    require(hasSamePixels(blurredClipboard, actual),
+                            "copy must preserve the same blurred background");
                 }
             }
         }
@@ -726,8 +559,6 @@ void compoundExportsSnapshotTheirGeometry() {
                     result.pixelColor(5 * scale, 5 * scale).alpha() == 255,
                 "asynchronous export must retain its shape snapshot at backing scale");
         style.region = shape;
-        const auto clipboardPlacement =
-            fixture.service().prepareClipboardPlacement(selection, style);
         const auto clipboard = waitForResult(
             [&](QObject* receiver, auto callback) {
                 const bool scheduled = fixture.service().requestSelectionClipboard(
@@ -736,22 +567,8 @@ void compoundExportsSnapshotTheirGeometry() {
                 style.region = QRegion(selection);
                 return scheduled;
             },
-            [&](ScreenshotSelectionClipboardResult value) {
-                const auto metadata =
-                    decodeScreenshotClipboardPlacement(value.payload.placementBytes());
-                require(metadata && clipboardPlacement &&
-                            metadata->windowRect == clipboardPlacement->windowRect,
-                        "asynchronous clipboard export observes later geometry edits");
-                return value.image;
-            });
+            [](ScreenshotSelectionClipboardResult value) { return value.image; });
         require(hasSamePixels(clipboard, result), "clipboard must use the same compound mask");
-        style.shadowWidth = 0;
-        style.region = shape;
-        const auto request = fixture.service().preparePinnedSelection(selection, style);
-        require(request && request->resultStyle.region == style.region,
-                "pin request carries region snapshot");
-        require(hasSamePixels(waitForPinnedResult(fixture.service(), *request), result),
-                "pin output must use the same compound mask");
     }
 }
 
@@ -843,20 +660,13 @@ void flattenedExportsIgnoreOversizedHistory() {
         });
     require(hasSamePixels(copied, expected),
             "clipboard export preserves annotations with large history");
-
-    const auto pin = service.preparePinnedSelection(selection, {});
-    require(pin.has_value(), "prepare the flattened pin request");
-    require(hasSamePixels(waitForPinnedResult(service, *pin), expected),
-            "flattened pin preserves annotations with large history");
 }
 
 void exportWorkerReleasesDocumentSnapshotsBeforeCompletion() {
     ExportFixture fixture;
     const QRect selection(0, 0, 40, 30);
     const auto expected = fixture.displaySnapshot().copy(selection);
-    const auto placement = fixture.service().prepareClipboardPlacement(selection, {});
-    require(placement.has_value(), "prepare snapshot lifetime clipboard placement");
-    for (int mode = 0; mode < 3; ++mode) {
+    for (int mode = 0; mode < 2; ++mode) {
         const auto baseline =
             snow_shot::runtime::RuntimeActivityTracker::shared().snapshot().activeCount;
         auto snapshot = fixture.runtime().smartEraseSnapshot();
@@ -869,34 +679,11 @@ void exportWorkerReleasesDocumentSnapshotsBeforeCompletion() {
                 if (mode == 0) {
                     scheduled = fixture.service().requestSelectionResult(selection, {}, receiver,
                                                                          std::move(callback));
-                } else if (mode == 1) {
+                } else {
                     scheduled = fixture.service().requestSelectionClipboard(
                         selection, {}, receiver,
-                        [placement,
-                         callback = std::move(callback)](ScreenshotSelectionClipboardResult value) {
-                            const auto metadata =
-                                decodeScreenshotClipboardPlacement(value.payload.placementBytes());
-                            require(metadata && metadata->windowRect == placement->windowRect &&
-                                        metadata->rasterSize == value.image.size(),
-                                    "releasing export snapshots must preserve clipboard placement");
+                        [callback = std::move(callback)](ScreenshotSelectionClipboardResult value) {
                             callback(std::move(value.image));
-                        });
-                } else {
-                    const auto request = fixture.service().preparePinnedSelection(selection, {});
-                    require(request.has_value(), "prepare snapshot lifetime pin request");
-                    scheduled = fixture.service().schedulePinnedSelection(
-                        *request, receiver,
-                        [receiver, callback = std::move(callback)](
-                            ScreenshotPinnedSelectionRequest,
-                            ScreenshotPinnedSelectionResultHandle value) {
-                            require(value.subscribe(
-                                        receiver,
-                                        [callback](bool success, QImage image) {
-                                            require(success,
-                                                    "snapshot lifetime pin export must succeed");
-                                            callback(std::move(image));
-                                        }),
-                                    "subscribe snapshot lifetime pin result");
                         });
                 }
                 require(
@@ -919,7 +706,7 @@ void exportWorkerReleasesDocumentSnapshotsBeforeCompletion() {
     }
 }
 
-void clipboardPlacementMatchesDirectPin() {
+void styledClipboardAndResultExportsAgree() {
     for (const bool points : {false, true}) {
         ExportFixture fixture(points);
         for (const auto& [type, width] : {std::pair{ScreenshotSelectionBorderType::Shadow, 0},
@@ -935,43 +722,23 @@ void clipboardPlacementMatchesDirectPin() {
             ellipse.addEllipse(QRectF(0, 0, 20, 15));
             style.region = ScreenshotRegionGeometry::fromPath(ellipse, ScreenshotRegionType::Curve);
             const QRect selection(10, 10, 20, 15);
-            const auto direct = fixture.service().preparePinnedSelection(selection, style);
-            require(direct.has_value(), "direct placement must be prepared");
-            const auto snapshot = fixture.service().prepareClipboardPlacement(selection, style);
-            require(snapshot && snapshot->windowRect == direct->geometry.nativeGeometry &&
-                        snapshot->placement.windowSize == direct->initialWindowSize,
-                    "clipboard snapshot differs from direct pin geometry");
-            bool received = false;
             const auto result = waitForResult(
                 [&](QObject* receiver, auto callback) {
                     return fixture.service().requestSelectionClipboard(selection, style, receiver,
                                                                        std::move(callback));
                 },
-                [&](ScreenshotSelectionClipboardResult value) {
-                    const auto metadata =
-                        decodeScreenshotClipboardPlacement(value.payload.placementBytes());
-                    require(metadata && metadata->windowRect == direct->geometry.nativeGeometry &&
-                                metadata->rasterSize == value.image.size(),
-                            "composited clipboard raster loses the direct pin's platform geometry");
-                    const auto appearance =
-                        decodeScreenshotClipboardAppearance(value.payload.appearanceBytes());
-                    require(appearance && appearance->rasterSize == value.image.size() &&
-                                appearance->borderAppearance ==
-                                    screenshotSelectionBorderAppearance(selection.size(), style),
-                            "scaled clipboard raster loses its reference outline");
-                    received = true;
+                [](ScreenshotSelectionClipboardResult value) {
+                    require(value.isValid(), "styled clipboard payload must be valid");
                     return value.image;
                 });
-            require(received && !result.isNull(), "clipboard placement export must complete");
+            require(!result.isNull(), "clipboard export must complete");
             const auto saved = waitForResult(
                 [&](QObject* receiver, auto callback) {
                     return fixture.service().requestSelectionResult(selection, style, receiver,
                                                                     std::move(callback));
                 },
                 [](QImage image) { return image; });
-            const auto pinned = waitForPinnedResult(fixture.service(), *direct);
-            require(hasSamePixels(saved, result) && hasSamePixels(saved, pinned),
-                    "copy, save and pin must share a shifted effect's placement and pixels");
+            require(hasSamePixels(saved, result), "copy and save must render identical shifted effects");
         }
     }
 }
@@ -1036,15 +803,6 @@ void compactionOutputsAgree() {
                     [](QImage image) { return image; });
                 require(hasSamePixels(saved, expected),
                         "compacted saved output must match reference");
-                const auto request =
-                    fixture.service().preparePinnedSelection(selection, style, options);
-                require(request && request->layoutPlan && request->layoutPlan->changed &&
-                            request->initialWindowSize == windowSize &&
-                            request->contentCanvasRect.topLeft() == selection.topLeft(),
-                        "pin metadata must use compacted bounds at the original selection origin");
-                const auto pinned = waitForPinnedResult(fixture.service(), *request);
-                require(hasSamePixels(pinned, saved),
-                        "pin and save must use identical compacted rasters");
                 const auto copied = waitForResult(
                     [&](QObject* receiver, auto callback) {
                         return fixture.service().requestSelectionClipboard(
@@ -1052,16 +810,6 @@ void compactionOutputsAgree() {
                     },
                     [&](ScreenshotSelectionClipboardResult result) {
                         require(result.isValid(), "compacted clipboard payload");
-                        const auto placement =
-                            decodeScreenshotClipboardPlacement(result.payload.placementBytes());
-                        const auto appearance =
-                            decodeScreenshotClipboardAppearance(result.payload.appearanceBytes());
-                        require(placement && appearance &&
-                                    placement->windowRect == request->geometry.nativeGeometry &&
-                                    appearance->borderAppearance ==
-                                        screenshotSelectionBorderAppearance(selection.size(), style,
-                                                                            options),
-                                "clipboard and pin metadata must agree");
                         return result.image;
                     });
                 require(hasSamePixels(copied, saved),
@@ -1192,95 +940,8 @@ void compactionPreservesSamplingEffects() {
     }
 }
 
-void editablePinSnapshotsRetainCoordinatesAndHistory() {
-    for (const qreal scale : {1.0, 1.25, 2.0}) {
-        for (const QPoint origin : {QPoint(120, 75), QPoint(-90, -60)}) {
-            ScreenshotDisplaySession displays;
-            CapturedDisplayModel display;
-            display.active = true;
-            display.canvasUsesPoints = true;
-            display.backingScale = scale;
-            display.physicalRect = QRect(origin, QSize(80, 60));
-            display.capturedLogicalRect = display.physicalRect;
-            display.canvasRect = display.physicalRect;
-            display.imageSourceCanvasRect = display.physicalRect;
-            display.image = patternedImage(QSize(qRound(80 * scale), qRound(60 * scale)), 6);
-            display.screen = QGuiApplication::primaryScreen();
-            const auto image = display.image;
-            displays.appendDisplay(std::move(display));
-            ScreenshotGeometryMapper geometry;
-            geometry.rebuild(displays);
-            displays.displayAt(0).screen = QGuiApplication::primaryScreen();
-            SnowCanvasRuntime runtime;
-            const auto operation =
-                QStringLiteral(
-                    R"({"version":1,"operations":[{"type":"rectangle","bounds":[%1,%2,30,15],"style":{"fill":[255,0,0,255]}}]})")
-                    .arg(origin.x() + 12)
-                    .arg(origin.y() + 12)
-                    .toUtf8();
-            require(!runtime.applyAnnotationTransaction(operation).isEmpty() &&
-                        !runtime.applyAnnotationTransaction(operation).isEmpty() && runtime.undo(),
-                    "editable source has committed content and a redo branch");
-            ScreenshotExportService service({displays, runtime, geometry});
-            const QRect selection(origin + QPoint(10, 5), QSize(60, 45));
-            ScreenshotResultStyle style{3, 4, Qt::black};
-            style.shadowOffset = QPoint(11, -5);
-            style.borderOffset = QPoint(-9, 6);
-            style.region = ScreenshotRegionGeometry(QRegion(0, 0, 20, 45) + QRect(40, 0, 20, 45));
-            if (origin.x() > 0) {
-                style.borderType = ScreenshotSelectionBorderType::Border;
-                style.borderWidth = 3;
-                style.borderColor = Qt::cyan;
-                style.backgroundOpacityPercent = 25;
-            }
-            const auto annotated = waitForResult(
-                [&](QObject* receiver, auto callback) {
-                    return service.requestSelectionResult(selection, style, receiver,
-                                                          std::move(callback));
-                },
-                [](QImage result) { return result; });
-            SnowCanvasRuntime clean;
-            ScreenshotExportService cleanService({displays, clean, geometry});
-            const auto cleanRequest = cleanService.preparePinnedSelection(selection, style);
-            require(cleanRequest.has_value(), "prepare a styled background reference");
-            const auto expected = waitForPinnedResult(cleanService, *cleanRequest);
-            require(!hasSamePixels(expected, annotated),
-                    "the reference background excludes visible annotations");
-            const auto request = service.prepareEditablePinnedSelection(selection, style);
-            require(request && !request->canvasSession.isEmpty() &&
-                        !request->layoutCompaction.enabled &&
-                        request->contentCanvasRect == QRectF(selection) &&
-                        request->surfaceCanvasRect == cleanRequest->surfaceCanvasRect,
-                    "editable pin uses original coordinates and correct backing resolution");
-            SnowCanvasRuntime imported;
-            require(imported.restoreDocumentSession(request->canvasSession) &&
-                        imported.documentCheckpoint() == runtime.documentCheckpoint() &&
-                        imported.canUndo() && imported.canRedo(),
-                    "editable request contains full document history");
-            const auto actual = waitForPinnedResult(service, *request, nullptr, nullptr, [&] {
-                require(runtime.clearDocumentPreservingViewports(),
-                        "tear down the source document after scheduling the pin");
-                displays.displayAt(0).image = {};
-            });
-            require(hasSamePixels(actual, expected),
-                    "editable pins use the same styled background rendering without annotations");
-            require(image.isDetached(), "completed pin rendering releases the full capture");
-            require(imported.redo() && imported.undo() && imported.undo() &&
-                        !imported.hasDocumentContent(),
-                    "imported history supports redo and undo to an empty canvas");
-        }
-    }
-    ExportFixture fixture;
-    require(!fixture.service().prepareEditablePinnedSelection({}, {}).has_value(),
-            "invalid editable selections are rejected");
-}
-
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
-    if (app.arguments().contains(QStringLiteral("--editable-pin-only"))) {
-        editablePinSnapshotsRetainCoordinatesAndHistory();
-        return EXIT_SUCCESS;
-    }
     if (app.arguments().contains(QStringLiteral("--gap-annotations-only"))) {
         compoundExportsPreserveAnnotationsInGaps();
         return EXIT_SUCCESS;
@@ -1296,7 +957,7 @@ int main(int argc, char** argv) {
         return EXIT_SUCCESS;
     }
     screenshotExportsRetainSrgb();
-    clipboardPlacementMatchesDirectPin();
+    styledClipboardAndResultExportsAgree();
     selectionClipboardSnapshotsExportSettings();
     fractionalDpiExportsPreserveCapturePixels();
     exportWorkerReleasesSharedDerivedContours();
@@ -1307,8 +968,7 @@ int main(int argc, char** argv) {
     pointSelectionRetainsBackingPixelsAndScalesEffects();
     styledClipboardResultRetainsPngTransparency();
     selectionClipboardPreservesEffects();
-    pinnedSelectionMaterializesCompositedImage();
-    pinnedSelectionPreservesFiltersAfterUndoRedo();
+    selectionExportsPreserveFiltersAfterUndoRedo();
     std::cout << "All screenshot export service tests passed\n";
     return EXIT_SUCCESS;
 }

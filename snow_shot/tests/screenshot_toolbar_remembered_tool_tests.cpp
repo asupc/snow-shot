@@ -13,7 +13,6 @@
 #include "snow_shot/presentation/screenshotoverlayinputhandler.h"
 #include "snow_shot/presentation/screenshotoverlayshortcutcontroller.h"
 #include "snow_shot/presentation/screenshotselectionmodel.h"
-#include "snow_shot/presentation/screenshottoolbarpresentationstatefactory.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
 #include "snow_shot/presentation/screenshottoolbarcommands.h"
 #include "snow_shot/presentation/screenshottoolbarwindow.h"
@@ -88,11 +87,9 @@ class RecordingToolbarCommands : public ScreenshotToolbarCommandSink {
     void setWatermarkConfigFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void previewWatermarkFromToolbar(const SnowCanvasWatermarkConfig&) override {}
     void setFilterStyleFromToolbar(const SnowCanvasFilterStyle&, quint32) override {}
-    void setOcrTool() override {}
     void startScrollingScreenshot() override {
         ++scrollingRequests;
     }
-    void pinSelectionToScreen() override {}
     void cancelCapture() override {}
     void copySelectionToClipboard() override {}
     void startScreenRecording() override {}
@@ -386,7 +383,7 @@ void repeatedToolsReachMoveCommand() {
     ScreenshotToolbarWindow window(commands);
     commands.toolbar = &window;
     auto* palette = window.palette();
-    for (const Tool tool : {Tool::Select, Tool::Shape, Tool::Ocr, Tool::Move}) {
+    for (const Tool tool : {Tool::Select, Tool::Shape, Tool::Move}) {
         palette->setActiveTool(tool);
         const int previousMoves = commands.moveToolCount;
         const int previousSelects = commands.selectToolCount;
@@ -603,10 +600,9 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
     const auto drawingLayout = toolbarSettings.layout(drawingKind);
     const auto actionLayout = toolbarSettings.layout(actionKind);
 
-    for (const QString& id :
-         {QStringLiteral("shape"), QStringLiteral("text_recognition"),
-          QStringLiteral("qr_code_recognition"), QStringLiteral("copy_to_clipboard"),
-          QStringLiteral("video_recording")}) {
+    for (const QString& id : {QStringLiteral("shape"), QStringLiteral("qr_code_recognition"),
+                              QStringLiteral("copy_to_clipboard"),
+                              QStringLiteral("video_recording")}) {
         ScreenshotCaptureState capture;
         capture.sessionState = ScreenshotSessionState::OverlayVisible;
         ScreenshotDisplaySession displays;
@@ -642,11 +638,6 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
                 }
                 RecordingToolbarCommands::setCanvasTool(tool);
             }
-            void setOcrTool() override {
-                checkCommitted();
-                interaction.setOcrTool();
-                toolbar->setActiveTool(Tool::Ocr);
-            }
             void setQrTool() override {
                 checkCommitted();
                 interaction.setQrTool();
@@ -669,10 +660,7 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
         int presentations = 0;
         int confirmations = 0;
         int preparations = 0;
-        const auto refreshAvailability = [&] {
-            window.setRecognitionEnabled(
-                makeScreenshotToolbarPresentationState(interaction, selection).ocrAvailable);
-        };
+        const auto refreshAvailability = [&] { window.setRecognitionEnabled(true); };
         ScreenshotOverlayInputActions actions;
         actions.mainToolbarVisible = [&] { return window.isVisible(); };
         actions.canActivateDrawingShortcut = [&](const QString& tool) {
@@ -744,13 +732,6 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
             QCoreApplication::sendEvent(&receiver, &event);
             return event.isAccepted();
         };
-        if (recognition && !captureAction && id == QStringLiteral("text_recognition")) {
-            selection.setSelectionRect(QRectF(0, 0, 3841, 2160));
-            require(!dispatch() && interaction.selecting() && preparations == 0 &&
-                        commands.calls == 0 && presentations == 0,
-                    "oversized recognition selection must remain untouched");
-            selection.setSelectionRect(QRectF(10, 20, 80, 60));
-        }
         intelligent.beginPress(QPointF(30, 40), selection.normalizedSelection());
         if (captureAction)
             handler.handleMouseRelease(nullptr, QPointF(30, 40));
@@ -768,8 +749,7 @@ void selectionShortcutsReachToolbarCommands(bool hiddenTools = false, bool captu
             require(window.palette()->activeTool() == Tool::Shape,
                     "remembered shape must not toggle off an explicitly requested shape");
         if (recognition) {
-            const Tool expected = id == QStringLiteral("text_recognition") ? Tool::Ocr : Tool::Qr;
-            require(window.palette()->activeTool() == expected,
+            require(window.palette()->activeTool() == Tool::Qr,
                     "the toolbar must retain the exact requested recognition tool");
         }
         if (completion)

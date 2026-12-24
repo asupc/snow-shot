@@ -336,18 +336,6 @@
             <translation>控制鍵</translation>
         </message>
         <message>
-            <source>Convert to HTML</source>
-            <translation>轉換為 HTML</translation>
-        </message>
-        <message>
-            <source>Convert to Markdown</source>
-            <translation>轉換為 Markdown</translation>
-        </message>
-        <message>
-            <source>Copy immediately after recognition</source>
-            <translation>辨識後立即複製</translation>
-        </message>
-        <message>
             <source>Copy recording</source>
             <translation>複製錄製內容</translation>
         </message>
@@ -420,14 +408,6 @@
             <translation>小數位數</translation>
         </message>
         <message>
-            <source>Dedicated Models</source>
-            <translation>專用模型</translation>
-        </message>
-        <message>
-            <source>Dedicated model</source>
-            <translation>專用模型</translation>
-        </message>
-        <message>
             <source>Default</source>
             <translation>預設</translation>
         </message>
@@ -490,14 +470,6 @@
         <message>
             <source>Distribute vertically</source>
             <translation>垂直分佈</translation>
-        </message>
-        <message>
-            <source>Document Recognition Model</source>
-            <translation>文件辨識模型</translation>
-        </message>
-        <message>
-            <source>Document recognition</source>
-            <translation>文件辨識</translation>
         </message>
         <message>
             <source>Dotted arrow line</source>
@@ -644,10 +616,6 @@
             <translation>字型</translation>
         </message>
         <message>
-            <source>Formatting</source>
-            <translation>格式</translation>
-        </message>
-        <message>
             <source>Freehand region</source>
             <translation>自由繪製區域</translation>
         </message>
@@ -708,14 +676,6 @@
             <translation>醒目提示描邊寬度 %1 像素</translation>
         </message>
         <message>
-            <source>Horizontal crop</source>
-            <translation>水平裁切</translation>
-        </message>
-        <message>
-            <source>Horizontal expansion</source>
-            <translation>水平擴展</translation>
-        </message>
-        <message>
             <source>Horizontal scrolling</source>
             <translation>水平捲動</translation>
         </message>
@@ -726,14 +686,6 @@
         <message>
             <source>Image</source>
             <translation>影像</translation>
-        </message>
-        <message>
-            <source>Image editing</source>
-            <translation>影像編輯</translation>
-        </message>
-        <message>
-            <source>Image splitting</source>
-            <translation>影像分割</translation>
         </message>
         <message>
             <source>Integers</source>
@@ -748,10 +700,6 @@
             <translation>斜體</translation>
         </message>
         <message>
-            <source>Jump to translation page</source>
-            <translation>跳轉至翻譯頁面</translation>
-        </message>
-        <message>
             <source>Keyboard background color</source>
             <translation>鍵盤背景顏色</translation>
         </message>
@@ -762,18 +710,6 @@
         <message>
             <source>Keyboard size</source>
             <translation>鍵盤大小</translation>
-        </message>
-        <message>
-            <source>Korean</source>
-            <translation>韓語</translation>
-        </message>
-        <message>
-            <source>LaTeX formula recognition</source>
-            <translation>LaTeX 公式辨識</translation>
-        </message>
-        <message>
-            <source>LaTeX-specific model</source>
-            <translation>LaTeX 專用模型</translation>
         </message>
         <message>
             <source>Laser pointer</source>
@@ -852,10 +788,6 @@
             <translation>遮罩顏色 %1</translation>
         </message>
         <message>
-            <source>Merge cells</source>
-            <translation>合併儲存格</translation>
-        </message>
-        <message>
             <source>Message box</source>
             <translation>訊息框</translation>
         </message>
@@ -932,18 +864,6 @@
             <translation>垂直移動選取範圍（按住並拖曳）</translation>
         </message>
         <message>
-            <source>Multilingual</source>
-            <translation>多語言</translation>
-        </message>
-        <message>
-            <source>Multilingual (Accurate)</source>
-            <translation>多語言（精準）</translation>
-        </message>
-        <message>
-            <source>Multilingual (Fast)</source>
-            <translation>多語言（快速）</translation>
-        </message>
-        <message>
             <source>No fill</source>
             <translation>無填滿</translation>
         </message>
@@ -972,16 +892,8 @@
             <translation>不透明度</translation>
         </message>
         <message>
-            <source>Open document file</source>
-            <translation>開啟文件檔案</translation>
-        </message>
-        <message>
             <source>Open recording folder</source>
             <translation>開啟錄製資料夾</translation>
-        </message>
-        <message>
-            <source>Open spreadsheet file</source>
-            <translation>開啟試算表檔案</translation>
         </message>
         <message>
             <source>Optimize full-screen recording</source>
@@ -1010,14 +922,6 @@
         <message>
             <source>Pick color from canvas</source>
             <translation>從畫布擷取顏色</translation>
-        </message>
-        <message>
-            <source>Pin to screen</source>
-            <translation>固定到螢幕</translation>
-        </message>
-        <message>
-            <source>Pin window to screen</source>
-            <translation>固定視窗到螢幕</translation>
         </message>
         <message>
             <source>Plain shaft</source>
@@ -1060,10 +964,6 @@
             <translation>進度條大小</translation>
         </message>
         <message>
-            <source>Punctuation</source>
-            <translation>標點符號</translation>
-        </message>
-        <message>
             <source>Quick save</source>
             <translation>快速儲存</translation>
         </message>
@@ -1074,14 +974,6 @@
         <message>
             <source>Recapture</source>
             <translation>重新截圖</translation>
-        </message>
-        <message>
-            <source>Recognition model</source>
-            <translation>辨識模型</translation>
-        </message>
-        <message>
-            <source>Recognition: %1</source>
-            <translation>辨識：%1</translation>
         </message>
         <message>
             <source>Record microphone</source>
@@ -1176,10 +1068,6 @@
             <translation>羅馬數字</translation>
         </message>
         <message>
-            <source>Russian</source>
-            <translation>俄語</translation>
-        </message>
-        <message>
             <source>Save as file</source>
             <translation>儲存為檔案</translation>
         </message>
@@ -1198,10 +1086,6 @@
         <message>
             <source>Select elements</source>
             <translation>選取元素</translation>
-        </message>
-        <message>
-            <source>Selected model (%1)</source>
-            <translation>已選模型（%1）</translation>
         </message>
         <message>
             <source>Selection background opacity</source>
@@ -1296,10 +1180,6 @@
             <translation>在錄製中顯示按鍵</translation>
         </message>
         <message>
-            <source>Show original image</source>
-            <translation>顯示原圖</translation>
-        </message>
-        <message>
             <source>Show playback time</source>
             <translation>顯示播放時間</translation>
         </message>
@@ -1314,10 +1194,6 @@
         <message>
             <source>Smooth movement</source>
             <translation>平滑移動</translation>
-        </message>
-        <message>
-            <source>Snow Shot visual understanding</source>
-            <translation>Snow Shot 視覺理解</translation>
         </message>
         <message>
             <source>Solid arrow line</source>
@@ -1362,10 +1238,6 @@
         <message>
             <source>Speech bubble</source>
             <translation>對話氣泡</translation>
-        </message>
-        <message>
-            <source>Split cells</source>
-            <translation>分割儲存格</translation>
         </message>
         <message>
             <source>Spotlight</source>
@@ -1508,24 +1380,12 @@
             <translation>符號寬度 %1（%2 像素）</translation>
         </message>
         <message>
-            <source>Table recognition</source>
-            <translation>表格辨識</translation>
-        </message>
-        <message>
-            <source>Table-specific model</source>
-            <translation>表格專用模型</translation>
-        </message>
-        <message>
             <source>Tapered shaft</source>
             <translation>漸寬箭桿</translation>
         </message>
         <message>
             <source>Tapered shafts support standard, triangle, triangle outline, and indented triangle arrowheads</source>
             <translation>漸寬箭桿支援標準、三角形、空心三角形和內凹三角形箭頭</translation>
-        </message>
-        <message>
-            <source>Target language</source>
-            <translation>目標語言</translation>
         </message>
         <message>
             <source>Template</source>
@@ -1612,24 +1472,8 @@
             <translation>文字描邊寬度 %1 像素</translation>
         </message>
         <message>
-            <source>Text recognition</source>
-            <translation>文字辨識</translation>
-        </message>
-        <message>
-            <source>Text translation</source>
-            <translation>文字翻譯</translation>
-        </message>
-        <message>
             <source>Thought bubble</source>
             <translation>思考氣泡</translation>
-        </message>
-        <message>
-            <source>Translation service</source>
-            <translation>翻譯服務</translation>
-        </message>
-        <message>
-            <source>Translation settings</source>
-            <translation>翻譯設定</translation>
         </message>
         <message>
             <source>Transparent</source>
@@ -1644,28 +1488,12 @@
             <translation>復原</translation>
         </message>
         <message>
-            <source>Upload to cloud</source>
-            <translation>上傳至雲端</translation>
-        </message>
-        <message>
             <source>Uppercase letters</source>
             <translation>大寫字母</translation>
         </message>
         <message>
-            <source>Vertical crop</source>
-            <translation>垂直裁切</translation>
-        </message>
-        <message>
-            <source>Vertical expansion</source>
-            <translation>垂直擴展</translation>
-        </message>
-        <message>
             <source>Vertical scrolling</source>
             <translation>垂直捲動</translation>
-        </message>
-        <message>
-            <source>Vision model</source>
-            <translation>視覺模型</translation>
         </message>
         <message>
             <source>Watermark</source>

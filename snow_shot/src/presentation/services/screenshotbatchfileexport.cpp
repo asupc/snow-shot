@@ -172,7 +172,7 @@ struct ScreenshotBatchFileExport::Output {
             result.savedPath = targets.first();
             return result;
         }
-        return fileFailure(QCoreApplication::translate("ScreenshotPinnedWindow",
+        return fileFailure(QCoreApplication::translate("ScreenshotExportArtifact",
                                                        "No available output filename was found"),
                            cancel);
     }

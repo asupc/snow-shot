@@ -46,6 +46,10 @@
             <translation>Источник изображения недоступен</translation>
         </message>
         <message>
+            <source>No available output filename was found</source>
+            <translation>Не удалось подобрать доступное имя файла</translation>
+        </message>
+        <message>
             <source>The image save directory is not configured</source>
             <translation>Каталог сохранения изображений не задан</translation>
         </message>

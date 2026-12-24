@@ -180,11 +180,18 @@
         </message>
     </context>
     <context>
-        <name>MainWindow</name>
+        <name>MainContentHeaderWidget</name>
         <message>
-            <source>Failed to retrieve selected text</source>
-            <translation>Failed to retrieve selected text</translation>
+            <source>Live preview</source>
+            <translation>Live preview</translation>
         </message>
+        <message>
+            <source>Show or hide the live preview panel</source>
+            <translation>Show or hide the live preview panel</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainWindow</name>
         <message>
             <source>Grant the required permission to continue</source>
             <translation>Grant the required permission to continue</translation>
@@ -195,10 +202,6 @@
         <message>
             <source>%1 cannot be registered as a global shortcut, try another key</source>
             <translation>%1 cannot be registered as a global shortcut, try another key</translation>
-        </message>
-        <message>
-            <source>%1 cannot be used as a pinned window shortcut, try another key</source>
-            <translation>%1 cannot be used as a pinned window shortcut, try another key</translation>
         </message>
         <message>
             <source>%1 cannot be used as a recording shortcut, try another key</source>
@@ -237,16 +240,8 @@
             <translation>Invalid annotation shortcut</translation>
         </message>
         <message>
-            <source>Invalid context menu access key</source>
-            <translation>Invalid context menu access key</translation>
-        </message>
-        <message>
             <source>Invalid global shortcut</source>
             <translation>Invalid global shortcut</translation>
-        </message>
-        <message>
-            <source>Invalid pinned window shortcut</source>
-            <translation>Invalid pinned window shortcut</translation>
         </message>
         <message>
             <source>Invalid recording shortcut</source>
@@ -257,24 +252,12 @@
             <translation>Invalid screenshot shortcut</translation>
         </message>
         <message>
-            <source>Press a letter or digit</source>
-            <translation>Press a letter or digit</translation>
-        </message>
-        <message>
             <source>Press a shortcut</source>
             <translation>Press a shortcut</translation>
         </message>
         <message>
-            <source>This context menu access key is already assigned</source>
-            <translation>This context menu access key is already assigned</translation>
-        </message>
-        <message>
             <source>This key cannot be registered as a global shortcut, try another key</source>
             <translation>This key cannot be registered as a global shortcut, try another key</translation>
-        </message>
-        <message>
-            <source>This key cannot be used as a pinned window shortcut, try another key</source>
-            <translation>This key cannot be used as a pinned window shortcut, try another key</translation>
         </message>
         <message>
             <source>This key cannot be used as a recording shortcut, try another key</source>
@@ -299,10 +282,6 @@
         <message>
             <source>Unsupported key</source>
             <translation>Unsupported key</translation>
-        </message>
-        <message>
-            <source>Use one letter (A–Z) or digit (0–9) without modifier keys</source>
-            <translation>Use one letter (A–Z) or digit (0–9) without modifier keys</translation>
         </message>
     </context>
     <context>
@@ -353,24 +332,13 @@
             <source>Search function</source>
             <translation>Search function</translation>
         </message>
-    </context>
-    <context>
-        <name>SystemTrayController</name>
         <message>
-            <source>Delete empty groups</source>
-            <translation>Delete empty groups</translation>
+            <source>Switch to dark theme</source>
+            <translation>Switch to dark theme</translation>
         </message>
         <message>
-            <source>Delete specified group</source>
-            <translation>Delete specified group</translation>
-        </message>
-        <message>
-            <source>New group</source>
-            <translation>New group</translation>
-        </message>
-        <message>
-            <source>Window group: %1</source>
-            <translation>Window group: %1</translation>
+            <source>Switch to light theme</source>
+            <translation>Switch to light theme</translation>
         </message>
     </context>
     <context>
@@ -395,44 +363,12 @@
     <context>
         <name>snow_shot::app::ApplicationController</name>
         <message>
-            <source>%1 %2 is available. Open About for update options</source>
-            <translation>%1 %2 is available. Open About for update options</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update %1</source>
-            <translation>An update is ready. Open About to restart and update %1</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update Snow Shot</source>
-            <translation>An update is ready. Open About to restart and update Snow Shot</translation>
-        </message>
-        <message>
-            <source>Could not pin selected files to screen</source>
-            <translation>Could not pin selected files to screen</translation>
-        </message>
-        <message>
             <source>Finish capturing, recording, or exporting before changing storage</source>
             <translation>Finish capturing, recording, or exporting before changing storage</translation>
         </message>
         <message>
-            <source>Finish capturing, recording, or exporting before updating</source>
-            <translation>Finish capturing, recording, or exporting before updating</translation>
-        </message>
-        <message>
             <source>Restart failed</source>
             <translation>Restart failed</translation>
-        </message>
-        <message>
-            <source>Snow Shot %1 is available. Open About for update options</source>
-            <translation>Snow Shot %1 is available. Open About for update options</translation>
-        </message>
-        <message>
-            <source>The selected file path is invalid</source>
-            <translation>The selected file path is invalid</translation>
-        </message>
-        <message>
-            <source>Your settings could not be saved. Please retry before updating</source>
-            <translation>Your settings could not be saved. Please retry before updating</translation>
         </message>
     </context>
     <context>

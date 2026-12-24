@@ -228,22 +228,6 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
         }
 
         QJsonValue raw = currentOverlay.value(entry.key);
-        if (mutateDocument && schemaVersion < 6 && raw == QStringLiteral("dedicated") &&
-            (entry.key == QStringLiteral("screenshot_table/model") ||
-             entry.key == QStringLiteral("screenshot_latex/model"))) {
-            raw = defaultValue;
-        }
-        bool migratedDestroyShortcut = false;
-        if (entry.key == QStringLiteral("pin_to_screen_shortcuts/destroy_window") &&
-            mutateDocument && schemaVersion < 3) {
-            const auto previousDefault =
-                ConfigurationSchema::normalize(entry.key, QJsonArray{QStringLiteral("Ctrl+Esc")});
-            const auto stored = ConfigurationSchema::normalize(entry.key, raw);
-            if (stored.valid && stored.value == previousDefault.value) {
-                raw = entry.defaultValue;
-                migratedDestroyShortcut = true;
-            }
-        }
         const auto normalized = ConfigurationSchema::normalize(
             entry.key, raw, ConfigurationSchema::UnmappedShortcuts::PreserveForMigration);
         if (!normalized.valid) {
@@ -263,9 +247,9 @@ MaterializedConfiguration materializeConfiguration(const QMap<QString, QJsonValu
         const bool migratedLegacyValue =
             !overlay.contains(entry.key) || overlay.value(entry.key) != raw;
         if (mutateDocument &&
-            (replaceAll || normalized.changed || migratedDestroyShortcut || migratedLegacyValue)) {
+            (replaceAll || normalized.changed || migratedLegacyValue)) {
             insertPath(&result.document, entry.key, normalized.value);
-            if ((normalized.changed || migratedDestroyShortcut || migratedLegacyValue) &&
+            if ((normalized.changed || migratedLegacyValue) &&
                 !replaceAll) {
                 result.dirty = true;
             }

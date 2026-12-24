@@ -1411,7 +1411,7 @@ void applicationEnterRecorderUnifiesBothKeys() {
 #endif
     using Scope = ShortcutKeyRowConfig::ValidationScope;
     for (const auto scope : {Scope::ScreenshotShortcut, Scope::DrawingShortcut,
-                             Scope::PinnedWindowShortcut, Scope::RecordingShortcut}) {
+                             Scope::RecordingShortcut}) {
         for (const bool keypad : {false, true}) {
             PrintScreenRecordingSession session(scope);
             session.key(QEvent::KeyPress, keypad ? Qt::Key_Enter : Qt::Key_Return,
@@ -1489,7 +1489,7 @@ bool sendNativeRecorderMessage(QWidget* window, UINT message, Qt::KeyboardModifi
 void localShortcutRecordersUseOnlyNormalKeyEvents() {
     using Scope = ShortcutKeyRowConfig::ValidationScope;
     for (const Scope scope : {Scope::ScreenshotShortcut, Scope::DrawingShortcut,
-                              Scope::PinnedWindowShortcut, Scope::RecordingShortcut}) {
+                              Scope::RecordingShortcut}) {
         PrintScreenRecordingSession session(scope);
         for (int recording = 0; recording < 2; ++recording) {
             session.validated.clear();
@@ -1575,7 +1575,7 @@ void shortcutRecordersOwnFocusNavigationKeysWhileRecording() {
     };
     for (const Scope scope :
          {Scope::GlobalShortcut, Scope::ScreenshotShortcut, Scope::DrawingShortcut,
-          Scope::PinnedWindowShortcut, Scope::RecordingShortcut}) {
+          Scope::RecordingShortcut}) {
         for (const Entry entry : {Entry::Empty, Entry::Existing, Entry::Added}) {
             PrintScreenRecordingSession session(
                 scope, entry == Entry::Empty ? QStringList() : QStringList{QStringLiteral("F3")});

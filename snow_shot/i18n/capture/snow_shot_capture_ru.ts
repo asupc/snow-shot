@@ -30,14 +30,6 @@
     <context>
         <name>ScreenshotController</name>
         <message>
-            <source>Allow Snow Shot to access Finder in System Settings &gt; Privacy &amp; Security &gt; Automation, then try again</source>
-            <translation>Разрешите Snow Shot доступ к Finder в разделе «Системные настройки &gt; Конфиденциальность и безопасность &gt; Автоматизация» и повторите попытку</translation>
-        </message>
-        <message>
-            <source>Barcode content copied to clipboard</source>
-            <translation>Содержимое штрихкода скопировано в буфер обмена</translation>
-        </message>
-        <message>
             <source>Cancel</source>
             <translation>Отмена</translation>
         </message>
@@ -46,28 +38,12 @@
             <translation>Захватывать интерфейс при скриншоте с прокруткой</translation>
         </message>
         <message>
-            <source>Copy and end screenshot</source>
-            <translation>Копировать и завершить скриншот</translation>
-        </message>
-        <message>
-            <source>Copy recognized text and end screenshot</source>
-            <translation>Копировать распознанный текст и завершить скриншот</translation>
-        </message>
-        <message>
             <source>Could not insert the annotation template</source>
             <translation>Не удалось вставить шаблон разметки</translation>
         </message>
         <message>
-            <source>Could not read the selected files from Finder. Please try again</source>
-            <translation>Не удалось прочитать выбранные файлы из Finder. Повторите попытку</translation>
-        </message>
-        <message>
             <source>Could not recapture the screen</source>
             <translation>Не удалось повторно захватить экран</translation>
-        </message>
-        <message>
-            <source>Document copied to clipboard</source>
-            <translation>Документ скопирован в буфер обмена</translation>
         </message>
         <message>
             <source>Exit</source>
@@ -76,18 +52,6 @@
         <message>
             <source>Exit screenshot?</source>
             <translation>Выйти из режима скриншота?</translation>
-        </message>
-        <message>
-            <source>Finder is unavailable. Open Finder and try again</source>
-            <translation>Finder недоступен. Откройте Finder и повторите попытку</translation>
-        </message>
-        <message>
-            <source>Finder took too long to return the selected files. Please try again</source>
-            <translation>Finder слишком долго не возвращал выбранные файлы. Повторите попытку</translation>
-        </message>
-        <message>
-            <source>HTML copied to clipboard</source>
-            <translation>HTML скопирован в буфер обмена</translation>
         </message>
         <message>
             <source>Hide interface</source>
@@ -102,72 +66,12 @@
             <translation>Я использую удалённый рабочий стол</translation>
         </message>
         <message>
-            <source>LaTeX formula copied to clipboard</source>
-            <translation>Формула LaTeX скопирована в буфер обмена</translation>
-        </message>
-        <message>
-            <source>Live window display could not be initialized</source>
-            <translation>Не удалось инициализировать показ окна в реальном времени</translation>
-        </message>
-        <message>
-            <source>Markdown copied to clipboard</source>
-            <translation>Markdown скопирован в буфер обмена</translation>
-        </message>
-        <message>
-            <source>No HTML content recognized</source>
-            <translation>Содержимое HTML не распознано</translation>
-        </message>
-        <message>
-            <source>No LaTeX formula recognized</source>
-            <translation>Формула LaTeX не распознана</translation>
-        </message>
-        <message>
-            <source>No Markdown content recognized</source>
-            <translation>Содержимое Markdown не распознано</translation>
-        </message>
-        <message>
-            <source>No barcode recognized</source>
-            <translation>Штрихкод не распознан</translation>
-        </message>
-        <message>
-            <source>No capturable window was found in the selection</source>
-            <translation>В выделенной области не найдено окно для захвата</translation>
-        </message>
-        <message>
-            <source>No document recognized</source>
-            <translation>Документ не распознан</translation>
-        </message>
-        <message>
-            <source>No recognition result is available to copy</source>
-            <translation>Нет результата распознавания для копирования</translation>
-        </message>
-        <message>
-            <source>No table recognized</source>
-            <translation>Таблица не распознана</translation>
-        </message>
-        <message>
-            <source>No text recognized</source>
-            <translation>Текст не распознан</translation>
-        </message>
-        <message>
-            <source>Preparing cloud upload...</source>
-            <translation>Подготовка к загрузке в облако…</translation>
-        </message>
-        <message>
-            <source>Save recognition result</source>
-            <translation>Сохранить результат распознавания</translation>
-        </message>
-        <message>
             <source>Save screenshot</source>
             <translation>Сохранить скриншот</translation>
         </message>
         <message>
             <source>Screenshot copied to clipboard</source>
             <translation>Снимок скопирован в буфер обмена</translation>
-        </message>
-        <message>
-            <source>Screenshot pinned to screen</source>
-            <translation>Снимок закреплён на экране</translation>
         </message>
         <message>
             <source>Screenshot saved</source>
@@ -186,36 +90,8 @@
             <translation>Умное выделение сейчас работает в режиме окна. Включите доступ «Универсальный доступ» в настройках скриншотов, чтобы выбирать элементы окна</translation>
         </message>
         <message>
-            <source>Table copied to clipboard</source>
-            <translation>Таблица скопирована в буфер обмена</translation>
-        </message>
-        <message>
-            <source>Text copied to clipboard</source>
-            <translation>Текст скопирован в буфер обмена</translation>
-        </message>
-        <message>
-            <source>The clipboard content could not be pinned</source>
-            <translation>Не удалось закрепить содержимое буфера обмена на экране</translation>
-        </message>
-        <message>
-            <source>The clipboard content could not be pinned: %1</source>
-            <translation>Не удалось закрепить содержимое буфера обмена на экране: %1</translation>
-        </message>
-        <message>
-            <source>The clipboard does not contain content that can be pinned</source>
-            <translation>В буфере обмена нет содержимого, которое можно закрепить на экране</translation>
-        </message>
-        <message>
             <source>The clipboard export directory could not be locked</source>
             <translation>Не удалось заблокировать каталог экспорта буфера обмена</translation>
-        </message>
-        <message>
-            <source>The clipboard pin could not be presented</source>
-            <translation>Не удалось показать закреплённое содержимое буфера обмена</translation>
-        </message>
-        <message>
-            <source>The clipboard pin queue is full</source>
-            <translation>Очередь закрепления содержимого буфера обмена заполнена</translation>
         </message>
         <message>
             <source>The current selection may capture the screenshot toolbar or the scrolling screenshot thumbnail preview. Exclude these elements from the scrolling screenshot? If you’re using Remote Desktop, excluding them may make them disappear from your view and prevent you from using them.</source>
@@ -224,30 +100,6 @@
         <message>
             <source>The display configuration changed during capture</source>
             <translation>Во время съёмки изменилась конфигурация экранов</translation>
-        </message>
-        <message>
-            <source>The dropped content could not be opened</source>
-            <translation>Не удалось открыть перетащенные данные</translation>
-        </message>
-        <message>
-            <source>The dropped content could not be queued</source>
-            <translation>Не удалось поставить перетащенные данные в очередь</translation>
-        </message>
-        <message>
-            <source>The pin window could not be opened</source>
-            <translation>Не удалось открыть окно закреплённого снимка</translation>
-        </message>
-        <message>
-            <source>The pinned window could not be restored</source>
-            <translation>Не удалось восстановить закреплённое окно</translation>
-        </message>
-        <message>
-            <source>The pinned windows could not be hidden</source>
-            <translation>Не удалось скрыть закреплённые окна</translation>
-        </message>
-        <message>
-            <source>The recognition result could not be saved: %1</source>
-            <translation>Не удалось сохранить результат распознавания: %1</translation>
         </message>
         <message>
             <source>The screen could not be captured</source>
@@ -260,14 +112,6 @@
         <message>
             <source>The screenshot could not be copied to the clipboard</source>
             <translation>Не удалось скопировать снимок в буфер обмена</translation>
-        </message>
-        <message>
-            <source>The screenshot could not be opened in Image editing</source>
-            <translation>Не удалось открыть снимок экрана в редакторе изображений</translation>
-        </message>
-        <message>
-            <source>The screenshot could not be pinned</source>
-            <translation>Не удалось закрепить скриншот на экране</translation>
         </message>
         <message>
             <source>The screenshot could not be prepared for saving</source>
@@ -286,47 +130,16 @@
             <translation>Очередь экспорта скриншотов заполнена</translation>
         </message>
         <message>
-            <source>The scrolling screenshot could not be pinned</source>
-            <translation>Не удалось закрепить скриншот с прокруткой на экране</translation>
-        </message>
-        <message>
             <source>The scrolling screenshot could not be prepared</source>
             <translation>Не удалось подготовить скриншот с прокруткой</translation>
-        </message>
-        <message>
-            <source>The selected screenshot could not be pinned</source>
-            <translation>Не удалось закрепить выбранный снимок на экране</translation>
-        </message>
-        <message>
-            <source>This screenshot cannot be pinned</source>
-            <translation>Этот скриншот нельзя закрепить на экране</translation>
-        </message>
-        <message>
-            <source>Translation results copied to clipboard</source>
-            <translation>Результаты перевода скопированы в буфер обмена</translation>
         </message>
         <message>
             <source>Unable to save scrolling screenshot settings</source>
             <translation>Не удалось сохранить настройки скриншота с прокруткой</translation>
         </message>
         <message>
-            <source>Uploading to cloud... %1%</source>
-            <translation>Загрузка в облако… %1%</translation>
-        </message>
-        <message>
-            <source>With this option enabled, starting text recognition in the screenshot window will immediately end the current screenshot session. Once recognition is complete, the recognized text will be copied to the clipboard. You can change this behavior later under “Auto execute after text recognition” in the screenshot settings.</source>
-            <translation>Если включить эту опцию, запуск распознавания текста в окне скриншота сразу завершит текущий сеанс съёмки. После распознавания текст будет скопирован в буфер обмена. Вы можете изменить это поведение позже в настройках скриншота в разделе «Автоматически выполнять после распознавания текста».</translation>
-        </message>
-        <message>
             <source>Your current screenshot will be discarded</source>
             <translation>Текущий скриншот не будет сохранён</translation>
-        </message>
-    </context>
-    <context>
-        <name>ScreenshotOverlayWindow</name>
-        <message>
-            <source>Loading screenshot history</source>
-            <translation>Загрузка истории скриншотов</translation>
         </message>
     </context>
     <context>
@@ -707,10 +520,6 @@
             <translation>Переключить уровень элемента</translation>
         </message>
         <message>
-            <source>Switch screenshot history</source>
-            <translation>Переключиться между записями истории скриншотов</translation>
-        </message>
-        <message>
             <source>Vertical scroll</source>
             <translation>Вертикальная прокрутка</translation>
         </message>
@@ -735,10 +544,6 @@
         <message>
             <source>The clipboard write operation could not be queued</source>
             <translation>Не удалось поставить операцию записи в буфер обмена в очередь</translation>
-        </message>
-        <message>
-            <source>The history write operation could not be queued</source>
-            <translation>Не удалось поставить операцию записи истории в очередь</translation>
         </message>
     </context>
 </TS>

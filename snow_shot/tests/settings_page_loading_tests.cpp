@@ -11,7 +11,6 @@
 #include "widgets/descriptions.h"
 #include "widgets/modal.h"
 #include "snow_shot/presentation/styles/thememanager.h"
-#include "snow_shot/presentation/screenshotclipboardcontent.h"
 #include "snow_shot/storage/applicationstorage.h"
 #include "snow_shot/storage/configurationarchive.h"
 #include "widgets/scroll_area.h"
@@ -28,7 +27,6 @@
 #include "snow_shot/storage/configurationschema.h"
 #include "snow_shot/storage/configurationstore.h"
 #include "snow_shot/storage/settingsadapters.h"
-#include "snow_shot/presentation/components/shortcutkeyrow.h"
 
 #include <QApplication>
 #include <QDir>
@@ -337,8 +335,7 @@ void toolbarReorderingKeepsPageStable(const settings::SettingsRegistry& registry
          {Fixture{Kind::DrawingTools, "interface.toolbar.drawing-toolbar-editor"},
           Fixture{Kind::ActionTools, "interface.screenshot.screenshot-toolbar-editor"},
           Fixture{Kind::RecordingActionTools,
-                  "interface.screen-recording.recording-toolbar-editor"},
-          Fixture{Kind::PinnedActionTools, "interface.pin-to-screen.pinned-toolbar-editor"}}) {
+                  "interface.screen-recording.recording-toolbar-editor"}}) {
         const QString fieldId = QString::fromLatin1(fixture.fieldId);
         const auto* descriptor = registry.field(fieldId);
         require(descriptor != nullptr, "toolbar stability field is registered");
@@ -394,12 +391,15 @@ void settingsRowsHaveOnlySectionSpacing(const settings::SettingsRegistry& regist
     const auto metric =
         snow_shot::presentation::styles::ThemeManager::instance().themeColorScheme().metricAlias;
     const auto verifyRows = [&] {
-        QWidget* previous = nullptr;
+        QWidget* previousFrame = nullptr;
         for (const QString& id :
              {QStringLiteral("interface.theme"), QStringLiteral("interface.theme-primary-color")}) {
             auto* row = page.findChild<QWidget*>(
                 settings::generatedObjectName(QStringLiteral("settings-item"), id));
             require(row != nullptr, "general settings row exists");
+            auto* frame = row->parentWidget();
+            require(frame != nullptr && frame->objectName() == QStringLiteral("settingsRowFrame"),
+                    "settings rows sit inside section plate row frames");
             auto* field =
                 row->findChild<snow_shot::presentation::components::form_fields::FormField*>();
             require(field != nullptr, "general settings row uses the shared field");
@@ -418,11 +418,14 @@ void settingsRowsHaveOnlySectionSpacing(const settings::SettingsRegistry& regist
             require(
                 row->height() == qMax(copyHeight, field->controlWidget()->height()),
                 "settings rows fit their wrapped copy and control without a form bottom margin");
-            if (previous) {
-                require(row->y() - previous->y() - previous->height() == metric.paddingLG,
-                        "the settings section alone owns spacing between its rows");
+            if (previousFrame != nullptr) {
+                require(frame->mapTo(&page, QPoint(0, 0)).y() -
+                                    previousFrame->mapTo(&page, QPoint(0, 0)).y() -
+                                    previousFrame->height() ==
+                                0,
+                        "rows inside a settings plate are separated by hairlines without gaps");
             }
-            previous = row;
+            previousFrame = frame;
         }
     };
     verifyRows();
@@ -789,148 +792,6 @@ bool hasSelectableOption(const QAbstractItemModel* model) {
     return false;
 }
 
-void pinnedTextColorsFollowApplicationPalette(const settings::SettingsRegistry& registry,
-                                              settings::SettingsRuntimeSession& session) {
-    namespace storage = snow_shot::storage;
-    using snow_shot::presentation::styles::ThemeMode;
-    auto& theme = snow_shot::presentation::styles::ThemeManager::instance();
-    const auto originalMode = theme.themeMode();
-    theme.setThemeMode(ThemeMode::FollowSystem);
-    const QPalette originalPalette = QApplication::palette();
-    require(session.reset(settings::SettingsSectionReset::PinTextStyle),
-            "start with theme-derived pinned text colors");
-    drainEvents();
-
-    SettingsPageWidget page(registry, QStringLiteral("pinned-windows"), session);
-    page.resize(880, 760);
-    page.show();
-    page.reveal({page.pageId(), QStringLiteral("pin-to-screen-text-style"),
-                 QStringLiteral("pin-to-screen.text-background-color")});
-    drainEvents();
-    auto* foreground = page.findChild<adqt::widgets::AdColorPicker*>(
-        QStringLiteral("settings-control-pin-to-screen-text-color"));
-    auto* background = page.findChild<adqt::widgets::AdColorPicker*>(
-        QStringLiteral("settings-control-pin-to-screen-text-background-color"));
-    require(foreground && background, "both pinned text color controls are materialized");
-    const auto verifyColors = [&](const QColor& text, const QColor& base) {
-        require(session.colorValue(settings::SettingsColorBinding::PinTextColor) == text &&
-                    session.colorValue(settings::SettingsColorBinding::PinTextBackgroundColor) ==
-                        base &&
-                    foreground->value().solidColor == text &&
-                    background->value().solidColor == base,
-                "session, swatches and pickers resolve the same current text colors");
-        const auto captured = ScreenshotClipboardContentReader::capturePinnedTextStyle();
-        require(captured.textColor == text && captured.backgroundColor == base,
-                "new pin snapshots use the colors shown in settings");
-        for (const auto binding : {settings::SettingsColorBinding::PinTextColor,
-                                   settings::SettingsColorBinding::PinTextBackgroundColor}) {
-            const auto state = session.state(registry.fieldForColor(binding)->id);
-            require(!state.dirty && !state.busy && !state.conflicted && state.error.isEmpty() &&
-                        state.phase == settings::SettingsWritePhase::Clean,
-                    "palette changes refresh clean fields without creating pending edits");
-        }
-        require(theme.themeMode() == ThemeMode::FollowSystem &&
-                    session.selectValue(settings::SettingsSelectBinding::Theme) ==
-                        QStringLiteral("system"),
-                "palette changes refresh colors without changing the selected theme mode");
-    };
-    const auto changePalette = [&](const QColor& text, const QColor& base) {
-        QPalette palette = originalPalette;
-        palette.setColor(QPalette::Text, text);
-        palette.setColor(QPalette::Base, base);
-        QApplication::setPalette(palette);
-    };
-    const storage::PinToScreenSettings stored;
-    foreground->setPopupVisible(true);
-    drainEvents();
-    const QColor lightText(20, 30, 40), lightBase(240, 245, 250);
-    changePalette(lightText, lightBase);
-    drainEvents();
-    verifyColors(lightText, lightBase);
-    require(foreground->state()->editableColor() == lightText,
-            "an already-open color editor follows the new palette");
-    foreground->setPopupVisible(false);
-    const auto existingPinStyle = ScreenshotClipboardContentReader::capturePinnedTextStyle();
-    const QColor darkText(220, 225, 230), darkBase(10, 15, 20);
-    changePalette(QColor(Qt::red), QColor(Qt::blue));
-    changePalette(darkText, darkBase);
-    drainEvents();
-    verifyColors(darkText, darkBase);
-    require(!stored.textColor().isValid() && !stored.textBackgroundColor().isValid() &&
-                existingPinStyle.textColor == lightText &&
-                existingPinStyle.backgroundColor == lightBase,
-            "refresh keeps system defaults implicit and existing pin snapshots unchanged");
-
-    const QColor explicitText(170, 20, 80, 128), explicitBase(10, 30, 60, 64);
-    require(session.applyColorValue(settings::SettingsColorBinding::PinTextColor, explicitText),
-            "customize only the pinned text foreground");
-    drainEvents();
-    changePalette(lightText, lightBase);
-    drainEvents();
-    verifyColors(explicitText, lightBase);
-    require(session.applyColorValue(settings::SettingsColorBinding::PinTextBackgroundColor,
-                                    explicitBase),
-            "customize the pinned text background");
-    drainEvents();
-    changePalette(darkText, darkBase);
-    drainEvents();
-    verifyColors(explicitText, explicitBase);
-    require(stored.textColor() == explicitText && stored.textBackgroundColor() == explicitBase,
-            "palette changes retain both explicit RGBA preferences");
-    require(session.reset(settings::SettingsSectionReset::PinTextStyle),
-            "reset customized text colors to the current theme");
-    drainEvents();
-    verifyColors(darkText, darkBase);
-    changePalette(lightText, lightBase);
-    drainEvents();
-    verifyColors(lightText, lightBase);
-
-    theme.setThemeMode(originalMode);
-    QApplication::setPalette(originalPalette);
-    drainEvents();
-}
-
-void pinnedTextFontControl(const settings::SettingsRegistry& registry,
-                           settings::SettingsRuntimeSession& session) {
-    SettingsPageWidget page(registry, QStringLiteral("pinned-windows"), session);
-    page.resize(880, 760);
-    page.show();
-    page.reveal({page.pageId(), QStringLiteral("pin-to-screen-text-style"),
-                 QStringLiteral("pin-to-screen.text-font-family")});
-    drainEvents();
-    auto* font = page.findChild<adqt::widgets::AdSelect*>(
-        QStringLiteral("settings-control-pin-to-screen-text-font-family"));
-    require(font && font->model()->rowCount() == 1 && font->currentValue().toString().isEmpty(),
-            "pinned font selector starts lazy at System default");
-    font->showPopup();
-    drainEvents();
-    font->hidePopup();
-    require(font->model()->rowCount() > 1, "pinned font popup loads installed families");
-    const QString unavailable = QStringLiteral("Snow Shot Missing Pin Font");
-    require(session.applySelectValue(settings::SettingsSelectBinding::PinTextFont, unavailable),
-            "save unavailable pin font");
-    drainEvents();
-    require(font->currentValue().toString() == unavailable && font->currentText() == unavailable,
-            "pinned font selector displays an unavailable saved family");
-    require(session.applySelectValue(settings::SettingsSelectBinding::PinTextFont, QString()),
-            "restore System default");
-    TestTranslator translator;
-    QCoreApplication::installTranslator(&translator);
-    drainEvents();
-    require(font->currentValue().toString().isEmpty() &&
-                font->currentText().startsWith(QStringLiteral("Translated: ")),
-            "language changes preserve and retranslate pinned System default");
-    QCoreApplication::removeTranslator(&translator);
-    drainEvents();
-    const QString snapshots = qEnvironmentVariable("SNOW_PIN_TEXT_STYLE_SNAPSHOT");
-    if (!snapshots.isEmpty()) {
-        page.reveal({page.pageId(), QStringLiteral("pin-to-screen-text-style"),
-                     QStringLiteral("pin-to-screen.text-background-color")});
-        drainEvents();
-        require(page.grab().save(snapshots), "save pinned Text Style preview");
-    }
-}
-
 void cursorScenarioSelection(const settings::SettingsRegistry& registry,
                              settings::SettingsRuntimeSession& session) {
     namespace storage = snow_shot::storage;
@@ -1180,58 +1041,6 @@ void fullscreenDisablingSettings(const settings::SettingsRegistry& registry,
     drainEvents();
 }
 
-void pinnedExportProcessingSettings(const settings::SettingsRegistry& registry,
-                                    settings::SettingsRuntimeSession& session) {
-    auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    const snow_shot::storage::PinToScreenSettings preferences;
-    const auto key = QStringLiteral("pin_to_screen/ignore_image_processing_on_export");
-    const auto id = QStringLiteral("pin-to-screen.ignore-image-processing-on-export");
-    const auto* field = registry.fieldForMultiSelect(
-        settings::SettingsMultiSelectBinding::PinIgnoredExportImageProcessing);
-    require(field && field->configurationKey == key && field->defaultValue == QJsonArray{} &&
-                field->definition->title.translated() ==
-                    QStringLiteral("Ignore image processing on export"),
-            "pinned export processing is registered with the requested label and empty default");
-
-    SettingsPageWidget page(registry, QStringLiteral("pinned-windows"), session);
-    page.resize(880, 760);
-    page.show();
-    page.reveal({page.pageId(), QStringLiteral("pin-to-screen-settings"), id});
-    drainEvents();
-    auto* select = page.findChild<adqt::widgets::AdSelect*>(
-        settings::generatedObjectName(QStringLiteral("settings-control"), id));
-    const auto* autoResize = page.findChild<adqt::widgets::AdSwitch*>(
-        QStringLiteral("settings-control-pin-to-screen-auto-resize-window"));
-    require(select && select->isVisible() && autoResize &&
-                select->placeholder() == QStringLiteral("Image processing options") &&
-                select->currentValues().isEmpty() &&
-                select->mapTo(&page, QPoint()).y() > autoResize->mapTo(&page, QPoint()).y(),
-            "the empty multi-select appears below Auto resize window with its placeholder");
-    const QStringList labels{QStringLiteral("Opacity"), QStringLiteral("Scale"),
-                             QStringLiteral("Transform")};
-    const QStringList keys{QStringLiteral("opacity"), QStringLiteral("scale"),
-                           QStringLiteral("transform")};
-    const auto choices = select->options();
-    require(choices.size() == labels.size(), "the dropdown has three choices");
-    for (qsizetype i = 0; i < labels.size(); ++i) {
-        require(choices.at(i).label == labels.at(i) && choices.at(i).value == keys.at(i),
-                "each processing choice has the expected label and stable value");
-    }
-    select->setCurrentValues({keys.at(0), keys.at(2)});
-    require(preferences.ignoredExportImageProcessing() == QStringList{keys.at(0), keys.at(2)} &&
-                storage.flushNow().success,
-            "choosing multiple options persists exactly those selections");
-    const snow_shot::storage::ConfigurationStore reloaded(
-        QDir(storage.configurationDirectory()).filePath(QStringLiteral("config.json")), true,
-        false);
-    require(reloaded.value(key).toArray() == QJsonArray{keys.at(0), keys.at(2)},
-            "the selected options survive a settings reload");
-    require(session.reset(settings::SettingsSectionReset::PinToScreenBehavior) &&
-                select->currentValues().isEmpty() &&
-                preferences.ignoredExportImageProcessing().isEmpty(),
-            "Interaction reset clears every export processing selection");
-}
-
 void unchangedPresentation(const settings::SettingsRegistry& registry,
                            settings::SettingsRuntimeSession& session) {
     CountingStyle style;
@@ -1250,53 +1059,6 @@ void unchangedPresentation(const settings::SettingsRegistry& registry,
     drainEvents();
     require(style.polishes == 0, "unchanged field state must not repolish its control");
     require(select->model() == model, "identical options must retain the selector model");
-}
-
-class SettingsTestShortcutBackend final : public snow_shot::presentation::GlobalShortcutBackend {
-  public:
-    void setActivationHandler(ActivationHandler) override {}
-    snow_shot::presentation::GlobalShortcutValidationResult
-    validateShortcut(const snow_shot::shortcuts::ShortcutBinding& binding) const override {
-        return {binding.portableText, true,
-                snow_shot::presentation::GlobalShortcutFailureReason::None, binding};
-    }
-    snow_shot::presentation::GlobalShortcutBackendResult
-    registerShortcut(int, const snow_shot::shortcuts::ShortcutBinding&) override {
-        return {true, snow_shot::presentation::GlobalShortcutFailureReason::None, 0};
-    }
-    void unregisterShortcut(int) override {}
-};
-
-void pinWindowShortcutSettings(const settings::SettingsRegistry& registry) {
-    using namespace snow_shot::presentation;
-    constexpr auto action = GlobalShortcutAction::ScreenshotPinWindowToScreen;
-    GlobalShortcutManager shortcuts(std::make_unique<SettingsTestShortcutBackend>(), nullptr,
-                                    [] { return false; });
-    settings::BuiltInSettingsBackend backend(shortcuts);
-    settings::SettingsRuntimeSession session(registry, backend);
-    SettingsPageWidget page(registry, QStringLiteral("global-hotkeys"), session);
-    page.resize(880, 760);
-    page.show();
-    page.reveal({QStringLiteral("global-hotkeys"), QStringLiteral("screenshot"),
-                 QStringLiteral("quick.screenshot-pin-window-to-screen")});
-    drainEvents();
-    auto* row = page.findChild<ShortcutKeyRow*>(
-        QStringLiteral("settings-item-quick-screenshot-pin-window-to-screen"));
-    require(row != nullptr, "Global shortcuts must show the Pin window to screen row");
-    auto* button = row->findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutKeyButton"));
-    require(button && button->text() == QStringLiteral("Not set"),
-            "the window pin shortcut must show Not set with a fresh configuration");
-
-    const snow_shot::shortcuts::ShortcutBindingList bindings{QStringLiteral("Ctrl+Alt+F12")};
-    const snow_shot::storage::ShortcutSettings stored;
-    require(session.applyShortcuts(action, bindings) &&
-                stored.screenshotPinWindowToScreen() == bindings &&
-                button->text() != QStringLiteral("Not set"),
-            "the global window pin shortcut can be assigned, displayed, and persisted");
-    require(session.reset(settings::SettingsSectionReset::ScreenshotShortcuts) &&
-                stored.screenshotPinWindowToScreen().isEmpty() &&
-                button->text() == QStringLiteral("Not set"),
-            "resetting Screenshot shortcuts restores the unset window pin shortcut");
 }
 
 void skinControlsCommitAndRetranslate(const settings::SettingsRegistry& registry,
@@ -1588,142 +1350,6 @@ void recordingActionToolbarSettings(const settings::SettingsRegistry& registry,
     drainEvents();
 }
 
-void pinnedSettingsGroups(const settings::SettingsRegistry& registry,
-                          settings::SettingsRuntimeSession& session) {
-    SettingsPageWidget page(registry, QStringLiteral("pinned-windows"), session);
-    page.resize(880, 760);
-    page.show();
-    const QString toolbarSection = QStringLiteral("pin-to-screen-toolbar");
-    const QString toolbarId = QStringLiteral("interface.pin-to-screen.pinned-toolbar-editor");
-    page.reveal({page.pageId(), toolbarSection, toolbarId});
-    drainEvents();
-    auto* editor = page.findChild<QWidget*>(
-        settings::generatedObjectName(QStringLiteral("settings-item"), toolbarId));
-    require(editor != nullptr && editor->isVisible(),
-            "pinned toolbar navigation reveals its editor in the new section");
-
-    const auto renderingSection = QStringLiteral("pin-to-screen-image-rendering");
-    const auto scalingId = QStringLiteral("pin-to-screen.image-scaling-effect");
-    page.reveal({page.pageId(), renderingSection, scalingId});
-    drainEvents();
-    const auto scalingControl = [&] {
-        return page.findChild<adqt::widgets::AdSelect*>(
-            settings::generatedObjectName(QStringLiteral("settings-control"), scalingId));
-    };
-    auto& language = snow_shot::presentation::LanguageManager::instance();
-    for (const QString& locale :
-         {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        require(language.setLanguage(locale), "switch pinned settings language");
-        drainEvents();
-        const auto translate = [](const char* source) {
-            return QCoreApplication::translate("SettingsCatalog", source);
-        };
-        const QString imageRendering = translate("Image rendering");
-        require(locale == u"en_US" || imageRendering != QStringLiteral("Image rendering"),
-                "the new pinned section has a localized title");
-        const QStringList titles =
-            locale == u"en_US"
-                ? QStringList{QStringLiteral("Interaction"), QStringLiteral("Window interface"),
-                              QStringLiteral("Text style"), imageRendering,
-                              QStringLiteral("Action toolbar")}
-            : locale == u"zh_CN"
-                ? QStringList{QString::fromUtf8("操作方式"), QString::fromUtf8("窗口界面"),
-                              QString::fromUtf8("文本样式"), imageRendering,
-                              QString::fromUtf8("操作工具栏")}
-                : QStringList{QString::fromUtf8("操作方式"), QString::fromUtf8("視窗介面"),
-                              QString::fromUtf8("文字樣式"), imageRendering,
-                              QString::fromUtf8("操作工具列")};
-        const auto& sections = registry.catalog().page(page.pageId())->sections;
-        for (qsizetype index = 0; index < sections.size(); ++index) {
-            auto* header = page.findChild<SectionHeaderWidget*>(settings::generatedObjectName(
-                QStringLiteral("settings-section"),
-                QStringLiteral("%1-%2").arg(page.pageId(), sections.at(index).id)));
-            require(header != nullptr, "pinned settings section header exists");
-            bool hasTitle = false;
-            for (auto* label : header->findChildren<QLabel*>())
-                hasTitle = hasTitle || label->text() == titles.at(index);
-            require(hasTitle, "pinned section titles retranslate in every supported language");
-        }
-        auto* scaling = scalingControl();
-        require(scaling && scaling->accessibleName() == translate("Image scaling effect") &&
-                    scaling->model()->rowCount() == 2 &&
-                    scaling->model()->index(0, 0).data() == translate("Smooth") &&
-                    scaling->model()->index(1, 0).data() == translate("Sharp"),
-                "image scaling label and options retranslate on the open page");
-    }
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English pinned settings");
-    drainEvents();
-
-    auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
-    const QString border = QStringLiteral("pin_to_screen/border_color");
-    const QString activeBorder = QStringLiteral("pin_to_screen/border_active_color");
-    const QString toolbar = QStringLiteral("pin_to_screen/action_tools_layout");
-    const QString action = QStringLiteral("pin_to_screen/double_click_action");
-    const QString scaling = QStringLiteral("pin_to_screen/image_scaling_effect");
-    const QString smooth = QStringLiteral("smooth");
-    const QString sharp = QStringLiteral("sharp");
-    const QMap<QString, QJsonValue> previous{{border, configuration.value(border)},
-                                             {activeBorder, configuration.value(activeBorder)},
-                                             {toolbar, configuration.value(toolbar)},
-                                             {action, configuration.value(action)},
-                                             {scaling, configuration.value(scaling)}};
-    auto customToolbar = snow_shot::storage::ConfigurationSchema::defaultValue(toolbar).toObject();
-    auto positions = customToolbar.value(QStringLiteral("positions")).toArray();
-    positions.prepend(positions.takeAt(positions.size() - 1));
-    customToolbar.insert(QStringLiteral("positions"), positions);
-    const QJsonValue color(QStringLiteral("#123456FF"));
-    require(configuration.setValues({{border, color},
-                                     {activeBorder, color},
-                                     {toolbar, customToolbar},
-                                     {action, QStringLiteral("close")}}),
-            "prepare custom pinned appearance, toolbar and interaction preferences");
-    const auto savedToolbar = configuration.value(toolbar);
-    require(savedToolbar != snow_shot::storage::ConfigurationSchema::defaultValue(toolbar),
-            "pinned toolbar fixture differs from the default layout");
-    auto* scalingSelect = scalingControl();
-    require(scalingSelect && configuration.defaultValue(scaling) == smooth &&
-                scalingSelect->currentValue() == smooth,
-            "the image scaling selector starts on Smooth");
-    scalingSelect->setCurrentValue(sharp);
-    drainEvents();
-    require(configuration.value(scaling) == sharp && configuration.flushNow().success,
-            "changing the image scaling selector persists Sharp");
-    const auto& storage = snow_shot::storage::ApplicationStorage::instance();
-    const snow_shot::storage::ConfigurationStore reloaded(
-        QDir(storage.configurationDirectory()).filePath(QStringLiteral("config.json")), true,
-        false);
-    require(reloaded.value(scaling) == sharp &&
-                !configuration.setValue(scaling, QStringLiteral("unsupported")) &&
-                configuration.value(scaling) == sharp,
-            "Sharp survives reload and invalid values are rejected");
-    require(session.reset(settings::SettingsSectionReset::PinToScreen) &&
-                configuration.value(border) ==
-                    snow_shot::storage::ConfigurationSchema::defaultValue(border) &&
-                configuration.value(activeBorder) ==
-                    snow_shot::storage::ConfigurationSchema::defaultValue(activeBorder) &&
-                configuration.value(toolbar) == savedToolbar &&
-                configuration.value(scaling) == sharp &&
-                configuration.value(action).toString() == u"close",
-            "window interface reset restores both borders and preserves toolbar and interaction");
-    require(configuration.setValues({{border, color}, {activeBorder, color}}) &&
-                session.reset(settings::SettingsSectionReset::PinImageRendering),
-            "reset the image rendering section");
-    drainEvents();
-    require(scalingSelect->currentValue() == smooth && configuration.value(scaling) == smooth &&
-                configuration.value(toolbar) == savedToolbar &&
-                configuration.value(border) == color,
-            "Image rendering reset restores Smooth and preserves adjacent settings");
-    require(session.reset(settings::SettingsSectionReset::PinToScreenToolbar) &&
-                configuration.value(toolbar) ==
-                    snow_shot::storage::ConfigurationSchema::defaultValue(toolbar) &&
-                configuration.value(border) == color &&
-                configuration.value(activeBorder) == color &&
-                configuration.value(action).toString() == u"close",
-            "action toolbar reset restores its layout and preserves borders and interaction");
-    require(configuration.setValues(previous), "restore pinned preferences after reset checks");
-    session.refreshAll();
-}
-
 void featureLinksAdvancedControlsAndResets(const settings::SettingsRegistry& registry,
                                            settings::SettingsRuntimeSession& session) {
     SettingsPageWidget page(registry, QStringLiteral("screen-recording"), session);
@@ -1905,31 +1531,6 @@ int main(int argc, char** argv) {
         storage.shutdown();
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--pinned-shake-only"))) {
-        using Binding = settings::SettingsSwitchBinding;
-        using Reset = settings::SettingsSectionReset;
-        const snow_shot::storage::PinToScreenSettings preferences;
-        require(preferences.shakeWindowToHideOthers() &&
-                    backend.switchValue(Binding::PinShakeWindowToHideOthers),
-                "shake-to-hide must default on in the typed adapter and backend");
-        require(backend.applySwitchValue(Binding::PinShakeWindowToHideOthers, false) &&
-                    !preferences.shakeWindowToHideOthers() &&
-                    !backend.switchValue(Binding::PinShakeWindowToHideOthers),
-                "shake switch must update the stored preference immediately");
-        require(storage.flushNow().success, "persist disabled shake preference");
-        const snow_shot::storage::ConfigurationStore reloaded(
-            QDir(storage.configurationDirectory()).filePath(QStringLiteral("config.json")), true,
-            false);
-        require(!reloaded.value(QStringLiteral("pin_to_screen/shake_window_to_hide_others"))
-                     .toBool(true),
-                "disabled shake preference must survive a configuration reload");
-        require(backend.resetSection(Reset::PinToScreen) && !preferences.shakeWindowToHideOthers(),
-                "appearance reset must preserve the shake preference");
-        require(session.reset(Reset::PinToScreenBehavior) && preferences.shakeWindowToHideOthers(),
-                "interaction reset must enable shaking again");
-        storage.shutdown();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--variable-help-only"))) {
         variableDescriptionLinks(registry, session);
         storage.shutdown();
@@ -1937,21 +1538,6 @@ int main(int argc, char** argv) {
     }
     if (application.arguments().contains(QStringLiteral("--catalog-resets-only"))) {
         catalogResetsPreserveOtherSections(session);
-        storage.shutdown();
-        return 0;
-    }
-    if (application.arguments().contains(QStringLiteral("--pinned-text-colors-only"))) {
-        pinnedTextColorsFollowApplicationPalette(registry, session);
-        storage.shutdown();
-        return 0;
-    }
-    if (application.arguments().contains(QStringLiteral("--pinned-export-options-only"))) {
-        pinnedExportProcessingSettings(registry, session);
-        storage.shutdown();
-        return 0;
-    }
-    if (application.arguments().contains(QStringLiteral("--pin-window-shortcut-only"))) {
-        pinWindowShortcutSettings(registry);
         storage.shutdown();
         return 0;
     }
@@ -1965,7 +1551,6 @@ int main(int argc, char** argv) {
     if (application.arguments().contains(QStringLiteral("--action-toolbar-settings-only"))) {
         screenshotActionToolbarSettings(registry, session);
         recordingActionToolbarSettings(registry, session);
-        pinnedSettingsGroups(registry, session);
         storage.shutdown();
         return 0;
     }
@@ -1973,7 +1558,6 @@ int main(int argc, char** argv) {
         inputSettingsPanelsNavigate(registry, session);
         relatedSettingsLayoutAndKeyboard(registry, session);
         reorganizedSettingsPreserveIndependentState(registry, session);
-        pinnedSettingsGroups(registry, session);
         featureLinksAdvancedControlsAndResets(registry, session);
         storage.shutdown();
         return 0;
@@ -1985,7 +1569,6 @@ int main(int argc, char** argv) {
     }
     if (application.arguments().contains(QStringLiteral("--selects-only"))) {
         multiSettingsSelectsSearch(registry, session);
-        pinnedTextFontControl(registry, session);
         storage.shutdown();
         return 0;
     }
@@ -1997,7 +1580,6 @@ int main(int argc, char** argv) {
     scrollingLoadsSections(registry, session);
     unchangedPresentation(registry, session);
     skinControlsCommitAndRetranslate(registry, session);
-    pinWindowShortcutSettings(registry);
     storage.shutdown();
     return 0;
 }

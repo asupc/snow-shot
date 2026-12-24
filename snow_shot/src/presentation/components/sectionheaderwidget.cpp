@@ -3,6 +3,7 @@
 #include "snow_shot/presentation/components/themedheadericonbutton.h"
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/presentation/styles/themecolorscheme.h"
+#include "snow_shot/presentation/styles/opticslabtheme.h"
 
 #include "antd_icons.h"
 #include "widgets/button.h"
@@ -10,8 +11,10 @@
 
 #include <QFont>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <QEvent>
 #include <QLabel>
+#include <QPainter>
 #include <QPalette>
 #include <QSizePolicy>
 
@@ -30,17 +33,35 @@ SectionHeaderWidget::SectionHeaderWidget(
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
     auto* headerLayout = new QHBoxLayout(this);
-    headerLayout->setContentsMargins(0, metric.marginMD, 0, metric.marginMD);
-    headerLayout->setSpacing(metric.marginXS);
+    headerLayout->setContentsMargins(16, 10, 16, 10);
+    headerLayout->setSpacing(10);
 
     m_expandButton->setObjectName(QStringLiteral("sectionExpandButton"));
     m_expandButton->setCheckable(true);
     m_expandButton->setFocusPolicy(Qt::StrongFocus);
     m_expandButton->setChecked(true);
     m_expandButton->hide();
-    headerLayout->addWidget(m_expandButton);
-    headerLayout->addWidget(m_titleLabel);
-    headerLayout->addStretch();
+    headerLayout->addWidget(m_expandButton, 0, Qt::AlignVCenter);
+
+    m_marker = new QFrame(this);
+    m_marker->setObjectName(QStringLiteral("sectionAccentMarker"));
+    m_marker->setFrameShape(QFrame::NoFrame);
+    m_marker->setFixedSize(6, 6);
+    m_marker->setAutoFillBackground(true);
+    headerLayout->addWidget(m_marker, 0, Qt::AlignVCenter);
+
+    auto* titleColumn = new QVBoxLayout();
+    titleColumn->setContentsMargins(0, 0, 0, 0);
+    titleColumn->setSpacing(2);
+    m_titleLabel->setWordWrap(true);
+    m_descriptionLabel = new QLabel(m_description, this);
+    m_descriptionLabel->setObjectName(QStringLiteral("sectionDescriptionLabel"));
+    m_descriptionLabel->setWordWrap(true);
+    m_descriptionLabel->hide();
+    titleColumn->addWidget(m_titleLabel);
+    titleColumn->addWidget(m_descriptionLabel);
+    headerLayout->addLayout(titleColumn, 1);
+    headerLayout->addStretch(0);
 
     m_resetButton->setObjectName(QStringLiteral("sectionResetButton"));
     m_resetButton->setToolTip(tr("Reset"));
@@ -75,6 +96,14 @@ void SectionHeaderWidget::setTitle(const QString& title) {
         m_titleLabel->setText(m_title);
     }
     retranslateUi();
+}
+
+void SectionHeaderWidget::setDescription(const QString& description) {
+    m_description = description;
+    if (m_descriptionLabel != nullptr) {
+        m_descriptionLabel->setText(m_description);
+        m_descriptionLabel->setVisible(!m_description.isEmpty());
+    }
 }
 
 void SectionHeaderWidget::setCollapsible(bool collapsible) {
@@ -127,6 +156,17 @@ void SectionHeaderWidget::updateResetConfirmationText() {
     m_resetPopconfirm->setText(tr("Reset \"%1\" to default settings?").arg(m_title));
 }
 
+void SectionHeaderWidget::paintEvent(QPaintEvent* event) {
+    QFrame::paintEvent(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, false);
+    painter.setPen(QPen(snow_shot::presentation::styles::opticsHairlineColor(
+                            snow_shot::presentation::styles::ThemeManager::instance()
+                                .themeColorScheme()),
+                        1));
+    painter.drawLine(0, height() - 1, width(), height() - 1);
+}
+
 void SectionHeaderWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     QPalette palette = this->palette();
@@ -138,9 +178,24 @@ void SectionHeaderWidget::applyTheme(
     m_titleLabel->setPalette(labelPalette);
 
     QFont titleFont = m_titleLabel->font();
-    titleFont.setPixelSize(scheme.metricAlias.fontSizeXL);
-    titleFont.setWeight(QFont::Bold);
+    titleFont.setPixelSize(scheme.metricAlias.fontSize);
+    titleFont.setWeight(QFont::DemiBold);
     m_titleLabel->setFont(titleFont);
+
+    if (m_descriptionLabel != nullptr) {
+        QPalette descriptionPalette = m_descriptionLabel->palette();
+        descriptionPalette.setColor(QPalette::WindowText, scheme.map.colorTextTertiary);
+        m_descriptionLabel->setPalette(descriptionPalette);
+        QFont descriptionFont = m_descriptionLabel->font();
+        descriptionFont.setPixelSize(scheme.metricAlias.fontSizeSM);
+        descriptionFont.setWeight(QFont::Normal);
+        m_descriptionLabel->setFont(descriptionFont);
+    }
+    if (m_marker != nullptr) {
+        QPalette markerPalette = m_marker->palette();
+        markerPalette.setColor(QPalette::Window, scheme.map.colorPrimary);
+        m_marker->setPalette(markerPalette);
+    }
 
     update();
 }

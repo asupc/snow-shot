@@ -462,7 +462,6 @@ void toolbarSelectHeightSurvivesStyleRefresh() {
 
 void secondaryToolbarControlsFollowScale() {
     ScreenshotToolPalette::Options options;
-    options.showOcrTool = true;
     options.showScrollingScreenshotTool = true;
     ScreenshotToolPalette toolbar(options);
     adqt::widgets::AdControlScaleScope scaleScope(&toolbar);
@@ -474,7 +473,7 @@ void secondaryToolbarControlsFollowScale() {
             adqt::widgets::AdControlScaleContext::fromDprsAndContentScale(1.0, 1.0, scale));
         toolbar.setPhysicalScale(scale);
         for (const auto tool :
-             {ScreenshotToolPalette::Tool::Select, ScreenshotToolPalette::Tool::Ocr,
+             {ScreenshotToolPalette::Tool::Select,
               ScreenshotToolPalette::Tool::ScrollingScreenshot}) {
             toolbar.setActiveTool(tool);
             flushEvents();
@@ -664,7 +663,7 @@ void actionButtonsRecoverAfterLoading() {
         for (const bool disablePalette : {false, true}) {
             QWidget owner;
             auto options = snow_shot::presentation::screenshotDrawingToolbarOptions();
-            options.actions = ScreenshotToolPalette::CopyAction | ScreenshotToolPalette::PinAction;
+            options.actions = ScreenshotToolPalette::CopyAction;
             // Stacks are stored top to bottom; the bottom action is the initial trigger.
             options.actionToolsLayout = ScreenshotToolbarLayout{
                 grouped
@@ -688,9 +687,9 @@ void actionButtonsRecoverAfterLoading() {
             QWidget* loadingOwner = disablePalette ? &palette : &owner;
             for (int reload = 0; reload < 2; ++reload) {
                 loadingOwner->setEnabled(false);
-                // Image loading/recognition and toolbar scaling refresh the action groups.
-                palette.setOcrEnabled(false);
-                palette.setOcrEnabled(true);
+                // Recognition availability and toolbar scaling refresh the action groups.
+                palette.setQrEnabled(false);
+                palette.setQrEnabled(true);
                 palette.prepareForDisplay();
                 require(!palette.canActivateScreenshotShortcut(copyAction) &&
                             !palette.activateScreenshotShortcut(copyAction) && copies == reload * 2,
@@ -1688,7 +1687,6 @@ void toolbarSkinProfilesAndLifecycle() {
         options.showWatermarkTool = true;
         options.showTextTool = true;
         options.showSequenceNumberTool = true;
-        options.showOcrTool = index < 2;
         options.showQrTool = index < 2;
         options.showSaveButton = index < 2;
         options.showScrollingScreenshotTool = index == 0;
@@ -1699,8 +1697,7 @@ void toolbarSkinProfilesAndLifecycle() {
         options.recordingDrawingMode = index == 3;
         if (index == 0) {
             options.separatorBeforeShape = true;
-            options.actions = ScreenshotToolPalette::PinAction |
-                              ScreenshotToolPalette::CancelAction |
+            options.actions = ScreenshotToolPalette::CancelAction |
                               ScreenshotToolPalette::CopyAction;
         } else if (index == 1) {
             options.moveToolPresentation =
@@ -1765,7 +1762,6 @@ void toolbarSkinProfilesAndLifecycle() {
         {Tool::Watermark, "watermark"},
         {Tool::Text, "text"},
         {Tool::SequenceNumber, "serial-number"},
-        {Tool::Ocr, "ocr"},
         {Tool::Qr, "qr"},
         {Tool::ScrollingScreenshot, "scrolling-screenshot"},
         {Tool::BrushFilter, "pen-filter"},
@@ -1837,9 +1833,9 @@ void toolbarSkinProfilesAndLifecycle() {
                     }
                 }
             }
-            const QStringList workflowNames{QStringLiteral("screenshot"), QStringLiteral("pinned"),
-                                            QStringLiteral("global canvas"),
-                                            QStringLiteral("recording")};
+            const QStringList workflowNames{
+                QStringLiteral("screenshot"), QStringLiteral("secondary"),
+                QStringLiteral("global canvas"), QStringLiteral("recording")};
             for (std::size_t index = 0; index < workflows.size(); ++index) {
                 capture(workflowNames.at(static_cast<qsizetype>(index)) +
                             QStringLiteral(" main toolbar"),
@@ -1974,14 +1970,13 @@ void airDropToolbarRoutingAndLayoutMigration() {
     constexpr bool supported = false;
 #endif
     const QString air = QStringLiteral("airdrop"), print = QStringLiteral("print"),
-                  save = QStringLiteral("save-as-file"), quick = QStringLiteral("quick-save"),
-                  cloud = QStringLiteral("upload-to-cloud");
-    const QStringList stored = supported ? QStringList{cloud, air, print, quick, save}
-                                         : QStringList{cloud, print, quick, save};
-    for (const auto kind : {Kind::ActionTools, Kind::PinnedActionTools}) {
+                  save = QStringLiteral("save-as-file"), quick = QStringLiteral("quick-save");
+    const QStringList stored = supported ? QStringList{air, print, quick, save}
+                                         : QStringList{print, quick, save};
+    for (const auto kind : {Kind::ActionTools}) {
         require(layout::defaultPositions(kind).contains(stored),
                 "default save stack has AirDrop after Print");
-        Layout legacy{{{cloud, print, quick, save}}, {}};
+        Layout legacy{{{print, quick, save}}, {}};
         const auto upgraded = layout::normalizedLayout(legacy, kind);
         require(upgraded.positions.first() == stored &&
                     layout::normalizedLayout(upgraded, kind) == upgraded,
@@ -1996,8 +1991,7 @@ void airDropToolbarRoutingAndLayoutMigration() {
             for (const auto& position : input.positions)
                 positions.append(QJsonArray::fromStringList(position));
             const auto result = snow_shot::storage::ConfigurationSchema::normalize(
-                kind == Kind::ActionTools ? QStringLiteral("screenshot_toolbar/action_tools_layout")
-                                          : QStringLiteral("pin_to_screen/action_tools_layout"),
+                QStringLiteral("screenshot_toolbar/action_tools_layout"),
                 QJsonObject{{QStringLiteral("positions"), positions},
                             {QStringLiteral("hidden"), QJsonArray::fromStringList(input.hidden)}});
             const auto expected = layout::normalizedLayout(input, kind);
@@ -2026,7 +2020,7 @@ void airDropToolbarRoutingAndLayoutMigration() {
                     "AirDrop inherits a hidden Save group");
             auto movedPrint = layout::normalizedLayout(Layout{{{print}, {save}}, {}}, kind);
             require(movedPrint.positions.first() == QStringList{print} &&
-                        movedPrint.positions[1] == QStringList{cloud, air, quick, save},
+                        movedPrint.positions[1] == QStringList{air, quick, save},
                     "custom Print placement stays intact while AirDrop joins Save");
         }
         for (const bool enabled : {false, true}) {
@@ -2104,22 +2098,19 @@ void printToolbarRoutingAndLayoutMigration() {
     namespace layout = snow_shot::presentation::toolbar_layout;
     using Kind = snow_shot::storage::ScreenshotToolbarLayoutKind;
     const QString print = QStringLiteral("print");
-    const QString upload = QStringLiteral("upload-to-cloud");
     const QString quick = QStringLiteral("quick-save");
     const QString save = QStringLiteral("save-as-file");
-    QStringList saveStack{upload, print, quick, save};
+    QStringList saveStack{print, quick, save};
 #ifdef Q_OS_MACOS
-    saveStack.insert(1, QStringLiteral("airdrop"));
+    saveStack.prepend(QStringLiteral("airdrop"));
 #endif
-    for (const auto kind : {Kind::ActionTools, Kind::PinnedActionTools}) {
+    for (const auto kind : {Kind::ActionTools}) {
         const auto verifyStorage = [kind](
                                        const snow_shot::storage::ScreenshotToolbarLayout& input) {
             QJsonArray positions;
             for (const auto& position : input.positions)
                 positions.append(QJsonArray::fromStringList(position));
-            const QString key = kind == Kind::ActionTools
-                                    ? QStringLiteral("screenshot_toolbar/action_tools_layout")
-                                    : QStringLiteral("pin_to_screen/action_tools_layout");
+            const QString key = QStringLiteral("screenshot_toolbar/action_tools_layout");
             const auto stored = snow_shot::storage::ConfigurationSchema::normalize(
                 key,
                 QJsonObject{{QStringLiteral("positions"), positions},
@@ -2138,10 +2129,10 @@ void printToolbarRoutingAndLayoutMigration() {
         auto defaults = layout::defaultPositions(kind);
         require(defaults.contains(saveStack), "Print must join the default Save as File stack");
         snow_shot::storage::ScreenshotToolbarLayout old;
-        old.positions = {{save, QStringLiteral("text-recognition")}};
+        old.positions = {{save, QStringLiteral("barcode-recognition")}};
         const auto upgraded = layout::normalizedLayout(old, kind);
         require(upgraded.positions[0] ==
-                    (saveStack + QStringList{QStringLiteral("text-recognition")}),
+                    (saveStack + QStringList{QStringLiteral("barcode-recognition")}),
                 "migration must preserve previous item order and placement");
         verifyStorage(old);
         require(layout::normalizedLayout(upgraded, kind) == upgraded,
@@ -2165,11 +2156,11 @@ void printToolbarRoutingAndLayoutMigration() {
                                                      [](const QString&) { return true; });
         require(stack.entryItemId() == save, "Save as File must remain the initial trigger");
     }
-    for (int variant = 0; variant < 3; ++variant) {
+    for (int variant = 0; variant < 2; ++variant) {
         auto options = screenshotOptions();
         options.showSaveButton = true;
         options.saveButtonWithResultActions = variant != 2;
-        options.actionToolsLayoutKind = variant == 2 ? Kind::PinnedActionTools : Kind::ActionTools;
+        options.actionToolsLayoutKind = Kind::ActionTools;
         if (variant != 0)
             options.actionToolsLayout = layout::normalizedLayout({}, options.actionToolsLayoutKind);
         ScreenshotToolPalette palette(options);
@@ -2185,169 +2176,6 @@ void printToolbarRoutingAndLayoutMigration() {
         require(button != nullptr, "each result toolbar must provide a Print source button");
         button->click();
         require(prints == 2 && saves == 0, "Print source button must route once");
-    }
-}
-void liveWindowPinToolbarGroupAndLayoutMigration() {
-    namespace layout = snow_shot::presentation::toolbar_layout;
-    using Kind = snow_shot::storage::ScreenshotToolbarLayoutKind;
-    using Layout = snow_shot::storage::ScreenshotToolbarLayout;
-    const QString pin = QStringLiteral("pin-to-screen");
-    const QString live = QStringLiteral("pin-window-to-screen");
-    const bool supported = snow_shot::app::editionActionToolAvailable(live);
-    const QStringList group = supported ? QStringList{live, pin} : QStringList{pin};
-    require(layout::actionDefaultPositions().contains(group),
-            "live pin shares the default Pin to Screen position");
-    for (const Layout& input :
-         {Layout{{{pin}}, {}}, Layout{{{pin, QStringLiteral("save-as-file")}}, {}},
-          Layout{{{live}, {pin}}, {}}, Layout{{{pin}}, {live}}, Layout{{}, {pin}}}) {
-        const Layout normalized = layout::normalizedLayout(input, Kind::ActionTools);
-        QJsonArray positions;
-        for (const auto& position : input.positions)
-            positions.append(QJsonArray::fromStringList(position));
-        const auto stored = snow_shot::storage::ConfigurationSchema::normalize(
-            QStringLiteral("screenshot_toolbar/action_tools_layout"),
-            QJsonObject{{QStringLiteral("positions"), positions},
-                        {QStringLiteral("hidden"), QJsonArray::fromStringList(input.hidden)}});
-        QJsonArray expected;
-        for (const auto& position : normalized.positions)
-            expected.append(QJsonArray::fromStringList(position));
-        require(stored.valid &&
-                    stored.value.toObject().value(QStringLiteral("positions")) == expected &&
-                    stored.value.toObject().value(QStringLiteral("hidden")) ==
-                        QJsonArray::fromStringList(normalized.hidden) &&
-                    layout::normalizedLayout(normalized, Kind::ActionTools) == normalized,
-                "storage and presentation agree on idempotent live pin layout migration");
-    }
-    if (!supported)
-        return;
-    require(layout::normalizedLayout(Layout{{{pin}}, {}}, Kind::ActionTools).positions.first() ==
-                group,
-            "existing Pin placement gains live pin without changing its primary action");
-    require(layout::normalizedLayout(Layout{{{live}, {pin}}, {}}, Kind::ActionTools)
-                    .positions.first() == QStringList{live},
-            "explicit custom live pin placement is preserved");
-    require(layout::normalizedLayout(Layout{{}, {pin}}, Kind::ActionTools).hidden.contains(live),
-            "live pin inherits a hidden Pin group");
-    require(
-        layout::normalizedLayout(Layout{{{pin}}, {live}}, Kind::ActionTools).hidden.contains(live),
-        "explicitly hidden live pin remains hidden");
-    for (const bool configured : {false, true}) {
-        auto options = screenshotOptions();
-        options.actions = ScreenshotToolPalette::PinAction;
-        if (configured)
-            options.actionToolsLayout = Layout{layout::actionDefaultPositions(), {}};
-        ScreenshotToolPalette palette(options);
-        prepare(palette);
-        palette.show();
-        flushEvents();
-        adqt::widgets::AdButton* trigger = nullptr;
-        int triggers = 0;
-        for (auto* button : palette.findChildren<adqt::widgets::AdButton*>()) {
-            if (button->property("screenshotToolbarPositionItems").toStringList() == group) {
-                trigger = button;
-                ++triggers;
-            }
-        }
-        require(triggers == 1 && trigger && trigger->property("screenshotToolbarItemId") == pin,
-                "default and configured screenshot toolbars start with one Pin primary");
-        int pins = 0;
-        int lives = 0;
-        QObject::connect(&palette, &ScreenshotToolPalette::pinRequested, [&] { ++pins; });
-        QObject::connect(&palette, &ScreenshotToolPalette::pinWindowRequested, [&] { ++lives; });
-        trigger->click();
-        require(pins == 1 && lives == 0, "initial Pin primary dispatches exactly once");
-        auto* popover = trigger->findChild<adqt::widgets::AdPopover*>();
-        require(popover, "Pin group exposes the standard tool group popup");
-        popover->show();
-        flushEvents();
-        auto* content = popover->contentWidget();
-        auto* liveOption = content ? content->findChild<adqt::widgets::AdButton*>(
-                                         QStringLiteral("screenshotActionToolGroupOption-") + live)
-                                   : nullptr;
-        auto* pinOption = content ? content->findChild<adqt::widgets::AdButton*>(
-                                        QStringLiteral("screenshotActionToolGroupOption-") + pin)
-                                  : nullptr;
-        require(pinOption && liveOption &&
-                    content->layout()->indexOf(pinOption) < content->layout()->indexOf(liveOption),
-                "Pin primary leads the live pin option in the standard popup");
-        const auto liveShortcut =
-            snow_shot::presentation::formatShortcutListDisplayText({QStringLiteral("Alt+W")});
-        require(liveOption->toolTip().contains(liveShortcut),
-                "the live pin popup option must display its default Alt+W shortcut");
-        liveOption->click();
-        require(pins == 1 && lives == 1 && trigger->property("screenshotToolbarItemId") == live,
-                "live popup action dispatches once and becomes the group primary");
-        trigger->click();
-        require(pins == 1 && lives == 2, "changed primary continues routing the live action");
-        popover->show();
-        flushEvents();
-        content = popover->contentWidget();
-        liveOption = content ? content->findChild<adqt::widgets::AdButton*>(
-                                   QStringLiteral("screenshotActionToolGroupOption-") + live)
-                             : nullptr;
-        require(liveOption, "the lazy popup recreates its live option after action execution");
-        class LivePinTranslator final : public QTranslator {
-          public:
-            bool isEmpty() const override {
-                return false;
-            }
-            QString translate(const char* context, const char* source, const char*,
-                              int) const override {
-                if (qstrcmp(context, "ScreenshotToolPalette") == 0 &&
-                    qstrcmp(source, "Pin window to screen") == 0)
-                    return QStringLiteral("Translated live pin");
-                return {};
-            }
-        } translator;
-        require(QApplication::installTranslator(&translator), "install live pin test translator");
-        flushEvents();
-        require(liveOption->accessibleName() == QStringLiteral("Translated live pin") &&
-                    trigger->accessibleName() == QStringLiteral("Translated live pin"),
-                "the selected live primary and materialized option retranslate on LanguageChange");
-        QApplication::removeTranslator(&translator);
-        flushEvents();
-        require(palette.activateScreenshotShortcut(QStringLiteral("pin_to_screen")) && pins == 2 &&
-                    lives == 2 && trigger->property("screenshotToolbarItemId") == pin,
-                "the existing Pin shortcut selects and executes its standard primary");
-        require(palette.activateScreenshotShortcut(QStringLiteral("pin_window_to_screen")) &&
-                    pins == 2 && lives == 3 &&
-                    trigger->property("screenshotToolbarItemId") == live &&
-                    trigger->toolTip().contains(liveShortcut),
-                "the window pin shortcut must execute once, select its primary, and show its hint");
-        const snow_shot::storage::ScreenshotShortcutSettings shortcutSettings;
-        const QString shortcutId = QStringLiteral("pin_window_to_screen");
-        const auto defaults = shortcutSettings.shortcuts(shortcutId);
-        require(
-            shortcutSettings.setShortcuts(shortcutId, {QStringLiteral("Alt+J")}) &&
-                trigger->toolTip().contains(snow_shot::presentation::formatShortcutListDisplayText(
-                    {QStringLiteral("Alt+J")})) &&
-                !trigger->toolTip().contains(liveShortcut),
-            "the selected window pin tooltip must refresh immediately after rebinding");
-        require(shortcutSettings.setShortcuts(shortcutId, {}) &&
-                    trigger->toolTip() == QStringLiteral("Pin window to screen"),
-                "disabling the shortcut must remove its hint from the window pin tooltip");
-        require(shortcutSettings.setShortcuts(shortcutId, defaults),
-                "restore the window pin shortcut after tooltip checks");
-    }
-    for (const Layout& custom : {Layout{{{pin, live}}, {}}, Layout{{{pin}, {live}}, {}}}) {
-        auto options = screenshotOptions();
-        options.actions = ScreenshotToolPalette::PinAction;
-        options.actionToolsLayout = custom;
-        ScreenshotToolPalette palette(options);
-        prepare(palette);
-        int lives = 0;
-        QObject::connect(&palette, &ScreenshotToolPalette::pinWindowRequested, [&] { ++lives; });
-        adqt::widgets::AdButton* primary = nullptr;
-        for (auto* button : palette.findChildren<adqt::widgets::AdButton*>()) {
-            if (!button->property("screenshotToolbarPositionItems").toStringList().isEmpty() &&
-                button->property("screenshotToolbarItemId") == live) {
-                primary = button;
-                break;
-            }
-        }
-        require(primary, "a custom stack or independent position can use live pin as primary");
-        primary->click();
-        require(lives == 1, "custom live primary dispatches exactly one live action");
     }
 }
 
@@ -2648,10 +2476,6 @@ int main(int argc, char** argv) {
         printToolbarRoutingAndLayoutMigration();
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--live-window-pin-only"))) {
-        liveWindowPinToolbarGroupAndLayoutMigration();
-        return 0;
-    }
     if (application.arguments().contains(QStringLiteral("--skin-only"))) {
         toolbarSkinProfilesAndLifecycle();
         return 0;
@@ -2668,7 +2492,6 @@ int main(int argc, char** argv) {
     smallToolbarIconStaysVerticallyCentered();
     mainToolbarMarksOnlyGroupedTools();
     actionButtonsRecoverAfterLoading();
-    liveWindowPinToolbarGroupAndLayoutMigration();
     customToolbarWidgetsKeepCallerMetricsDuringScaling();
     hiddenToolbarPeersKeepVisibleReferenceMetrics();
     drawingSelectsInheritScaleWhenMaterialized();

@@ -180,11 +180,18 @@
         </message>
     </context>
     <context>
-        <name>MainWindow</name>
+        <name>MainContentHeaderWidget</name>
         <message>
-            <source>Failed to retrieve selected text</source>
-            <translation>擷取選取文字失敗</translation>
+            <source>Live preview</source>
+            <translation>即時預覽</translation>
         </message>
+        <message>
+            <source>Show or hide the live preview panel</source>
+            <translation>顯示或隱藏即時預覽面板</translation>
+        </message>
+    </context>
+    <context>
+        <name>MainWindow</name>
         <message>
             <source>Grant the required permission to continue</source>
             <translation>請授予所需權限以繼續</translation>
@@ -195,10 +202,6 @@
         <message>
             <source>%1 cannot be registered as a global shortcut, try another key</source>
             <translation>無法將 %1 註冊為全域快速鍵，請嘗試其他按鍵</translation>
-        </message>
-        <message>
-            <source>%1 cannot be used as a pinned window shortcut, try another key</source>
-            <translation>%1 無法用作固定到螢幕視窗快速鍵，請嘗試其他快速鍵</translation>
         </message>
         <message>
             <source>%1 cannot be used as a recording shortcut, try another key</source>
@@ -237,16 +240,8 @@
             <translation>無效的標註快速鍵</translation>
         </message>
         <message>
-            <source>Invalid context menu access key</source>
-            <translation>無效的右鍵選單存取鍵</translation>
-        </message>
-        <message>
             <source>Invalid global shortcut</source>
             <translation>無效的全域快速鍵</translation>
-        </message>
-        <message>
-            <source>Invalid pinned window shortcut</source>
-            <translation>無效的固定到螢幕視窗快速鍵</translation>
         </message>
         <message>
             <source>Invalid recording shortcut</source>
@@ -257,24 +252,12 @@
             <translation>無效的截圖快速鍵</translation>
         </message>
         <message>
-            <source>Press a letter or digit</source>
-            <translation>請按下一個字母或數字</translation>
-        </message>
-        <message>
             <source>Press a shortcut</source>
             <translation>請按下快速鍵</translation>
         </message>
         <message>
-            <source>This context menu access key is already assigned</source>
-            <translation>此右鍵選單存取鍵已被占用</translation>
-        </message>
-        <message>
             <source>This key cannot be registered as a global shortcut, try another key</source>
             <translation>無法將此按鍵註冊為全域快速鍵，請嘗試其他按鍵</translation>
-        </message>
-        <message>
-            <source>This key cannot be used as a pinned window shortcut, try another key</source>
-            <translation>此快速鍵無法用作固定到螢幕視窗快速鍵，請嘗試其他快速鍵</translation>
         </message>
         <message>
             <source>This key cannot be used as a recording shortcut, try another key</source>
@@ -299,10 +282,6 @@
         <message>
             <source>Unsupported key</source>
             <translation>不支援的按鍵</translation>
-        </message>
-        <message>
-            <source>Use one letter (A–Z) or digit (0–9) without modifier keys</source>
-            <translation>請使用一個字母（A–Z）或數字（0–9），不要使用修飾鍵</translation>
         </message>
     </context>
     <context>
@@ -353,24 +332,13 @@
             <source>Search function</source>
             <translation>搜尋功能</translation>
         </message>
-    </context>
-    <context>
-        <name>SystemTrayController</name>
         <message>
-            <source>Delete empty groups</source>
-            <translation>刪除空群組</translation>
+            <source>Switch to dark theme</source>
+            <translation>切換到深色主題</translation>
         </message>
         <message>
-            <source>Delete specified group</source>
-            <translation>刪除指定群組</translation>
-        </message>
-        <message>
-            <source>New group</source>
-            <translation>新增群組</translation>
-        </message>
-        <message>
-            <source>Window group: %1</source>
-            <translation>視窗群組：%1</translation>
+            <source>Switch to light theme</source>
+            <translation>切換到淺色主題</translation>
         </message>
     </context>
     <context>
@@ -395,44 +363,12 @@
     <context>
         <name>snow_shot::app::ApplicationController</name>
         <message>
-            <source>%1 %2 is available. Open About for update options</source>
-            <translation>%1 %2 已發布。請開啟「關於」查看更新選項</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update %1</source>
-            <translation>更新已就緒。請開啟「關於」重新啟動並更新 %1</translation>
-        </message>
-        <message>
-            <source>An update is ready. Open About to restart and update Snow Shot</source>
-            <translation>更新已準備就緒。請開啟「關於」頁面，重新啟動並更新 Snow Shot</translation>
-        </message>
-        <message>
-            <source>Could not pin selected files to screen</source>
-            <translation>無法將所選檔案固定到螢幕</translation>
-        </message>
-        <message>
             <source>Finish capturing, recording, or exporting before changing storage</source>
             <translation>請先完成截圖、錄製或匯出，再變更儲存目錄</translation>
         </message>
         <message>
-            <source>Finish capturing, recording, or exporting before updating</source>
-            <translation>請先完成截圖、螢幕錄製或匯出，再進行更新</translation>
-        </message>
-        <message>
             <source>Restart failed</source>
             <translation>重新啟動失敗</translation>
-        </message>
-        <message>
-            <source>Snow Shot %1 is available. Open About for update options</source>
-            <translation>Snow Shot %1 已推出。開啟「關於」查看更新選項</translation>
-        </message>
-        <message>
-            <source>The selected file path is invalid</source>
-            <translation>所選檔案的路徑無效</translation>
-        </message>
-        <message>
-            <source>Your settings could not be saved. Please retry before updating</source>
-            <translation>無法儲存設定。請重試儲存後再更新</translation>
         </message>
     </context>
     <context>

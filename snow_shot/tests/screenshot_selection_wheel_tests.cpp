@@ -350,7 +350,7 @@ void wheelDoesNotReplaceCustomRegionsOrInterruptSelectionGestures() {
     checkProperties();
     auto* toolbar = fixture.presentation.coordinator.selectionToolbar();
     using Tool = ScreenshotActiveTool;
-    for (const auto tool : {Tool::Ocr, Tool::Qr}) {
+    for (const auto tool : {Tool::Qr}) {
         fixture.presentation.interaction.setCanvasTool(tool);
         fixture.presentation.services->updateOverlayState();
         require(!toolbar->isVisible() && fixture.scroll(QPoint(0, 120)),

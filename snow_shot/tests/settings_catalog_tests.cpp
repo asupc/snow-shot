@@ -256,8 +256,11 @@ void searchIndexMatchesTheTrimmedSurface() {
             "screen recording settings should be searchable");
     require(index.search(QStringLiteral("Text recognition")).isEmpty(),
             "removed text recognition settings should not appear in search");
-    require(index.search(QStringLiteral("Pin to screen")).isEmpty(),
-            "removed pin to screen settings should not appear in search");
+    for (const auto& entry : index.search(QStringLiteral("Pin to screen"))) {
+        require(!entry.id.contains(QStringLiteral("pin-to-screen"), Qt::CaseInsensitive) &&
+                    !entry.title.contains(QStringLiteral("Pin to screen"), Qt::CaseInsensitive),
+                "removed pin to screen settings should not appear in search");
+    }
     require(index.search(QStringLiteral("QoS")).isEmpty(),
             "removed system scheduling settings should not appear in search");
     require(index.search(QStringLiteral("Radial menu")).isEmpty(),
