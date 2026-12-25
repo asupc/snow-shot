@@ -92,6 +92,9 @@ if(SNOW_APPS_BUILD_SNOW_SHOT_MINI AND APPLE AND NOT CMAKE_OSX_ARCHITECTURES STRE
     message(FATAL_ERROR "Snow Shot Mini supports Apple Silicon (arm64) only on macOS")
 endif()
 option(SNOW_APPS_BUILD_TESTS "Build tests for all enabled projects." ON)
+option(SNOW_APPS_TEST_DEBUG_INFO
+    "Build Debug tests with full compiler/linker debug info (PDB) for breakpoint debugging."
+    OFF)
 option(SNOW_SHOT_BUILD_RUNTIME_TESTS
     "Build focused crash diagnostics tests without unrelated test targets." OFF)
 option(SNOW_APPS_BUILD_BENCHMARKS "Build opt-in benchmark targets." OFF)
@@ -377,6 +380,53 @@ if(NOT TARGET snow-all)
     endforeach()
     unset(_snow_workspace_targets)
 endif()
+
+# 测试可执行文件各自静态链接整套库，默认全量 PDB 和 .ilk 会按目标数重复膨胀。
+# 测试的 Debug 链接固定关闭增量链接并用 /OPT:REF 裁剪未引用符号；默认再关闭
+# 测试源码与链接的调试信息输出（报错仍有 __FILE__/__LINE__），调试时开启
+# SNOW_APPS_TEST_DEBUG_INFO 恢复 PDB。主程序链接策略不受影响。
+function(_snow_apply_test_link_options)
+    if(NOT (MSVC AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
+        return()
+    endif()
+
+    set(_snow_non_test_executables
+        snow_shot
+        snow_shot_mini
+        snow-shot-mcp
+        snow-shot-updater
+        snow-shot-mini-updater
+        snow-ocr-process
+        crashpad_handler
+        theme-demo
+    )
+    _snow_collect_build_targets("${CMAKE_CURRENT_BINARY_DIR}" _snow_all_targets)
+    foreach(_snow_target IN LISTS _snow_all_targets)
+        if(NOT TARGET "${_snow_target}" OR
+           _snow_target IN_LIST _snow_non_test_executables)
+            continue()
+        endif()
+        get_target_property(_snow_target_type "${_snow_target}" TYPE)
+        get_target_property(_snow_target_imported "${_snow_target}" IMPORTED)
+        if(NOT _snow_target_type STREQUAL "EXECUTABLE" OR _snow_target_imported)
+            continue()
+        endif()
+        if(_snow_target MATCHES "-(tests?|benchmark|benchmarks)$|_tests$|-smoke" OR
+           _snow_target STREQUAL "snow_image_test_cli_guard_trigger")
+            set_property(TARGET "${_snow_target}" APPEND PROPERTY LINK_OPTIONS
+                "$<$<CONFIG:Debug>:/INCREMENTAL:NO>"
+                "$<$<CONFIG:Debug>:/OPT:REF>")
+            if(NOT SNOW_APPS_TEST_DEBUG_INFO)
+                set_property(TARGET "${_snow_target}" APPEND PROPERTY LINK_OPTIONS
+                    "$<$<CONFIG:Debug>:/DEBUG:NONE>")
+                set_property(TARGET "${_snow_target}" PROPERTY
+                    MSVC_DEBUG_INFORMATION_FORMAT
+                    "$<IF:$<CONFIG:Debug>,,ProgramDatabase>")
+            endif()
+        endif()
+    endforeach()
+endfunction()
+cmake_language(DEFER DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}" CALL _snow_apply_test_link_options)
 
 if(NOT TARGET snow-tests)
     set(_snow_deterministic_test_exclude "interactive|e2e|benchmark")
