@@ -35,7 +35,7 @@ and API Configuration.
 scripts/build.sh snow-shot-macos-arm64-debug --target snow_shot_mini
 scripts/run-snow-shot.sh snow-shot-macos-arm64-debug --edition mini
 scripts/package-snow-shot.sh snow-shot-macos-arm64-release
-bash install-snow-shot-macos.sh --edition mini --lang en
+bash install-snow-shot-macos.sh --edition mini
 ```
 
 The Apple Silicon package command produces both
@@ -217,7 +217,7 @@ asset as your normal desktop user:
 curl --fail --location --proto '=https' --proto-redir '=https' \
   --output install-snow-shot-macos.sh \
   "https://github.com/asupc/snow-shot/releases/download/v<version>_snow-shot/install-snow-shot-macos.sh"
-bash install-snow-shot-macos.sh --lang en
+bash install-snow-shot-macos.sh
 ```
 
 The installer verifies the downloaded package and its pinned project signature,
@@ -232,11 +232,11 @@ the desktop user. Existing app data and preferences are preserved. Failed
 replacement checks restore the previous app; failed recovery prints the backup
 directory instead of deleting it.
 
-Language is detected automatically without `--lang`. Supported overrides are
-`en`, `zh-CN`, and `zh-TW`. Use `--no-launch` to skip launch after installation, or
-`--dmg "/path/to/package.dmg"` to use a local DMG with a required adjacent
-`package.dmg.sha256`. Use `--help` for the complete interface. System diagnostics
-and macOS authentication dialogs use the system's own language. Missing uploads,
+The installer interface is in Simplified Chinese. Use `--no-launch` to skip
+launch after installation, or `--dmg "/path/to/package.dmg"` to use a local DMG
+with a required adjacent `package.dmg.sha256`. Use `--help` for the complete
+interface. System diagnostics and macOS authentication dialogs use the system's
+own language. Missing uploads,
 invalid packages, and release API limits produce a nonzero exit without replacing
 the installed application.
 
@@ -260,7 +260,7 @@ Gatekeeper warning because the project-signed distribution is not Apple-notarize
 命令下载安装脚本后，以日常桌面用户运行：
 
 ```sh
-bash install-snow-shot-macos.sh --lang zh-CN
+bash install-snow-shot-macos.sh
 ```
 
 脚本会自动识别芯片架构，并行检查 GitHub 和 Gitee Releases，优先使用先完成验证的渠道，
@@ -278,24 +278,6 @@ DMG 拖拽、安装脚本和 Homebrew 均保留发布者签名。请使用新版
 `--no-launch` 表示安装后不启动应用。失败时请根据诊断信息重试；若显示恢复目录，
 请保留该目录中的 `previous.app`，并先恢复到安装器提示的安装路径。
 
-### 繁體中文安裝說明
-
-使用上面的 `curl` 命令下載指令碼後，以日常桌面使用者執行：
-
-```sh
-bash install-snow-shot-macos.sh --lang zh-TW
-```
-
-不需要 Homebrew、Python、Xcode 或 Apple 開發者會員。指令碼會自動辨識晶片架構，
-並行檢查 GitHub 與 Gitee Releases，優先使用先完成驗證的管道，驗證後安裝到
-`/Applications/Snow Shot.app`（既有舊路徑安裝會遷移至新名稱）。不必加上 `sudo`；需要管理員權限時才會要求密碼。
-1.5.8 之後採用專案統一簽署的發行版本不再建立本機憑證或存取使用者鑰匙圈。
-DMG 拖移、安裝指令碼和 Homebrew 均保留發行者簽章。請使用新版指令碼，舊指令碼仍會重新簽署。
-首次安裝或從舊簽署移轉後，請依系統提示授予螢幕錄製和輔助使用權限。
-跨 macOS 版本的權限保留仍需實機驗證，系統仍可能要求授權。
-本機安裝使用 `--dmg "/路徑/安裝套件.dmg"`，並提供同目錄的 `.dmg.sha256`。
-`--no-launch` 可略過啟動。若還原失敗，請保留顯示的目錄，先將其中的 `previous.app`
-還原到安裝程式提示的安裝路徑再重試。
 
 ### Installer publishing contract
 

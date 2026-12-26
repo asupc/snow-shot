@@ -31,12 +31,11 @@
 - Rust: edition 2024, `rustfmt.toml` (100 columns), `cargo clippy -D warnings` must pass. Crates are kebab-case `snow-*`.
 - `.editorconfig`: UTF-8, LF, final newline; JSON/TOML/YAML use 2 spaces.
 
-## Internationalization
-- Source language is `en_US`. User-visible copy (labels, titles, tooltips, accessible names/descriptions, errors, settings text) must be English wrapped in Qt translation APIs (`tr()`, `QCoreApplication::translate()`, `QT_TRANSLATE_NOOP`, or helpers such as `settingsText` / `TranslatableText`). Do not hardcode zh-CN or zh-TW in C++.
-- Keep IDs, config keys, object names, and protocol values as `QStringLiteral`. Do not wrap those, and do not use translated text as a stable identifier.
-- After adding or changing translatable strings, update **every** catalog for that target directly. Leave no `type="unfinished"` (`snow_shot` `lrelease` uses `-fail-on-unfinished`). Catalogs: `snow_shot/i18n/<feature>/snow_shot_<feature>_{en_US,zh_CN,zh_TW,ru}.ts` (`en_US` is identity, apart from language-name metadata and plural forms; context ownership is in `snow_shot/i18n/modules.json`); `ant_design_qt/.../i18n/ant_design_qt_{zh_CN,zh_TW,ru}.ts` (English is source; no `en_US.ts`). Use Simplified in `zh_CN` and Traditional in `zh_TW`; preserve `%1` / `%n` placeholders. Widgets that cache strings must retranslate on `QEvent::LanguageChange`.
+## Language & Copy (Simplified Chinese Only)
+- Snow Shot has no UI internationalization: user-visible copy (labels, titles, tooltips, accessible names/descriptions, errors, settings text) is written directly in Simplified Chinese in C++ (`QStringLiteral("中文")`), without `tr()`, `QCoreApplication::translate()`, `QT_TRANSLATE_NOOP`, or `QTranslator`. Do not reintroduce `.ts` catalogs, `lrelease` application translations, or a language switcher.
+- Keep IDs, config keys, `objectName`s, and protocol values as `QStringLiteral`. Do not use display text as a stable identifier. `interface/language` remains in `configurationschema.cpp` only for legacy config compatibility and is not shown in settings.
+- `ant_design_qt` keeps its internal `LocaleManager`, which Snow Shot locks to `zh_CN` at startup in `main.cpp` (`adqt::locale::LocaleManager::instance().setLocale(...)`), so component-library stock strings render in Simplified Chinese.
 
-- Snow Shot catalogs are split by feature and merged only under `build/`. Assign new contexts in `snow_shot/i18n/modules.json`. Keep catalogs sorted without source locations; see `snow_shot/i18n/README.md`.
 
 ## Testing Guidelines
 - After any code change, run **only** the tests that cover those changes. Running the full suite is **strictly prohibited** unless the user explicitly asks.
