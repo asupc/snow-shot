@@ -138,12 +138,14 @@ set(_snow_shot_static_qt_plugins
     # The full-color application icon embeds SVG images. QtSvg renders the
     # outer document, but QImageReader needs this plugin for those images.
     Qt6::QSvgPlugin
-    # The --update-probe startup path switches QT_QPA_PLATFORM to "offscreen"
-    # before constructing QApplication. Static Qt registers platform plugins
-    # at link time, so the release binary must import it here or the packaged
-    # startup probe blocks forever on the missing-plugin dialog.
-    Qt6::QOffscreenIntegrationPlugin
 )
+if(APPLE)
+    # The macOS-only --startup-probe switches QT_QPA_PLATFORM to "offscreen"
+    # before constructing QApplication. Static Qt registers platform plugins
+    # at link time, so macOS release imports it explicitly. Windows test hosts
+    # import it through snow_shot_import_offscreen_platform instead.
+    list(APPEND _snow_shot_static_qt_plugins Qt6::QOffscreenIntegrationPlugin)
+endif()
 if(WIN32)
     list(APPEND _snow_shot_static_qt_plugins
         Qt6::QWindowsIntegrationPlugin
@@ -5659,6 +5661,7 @@ set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screensh
         # when the Debug preset enables Qt's default plugin imports.
         qt_import_plugins(snow-shot-generated-icon-pack-tests
             NO_DEFAULT INCLUDE ${_snow_shot_static_qt_plugins})
+        snow_shot_import_offscreen_platform(snow-shot-generated-icon-pack-tests)
     endif()
     add_test(NAME snow-shot-border-fill-icon-tests
         COMMAND snow-shot-generated-icon-pack-tests --border-fill-only -platform offscreen)
