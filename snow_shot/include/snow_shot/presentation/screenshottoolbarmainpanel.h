@@ -102,7 +102,6 @@ class ScreenshotToolbarMainPanel final : public ScreenshotToolbarPanel,
     void commitControlScale(const adqt::widgets::AdControlScaleContext& context) override;
 
   private:
-    void changeEvent(QEvent* event) override;
     struct SpacingItem {
         QSpacerItem* item = nullptr;
         int baseSpacing = 0;
@@ -113,7 +112,6 @@ class ScreenshotToolbarMainPanel final : public ScreenshotToolbarPanel,
     void updatePanelStyle();
     void updateSeparatorStyle(QFrame* separator);
     void updateDragHandle(QWidget* handle);
-    void retranslateUi();
 
     QBoxLayout* m_layout = nullptr;
     QWidget* m_dragHandle = nullptr;

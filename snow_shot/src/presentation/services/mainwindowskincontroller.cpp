@@ -75,7 +75,7 @@ void drawClampedImage(QImage& destination, const QImage& source, const QRectF& s
 }
 
 QString skinText(const char* source) {
-    return QCoreApplication::translate("MainWindowSkin", source);
+    return QString::fromUtf8(source);
 }
 
 QPointF positionFactors(SkinPosition position) {
@@ -1118,21 +1118,21 @@ QString MainWindowSkinController::statusText() const {
 }
 QString MainWindowSkinController::statusText(SkinSurface surface) const {
     if (m_impl->loadingFor(surface))
-        return skinText(QT_TRANSLATE_NOOP("MainWindowSkin", "Loading skin..."));
+        return skinText("正在加载皮肤...");
     switch (m_impl->errorFor(surface)) {
     case image_codec::SkinDecodeError::None:
         return {};
     case image_codec::SkinDecodeError::UnsupportedFormat:
-        return skinText(QT_TRANSLATE_NOOP("MainWindowSkin", "Choose a PNG, JPG, or WebP image"));
+        return skinText("请选择 PNG、JPG 或 WebP 图像");
     case image_codec::SkinDecodeError::UnreadableFile:
-        return skinText(QT_TRANSLATE_NOOP("MainWindowSkin", "The skin image could not be opened"));
+        return skinText("无法打开皮肤图像");
     case image_codec::SkinDecodeError::InputTooLarge:
-        return skinText(QT_TRANSLATE_NOOP("MainWindowSkin", "The skin image exceeds 64 MiB"));
+        return skinText("皮肤图像文件大小超过 64 MiB");
     case image_codec::SkinDecodeError::InvalidImage:
-        return skinText(QT_TRANSLATE_NOOP("MainWindowSkin", "The skin image could not be decoded"));
+        return skinText("无法解码皮肤图像");
     case image_codec::SkinDecodeError::ResourceLimit:
         return skinText(
-            QT_TRANSLATE_NOOP("MainWindowSkin", "The skin image exceeds processing limits"));
+            "皮肤图像超出处理限制");
     }
     return {};
 }

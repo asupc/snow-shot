@@ -12,9 +12,8 @@ namespace fields = snow_shot::presentation::components::form_fields;
 
 fields::Metadata metadata;
 metadata.id = QStringLiteral("accountName");
-metadata.label = {"AccountEditor", QT_TRANSLATE_NOOP("AccountEditor", "Account name")};
-metadata.description = {
-    "AccountEditor", QT_TRANSLATE_NOOP("AccountEditor", "A name for this account.")};
+metadata.label = {"账户名称"};
+metadata.description = {"此账户的显示名称。"};
 
 fields::Options options;
 options.parent = body;
@@ -95,11 +94,8 @@ Call `setFeedback(errors, warnings, busy)` to render inline feedback, and use
 `reserveFeedbackHeight(height)` for dialogs whose geometry must stay stable while errors appear.
 Use `setFieldEnabled` and `setFieldVisible` to affect the entire field.
 
-Translated metadata and managed choices refresh on `LanguageChange` without changing values.
-Runtime choice text can use `Choice::text`; use `Choice::label` for translatable options and a
-stable `Choice::value` for identity. Keep the same translation contexts when migrating existing
-copy. Assign new contexts in `i18n/modules.json`, and fill all four catalogs. Callers can retain ownership of dynamically rebuilt options and
-provider-specific labels; refresh them in their existing retranslation path.
+Static choice text can use `Choice::label`, runtime choice text can use `Choice::text`, and a
+stable `Choice::value` provides identity.
 
 ## Settings binding
 
@@ -127,7 +123,7 @@ The settings adapter preserves lazy font options and picker popup construction.
 
 Pass a `CustomBinding` with the existing control, focus target, and value reader/writer to
 `custom(metadata, binding, options)`. Connect the control's typed edit/finish signals to
-`notifyEdited()` / `notifyCommitted()`. Put custom retranslation in `binding.retranslate`.
+`notifyEdited()` / `notifyCommitted()`.
 `isSynchronizing()` lets compound bridges suppress feedback during state updates. Existing
 shortcut recorders remain responsible for capture, suspension, validation, and acceptance.
 

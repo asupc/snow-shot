@@ -173,21 +173,21 @@ void CanvasStatusReadout::changeEvent(QEvent* event) {
 QString CanvasStatusReadout::formattedMessage() const {
     switch (m_message) {
     case Message::Scale:
-        return tr("Scale: %1%").arg(m_value, 0, 'f', m_decimals);
+        return QStringLiteral("缩放：%1%").arg(m_value, 0, 'f', m_decimals);
     case Message::Opacity:
-        return tr("Opacity: %1%").arg(m_value, 0, 'f', m_decimals);
+        return QStringLiteral("不透明度：%1%").arg(m_value, 0, 'f', m_decimals);
     case Message::Locked:
-        return tr("Locked");
+        return QStringLiteral("已锁定");
     case Message::MotionPreview:
-        return tr("Motion preview in progress");
+        return QStringLiteral("动效预览中");
     case Message::ResultPreview:
-        return tr("Result preview in progress");
+        return QStringLiteral("正在预览结果");
     case Message::ScrollingSelectionMove:
-        return tr("Release to resume capture");
+        return QStringLiteral("停止拖动后恢复捕获");
     case Message::RenderingPreview:
-        return tr("Rendering preview");
+        return QStringLiteral("正在渲染预览");
     case Message::Thinking:
-        return tr("Thinking…");
+        return QStringLiteral("思考中…");
     }
     return {};
 }

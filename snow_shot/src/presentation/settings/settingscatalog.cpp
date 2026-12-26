@@ -27,7 +27,7 @@ namespace custom_outlined_icons = snow_shot::presentation::icons::custom::outlin
 namespace custom_twotone_icons = snow_shot::presentation::icons::custom::twotone;
 
 constexpr TranslatableText settingsText(const char* source) {
-    return {"SettingsCatalog", source};
+    return {source};
 }
 
 constexpr auto GLOBAL_SHORTCUTS_PAGE_ID = "global-hotkeys";
@@ -39,10 +39,9 @@ SettingsItemDefinition screenshotItem() {
     payload.iconFactory = []() { return custom_twotone_icons::ScreenshotFeature(); };
     return {
         QStringLiteral("quick.screenshot"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Take a screenshot")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen capture"))},
+        settingsText("截图"),
+        settingsText("执行截图"),
+        {settingsText("截图"), settingsText("屏幕截图")},
         globalShortcutConfigurationKey(payload.shortcutAction),
         payload,
     };
@@ -84,125 +83,89 @@ SettingsItemDefinition quickActionItem(const QString& id, const char* title,
 }
 
 SettingsItemDefinition screenshotScrollingItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screenshot-scrolling"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Scrolling screenshot"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Start scrolling capture in the confirmed screenshot selection"),
-        {}, GlobalShortcutAction::ScreenshotScrolling,
-        []() { return custom_outlined_icons::ScrollingScreenshot(); });
+    return quickActionItem(QStringLiteral("quick.screenshot-scrolling"), "滚动截图",
+                           "在已确认的截图选区内开始滚动截图", {},
+                           GlobalShortcutAction::ScreenshotScrolling,
+                           []() { return custom_outlined_icons::ScrollingScreenshot(); });
 }
 
 SettingsItemDefinition screenshotCopyItem() {
     return quickActionItem(
-        QStringLiteral("quick.screenshot-copy"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Copy to clipboard"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Copy the confirmed screenshot selection to the clipboard"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Copy screenshot")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Clipboard"))},
-        GlobalShortcutAction::ScreenshotCopy,
+        QStringLiteral("quick.screenshot-copy"), "复制到剪贴板", "将已确认的截图选区复制到剪贴板",
+        {settingsText("复制截图"), settingsText("剪贴板")}, GlobalShortcutAction::ScreenshotCopy,
         []() { return custom_outlined_icons::ScreenshotCopy(); });
 }
 
 SettingsItemDefinition screenshotSaveItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screenshot-save"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Save as file"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Save the confirmed screenshot selection to a file"),
-        {}, GlobalShortcutAction::ScreenshotSave, []() { return custom_outlined_icons::Save(); });
+    return quickActionItem(QStringLiteral("quick.screenshot-save"), "保存为文件",
+                           "将已确认的截图选区保存为文件", {}, GlobalShortcutAction::ScreenshotSave,
+                           []() { return custom_outlined_icons::Save(); });
 }
 
 SettingsItemDefinition screenshotQuickSaveItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screenshot-quick-save"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Quick save"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Save the confirmed screenshot selection to the configured folder"),
-        {}, GlobalShortcutAction::ScreenshotQuickSave,
-        []() { return custom_outlined_icons::QuickSave(); });
+    return quickActionItem(QStringLiteral("quick.screenshot-quick-save"), "快速保存",
+                           "将已确认的截图选区保存到配置的文件夹", {},
+                           GlobalShortcutAction::ScreenshotQuickSave,
+                           []() { return custom_outlined_icons::QuickSave(); });
 }
 
 SettingsItemDefinition screenshotFullScreenItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screenshot-full-screen"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Current monitor"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Capture every monitor and copy the monitor under the pointer"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Full screen")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Monitor capture"))},
-        GlobalShortcutAction::ScreenshotFullScreen,
-        []() { return custom_outlined_icons::ScreenshotFullScreen(); });
+    return quickActionItem(QStringLiteral("quick.screenshot-full-screen"), "当前显示器",
+                           "截取所有显示器并复制鼠标指针所在显示器",
+                           {settingsText("全屏"), settingsText("显示器截图")},
+                           GlobalShortcutAction::ScreenshotFullScreen,
+                           []() { return custom_outlined_icons::ScreenshotFullScreen(); });
 }
 
 SettingsItemDefinition screenshotFocusedWindowItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screenshot-focused-window"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Focused window"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Capture and copy the currently focused window"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Active window")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Window capture"))},
-        GlobalShortcutAction::ScreenshotFocusedWindow,
-        []() { return custom_outlined_icons::ScreenshotFocusedWindow(); });
+    return quickActionItem(QStringLiteral("quick.screenshot-focused-window"), "焦点窗口",
+                           "截取并复制当前焦点窗口",
+                           {settingsText("活动窗口"), settingsText("窗口截图")},
+                           GlobalShortcutAction::ScreenshotFocusedWindow,
+                           []() { return custom_outlined_icons::ScreenshotFocusedWindow(); });
 }
 
 SettingsItemDefinition screenRecordItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screen-record"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Start a screen recording from a confirmed selection"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Record screen"))},
-        GlobalShortcutAction::ScreenRecord, []() { return custom_outlined_icons::RecordScreen(); });
+    return quickActionItem(QStringLiteral("quick.screen-record"), "屏幕录制",
+                           "从已确认的截图选区开始屏幕录制", {settingsText("录制屏幕")},
+                           GlobalShortcutAction::ScreenRecord,
+                           []() { return custom_outlined_icons::RecordScreen(); });
 }
 
 SettingsItemDefinition screenRecordCopyItem() {
-    return quickActionItem(
-        QStringLiteral("quick.screen-record-copy"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Record/copy video"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Start a screen recording, or stop and copy the current recording"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Copy recording")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Start/copy screen recording"))},
-        GlobalShortcutAction::ScreenRecordCopy,
-        []() { return custom_outlined_icons::ScreenshotCopy(); });
+    return quickActionItem(QStringLiteral("quick.screen-record-copy"), "录制/复制视频",
+                           "开始屏幕录制，或停止并复制当前录制内容",
+                           {settingsText("复制录制内容"), settingsText("开始/复制屏幕录制")},
+                           GlobalShortcutAction::ScreenRecordCopy,
+                           []() { return custom_outlined_icons::ScreenshotCopy(); });
 }
 
 SettingsItemDefinition openScreenRecordingFolderItem() {
-    return quickActionItem(
-        QStringLiteral("quick.open-screen-recording-folder"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording folder"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Open the folder where recorded videos are saved"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Recording folder"))},
-        GlobalShortcutAction::OpenScreenRecordingFolder,
-        []() { return custom_outlined_icons::RecordingFolder(); });
+    return quickActionItem(QStringLiteral("quick.open-screen-recording-folder"), "屏幕录制文件夹",
+                           "打开保存录制视频的文件夹", {settingsText("录制文件夹")},
+                           GlobalShortcutAction::OpenScreenRecordingFolder,
+                           []() { return custom_outlined_icons::RecordingFolder(); });
 }
 
 SettingsItemDefinition globalCanvasItem() {
-    return quickActionItem(
-        QStringLiteral("quick.global-canvas"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Full-screen canvas (enable/disable click-through)"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Open a canvas on the current display or toggle click-through"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global canvas"))},
-        GlobalShortcutAction::GlobalCanvas,
-        []() { return custom_outlined_icons::FullScreenCanvas(); });
+    return quickActionItem(QStringLiteral("quick.global-canvas"), "全屏画布（开启/关闭鼠标穿透）",
+                           "在当前显示器上打开画布或切换鼠标穿透", {settingsText("全局画布")},
+                           GlobalShortcutAction::GlobalCanvas,
+                           []() { return custom_outlined_icons::FullScreenCanvas(); });
 }
 
 SettingsItemDefinition themeItem() {
     SettingsSelectDefinition payload;
     payload.options = {
-        {QStringLiteral("system"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Follow system"))},
-        {QStringLiteral("light"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Light"))},
-        {QStringLiteral("dark"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Dark"))},
+        {QStringLiteral("system"), settingsText("跟随系统")},
+        {QStringLiteral("light"), settingsText("浅色")},
+        {QStringLiteral("dark"), settingsText("深色")},
     };
     return {
         QStringLiteral("interface.theme"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Match your system appearance or choose a light or dark theme")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Appearance")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Color mode"))},
+        settingsText("主题"),
+        settingsText("跟随系统外观，或选择浅色或深色主题"),
+        {settingsText("外观"), settingsText("颜色模式")},
         QStringLiteral("interface/theme_mode"),
         payload,
     };
@@ -210,32 +173,11 @@ SettingsItemDefinition themeItem() {
 
 SettingsItemDefinition themePrimaryColorItem() {
     return {QStringLiteral("interface.theme-primary-color"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme primary color")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Choose the primary color used throughout the theme")),
+            settingsText("主题主色"),
+            settingsText("选择整个主题使用的主色"),
             {},
             QStringLiteral("interface/theme_primary_color"),
             SettingsColorDefinition{SettingsColorBinding::ThemePrimaryColor, false}};
-}
-
-SettingsItemDefinition languageItem() {
-    SettingsSelectDefinition payload;
-    payload.binding = SettingsSelectBinding::Language;
-    payload.source = SettingsSelectSource::LanguageCatalog;
-    payload.options = {
-        {QStringLiteral("system"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Follow system"))},
-    };
-    return {
-        QStringLiteral("interface.language"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                       "Select the language used throughout the application")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Locale")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language"))},
-        QStringLiteral("interface/language"),
-        payload,
-    };
 }
 
 QVector<SettingsItemDefinition> skinItems() {
@@ -245,123 +187,85 @@ QVector<SettingsItemDefinition> skinItems() {
             id,
             title,
             description,
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Background image"))},
+            {settingsText("背景图像")},
             key,
             SettingsFilePathDefinition{
-                binding, settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Browse")),
-                settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select skin image")),
-                settingsText(QT_TRANSLATE_NOOP(
-                    "SettingsCatalog",
-                    "Image files (*.png *.jpg *.jpeg *.webp);;PNG images "
-                    "(*.png);;JPG images (*.jpg *.jpeg);;WebP images (*.webp)"))}};
+                binding, settingsText("浏览"), settingsText("选择皮肤图像"),
+                settingsText("图像文件 (*.png *.jpg *.jpeg *.webp);;PNG 图像 (*.png);;JPG 图像 "
+                             "(*.jpg *.jpeg);;WebP 图像 (*.webp)")}};
     };
     const auto positionItem = [](const QString& id, const QString& key,
                                  SettingsSelectBinding binding, const TranslatableText& title) {
         SettingsSelectDefinition position;
         position.binding = binding;
         position.options = {
-            {QStringLiteral("top_left"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Top left"))},
-            {QStringLiteral("top_center"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Top center"))},
-            {QStringLiteral("top_right"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Top right"))},
-            {QStringLiteral("center_left"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Center left"))},
-            {QStringLiteral("center"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Center"))},
-            {QStringLiteral("center_right"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Center right"))},
-            {QStringLiteral("bottom_left"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Bottom left"))},
-            {QStringLiteral("bottom_center"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Bottom center"))},
-            {QStringLiteral("bottom_right"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Bottom right"))},
+            {QStringLiteral("top_left"), settingsText("左上角")},
+            {QStringLiteral("top_center"), settingsText("顶部居中")},
+            {QStringLiteral("top_right"), settingsText("右上角")},
+            {QStringLiteral("center_left"), settingsText("左侧居中")},
+            {QStringLiteral("center"), settingsText("居中")},
+            {QStringLiteral("center_right"), settingsText("右侧居中")},
+            {QStringLiteral("bottom_left"), settingsText("左下角")},
+            {QStringLiteral("bottom_center"), settingsText("底部居中")},
+            {QStringLiteral("bottom_right"), settingsText("右下角")},
         };
-        return SettingsItemDefinition{
-            id,
-            title,
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Choose the image alignment within this surface")),
-            {},
-            key,
-            position};
+        return SettingsItemDefinition{id, title, settingsText("选择图像在此界面内的对齐位置"),
+                                      {}, key,   position};
     };
     SettingsSelectDefinition displayMode;
     displayMode.binding = SettingsSelectBinding::SkinDisplayMode;
     displayMode.options = {
-        {QStringLiteral("overlay"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Overlay"))},
-        {QStringLiteral("contain"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Contain"))},
+        {QStringLiteral("overlay"), settingsText("覆盖")},
+        {QStringLiteral("contain"), settingsText("适应")},
     };
     return {
-        pathItem(QStringLiteral("interface.skin.path"), QStringLiteral("interface/skin_path"),
-                 SettingsFilePathBinding::SkinPath,
-                 settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Main interface skin path")),
-                 settingsText(QT_TRANSLATE_NOOP(
-                     "SettingsCatalog", "Enter or browse to a PNG, JPG or WebP image for the main "
-                                        "interface. Clear the path to remove this skin"))),
-        positionItem(
-            QStringLiteral("interface.skin.position"), QStringLiteral("interface/skin_position"),
-            SettingsSelectBinding::SkinPosition,
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Main interface skin position"))),
+        pathItem(
+            QStringLiteral("interface.skin.path"), QStringLiteral("interface/skin_path"),
+            SettingsFilePathBinding::SkinPath, settingsText("主界面皮肤路径"),
+            settingsText("输入或浏览选择用于主界面的 PNG、JPG 或 WebP 图像。清空路径可移除此皮肤")),
+        positionItem(QStringLiteral("interface.skin.position"),
+                     QStringLiteral("interface/skin_position"), SettingsSelectBinding::SkinPosition,
+                     settingsText("主界面皮肤位置")),
         pathItem(QStringLiteral("interface.skin.toolbar-path"),
                  QStringLiteral("interface/toolbar_skin_path"),
-                 SettingsFilePathBinding::ToolbarSkinPath,
-                 settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Toolbar skin path")),
-                 settingsText(QT_TRANSLATE_NOOP(
-                     "SettingsCatalog", "Choose an image for the screenshot, full-screen canvas and screen "
-                                        "recording toolbar rows. "
-                                        "Clear the path to remove this skin"))),
+                 SettingsFilePathBinding::ToolbarSkinPath, settingsText("工具栏皮肤路径"),
+                 settingsText("为截图、全屏画布和屏幕录制工具栏选择图像。清空路径可移除此皮肤")),
         positionItem(QStringLiteral("interface.skin.toolbar-position"),
                      QStringLiteral("interface/toolbar_skin_position"),
-                     SettingsSelectBinding::ToolbarSkinPosition,
-                     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Toolbar skin position"))),
-        pathItem(QStringLiteral("interface.skin.tray-menu-path"),
-                 QStringLiteral("interface/tray_menu_skin_path"),
-                 SettingsFilePathBinding::TrayMenuSkinPath,
-                 settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray menu skin path")),
-                 settingsText(QT_TRANSLATE_NOOP(
-                     "SettingsCatalog", "Choose an image for Snow Shot's custom tray menu. Native "
-                                        "system menus keep their system appearance. Clear the path "
-                                        "to remove this skin"))),
+                     SettingsSelectBinding::ToolbarSkinPosition, settingsText("工具栏皮肤位置")),
+        pathItem(
+            QStringLiteral("interface.skin.tray-menu-path"),
+            QStringLiteral("interface/tray_menu_skin_path"),
+            SettingsFilePathBinding::TrayMenuSkinPath, settingsText("托盘菜单皮肤路径"),
+            settingsText("为 Snow Shot "
+                         "自定义托盘菜单选择图像。系统原生菜单保留系统外观。清空路径可移除此皮肤")),
         positionItem(QStringLiteral("interface.skin.tray-menu-position"),
                      QStringLiteral("interface/tray_menu_skin_position"),
-                     SettingsSelectBinding::TrayMenuSkinPosition,
-                     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray menu skin position"))),
+                     SettingsSelectBinding::TrayMenuSkinPosition, settingsText("托盘菜单皮肤位置")),
         {QStringLiteral("interface.skin.display-mode"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Skin display mode")),
-         settingsText(QT_TRANSLATE_NOOP(
-             "SettingsCatalog",
-             "Applies to all three skins. Overlay fills each surface and crops the edges. "
-             "Contain shows the whole image")),
+         settingsText("皮肤显示模式"),
+         settingsText("适用于三种皮肤。覆盖模式填满各个界面并裁剪边缘，适应模式显示完整图像"),
          {},
          QStringLiteral("interface/skin_display_mode"),
          displayMode},
         {QStringLiteral("interface.skin.opacity"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Skin opacity")),
-         settingsText(
-             QT_TRANSLATE_NOOP("SettingsCatalog", "Adjust the image opacity for all three skins")),
+         settingsText("皮肤不透明度"),
+         settingsText("调整三种皮肤的图像不透明度"),
          {},
          QStringLiteral("interface/skin_opacity"),
-         SettingsSliderDefinition{SettingsSliderBinding::SkinOpacity,
-                                  settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}},
+         SettingsSliderDefinition{SettingsSliderBinding::SkinOpacity, settingsText("%")}},
         {QStringLiteral("interface.skin.blur-level"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Skin blur level")),
-         settingsText(
-             QT_TRANSLATE_NOOP("SettingsCatalog", "Soften all three skin images with blur")),
+         settingsText("皮肤模糊程度"),
+         settingsText("通过模糊柔化三种皮肤图像"),
          {},
          QStringLiteral("interface/skin_blur_level"),
          SettingsSliderDefinition{SettingsSliderBinding::SkinBlurLevel, {}}},
         {QStringLiteral("interface.skin.mask-opacity"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Mask opacity")),
-         settingsText(QT_TRANSLATE_NOOP(
-             "SettingsCatalog", "Adjust the theme background opacity over all three skins to keep "
-                                "controls and text readable")),
+         settingsText("遮罩不透明度"),
+         settingsText("调整三种皮肤上方的主题背景不透明度，以保持控件和文字清晰可读"),
          {},
          QStringLiteral("interface/skin_mask_opacity"),
-         SettingsSliderDefinition{SettingsSliderBinding::SkinMaskOpacity,
-                                  settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}},
+         SettingsSliderDefinition{SettingsSliderBinding::SkinMaskOpacity, settingsText("%")}},
     };
 }
 
@@ -369,16 +273,14 @@ SettingsItemDefinition selectionTransitionAnimationItem() {
     SettingsSelectDefinition payload;
     payload.binding = SettingsSelectBinding::SelectionTransitionAnimation;
     payload.options = {
-        {72, settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fast"))},
-        {32, settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Soft"))},
-        {0, settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Off"))},
+        {72, settingsText("快速")},
+        {32, settingsText("柔和")},
+        {0, settingsText("关闭")},
     };
     return {QStringLiteral("interface.screenshot.selection-transition-animation"),
-            settingsText(
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot selection transition animation")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog", "Animate transitions between smart screenshot selections")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Selection animation"))},
+            settingsText("截图选区过渡动画"),
+            settingsText("在智能截图选区之间切换时显示动画"),
+            {settingsText("选区动画")},
             QStringLiteral("screenshot_ui/selection_transition_animation"),
             payload};
 }
@@ -387,20 +289,15 @@ SettingsItemDefinition colorPickerDisplayModeItem() {
     SettingsSelectDefinition payload;
     payload.binding = SettingsSelectBinding::ColorPickerDisplayMode;
     payload.options = {
-        {QStringLiteral("hide_outside_selection"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Hide when outside selection"))},
-        {QStringLiteral("follow_guide_visibility"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Follow guide visibility"))},
-        {QStringLiteral("always_show"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Always show"))},
-        {QStringLiteral("always_hide"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Always hide"))},
+        {QStringLiteral("hide_outside_selection"), settingsText("移出选区时隐藏")},
+        {QStringLiteral("follow_guide_visibility"), settingsText("跟随辅助线显示状态")},
+        {QStringLiteral("always_show"), settingsText("始终显示")},
+        {QStringLiteral("always_hide"), settingsText("始终隐藏")},
     };
     return {QStringLiteral("interface.screenshot.color-picker-display-mode"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Color picker display mode")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Control when the screenshot color picker is visible")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Magnifier visibility"))},
+            settingsText("颜色拾取器显示模式"),
+            settingsText("控制截图颜色拾取器何时显示"),
+            {settingsText("放大镜可见性")},
             QStringLiteral("screenshot_ui/color_picker_display_mode"),
             payload};
 }
@@ -419,10 +316,8 @@ SettingsItemDefinition screenshotColorItem(const QString& id, const char* title,
 
 SettingsItemDefinition syncToolColorsItem() {
     return {QStringLiteral("drawing.sync-tool-colors"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Sync tool colors")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Use one shared stroke, fill, and highlight color for newly created annotations")),
+            settingsText("同步工具颜色"),
+            settingsText("为新建标注使用统一的描边、填充和高亮颜色"),
             {},
             QStringLiteral("drawing/sync_tool_colors"),
             SettingsSwitchDefinition{SettingsSwitchBinding::DrawingSyncToolColors}};
@@ -430,57 +325,48 @@ SettingsItemDefinition syncToolColorsItem() {
 
 SettingsItemDefinition strokeColorPresetsItem() {
     return {QStringLiteral("drawing.stroke-color-presets"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Stroke color presets")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog", "Customize the quick-set buttons for annotation stroke colors")),
+            settingsText("描边颜色预设"),
+            settingsText("自定义标注描边颜色的快捷设置按钮"),
             {},
             QStringLiteral("screenshot/stroke_color_presets"),
-            SettingsColorPaletteDefinition{
-                SettingsColorPaletteBinding::StrokeColors, 5,
-                settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Stroke color preset %1"))}};
+            SettingsColorPaletteDefinition{SettingsColorPaletteBinding::StrokeColors, 5,
+                                           settingsText("描边颜色预设 %1")}};
 }
 
 SettingsItemDefinition fillColorPresetsItem() {
     return {QStringLiteral("drawing.fill-color-presets"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fill color presets")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog", "Customize the quick-set buttons for annotation fill colors")),
+            settingsText("填充颜色预设"),
+            settingsText("自定义标注填充颜色的快捷设置按钮"),
             {},
             QStringLiteral("screenshot/fill_color_presets"),
-            SettingsColorPaletteDefinition{
-                SettingsColorPaletteBinding::FillColors, 5,
-                settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fill color preset %1"))}};
+            SettingsColorPaletteDefinition{SettingsColorPaletteBinding::FillColors, 5,
+                                           settingsText("填充颜色预设 %1")}};
 }
 
 SettingsItemDefinition highlightColorPresetsItem() {
-    return {
-        QStringLiteral("drawing.highlight-color-presets"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Highlight color presets")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Customize the quick-set buttons for annotation highlight colors")),
-        {},
-        QStringLiteral("screenshot/highlight_color_presets"),
-        SettingsColorPaletteDefinition{
-            SettingsColorPaletteBinding::HighlightColors, 5,
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Highlight color preset %1"))}};
+    return {QStringLiteral("drawing.highlight-color-presets"),
+            settingsText("高亮颜色预设"),
+            settingsText("自定义标注高亮颜色的快捷设置按钮"),
+            {},
+            QStringLiteral("screenshot/highlight_color_presets"),
+            SettingsColorPaletteDefinition{SettingsColorPaletteBinding::HighlightColors, 5,
+                                           settingsText("高亮颜色预设 %1")}};
 }
 
 SettingsItemDefinition shortcutHintOpacityItem() {
-    return {QStringLiteral("interface.screenshot.shortcut-hint-opacity"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut hint opacity")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Set the overall opacity of screenshot shortcut hints")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut hint opacity"))},
-            QStringLiteral("screenshot_ui/shortcut_hint_opacity"),
-            SettingsSliderDefinition{SettingsSliderBinding::ShortcutHintOpacity,
-                                     settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))}};
+    return {
+        QStringLiteral("interface.screenshot.shortcut-hint-opacity"),
+        settingsText("快捷键提示不透明度"),
+        settingsText("设置截图快捷键提示的整体不透明度"),
+        {settingsText("快捷键提示不透明度")},
+        QStringLiteral("screenshot_ui/shortcut_hint_opacity"),
+        SettingsSliderDefinition{SettingsSliderBinding::ShortcutHintOpacity, settingsText("%")}};
 }
 
 SettingsItemDefinition screenshotAreaTypeHintItem() {
     return {QStringLiteral("interface.screenshot.area-type-hint"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot area type hint")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog", "Show the area type hint at the top of the screenshot window")),
+            settingsText("截图区域类型提示"),
+            settingsText("在截图窗口顶部显示区域类型提示"),
             {},
             QStringLiteral("screenshot_ui/area_type_hint_enabled"),
             SettingsSwitchDefinition{SettingsSwitchBinding::ScreenshotAreaTypeHint}};
@@ -488,9 +374,8 @@ SettingsItemDefinition screenshotAreaTypeHintItem() {
 
 SettingsItemDefinition showGuidesByDefaultItem() {
     return {QStringLiteral("interface.screenshot.show-guides-by-default"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Show guides by default")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Show screenshot guides when a capture starts")),
+            settingsText("默认显示辅助线"),
+            settingsText("开始截图时显示辅助线"),
             {},
             QStringLiteral("screenshot_ui/show_guides_by_default"),
             SettingsSwitchDefinition{SettingsSwitchBinding::ShowGuidesByDefault}};
@@ -498,10 +383,8 @@ SettingsItemDefinition showGuidesByDefaultItem() {
 
 SettingsItemDefinition adaptiveGuideColorsItem() {
     return {QStringLiteral("interface.screenshot.adaptive-guide-colors"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Adaptive guide colors")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Invert guide colors that are similar to their sampled background color")),
+            settingsText("自适应辅助线颜色"),
+            settingsText("辅助线颜色与采样的背景颜色相近时反转辅助线颜色"),
             {},
             QStringLiteral("screenshot_ui/adaptive_guide_colors"),
             SettingsSwitchDefinition{SettingsSwitchBinding::AdaptiveGuideColors}};
@@ -509,60 +392,47 @@ SettingsItemDefinition adaptiveGuideColorsItem() {
 
 SettingsItemDefinition showEditSelectionToolbarItem() {
     return {QStringLiteral("interface.screenshot.show-edit-selection-toolbar"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Show edit selection toolbar")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Show the sub-toolbar for the edit selection tool")),
+            settingsText("显示编辑选区工具栏"),
+            settingsText("显示编辑选区工具的子工具栏"),
             {},
             QStringLiteral("screenshot_ui/show_edit_selection_toolbar"),
             SettingsSwitchDefinition{SettingsSwitchBinding::ShowEditSelectionToolbar}};
 }
 
 SettingsItemDefinition drawingToolbarEditorItem() {
-    return {
-        QStringLiteral("interface.toolbar.drawing-toolbar-editor"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation toolbar settings")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Drag annotation tools to reorder them or stack them in the same toolbar position")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tool positions")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Stack annotation tools"))},
-        QStringLiteral("screenshot_toolbar/layout"),
-        SettingsCustomDefinition{SettingsCustomRenderer::DrawingToolbarEditor}};
+    return {QStringLiteral("interface.toolbar.drawing-toolbar-editor"),
+            settingsText("标注工具栏设置"),
+            settingsText("拖动标注工具可重新排序，或将它们堆叠到同一工具栏位置"),
+            {settingsText("工具位置"), settingsText("堆叠标注工具")},
+            QStringLiteral("screenshot_toolbar/layout"),
+            SettingsCustomDefinition{SettingsCustomRenderer::DrawingToolbarEditor}};
 }
 
 SettingsItemDefinition screenshotToolbarEditorItem() {
-    return {QStringLiteral("interface.screenshot.screenshot-toolbar-editor"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot toolbar settings")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Drag screenshot tools to reorder them or stack them in the same toolbar "
-                "position")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Custom screenshot toolbar")),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tool positions")),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Stack screenshot tools"))},
-            QStringLiteral("screenshot_toolbar/action_tools_layout"),
-            SettingsCustomDefinition{SettingsCustomRenderer::ScreenshotToolbarEditor}};
+    return {
+        QStringLiteral("interface.screenshot.screenshot-toolbar-editor"),
+        settingsText("截图工具栏设置"),
+        settingsText("拖动截图工具可重新排序，或将它们堆叠到同一工具栏位置"),
+        {settingsText("自定义截图工具栏"), settingsText("工具位置"), settingsText("堆叠截图工具")},
+        QStringLiteral("screenshot_toolbar/action_tools_layout"),
+        SettingsCustomDefinition{SettingsCustomRenderer::ScreenshotToolbarEditor}};
 }
 
 SettingsItemDefinition recordingToolbarEditorItem() {
-    return {QStringLiteral("interface.screen-recording.recording-toolbar-editor"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording toolbar settings")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Drag recording tools to reorder, stack, or hide them on the recording toolbar")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Custom recording toolbar")),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tool positions")),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Hidden tools"))},
-            QStringLiteral("screen_recording/action_tools_layout"),
-            SettingsCustomDefinition{SettingsCustomRenderer::RecordingToolbarEditor}};
+    return {
+        QStringLiteral("interface.screen-recording.recording-toolbar-editor"),
+        settingsText("屏幕录制工具栏设置"),
+        settingsText("拖动录制工具，以在录制工具栏中调整顺序、堆叠或隐藏它们"),
+        {settingsText("自定义录制工具栏"), settingsText("工具位置"), settingsText("隐藏的工具")},
+        QStringLiteral("screen_recording/action_tools_layout"),
+        SettingsCustomDefinition{SettingsCustomRenderer::RecordingToolbarEditor}};
 }
 
 SettingsItemDefinition trayEnabledItem() {
     return {QStringLiteral("interface.tray.enabled"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Enable tray")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog", "Show the application icon and menu in the system tray")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "System tray"))},
+            settingsText("启用托盘"),
+            settingsText("在系统托盘中显示应用图标和菜单"),
+            {settingsText("系统托盘")},
             QStringLiteral("tray/enabled"),
             SettingsSwitchDefinition{SettingsSwitchBinding::TrayEnabled}};
 }
@@ -570,76 +440,60 @@ SettingsItemDefinition trayEnabledItem() {
 SettingsItemDefinition trayIconItem() {
     SettingsRadioDefinition payload;
     payload.options = {
-        {QStringLiteral("default"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Default")),
+        {QStringLiteral("default"), settingsText("默认"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-default.png")},
-        {QStringLiteral("light"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Light")),
+        {QStringLiteral("light"), settingsText("浅色"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-light.png")},
-        {QStringLiteral("dark"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Dark")),
+        {QStringLiteral("dark"), settingsText("深色"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-dark.png")},
-        {QStringLiteral("snow-default"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Snowflake")),
+        {QStringLiteral("snow-default"), settingsText("雪花"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-snow-default.png")},
-        {QStringLiteral("snow-light"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Snowflake light")),
+        {QStringLiteral("snow-light"), settingsText("雪花浅色"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-snow-light.png")},
-        {QStringLiteral("snow-dark"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Snowflake dark")),
+        {QStringLiteral("snow-dark"), settingsText("雪花深色"),
          QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-snow-dark.png")},
     };
     return {QStringLiteral("interface.tray.icon"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Icon")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                           "Choose the bundled icon used in the system tray")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray appearance"))},
+            settingsText("图标"),
+            settingsText("选择系统托盘使用的内置图标"),
+            {settingsText("托盘外观")},
             QStringLiteral("tray/icon"),
             payload};
 }
 
 #ifdef Q_OS_MACOS
 SettingsItemDefinition trayUseSystemIconColorItem() {
-    return {QStringLiteral("interface.tray.use-system-icon-color"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Let macOS control tray icon color")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Automatically adapt the icon color to the menu bar background. Uses the image's "
-                "transparency as its shape and ignores its original colors")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray appearance"))},
-            QStringLiteral("tray/use_system_icon_color"),
-            SettingsSwitchDefinition{SettingsSwitchBinding::TrayUseSystemIconColor}};
+    return {
+        QStringLiteral("interface.tray.use-system-icon-color"),
+        settingsText("让 macOS 控制托盘图标颜色"),
+        settingsText("根据菜单栏背景自动调整图标颜色。使用图像的透明度确定形状，忽略其原始颜色"),
+        {settingsText("托盘外观")},
+        QStringLiteral("tray/use_system_icon_color"),
+        SettingsSwitchDefinition{SettingsSwitchBinding::TrayUseSystemIconColor}};
 }
 #endif
 
 SettingsItemDefinition trayCustomIconItem() {
-    return {
-        QStringLiteral("interface.tray.custom-icon"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Custom icon")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Enter or browse to a PNG or ICO file; invalid files use the selected bundled icon")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray icon path"))},
-        QStringLiteral("tray/custom_icon"),
-        SettingsFilePathDefinition{
-            SettingsFilePathBinding::TrayCustomIcon,
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Browse")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select tray icon")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Image files (*.png *.ico);;PNG images (*.png);;Icon files (*.ico)"))}};
+    return {QStringLiteral("interface.tray.custom-icon"),
+            settingsText("自定义图标"),
+            settingsText("输入或浏览选择 PNG 或 ICO 文件；无效文件将使用所选内置图标"),
+            {settingsText("托盘图标路径")},
+            QStringLiteral("tray/custom_icon"),
+            SettingsFilePathDefinition{
+                SettingsFilePathBinding::TrayCustomIcon, settingsText("浏览"),
+                settingsText("选择托盘图标"),
+                settingsText("图像文件 (*.png *.ico);;PNG 图像 (*.png);;图标文件 (*.ico)")}};
 }
 
 SettingsItemDefinition trayDarkIconItem() {
     SettingsRadioDefinition payload = std::get<SettingsRadioDefinition>(trayIconItem().payload);
     payload.binding = SettingsRadioBinding::TrayDarkIcon;
-    payload.options.prepend(
-        {QStringLiteral("inherit"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Use regular icon settings")),
-         QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-default.png")});
+    payload.options.prepend({QStringLiteral("inherit"), settingsText("沿用常规图标设置"),
+                             QStringLiteral(":/snow-shot/app-icons/snow-shot-tray-default.png")});
     return {QStringLiteral("interface.tray.dark-icon"),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Dark theme icon")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Choose the bundled icon used in dark theme, or reuse the regular icon settings")),
-            {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray appearance"))},
+            settingsText("深色主题图标"),
+            settingsText("选择深色主题使用的内置图标，或沿用常规图标设置"),
+            {settingsText("托盘外观")},
             QStringLiteral("tray/dark_icon"),
             payload};
 }
@@ -647,20 +501,14 @@ SettingsItemDefinition trayDarkIconItem() {
 SettingsItemDefinition trayDarkCustomIconItem() {
     return {
         QStringLiteral("interface.tray.dark-custom-icon"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Dark theme custom icon")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Enter or browse to a PNG or ICO file for dark theme; invalid files use the selected "
-            "bundled icon")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray icon path"))},
+        settingsText("深色主题自定义图标"),
+        settingsText("输入或浏览选择深色主题使用的 PNG 或 ICO 文件；无效文件将使用所选内置图标"),
+        {settingsText("托盘图标路径")},
         QStringLiteral("tray/dark_custom_icon"),
         SettingsFilePathDefinition{
-            SettingsFilePathBinding::TrayDarkCustomIcon,
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Browse")),
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select dark theme tray icon")),
-            settingsText(QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Image files (*.png *.ico);;PNG images (*.png);;Icon files (*.ico)"))}};
+            SettingsFilePathBinding::TrayDarkCustomIcon, settingsText("浏览"),
+            settingsText("选择深色主题托盘图标"),
+            settingsText("图像文件 (*.png *.ico);;PNG 图像 (*.png);;图标文件 (*.ico)")}};
 }
 
 #ifdef Q_OS_WIN
@@ -674,19 +522,17 @@ SettingsItemDefinition screenshotApiModeItem() {
     SettingsSelectDefinition payload;
     payload.binding = SettingsSelectBinding::ScreenshotApiMode;
     payload.options = {
-        {QStringLiteral("auto"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Auto"))},
-        {QStringLiteral("dxgi"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "DXGI"))},
-        {QStringLiteral("wgc"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "WGC"))},
-        {QStringLiteral("gdi"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "GDI"))},
+        {QStringLiteral("auto"), settingsText("自动")},
+        {QStringLiteral("dxgi"), settingsText("DXGI")},
+        {QStringLiteral("wgc"), settingsText("WGC")},
+        {QStringLiteral("gdi"), settingsText("GDI")},
     };
     return {
         QStringLiteral("screenshot.api-mode"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot capture API")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Choose the preferred API for screenshots and current-monitor "
-                               "captures; auto uses WGC on HDR displays and GDI otherwise")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot API")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture backend"))},
+        settingsText("截图捕获 API"),
+        settingsText("选择截图和当前显示器捕获的首选 API；自动模式在 HDR 显示器上使用 "
+                     "WGC，其他情况下使用 GDI"),
+        {settingsText("截图 API"), settingsText("捕获后端")},
         QStringLiteral("screenshot/api_mode"),
         payload,
     };
@@ -696,17 +542,13 @@ SettingsItemDefinition windowElementApiItem() {
     SettingsSelectDefinition payload;
     payload.binding = SettingsSelectBinding::WindowElementApi;
     payload.options = {
-        {QStringLiteral("msaa"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "MSAA"))},
-        {QStringLiteral("uia"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "UIA"))},
+        {QStringLiteral("msaa"), settingsText("MSAA")},
+        {QStringLiteral("uia"), settingsText("UIA")},
     };
     return {
-        QStringLiteral("screenshot.window-element-api"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Window element API")),
-        settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "API for detecting window child elements")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Child elements"))},
-        QStringLiteral("screenshot/window_element_api"),
-        payload,
+        QStringLiteral("screenshot.window-element-api"), settingsText("窗口元素 API"),
+        settingsText("用于控制获取窗口子元素的 API"),    {settingsText("子元素")},
+        QStringLiteral("screenshot/window_element_api"), payload,
     };
 }
 
@@ -715,64 +557,43 @@ SettingsItemDefinition windowElementApiItem() {
 SettingsItemDefinition smartSelectionItem() {
     return {
         QStringLiteral("screenshot.smart-selection"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Smart selection")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Choose automatic window or window sub-element selection, or select manually")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Child elements")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "MSAA"))},
+        settingsText("智能选择"),
+        settingsText("选择自动选取窗口或窗口子元素，或手动选择"),
+        {settingsText("子元素"), settingsText("MSAA")},
         QStringLiteral("screenshot_selection/smart_selection"),
         SettingsSelectDefinition{
             SettingsSelectBinding::SmartSelection,
             SettingsSelectSource::Fixed,
-            {{QStringLiteral("window_sub_element"),
-              settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Window sub-element"))},
-             {QStringLiteral("window"),
-              settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Window"))},
-             {QStringLiteral("disabled"),
-              settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Disabled"))}}},
+            {{QStringLiteral("window_sub_element"), settingsText("窗口子元素")},
+             {QStringLiteral("window"), settingsText("窗口")},
+             {QStringLiteral("disabled"), settingsText("禁用")}}},
     };
 }
 
 #ifdef Q_OS_WIN
 SettingsItemDefinition toggleWindowUnderCursorAlwaysOnTopItem() {
-    return quickActionItem(
-        QStringLiteral("quick.toggle-window-under-cursor-always-on-top"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Toggle always on top for the window under the cursor"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Toggle whether the window under the cursor stays above other windows"),
-        {}, GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
-        []() { return custom_outlined_icons::WindowUnderCursorAlwaysOnTop(); });
+    return quickActionItem(QStringLiteral("quick.toggle-window-under-cursor-always-on-top"),
+                           "切换鼠标指针所在窗口的置顶状态",
+                           "切换鼠标指针所在窗口是否始终显示在其他窗口之上", {},
+                           GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
+                           []() { return custom_outlined_icons::WindowUnderCursorAlwaysOnTop(); });
 }
 #endif
 
 SettingsItemDefinition toggleGlobalShortcutsItem() {
     return quickActionItem(
-        QStringLiteral("quick.toggle-global-hotkeys"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Disable/enable global shortcuts"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Turn every global shortcut off or back on; this shortcut stays active while global "
-            "shortcuts are disabled"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle shortcuts"))},
-        GlobalShortcutAction::ToggleGlobalShortcuts,
-        []() { return custom_outlined_icons::Disabled(); },
-        {QT_TRANSLATE_NOOP("SettingsCatalog", "Disable global shortcuts"), true});
+        QStringLiteral("quick.toggle-global-hotkeys"), "禁用/启用全局快捷键",
+        "关闭或重新开启所有全局快捷键；即使全局快捷键已被禁用，此快捷键仍然有效",
+        {settingsText("切换快捷键")}, GlobalShortcutAction::ToggleGlobalShortcuts,
+        []() { return custom_outlined_icons::Disabled(); }, {"禁用全局快捷键", true});
 }
 
 SettingsItemDefinition toggleDisableOnFocusedFullscreenWindowItem() {
     return quickActionItem(
-        QStringLiteral("quick.toggle-disable-on-focused-fullscreen-window"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle automatic disabling in fullscreen windows"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Toggle automatic disabling of the selected inputs in fullscreen windows. This "
-            "shortcut stays active while automatic disabling is enabled"),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fullscreen suppression"))},
-        GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
-        []() { return custom_outlined_icons::ScreenshotFullScreen(); },
-        {QT_TRANSLATE_NOOP("SettingsCatalog", "Automatic disabling in fullscreen windows"), true});
+        QStringLiteral("quick.toggle-disable-on-focused-fullscreen-window"), "切换全屏自动禁用",
+        "切换全屏时自动禁用所选输入功能。启用自动禁用后，此快捷键仍然有效",
+        {settingsText("全屏抑制")}, GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
+        []() { return custom_outlined_icons::ScreenshotFullScreen(); }, {"全屏窗口自动禁用", true});
 }
 
 SettingsItemDefinition fixedSelectItem(const QString& id, const char* title,
@@ -802,14 +623,13 @@ SettingsItemDefinition directoryPathItem(const QString& id, const char* title,
                                          const char* description, const QString& key,
                                          SettingsDirectoryPathBinding binding,
                                          const char* dialogTitle) {
-    return {id,
-            settingsText(title),
-            settingsText(description),
-            {},
-            key,
-            SettingsDirectoryPathDefinition{
-                binding, settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Browse")),
-                settingsText(dialogTitle)}};
+    return {
+        id,
+        settingsText(title),
+        settingsText(description),
+        {},
+        key,
+        SettingsDirectoryPathDefinition{binding, settingsText("浏览"), settingsText(dialogTitle)}};
 }
 
 SettingsItemDefinition textFormatItem(const QString& id, const char* title, const char* description,
@@ -823,57 +643,48 @@ SettingsItemDefinition textFormatItem(const QString& id, const char* title, cons
 }
 
 SettingsItemDefinition screenshotImageFormatItem() {
-    return fixedSelectItem(
-        QStringLiteral("screenshot-output.image-format"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Image format"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Choose the format used for automatically saved image files"),
-        QStringLiteral("screenshot/image_format"), SettingsSelectBinding::ScreenshotImageFormat,
-        {{QStringLiteral("png"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "PNG"))},
-         {QStringLiteral("jpeg"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "JPEG"))},
-         {QStringLiteral("bmp"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "BMP"))},
-         {QStringLiteral("webp"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "WebP"))},
-         {QStringLiteral("jxl"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "JPEG XL"))},
-         {QStringLiteral("avif"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "AVIF"))},
-         {QStringLiteral("tiff"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "TIFF"))},
-         {QStringLiteral("pdf"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "PDF"))}});
+    return fixedSelectItem(QStringLiteral("screenshot-output.image-format"), "图像格式",
+                           "选择自动保存图像文件时使用的格式",
+                           QStringLiteral("screenshot/image_format"),
+                           SettingsSelectBinding::ScreenshotImageFormat,
+                           {{QStringLiteral("png"), settingsText("PNG")},
+                            {QStringLiteral("jpeg"), settingsText("JPEG")},
+                            {QStringLiteral("bmp"), settingsText("BMP")},
+                            {QStringLiteral("webp"), settingsText("WebP")},
+                            {QStringLiteral("jxl"), settingsText("JPEG XL")},
+                            {QStringLiteral("avif"), settingsText("AVIF")},
+                            {QStringLiteral("tiff"), settingsText("TIFF")},
+                            {QStringLiteral("pdf"), settingsText("PDF")}});
 }
 
 SettingsItemDefinition screenshotCompressionLevelItem() {
-    return fixedSelectItem(
-        QStringLiteral("screenshot-output.compression-level"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Compression level"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Choose the compression effort used for image output"),
-        QStringLiteral("screenshot/compression_level"),
-        SettingsSelectBinding::ScreenshotCompressionLevel,
-        {{QStringLiteral("low"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Low"))},
-         {QStringLiteral("medium"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Medium"))},
-         {QStringLiteral("high"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "High"))}});
+    return fixedSelectItem(QStringLiteral("screenshot-output.compression-level"), "压缩级别",
+                           "选择图像输出使用的压缩级别",
+                           QStringLiteral("screenshot/compression_level"),
+                           SettingsSelectBinding::ScreenshotCompressionLevel,
+                           {{QStringLiteral("low"), settingsText("低")},
+                            {QStringLiteral("medium"), settingsText("中等")},
+                            {QStringLiteral("high"), settingsText("高")}});
 }
 
 SettingsItemDefinition screenshotImageQualityItem() {
     return {
         QStringLiteral("screenshot-output.image-quality"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image quality")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Set quality for image files saved outside the Snow Shot dialog")),
+        settingsText("图像质量"),
+        settingsText("设置在 Snow Shot 对话框以外保存的图像文件质量"),
         {},
         QStringLiteral("screenshot/image_quality"),
-        SettingsSliderDefinition{SettingsSliderBinding::ScreenshotImageQuality,
-                                 settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "%"))},
+        SettingsSliderDefinition{SettingsSliderBinding::ScreenshotImageQuality, settingsText("%")},
     };
 }
 
 SettingsItemDefinition screenshotSaveAsFileDialogItem() {
-    return fixedSelectItem(
-        QStringLiteral("screenshot.save-as-file-dialog"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Save as file dialog"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Choose the dialog used for manual image saves"),
-        QStringLiteral("screenshot/save_as_file_dialog"),
-        SettingsSelectBinding::ScreenshotSaveAsFileDialog,
-        {{QStringLiteral("system"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "System"))},
-         {QStringLiteral("snow_shot"),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Snow Shot"))}});
+    return fixedSelectItem(QStringLiteral("screenshot.save-as-file-dialog"), "保存为文件对话框",
+                           "选择手动保存图像时使用的对话框",
+                           QStringLiteral("screenshot/save_as_file_dialog"),
+                           SettingsSelectBinding::ScreenshotSaveAsFileDialog,
+                           {{QStringLiteral("system"), settingsText("系统")},
+                            {QStringLiteral("snow_shot"), settingsText("Snow Shot")}});
 }
 
 QVector<SettingsItemDefinition> exportTaskItems() {
@@ -883,7 +694,7 @@ QVector<SettingsItemDefinition> exportTaskItems() {
         const auto& row = storage::exportTaskRow(trigger);
         SettingsMultiSelectDefinition payload;
         payload.binding = exportTaskBinding(trigger);
-        payload.placeholder = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select tasks"));
+        payload.placeholder = settingsText("选择任务");
         for (const auto& option : storage::exportTaskOptions(trigger))
             payload.options.push_back({option.id.toString(), settingsText(option.label)});
         const QString key = row.key.toString();
@@ -891,185 +702,119 @@ QVector<SettingsItemDefinition> exportTaskItems() {
             QString(key).replace(u'/', u'.'), title, description, {}, key, std::move(payload)};
     };
     return {
-        item(ExportTrigger::ScreenshotCopy,
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Run after copying a screenshot")),
-             settingsText(QT_TRANSLATE_NOOP(
-                 "SettingsCatalog",
-                 "Applies to standard, scrolling, monitor, and focused-window captures"))),
-        item(ExportTrigger::ScreenshotSave,
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Run after saving a screenshot")),
-             settingsText(QT_TRANSLATE_NOOP(
-                 "SettingsCatalog", "Runs after each successful Quick save or Save as file"))),
-        item(ExportTrigger::ScreenshotPrint,
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Run after printing a screenshot")),
-             settingsText(
-                 QT_TRANSLATE_NOOP("SettingsCatalog", "Runs after the print job is submitted"))),
+        item(ExportTrigger::ScreenshotCopy, settingsText("截图复制后执行"),
+             settingsText("适用于普通截图、滚动截图、当前显示器截图和焦点窗口截图")),
+        item(ExportTrigger::ScreenshotSave, settingsText("截图保存后执行"),
+             settingsText("每次快速保存或另存为文件成功后执行")),
+        item(ExportTrigger::ScreenshotPrint, settingsText("截图打印后执行"),
+             settingsText("打印作业提交后执行")),
 #ifdef Q_OS_MACOS
-        item(ExportTrigger::ScreenshotAirDrop,
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                            "Run after sharing a screenshot via AirDrop")),
-             settingsText(
-                 QT_TRANSLATE_NOOP("SettingsCatalog", "Runs when AirDrop confirms sharing"))),
+        item(ExportTrigger::ScreenshotAirDrop, settingsText("截图通过隔空投送分享后执行"),
+             settingsText("在隔空投送确认分享成功后执行")),
 #endif
     };
 }
 
 SettingsItemDefinition screenshotCopyFileItem() {
-    return switchItem(
-        QStringLiteral("screenshot.copy-image-file-to-clipboard"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Copy image file to clipboard"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Copy both the image and its exported file to the clipboard"),
-        QStringLiteral("screenshot/copy_image_file_to_clipboard"),
-        SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard);
+    return switchItem(QStringLiteral("screenshot.copy-image-file-to-clipboard"),
+                      "将图像文件复制到剪贴板", "将图像及其导出的文件同时复制到剪贴板",
+                      QStringLiteral("screenshot/copy_image_file_to_clipboard"),
+                      SettingsSwitchBinding::ScreenshotCopyImageFileToClipboard);
 }
 
 QVector<SettingsItemDefinition> screenshotOutputItems() {
     return {
         screenshotCopyFileItem(),
         screenshotSaveAsFileDialogItem(),
-        switchItem(QStringLiteral("screenshot.show-save-result"),
-                   QT_TRANSLATE_NOOP("SettingsCatalog", "Show save result"),
-                   QT_TRANSLATE_NOOP(
-                       "SettingsCatalog",
-                       "Keep the Snow Shot save dialog open after saving to show the result"),
+        switchItem(QStringLiteral("screenshot.show-save-result"), "显示保存结果",
+                   "保存后保持 Snow Shot 保存对话框打开，以显示保存结果",
                    QStringLiteral("screenshot/show_save_result"),
                    SettingsSwitchBinding::ScreenshotShowSaveResult),
-        directoryPathItem(
-            QStringLiteral("screenshot-output.image-save-directory"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Image save directory"),
-            QT_TRANSLATE_NOOP(
-                "SettingsCatalog",
-                "Choose where images are written for automatic save and copy-file actions"),
-            QStringLiteral("screenshot/image_save_directory"),
-            SettingsDirectoryPathBinding::ScreenshotImageDirectory,
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Select image save directory")),
+        directoryPathItem(QStringLiteral("screenshot-output.image-save-directory"), "图像保存目录",
+                          "选择自动保存和复制文件操作写入图像的位置",
+                          QStringLiteral("screenshot/image_save_directory"),
+                          SettingsDirectoryPathBinding::ScreenshotImageDirectory,
+                          "选择图像保存目录"),
         screenshotImageFormatItem(),
         screenshotCompressionLevelItem(),
         screenshotImageQualityItem(),
-        fixedSelectItem(QStringLiteral("screenshot-output.pdf-page-size"),
-                        QT_TRANSLATE_NOOP("SettingsCatalog", "PDF page size"),
-                        QT_TRANSLATE_NOOP(
-                            "SettingsCatalog",
-                            "Choose the page size for manually and automatically saved PDF files"),
+        fixedSelectItem(QStringLiteral("screenshot-output.pdf-page-size"), "PDF 页面大小",
+                        "选择手动和自动保存 PDF 文件时使用的页面大小",
                         QStringLiteral("screenshot/pdf_page_size"),
                         SettingsSelectBinding::ScreenshotPdfPageSize,
-                        {{QStringLiteral("image_size"),
-                          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image size"))},
-                         {QStringLiteral("a4_portrait"),
-                          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Portrait A4"))},
-                         {QStringLiteral("a4_landscape"),
-                          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Landscape A4"))}}),
-        textFormatItem(
-            QStringLiteral("screenshot-output.manual-filename-format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Manual save image filename format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Set the generated filename used when saving an image as a file"),
-            QStringLiteral("screenshot/manual_save_filename_format"),
-            SettingsTextBinding::ScreenshotManualFilenameFormat),
-        textFormatItem(
-            QStringLiteral("screenshot-output.auto-filename-format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Auto-save image filename format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Set the generated filename used by automatic image file saves"),
-            QStringLiteral("screenshot/auto_save_filename_format"),
-            SettingsTextBinding::ScreenshotAutoFilenameFormat),
+                        {{QStringLiteral("image_size"), settingsText("图像大小")},
+                         {QStringLiteral("a4_portrait"), settingsText("纵向 A4")},
+                         {QStringLiteral("a4_landscape"), settingsText("横向 A4")}}),
+        textFormatItem(QStringLiteral("screenshot-output.manual-filename-format"),
+                       "手动保存图像文件名格式", "设置将图像保存为文件时生成的文件名",
+                       QStringLiteral("screenshot/manual_save_filename_format"),
+                       SettingsTextBinding::ScreenshotManualFilenameFormat),
+        textFormatItem(QStringLiteral("screenshot-output.auto-filename-format"),
+                       "自动保存图像文件名格式", "设置自动保存图像文件时生成的文件名",
+                       QStringLiteral("screenshot/auto_save_filename_format"),
+                       SettingsTextBinding::ScreenshotAutoFilenameFormat),
     };
 }
 
 QVector<SettingsItemDefinition> videoOutputItems() {
     return {
         directoryPathItem(
-            QStringLiteral("screen-recording-output.video-save-directory"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Video save directory"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Choose where recording output files are written"),
-            QStringLiteral("screen_recording/video_save_directory"),
-            SettingsDirectoryPathBinding::ScreenRecordingVideoDirectory,
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Select video save directory")),
-        textFormatItem(
-            QStringLiteral("screen-recording-output.video-filename-format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Video filename format"),
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Set the generated filename used for recording output files"),
-            QStringLiteral("screen_recording/video_filename_format"),
-            SettingsTextBinding::ScreenRecordingVideoFilenameFormat),
+            QStringLiteral("screen-recording-output.video-save-directory"), "视频保存目录",
+            "选择录制输出文件的保存位置", QStringLiteral("screen_recording/video_save_directory"),
+            SettingsDirectoryPathBinding::ScreenRecordingVideoDirectory, "选择视频保存目录"),
+        textFormatItem(QStringLiteral("screen-recording-output.video-filename-format"),
+                       "视频文件名格式", "设置录制输出文件使用的自动生成文件名",
+                       QStringLiteral("screen_recording/video_filename_format"),
+                       SettingsTextBinding::ScreenRecordingVideoFilenameFormat),
     };
 }
 
 SettingsItemDefinition quickSelectionModificationItem() {
-    return switchItem(
-        QStringLiteral("screenshot.quick-selection-modification"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Quick selection modification"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Allow resizing the selection from its borders while non-move tools are active"),
-        QStringLiteral("screenshot/quick_selection_modification"),
-        SettingsSwitchBinding::ScreenshotQuickSelectionModification);
+    return switchItem(QStringLiteral("screenshot.quick-selection-modification"), "快速修改选区",
+                      "启用非移动工具时，允许从选区边缘调整选区大小",
+                      QStringLiteral("screenshot/quick_selection_modification"),
+                      SettingsSwitchBinding::ScreenshotQuickSelectionModification);
 }
 
 SettingsItemDefinition hiDpiImageScalingItem() {
-    return fixedSelectItem(
-        QStringLiteral("screenshot.hidpi-image-scaling"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "HiDPI image scaling"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Automatically downscale exported screenshots based on the display "
-                          "scale factor. Enabling this option will blur the image, so use it "
-                          "with caution"),
-        QStringLiteral("screenshot/hidpi_image_scaling"),
-        SettingsSelectBinding::ScreenshotHiDpiImageScaling,
-        {
-            {QStringLiteral("disabled"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Disabled"))},
-            {QStringLiteral("auto"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Auto"))},
-            {QStringLiteral("125"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 80% (125%)"))},
-            {QStringLiteral("150"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 66.7% (150%)"))},
-            {QStringLiteral("175"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 57.1% (175%)"))},
-            {QStringLiteral("200"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 50% (200%)"))},
-            {QStringLiteral("225"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 44.4% (225%)"))},
-            {QStringLiteral("250"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 40% (250%)"))},
-            {QStringLiteral("275"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 36.4% (275%)"))},
-            {QStringLiteral("300"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 33.3% (300%)"))},
-            {QStringLiteral("325"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 30.8% (325%)"))},
-            {QStringLiteral("350"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Scale down to 28.6% (350%)"))},
-        });
+    return fixedSelectItem(QStringLiteral("screenshot.hidpi-image-scaling"), "HiDPI 图像缩放",
+                           "根据显示器缩放自动缩小导出的截图。启用后将导致图像模糊，请谨慎启用",
+                           QStringLiteral("screenshot/hidpi_image_scaling"),
+                           SettingsSelectBinding::ScreenshotHiDpiImageScaling,
+                           {
+                               {QStringLiteral("disabled"), settingsText("禁用")},
+                               {QStringLiteral("auto"), settingsText("自动")},
+                               {QStringLiteral("125"), settingsText("缩小至 80% (125%)")},
+                               {QStringLiteral("150"), settingsText("缩小至 66.7% (150%)")},
+                               {QStringLiteral("175"), settingsText("缩小至 57.1% (175%)")},
+                               {QStringLiteral("200"), settingsText("缩小至 50% (200%)")},
+                               {QStringLiteral("225"), settingsText("缩小至 44.4% (225%)")},
+                               {QStringLiteral("250"), settingsText("缩小至 40% (250%)")},
+                               {QStringLiteral("275"), settingsText("缩小至 36.4% (275%)")},
+                               {QStringLiteral("300"), settingsText("缩小至 33.3% (300%)")},
+                               {QStringLiteral("325"), settingsText("缩小至 30.8% (325%)")},
+                               {QStringLiteral("350"), settingsText("缩小至 28.6% (350%)")},
+                           });
 }
 
 SettingsItemDefinition selectionResizeModeItem() {
     return fixedSelectItem(
-        QStringLiteral("screenshot.selection-resize-mode"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Selection resize mode"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Choose how the dragged selection border follows the mouse while resizing"),
+        QStringLiteral("screenshot.selection-resize-mode"), "选区大小调整模式",
+        "控制调整选区大小时拖动的边框如何跟随鼠标",
         QStringLiteral("screenshot/selection_resize_mode"),
         SettingsSelectBinding::ScreenshotSelectionResizeMode,
         {
-            {QStringLiteral("follow_mouse_movement"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Follow mouse movement"))},
-            {QStringLiteral("follow_mouse_position"),
-             settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Follow mouse position"))},
+            {QStringLiteral("follow_mouse_movement"), settingsText("跟随鼠标移动")},
+            {QStringLiteral("follow_mouse_position"), settingsText("跟随鼠标位置")},
         });
 }
 
 #ifndef Q_OS_MACOS
 SettingsItemDefinition screenshotRestoreOriginalScreenColorsItem() {
-    return switchItem(
-        QStringLiteral("screenshot.restore-original-screen-colors"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Restore original screen colors"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Reverse supported full-screen color filters in screenshots"),
-        QStringLiteral("screenshot/restore_original_screen_colors"),
-        SettingsSwitchBinding::ScreenshotRestoreOriginalScreenColors);
+    return switchItem(QStringLiteral("screenshot.restore-original-screen-colors"),
+                      "还原屏幕原始颜色", "在截图中还原受支持的全屏颜色滤镜效果",
+                      QStringLiteral("screenshot/restore_original_screen_colors"),
+                      SettingsSwitchBinding::ScreenshotRestoreOriginalScreenColors);
 }
 
 #endif
@@ -1077,51 +822,38 @@ SettingsItemDefinition screenshotRestoreOriginalScreenColorsItem() {
 SettingsItemDefinition screenshotShowCursorItem() {
     SettingsMultiSelectDefinition payload;
     payload.binding = SettingsMultiSelectBinding::ScreenshotShowCursor;
-    payload.placeholder = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select scenarios"));
+    payload.placeholder = settingsText("选择场景");
     payload.options = {
-        {QStringLiteral("normal_screenshot"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Normal screenshot"))},
-        {QStringLiteral("current_monitor"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Current monitor"))},
-        {QStringLiteral("focused_window"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Focused window"))},
+        {QStringLiteral("normal_screenshot"), settingsText("普通截图")},
+        {QStringLiteral("current_monitor"), settingsText("当前显示器")},
+        {QStringLiteral("focused_window"), settingsText("焦点窗口")},
     };
     return {
-        QStringLiteral("screenshot.capture-cursor"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Show cursor")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                       "Choose when to show the captured mouse cursor by default")),
-        {},
-        QStringLiteral("screenshot/capture_cursor"),
-        std::move(payload),
+        QStringLiteral("screenshot.capture-cursor"),      settingsText("显示光标"),
+        settingsText("选择默认显示所捕获鼠标指针的场景"), {},
+        QStringLiteral("screenshot/capture_cursor"),      std::move(payload),
     };
 }
 
 SettingsItemDefinition screenshotCaptureUiInScrollingScreenshotItem() {
-    return switchItem(
-        QStringLiteral("screenshot.capture-ui-in-scrolling-screenshot"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Capture UI during scrolling screenshots"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Include the screenshot window and its toolbar in the stitched "
-                          "scrolling screenshot"),
-        QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot"),
-        SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot);
+    return switchItem(QStringLiteral("screenshot.capture-ui-in-scrolling-screenshot"),
+                      "滚动截图时捕获界面", "在拼接后的滚动截图中包含截图窗口及其工具栏",
+                      QStringLiteral("screenshot/capture_ui_in_scrolling_screenshot"),
+                      SettingsSwitchBinding::ScreenshotCaptureUiInScrollingScreenshot);
 }
 
 SettingsItemDefinition screenshotShutterSoundNotificationItem() {
     SettingsMultiSelectDefinition payload;
     payload.binding = SettingsMultiSelectBinding::ScreenshotShutterSoundNotification;
-    payload.placeholder = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Select scenarios"));
+    payload.placeholder = settingsText("选择场景");
     payload.options = {
-        {QStringLiteral("direct_capture"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Focused window and current display"))},
-        {QStringLiteral("normal_screenshot"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Normal screenshot"))},
+        {QStringLiteral("direct_capture"), settingsText("焦点窗口和当前显示器")},
+        {QStringLiteral("normal_screenshot"), settingsText("普通截图")},
     };
     return {
         QStringLiteral("screenshot.shutter-sound-notification"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Shutter sound notification")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Choose when to play the shutter sound")),
+        settingsText("快门声音通知"),
+        settingsText("选择在哪些截图场景播放快门声"),
         {},
         QStringLiteral("screenshot/shutter_sound_notification"),
         std::move(payload),
@@ -1129,77 +861,54 @@ SettingsItemDefinition screenshotShutterSoundNotificationItem() {
 }
 
 SettingsItemDefinition screenshotPlayShutterSoundOnExportItem() {
-    return switchItem(
-        QStringLiteral("screenshot.play-shutter-sound-on-export"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Play shutter sound on export"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Applies when Normal screenshot is selected"),
-        QStringLiteral("screenshot/play_shutter_sound_on_export"),
-        SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport);
+    return switchItem(QStringLiteral("screenshot.play-shutter-sound-on-export"), "导出时播放快门声",
+                      "选择“普通截图”时生效",
+                      QStringLiteral("screenshot/play_shutter_sound_on_export"),
+                      SettingsSwitchBinding::ScreenshotPlayShutterSoundOnExport);
 }
 
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
 SettingsItemDefinition screenshotAutoRecognizeQrCodeItem() {
-    return switchItem(
-        QStringLiteral("screenshot.auto-recognize-qr-code"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Auto-recognize QR code"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Recognize QR codes automatically after confirming the screenshot selection area"),
-        QStringLiteral("screenshot/auto_recognize_qr_code"),
-        SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode);
+    return switchItem(QStringLiteral("screenshot.auto-recognize-qr-code"), "自动识别二维码",
+                      "确认截图选区后自动识别二维码",
+                      QStringLiteral("screenshot/auto_recognize_qr_code"),
+                      SettingsSwitchBinding::ScreenshotAutoRecognizeQrCode);
 }
 #endif
 
 SettingsItemDefinition screenshotConfirmBeforeExitingViaShortcutItem() {
-    return switchItem(
-        QStringLiteral("screenshot.confirm-before-exiting-via-shortcut"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Confirm before exiting screenshot via shortcut"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Ask for confirmation when using the cancel screenshot shortcut"),
-        QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"),
-        SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut);
+    return switchItem(QStringLiteral("screenshot.confirm-before-exiting-via-shortcut"),
+                      "使用快捷键退出截图前确认", "使用“取消截图”快捷键时请求确认",
+                      QStringLiteral("screenshot/confirm_before_exiting_via_shortcut"),
+                      SettingsSwitchBinding::ScreenshotConfirmBeforeExitingViaShortcut);
 }
 
 SettingsItemDefinition drawingAutomaticallySelectNewlyCreatedElementsItem() {
-    return switchItem(
-        QStringLiteral("drawing.automatically-select-newly-created-elements"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Automatically select newly created elements"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Select each newly created element while keeping the current drawing tool active"),
-        QStringLiteral("drawing/automatically_select_newly_created_elements"),
-        SettingsSwitchBinding::DrawingAutomaticallySelectNewlyCreatedElements);
+    return switchItem(QStringLiteral("drawing.automatically-select-newly-created-elements"),
+                      "自动选中新创建的元素",
+                      "选中每个新创建的元素，同时保持当前绘图工具处于启用状态",
+                      QStringLiteral("drawing/automatically_select_newly_created_elements"),
+                      SettingsSwitchBinding::DrawingAutomaticallySelectNewlyCreatedElements);
 }
 
 QVector<SettingsOptionDefinition> drawingSelectableToolOptions() {
     return {
-        {QStringLiteral("shape"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Shape tool"))},
-        {QStringLiteral("speech-bubble"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Speech bubble"))},
-        {QStringLiteral("arrow"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Arrow"))},
-        {QStringLiteral("line"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Line"))},
-        {QStringLiteral("distance"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Distance annotation"))},
-        {QStringLiteral("angle"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Angle annotation"))},
-        {QStringLiteral("bracket"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Symbol annotation"))},
-        {QStringLiteral("free-draw"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush"))},
-        {QStringLiteral("rectangle-highlight"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Rectangle highlight"))},
-        {QStringLiteral("pen-highlight"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush highlight"))},
-        {QStringLiteral("spotlight"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Spotlight"))},
-        {QStringLiteral("magnifier"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Magnifier"))},
-        {QStringLiteral("rectangle-filter"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Rectangle mosaic"))},
-        {QStringLiteral("pen-filter"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Brush mosaic"))},
-        {QStringLiteral("text"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Text"))},
-        {QStringLiteral("serial-number"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Sequence number"))},
+        {QStringLiteral("shape"), settingsText("图形")},
+        {QStringLiteral("speech-bubble"), settingsText("对话气泡")},
+        {QStringLiteral("arrow"), settingsText("箭头")},
+        {QStringLiteral("line"), settingsText("直线")},
+        {QStringLiteral("distance"), settingsText("距离标注")},
+        {QStringLiteral("angle"), settingsText("角度标注")},
+        {QStringLiteral("bracket"), settingsText("符号标注")},
+        {QStringLiteral("free-draw"), settingsText("画笔")},
+        {QStringLiteral("rectangle-highlight"), settingsText("矩形高亮")},
+        {QStringLiteral("pen-highlight"), settingsText("画笔高亮")},
+        {QStringLiteral("spotlight"), settingsText("聚光灯")},
+        {QStringLiteral("magnifier"), settingsText("放大镜")},
+        {QStringLiteral("rectangle-filter"), settingsText("矩形马赛克")},
+        {QStringLiteral("pen-filter"), settingsText("画笔马赛克")},
+        {QStringLiteral("text"), settingsText("文本")},
+        {QStringLiteral("serial-number"), settingsText("序号")},
     };
 }
 
@@ -1209,10 +918,8 @@ SettingsItemDefinition drawingAutomaticSelectionExcludedToolsItem() {
     payload.options = drawingSelectableToolOptions();
     return {
         QStringLiteral("drawing.automatic-selection-excluded-tools"),
-        settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Tools excluded from automatic selection")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Do not automatically select elements created with these tools")),
+        settingsText("禁止自动选中元素的工具"),
+        settingsText("不自动选中使用这些工具创建的元素"),
         {},
         QStringLiteral("drawing/automatic_selection_excluded_tools"),
         std::move(payload),
@@ -1222,106 +929,75 @@ SettingsItemDefinition drawingAutomaticSelectionExcludedToolsItem() {
 SettingsItemDefinition drawingQuickSelectionItem() {
     SettingsMultiSelectDefinition payload;
     payload.options = drawingSelectableToolOptions();
-    payload.options.append(
-        {QStringLiteral("eraser"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Eraser"))});
-    payload.options.append({QStringLiteral("watermark"),
-                            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Watermark"))});
+    payload.options.append({QStringLiteral("eraser"), settingsText("橡皮擦")});
+    payload.options.append({QStringLiteral("watermark"), settingsText("水印")});
     return {
         QStringLiteral("drawing.quick-selection-disabled-tools"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                       "Tools that forbid quick selection of same-type elements")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Prevent left-click selection of matching elements while these tools are active")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Quick selection"))},
+        settingsText("禁止快速选择同类型元素的工具"),
+        settingsText("使用这些工具时，禁止通过左键选择同类型元素"),
+        {settingsText("快速选择")},
         QStringLiteral("drawing/quick_selection_disabled_tools"),
         std::move(payload),
     };
 }
 
 SettingsItemDefinition drawingDeleteTextAfterCursorItem() {
-    return switchItem(
-        QStringLiteral("drawing.delete-text-after-cursor"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Delete text after the cursor"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "While editing text, press Delete to remove selected text or the "
-                          "character after the cursor"),
-        QStringLiteral("drawing/delete_text_after_cursor"),
-        SettingsSwitchBinding::DrawingDeleteTextAfterCursor);
+    return switchItem(QStringLiteral("drawing.delete-text-after-cursor"), "删除光标后的文字",
+                      "编辑文字时，按 Delete 键删除选中的文字或光标后的字符",
+                      QStringLiteral("drawing/delete_text_after_cursor"),
+                      SettingsSwitchBinding::DrawingDeleteTextAfterCursor);
 }
 
 SettingsItemDefinition drawingRememberLastUsedToolItem() {
-    return switchItem(QStringLiteral("drawing.remember-last-used-tool"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog", "Remember last used tool"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog",
-                                        "Start new screenshot sessions with the last used "
-                                        "annotation tool instead of the move tool"),
+    return switchItem(QStringLiteral("drawing.remember-last-used-tool"), "记住上次使用的工具",
+                      "开始新的截图会话时，自动启用上次使用的标注工具，而不是移动工具",
                       QStringLiteral("drawing/remember_last_used_tool"),
                       SettingsSwitchBinding::DrawingRememberLastUsedTool,
-                      {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Last used tool"))});
+                      {settingsText("上次使用的工具")});
 }
 
 SettingsItemDefinition drawingAlwaysShowFirstToolbarGroupButtonItem() {
-    return switchItem(
-        QStringLiteral("drawing.always-show-first-toolbar-group-button"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Keep group main buttons visible"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Each group's main button shows the active tool's icon and tooltip. "
-            "When the group has no active tool, it shows the first item in its popover."),
-        QStringLiteral("drawing/always_show_first_toolbar_group_button"),
-        SettingsSwitchBinding::DrawingAlwaysShowFirstToolbarGroupButton,
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Last used tool"))});
+    return switchItem(QStringLiteral("drawing.always-show-first-toolbar-group-button"),
+                      "保持显示分组主按钮",
+                      "分组主按钮显示当前工具的图标和工具提示。分组内没有选中的工具时，主按钮显示弹"
+                      "出面板中的第一项。",
+                      QStringLiteral("drawing/always_show_first_toolbar_group_button"),
+                      SettingsSwitchBinding::DrawingAlwaysShowFirstToolbarGroupButton,
+                      {settingsText("上次使用的工具")});
 }
 
 QVector<SettingsItemDefinition> screenRecordingAnimationItems() {
-    return {switchItem(QStringLiteral("screen-recording.loop-animated-images"),
-                       QT_TRANSLATE_NOOP("SettingsCatalog", "Loop animated images"),
-                       QT_TRANSLATE_NOOP("SettingsCatalog",
-                                         "Play saved GIF, APNG, and WebP recordings repeatedly"),
+    return {switchItem(QStringLiteral("screen-recording.loop-animated-images"), "循环播放动图",
+                       "循环播放保存的 GIF、APNG 和 WebP 录制文件",
                        QStringLiteral("screen_recording/loop_animated_images"),
                        SettingsSwitchBinding::LoopAnimatedImages)};
 }
 SettingsItemDefinition fullscreenShortcutSuppressionItem() {
-    return switchItem(
-        QStringLiteral("global-hotkeys.disable-on-focused-fullscreen-window"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Automatically disable when a focused fullscreen window exists"),
-        QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Pause the selected inputs while a matching focused window occupies an entire monitor"),
-        QStringLiteral("global_shortcuts/disable_on_focused_fullscreen_window"),
-        SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen);
+    return switchItem(QStringLiteral("global-hotkeys.disable-on-focused-fullscreen-window"),
+                      "焦点窗口全屏时自动禁用",
+                      "当前焦点窗口符合筛选条件且占据整个显示器时，暂停所选的输入功能",
+                      QStringLiteral("global_shortcuts/disable_on_focused_fullscreen_window"),
+                      SettingsSwitchBinding::DisableShortcutsOnFocusedFullscreen);
 }
 
 SettingsItemDefinition fullscreenWindowFilterItem() {
-    return fixedSelectItem(
-        QStringLiteral("global-hotkeys.window-filter-type"),
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Window filter type"),
-        QT_TRANSLATE_NOOP("SettingsCatalog",
-                          "Choose which fullscreen windows trigger automatic disabling"),
-        QStringLiteral("global_shortcuts/fullscreen_window_filter"),
-        SettingsSelectBinding::FullscreenWindowFilter,
-        {{QStringLiteral("all_windows"),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "All windows"))},
-         {QStringLiteral("game_windows"),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Game windows"))}});
+    return fixedSelectItem(QStringLiteral("global-hotkeys.window-filter-type"), "窗口筛选类型",
+                           "选择哪些全屏窗口会触发自动禁用",
+                           QStringLiteral("global_shortcuts/fullscreen_window_filter"),
+                           SettingsSelectBinding::FullscreenWindowFilter,
+                           {{QStringLiteral("all_windows"), settingsText("所有窗口")},
+                            {QStringLiteral("game_windows"), settingsText("游戏窗口")}});
 }
 
 #ifndef Q_OS_MACOS
 #endif
 SettingsItemDefinition autoStartItem() {
     if (app::distribution::isStoreManaged())
-        return switchItem(QStringLiteral("system.auto-start-at-boot"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Launch at login"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog",
-                                            "Start Snow Shot in the background when you log in"),
-                          QStringLiteral("system/auto_start_at_boot"),
+        return switchItem(QStringLiteral("system.auto-start-at-boot"), "登录时启动",
+                          "登录时在后台启动 Snow Shot", QStringLiteral("system/auto_start_at_boot"),
                           SettingsSwitchBinding::AutoStartAtBoot);
-    return switchItem(QStringLiteral("system.auto-start-at-boot"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog", "Auto start at boot"),
-                      QT_TRANSLATE_NOOP("SettingsCatalog",
-                                        "Start Snow Shot in the background when Windows starts"),
+    return switchItem(QStringLiteral("system.auto-start-at-boot"), "开机时自动启动",
+                      "Windows 启动时在后台启动 Snow Shot",
                       QStringLiteral("system/auto_start_at_boot"),
                       SettingsSwitchBinding::AutoStartAtBoot);
 }
@@ -1338,23 +1014,18 @@ SettingsItemDefinition localShortcutItem(SettingsLocalShortcutScope scope,
                               : drawingShortcut  ? QStringLiteral("drawing")
                                                  : QStringLiteral("screen-recording");
     const QString configurationPrefix = screenshotShortcut ? QStringLiteral("screenshot_shortcuts/")
-                                        : drawingShortcut  ? QStringLiteral("drawing_shortcuts/")
-                                                           : QStringLiteral("screen_recording_shortcuts/");
+                                        : drawingShortcut
+                                            ? QStringLiteral("drawing_shortcuts/")
+                                            : QStringLiteral("screen_recording_shortcuts/");
     return {
         QStringLiteral("%1-shortcut.%2").arg(scopeName, shortcutId),
         settingsText(title),
-        screenshotShortcut
-            ? settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                             "Set up to two shortcuts for this screenshot action"))
-        : drawingShortcut
-            ? settingsText(QT_TRANSLATE_NOOP(
-                  "SettingsCatalog", "Set up to two shortcuts for this screenshot annotation tool"))
-            : settingsText(QT_TRANSLATE_NOOP("SettingsCatalog",
-                                             "Set up to two shortcuts for this recording action")),
-        {settingsText(
-            screenshotShortcut  ? QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot shortcut")
-            : drawingShortcut   ? QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation shortcut")
-                                : QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording shortcut"))},
+        screenshotShortcut ? settingsText("为此截图操作设置最多两个快捷键")
+        : drawingShortcut  ? settingsText("为此截图标注工具设置最多两个快捷键")
+                           : settingsText("为此屏幕录制操作设置最多两个快捷键"),
+        {settingsText(screenshotShortcut ? "截图快捷键"
+                      : drawingShortcut  ? "标注快捷键"
+                                         : "屏幕录制快捷键")},
         configurationPrefix + shortcutId,
         SettingsLocalShortcutDefinition{shortcutId, std::move(iconFactory), scope},
     };
@@ -1363,101 +1034,73 @@ SettingsItemDefinition localShortcutItem(SettingsLocalShortcutScope scope,
 QVector<SettingsItemDefinition> screenshotShortcutItems() {
     return {
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("move_tool"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Edit selection"),
-                          []() { return custom_outlined_icons::ToolMove(); }),
+                          "编辑选区", []() { return custom_outlined_icons::ToolMove(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("move_cursor_up"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Move cursor up"),
-                          []() { return outlined_icons::ArrowUp(); }),
+                          "向上移动光标", []() { return outlined_icons::ArrowUp(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("move_cursor_down"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Move cursor down"),
+                          QStringLiteral("move_cursor_down"), "向下移动光标",
                           []() { return outlined_icons::ArrowDown(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("move_cursor_left"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Move cursor left"),
+                          QStringLiteral("move_cursor_left"), "向左移动光标",
                           []() { return outlined_icons::ArrowLeft(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("move_cursor_right"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Move cursor right"),
+                          QStringLiteral("move_cursor_right"), "向右移动光标",
                           []() { return outlined_icons::ArrowRight(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("move_entire_selection"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Move entire selection"),
+                          QStringLiteral("move_entire_selection"), "移动整个选区",
                           []() { return custom_outlined_icons::ToolMove(); }),
-        localShortcutItem(
-            SettingsLocalShortcutScope::Screenshot,
-            QStringLiteral("keep_selection_width_and_height_consistent"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Keep selection width and height consistent"),
-            []() { return outlined_icons::Control(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("selection_aspect_ratio_snap"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Selection aspect ratio snap"),
+                          QStringLiteral("keep_selection_width_and_height_consistent"),
+                          "保持选区宽高一致", []() { return outlined_icons::Control(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot,
+                          QStringLiteral("selection_aspect_ratio_snap"), "选区宽高比吸附",
                           []() { return outlined_icons::Control(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
                           QStringLiteral("switch_selection_between_window_and_window_sub_element"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Select window/window sub-element"),
-                          []() { return outlined_icons::Function(); }),
+                          "选择窗口/窗口子元素", []() { return outlined_icons::Function(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("next_selection_type"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Next selection type"),
+                          QStringLiteral("next_selection_type"), "下一种选区类型",
                           []() { return outlined_icons::Swap(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("previous_selection_type"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Previous selection type"),
+                          QStringLiteral("previous_selection_type"), "上一种选区类型",
                           []() { return outlined_icons::Swap(); }),
         localShortcutItem(
             SettingsLocalShortcutScope::Screenshot, QStringLiteral("duplicate_latest_region"),
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Duplicate the most recently added region at the pointer"),
-            []() { return outlined_icons::Copy(); }),
+            "在鼠标指针处复制最近添加的区域", []() { return outlined_icons::Copy(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("add_screenshot_region"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Add screenshot region"),
+                          QStringLiteral("add_screenshot_region"), "添加截图区域",
                           []() { return custom_outlined_icons::ScreenshotRegionAdd(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("subtract_screenshot_region"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Subtract screenshot region"),
+                          QStringLiteral("subtract_screenshot_region"), "减去截图区域",
                           []() { return custom_outlined_icons::ScreenshotRegionReduce(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("toggle_cursor_visibility"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle cursor visibility"),
+                          QStringLiteral("toggle_cursor_visibility"), "切换鼠标指针显示",
                           []() { return custom_outlined_icons::RecordingCursor(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("recapture"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Recapture"),
-                          []() { return custom_outlined_icons::RefreshCapture(); }),
+                          "重新截图", []() { return custom_outlined_icons::RefreshCapture(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("copy_color"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Copy color"),
-                          []() { return outlined_icons::Copy(); }),
-        localShortcutItem(
-            SettingsLocalShortcutScope::Screenshot, QStringLiteral("toggle_coordinate_mode"),
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle global/relative coordinates"),
-            []() { return outlined_icons::Swap(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("toggle_guides"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Toggle guides"),
-                          []() { return outlined_icons::Swap(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("video_recording"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording"),
-                          []() { return custom_outlined_icons::RecordScreen(); }),
+                          "复制颜色", []() { return outlined_icons::Copy(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("scrolling_screenshot"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Scrolling screenshot"),
+                          QStringLiteral("toggle_coordinate_mode"), "切换全局/相对坐标",
+                          []() { return outlined_icons::Swap(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("toggle_guides"),
+                          "切换辅助线", []() { return outlined_icons::Swap(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("video_recording"),
+                          "屏幕录制", []() { return custom_outlined_icons::RecordScreen(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot,
+                          QStringLiteral("scrolling_screenshot"), "滚动截图",
                           []() { return custom_outlined_icons::ScrollingScreenshot(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("quick_save"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Quick save"),
-                          []() { return custom_outlined_icons::QuickSave(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("print"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Print"),
+                          "快速保存", []() { return custom_outlined_icons::QuickSave(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("print"), "打印",
                           []() { return outlined_icons::Printer(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("save_as_file"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Save as file"),
-                          []() { return custom_outlined_icons::Save(); }),
+                          "保存为文件", []() { return custom_outlined_icons::Save(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("cancel_screenshot"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Cancel screenshot"),
+                          QStringLiteral("cancel_screenshot"), "取消截图",
                           []() { return outlined_icons::Close(); }),
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("copy_to_clipboard"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Copy to clipboard"),
+                          QStringLiteral("copy_to_clipboard"), "复制到剪贴板",
                           []() { return outlined_icons::Copy(); }),
     };
 }
@@ -1466,8 +1109,7 @@ QVector<SettingsItemDefinition> screenshotShortcutItems() {
 QVector<SettingsItemDefinition> screenshotOtherShortcutItems() {
     return {
         localShortcutItem(SettingsLocalShortcutScope::Screenshot,
-                          QStringLiteral("qr_code_recognition"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Barcode recognition"),
+                          QStringLiteral("qr_code_recognition"), "条码识别",
                           []() { return outlined_icons::Qrcode(); }),
     };
 }
@@ -1475,69 +1117,48 @@ QVector<SettingsItemDefinition> screenshotOtherShortcutItems() {
 
 QVector<SettingsItemDefinition> drawingShortcutItems() {
     return {
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("select"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Select tool"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("select"), "选择",
                           []() { return custom_outlined_icons::ToolSelect(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("shape"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Shape tool"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("shape"), "图形",
                           []() { return custom_outlined_icons::ToolRectangle(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("speech_bubble"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Speech bubble"),
-                          []() { return custom_outlined_icons::ToolSpeechBubble(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("arrow"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Arrow"),
+                          "对话气泡", []() { return custom_outlined_icons::ToolSpeechBubble(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("arrow"), "箭头",
                           []() { return custom_outlined_icons::ToolArrow(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("distance"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Distance annotation"),
-                          []() { return custom_outlined_icons::DistanceAnnotation(); }),
+                          "距离标注", []() { return custom_outlined_icons::DistanceAnnotation(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("bracket"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Symbol annotation"),
-                          []() { return custom_outlined_icons::BracketAnnotation(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("angle"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Angle annotation"),
+                          "符号标注", []() { return custom_outlined_icons::BracketAnnotation(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("angle"), "角度标注",
                           []() { return custom_outlined_icons::AngleAnnotation(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("line"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Line"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("line"), "直线",
                           []() { return custom_outlined_icons::ToolLine(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("brush"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Brush"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("brush"), "画笔",
                           []() { return custom_outlined_icons::ToolFreeDraw(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("highlight"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Highlight"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("highlight"), "高亮",
                           []() { return custom_outlined_icons::ToolHighlight(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("magnifier"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Magnifier"),
-                          []() { return custom_outlined_icons::ToolMagnifier(); }),
+                          "放大镜", []() { return custom_outlined_icons::ToolMagnifier(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("spotlight"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Spotlight"),
-                          []() { return custom_outlined_icons::ToolSpotlight(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("text"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Text"),
+                          "聚光灯", []() { return custom_outlined_icons::ToolSpotlight(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("text"), "文本",
                           []() { return custom_outlined_icons::ToolText(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("serial_number"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Sequence number"),
-                          []() { return custom_outlined_icons::ToolSerialNumber(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("filter"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Mosaic"),
+                          "序号", []() { return custom_outlined_icons::ToolSerialNumber(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("filter"), "马赛克",
                           []() { return custom_outlined_icons::ToolFilter(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("eraser"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Eraser"),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("eraser"), "橡皮擦",
                           []() { return custom_outlined_icons::ToolEraser(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("reset_canvas"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Reset canvas"),
-                          []() { return outlined_icons::Reload(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("watermark"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Watermark"),
+                          "重置画布", []() { return outlined_icons::Reload(); }),
+        localShortcutItem(SettingsLocalShortcutScope::Drawing, QStringLiteral("watermark"), "水印",
                           []() { return custom_outlined_icons::ToolWatermark(); }),
         localShortcutItem(SettingsLocalShortcutScope::Drawing,
-                          shortcuts::kCycleAnnotationToolOptions,
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Cycle annotation tool options"),
+                          shortcuts::kCycleAnnotationToolOptions, "循环切换标注工具选项",
                           []() { return outlined_icons::Reload(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("undo"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Undo"),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("undo"), "撤销",
                           []() { return outlined_icons::Undo(); }),
-        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("redo"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Redo"),
+        localShortcutItem(SettingsLocalShortcutScope::Screenshot, QStringLiteral("redo"), "重做",
                           []() { return outlined_icons::Redo(); }),
     };
 }
@@ -1545,27 +1166,21 @@ QVector<SettingsItemDefinition> drawingShortcutItems() {
 QVector<SettingsItemDefinition> screenRecordingShortcutItems() {
     return {
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording, QStringLiteral("export"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Export recording content"),
-                          []() { return outlined_icons::Export(); }),
+                          "导出录制内容", []() { return outlined_icons::Export(); }),
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("toggle_recording"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Start/pause/resume recording"),
+                          QStringLiteral("toggle_recording"), "开始/暂停/继续屏幕录制",
                           []() { return outlined_icons::Pause(); }),
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("copy_to_clipboard"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Copy recording"),
+                          QStringLiteral("copy_to_clipboard"), "复制录制内容",
                           []() { return outlined_icons::Copy(); }),
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("end_recording"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Close recording window"),
+                          QStringLiteral("end_recording"), "关闭录制窗口",
                           []() { return outlined_icons::Close(); }),
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("previous_recording_area"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Previous recording area"),
+                          QStringLiteral("previous_recording_area"), "上一个录制区域",
                           []() { return outlined_icons::Left(); }),
         localShortcutItem(SettingsLocalShortcutScope::ScreenRecording,
-                          QStringLiteral("next_recording_area"),
-                          QT_TRANSLATE_NOOP("SettingsCatalog", "Next recording area"),
+                          QStringLiteral("next_recording_area"), "下一个录制区域",
                           []() { return outlined_icons::Right(); }),
     };
 }
@@ -1585,13 +1200,9 @@ SettingsItemDefinition integerItem(const QString& id, TranslatableText title,
 SettingsItemDefinition storageStatusItem() {
     return {
         QStringLiteral("storage.status"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Storage status")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "App-wide storage usage breakdown, location, mode, and latest errors")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Disk usage")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Storage location")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Storage error"))},
+        settingsText("存储状态"),
+        settingsText("整个应用的存储用量明细、位置、模式和最近错误"),
+        {settingsText("磁盘用量"), settingsText("存储位置"), settingsText("存储错误")},
         {},
         SettingsCustomDefinition{},
     };
@@ -1600,18 +1211,14 @@ SettingsItemDefinition storageStatusItem() {
 SettingsItemDefinition exportLogsItem() {
     SettingsActionDefinition payload;
     payload.binding = SettingsActionBinding::ExportLogs;
-    payload.buttonText = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Copy"));
+    payload.buttonText = settingsText("复制");
     payload.iconFactory = []() { return outlined_icons::Copy(); };
-    payload.successMessage =
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Logs archive copied to the clipboard"));
+    payload.successMessage = settingsText("日志压缩包已复制到剪贴板");
     return {
         QStringLiteral("storage.export-logs"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export logs")),
-        settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Copy all logs and crash reports as a ZIP archive to the clipboard")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Diagnostics")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Crash reports"))},
+        settingsText("导出日志"),
+        settingsText("将所有日志和崩溃报告打包为 ZIP 压缩包并复制到剪贴板"),
+        {settingsText("诊断"), settingsText("崩溃报告")},
         {},
         payload,
     };
@@ -1620,23 +1227,19 @@ SettingsItemDefinition exportLogsItem() {
 SettingsItemDefinition clearRecordingTempItem() {
     SettingsActionDefinition payload;
     payload.binding = SettingsActionBinding::ClearRecordingTemp;
-    payload.buttonText = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Delete"));
+    payload.buttonText = settingsText("删除");
     payload.iconFactory = []() { return outlined_icons::IconDelete(); };
     payload.confirmation = {
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Delete temporary recording files?")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Leftover working files from finished or interrupted recordings will be removed")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Delete files")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Cancel")),
+        settingsText("删除屏幕录制临时文件？"),
+        settingsText("已完成或中断的屏幕录制留下的工作文件将被删除"),
+        settingsText("删除文件"),
+        settingsText("取消"),
     };
     return {
         QStringLiteral("storage.clear-recording-temp"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Delete temporary recording files")),
-        settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog",
-                              "Remove leftover recording working files that are no longer needed")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Recording temporary files"))},
+        settingsText("删除屏幕录制临时文件"),
+        settingsText("删除不再需要的屏幕录制遗留工作文件"),
+        {settingsText("屏幕录制临时文件")},
         {},
         payload,
     };
@@ -1645,23 +1248,19 @@ SettingsItemDefinition clearRecordingTempItem() {
 SettingsItemDefinition exportConfigurationItem() {
     SettingsActionDefinition payload;
     payload.binding = SettingsActionBinding::ExportConfiguration;
-    payload.buttonText = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export"));
+    payload.buttonText = settingsText("导出");
     payload.iconFactory = []() { return custom_outlined_icons::ExportConfiguration(); };
-    payload.successMessage = settingsText(
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Configuration exported to the clipboard"));
+    payload.successMessage = settingsText("配置已导出到剪贴板");
     payload.exportOptions = {
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Canvas style configuration")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Include saved annotation styles in the configuration archive")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Cancel")),
+        settingsText("画布样式配置"),
+        settingsText("在配置归档中包含已保存的标注样式"),
+        settingsText("取消"),
     };
     return {
         QStringLiteral("configuration.export"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export configuration")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Copy application settings as a zip archive to the clipboard")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export settings")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Backup settings"))},
+        settingsText("导出配置"),
+        settingsText("将应用设置以 zip 归档形式复制到剪贴板"),
+        {settingsText("导出设置"), settingsText("备份设置")},
         {},
         payload,
     };
@@ -1670,30 +1269,24 @@ SettingsItemDefinition exportConfigurationItem() {
 SettingsItemDefinition importConfigurationItem() {
     SettingsActionDefinition payload;
     payload.binding = SettingsActionBinding::ImportConfiguration;
-    payload.buttonText = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import"));
+    payload.buttonText = settingsText("导入");
     payload.iconFactory = []() { return custom_outlined_icons::ImportConfiguration(); };
     payload.confirmation = {
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import configuration?")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "All current application settings will be replaced by the archive's values. Some "
-            "changes take effect after the app restarts")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Cancel")),
+        settingsText("导入配置？"),
+        settingsText("当前所有应用设置都将被压缩包中的值替换。部分更改将在应用重启后生效"),
+        settingsText("导入"),
+        settingsText("取消"),
     };
     payload.fileOpen = {
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import configuration")),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Zip archives (*.zip);;All files (*.*)")),
+        settingsText("导入配置"),
+        settingsText("Zip 压缩包 (*.zip);;所有文件 (*.*)"),
     };
-    payload.successMessage =
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Configuration imported"));
+    payload.successMessage = settingsText("配置已导入");
     return {
         QStringLiteral("configuration.import"),
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import configuration")),
-        settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Restore application settings from a configuration archive")),
-        {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Import settings")),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Restore settings"))},
+        settingsText("导入配置"),
+        settingsText("从配置压缩包恢复应用设置"),
+        {settingsText("导入设置"), settingsText("恢复设置")},
         {},
         payload,
     };
@@ -1779,9 +1372,8 @@ static_assert(std::is_trivially_copyable_v<CatalogInlineItem> &&
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionBorderColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.selection-border-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Selection border color")),
-    .description = settingsText(
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Set the border color of the screenshot selection")),
+    .title = settingsText("选区边框颜色"),
+    .description = settingsText("设置截图选区的边框颜色"),
     .key = u"screenshot_ui/selection_border_color",
     .binding = int(SettingsColorBinding::SelectionBorderColor),
 };
@@ -1789,9 +1381,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionBorderColor{
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionMaskColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.selection-mask-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Selection mask color")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Set the color and opacity outside the screenshot selection")),
+    .title = settingsText("选区遮罩颜色"),
+    .description = settingsText("设置截图选区外区域的颜色和不透明度"),
     .key = u"screenshot_ui/selection_mask_color",
     .binding = int(SettingsColorBinding::SelectionMaskColor),
 };
@@ -1799,9 +1390,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionMaskColor{
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotCursorGuideLineColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.cursor-guide-line-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Cursor guide line color")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Draw a dashed crosshair at the pointer while guides are enabled")),
+    .title = settingsText("光标辅助线颜色"),
+    .description = settingsText("启用辅助线时在鼠标指针处绘制虚线十字辅助线"),
     .key = u"screenshot_ui/cursor_guide_line_color",
     .binding = int(SettingsColorBinding::CursorGuideLineColor),
 };
@@ -1809,9 +1399,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotCursorGuideLineColor{
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionCenterGuideLineColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.selection-center-guide-line-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Selection center guide color")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Draw a solid crosshair at the screenshot selection center")),
+    .title = settingsText("选区中心辅助线颜色"),
+    .description = settingsText("在截图选区中心绘制实线十字辅助线"),
     .key = u"screenshot_ui/selection_center_guide_line_color",
     .binding = int(SettingsColorBinding::SelectionCenterGuideLineColor),
 };
@@ -1819,9 +1408,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionCenterGuideLi
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionGridGuideLineColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.selection-grid-guide-line-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Selection grid guide color")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Draw solid grid lines along the screenshot selection edges")),
+    .title = settingsText("选区网格辅助线颜色"),
+    .description = settingsText("沿截图选区边缘绘制实线网格辅助线"),
     .key = u"screenshot_ui/selection_grid_guide_line_color",
     .binding = int(SettingsColorBinding::SelectionGridGuideLineColor),
 };
@@ -1829,10 +1417,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotSelectionGridGuideLine
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotMonitorCenterGuideLineColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.monitor-center-guide-line-color",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Monitor center guide line color")),
-    .description = settingsText(
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Draw a solid crosshair at the active monitor center "
-                                             "while guides are enabled")),
+    .title = settingsText("显示器中心辅助线颜色"),
+    .description = settingsText("启用辅助线时在当前显示器中心绘制实线十字辅助线"),
     .key = u"screenshot_ui/monitor_center_guide_line_color",
     .binding = int(SettingsColorBinding::MonitorCenterGuideLineColor),
 };
@@ -1840,10 +1426,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotMonitorCenterGuideLine
 constexpr CatalogInlineItem catalogItemInterfaceScreenshotColorPickerCenterGuideLineColor{
     .kind = CatalogItemKind::Color,
     .id = u"interface.screenshot.color-picker-center-guide-line-color",
-    .title =
-        settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Color picker center guide line color")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Draw four guide segments around the sampled center pixel")),
+    .title = settingsText("颜色拾取器中心辅助线颜色"),
+    .description = settingsText("在取样中心像素周围绘制四段辅助线"),
     .key = u"screenshot_ui/color_picker_center_guide_line_color",
     .binding = int(SettingsColorBinding::ColorPickerCenterGuideLineColor),
 };
@@ -1852,9 +1436,8 @@ constexpr CatalogInlineItem catalogItemInterfaceScreenshotColorPickerCenterGuide
 constexpr CatalogInlineItem catalogItemScreenRecording{
     .kind = CatalogItemKind::Custom,
     .id = u"screen-recording",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen & System Audio Recording")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Capture screenshots and record your screen and system audio")),
+    .title = settingsText("屏幕与系统音频录制"),
+    .description = settingsText("截取屏幕，以及录制屏幕和系统音频"),
     .key = {},
     .binding = int(SettingsCustomRenderer::PermissionScreenRecording),
 };
@@ -1864,9 +1447,8 @@ constexpr CatalogInlineItem catalogItemScreenRecording{
 constexpr CatalogInlineItem catalogItemAccessibility{
     .kind = CatalogItemKind::Custom,
     .id = u"accessibility",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Accessibility")),
-    .description = settingsText(QT_TRANSLATE_NOOP(
-        "SettingsCatalog", "Select individual window elements for smart selection")),
+    .title = settingsText("辅助功能"),
+    .description = settingsText("在智能选择中单独选择窗口元素"),
     .key = {},
     .binding = int(SettingsCustomRenderer::PermissionAccessibility),
 };
@@ -1876,10 +1458,8 @@ constexpr CatalogInlineItem catalogItemAccessibility{
 constexpr CatalogInlineItem catalogItemMicrophone{
     .kind = CatalogItemKind::Custom,
     .id = u"microphone",
-    .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Microphone")),
-    .description = settingsText(
-        QT_TRANSLATE_NOOP("SettingsCatalog", "Optional. Record your microphone when microphone "
-                                             "audio is enabled for recording")),
+    .title = settingsText("麦克风"),
+    .description = settingsText("可选。启用录制麦克风音频时，用于录制麦克风声音"),
     .key = {},
     .binding = int(SettingsCustomRenderer::PermissionMicrophone),
 };
@@ -1918,9 +1498,8 @@ constexpr CatalogItemFactory catalogPageGlobalHotkeysSectionGlobalHotkeysItems[]
 constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
     {
         .id = u"screenshot",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot shortcuts and actions")),
+        .title = settingsText("截图"),
+        .description = settingsText("截图快捷键和操作"),
         .reset = SettingsSectionReset::ScreenshotShortcuts,
         .items = catalogPageGlobalHotkeysSectionScreenshotItems,
         .factory = nullptr,
@@ -1929,9 +1508,8 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
     },
     {
         .id = u"screen-recording",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording shortcuts and actions")),
+        .title = settingsText("屏幕录制"),
+        .description = settingsText("屏幕录制快捷键和操作"),
         .reset = SettingsSectionReset::None,
         .items = catalogPageGlobalHotkeysSectionScreenRecordingItems,
         .factory = nullptr,
@@ -1940,9 +1518,8 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
     },
     {
         .id = u"other",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Other")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Other application shortcuts and actions")),
+        .title = settingsText("其它"),
+        .description = settingsText("其它应用程序快捷键和操作"),
         .reset = SettingsSectionReset::OtherShortcuts,
         .items = catalogPageGlobalHotkeysSectionOtherItems,
         .factory = nullptr,
@@ -1951,9 +1528,8 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
     },
     {
         .id = u"global-hotkeys",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Automatic disabling")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Fullscreen input settings")),
+        .title = settingsText("自动禁用"),
+        .description = settingsText("全屏输入设置"),
         .reset = SettingsSectionReset::GlobalShortcuts,
         .items = catalogPageGlobalHotkeysSectionGlobalHotkeysItems,
         .factory = nullptr,
@@ -1962,30 +1538,15 @@ constexpr CatalogSectionRecord catalogPageGlobalHotkeysSections[] = {
     },
 };
 
-constexpr CatalogItemFactory catalogPageGeneralSectionLanguageItems[] = {
-    {languageItem},
-};
-
 constexpr CatalogItemFactory catalogPageGeneralSectionSystemGeneralItems[] = {
     {autoStartItem},
 };
 
 constexpr CatalogSectionRecord catalogPageGeneralSections[] = {
     {
-        .id = u"language",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language")),
-        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Application language")),
-        .reset = SettingsSectionReset::Language,
-        .items = catalogPageGeneralSectionLanguageItems,
-        .factory = nullptr,
-        .layout = SettingsSectionItemLayout::VerticalList,
-        .collapsed = false,
-    },
-    {
         .id = u"system-general",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Startup")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "General system integration settings")),
+        .title = settingsText("启动"),
+        .description = settingsText("常规系统集成设置"),
         .reset = SettingsSectionReset::SystemGeneral,
         .items = catalogPageGeneralSectionSystemGeneralItems,
         .factory = nullptr,
@@ -1995,8 +1556,8 @@ constexpr CatalogSectionRecord catalogPageGeneralSections[] = {
 };
 
 constexpr TranslatableText catalogPageGeneralAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "System settings")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Autostart")),
+    settingsText("系统设置"),
+    settingsText("开机自启"),
 };
 
 constexpr CatalogItemFactory catalogPageGeneralAppearanceSectionGeneralItems[] = {
@@ -2007,8 +1568,8 @@ constexpr CatalogItemFactory catalogPageGeneralAppearanceSectionGeneralItems[] =
 constexpr CatalogSectionRecord catalogPageGeneralAppearanceSections[] = {
     {
         .id = u"general",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme configuration")),
-        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme and accent color")),
+        .title = settingsText("主题配置"),
+        .description = settingsText("主题与主色"),
         .reset = SettingsSectionReset::GeneralSettings,
         .items = catalogPageGeneralAppearanceSectionGeneralItems,
         .factory = nullptr,
@@ -2017,9 +1578,8 @@ constexpr CatalogSectionRecord catalogPageGeneralAppearanceSections[] = {
     },
     {
         .id = u"skin",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Skins")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Customize the main interface, toolbar rows and custom tray menu")),
+        .title = settingsText("皮肤"),
+        .description = settingsText("自定义主界面、工具栏和自定义托盘菜单"),
         .reset = SettingsSectionReset::Skin,
         .items = {},
         .factory = skinItems,
@@ -2029,8 +1589,8 @@ constexpr CatalogSectionRecord catalogPageGeneralAppearanceSections[] = {
 };
 
 constexpr TranslatableText catalogPageGeneralAppearanceAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Interface settings")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Appearance")),
+    settingsText("界面设置"),
+    settingsText("外观"),
 };
 
 constexpr CatalogItemFactory catalogPageScreenshotsSectionScreenshotSettingsItems[] = {
@@ -2100,9 +1660,8 @@ constexpr CatalogItemFactory catalogPageScreenshotsSectionCaptureCompatibilityIt
 constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     {
         .id = u"screenshot-settings",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Interaction")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot selection behavior")),
+        .title = settingsText("操作方式"),
+        .description = settingsText("截图选择行为"),
         .reset = SettingsSectionReset::ScreenshotSettings,
         .items = catalogPageScreenshotsSectionScreenshotSettingsItems,
         .factory = nullptr,
@@ -2111,9 +1670,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     },
     {
         .id = u"interface-screenshot",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture interface")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Screenshot interface and visual guidance settings")),
+        .title = settingsText("截图界面"),
+        .description = settingsText("截图界面和视觉辅助设置"),
         .reset = SettingsSectionReset::ScreenshotInterfaceSettings,
         .items = catalogPageScreenshotsSectionInterfaceScreenshotItems,
         .factory = nullptr,
@@ -2122,9 +1680,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     },
     {
         .id = u"screenshot-action-toolbar",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Customize the screenshot action toolbar")),
+        .title = settingsText("操作工具栏"),
+        .description = settingsText("自定义截图操作工具栏"),
         .reset = SettingsSectionReset::ScreenshotActionToolbar,
         .items = catalogPageScreenshotsSectionScreenshotActionToolbarItems,
         .factory = nullptr,
@@ -2133,9 +1690,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     },
     {
         .id = u"drawing-settings",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation tools")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Configure annotation tools and the screenshot annotation toolbar")),
+        .title = settingsText("标注工具"),
+        .description = settingsText("配置标注工具和截图标注工具栏"),
         .reset = SettingsSectionReset::DrawingQuickSelection,
         .items = catalogPageScreenshotsSectionDrawingSettingsItems,
         .factory = nullptr,
@@ -2144,9 +1700,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     },
     {
         .id = u"drawing",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation toolbar")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Configure annotation tools and the screenshot annotation toolbar")),
+        .title = settingsText("标注工具栏"),
+        .description = settingsText("配置标注工具和截图标注工具栏"),
         .reset = SettingsSectionReset::DrawingToolbar,
         .items = catalogPageScreenshotsSectionDrawingItems,
         .factory = nullptr,
@@ -2155,9 +1710,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
     },
     {
         .id = u"screenshot-capture",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture content")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Include the pointer and capture controls in screenshots")),
+        .title = settingsText("捕获内容"),
+        .description = settingsText("在截图中包含鼠标指针和截图控件"),
         .reset = SettingsSectionReset::ScreenshotCaptureBehavior,
         .items = catalogPageScreenshotsSectionScreenshotCaptureItems,
         .factory = nullptr,
@@ -2167,9 +1721,8 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
 #if !defined(Q_OS_MACOS)
     {
         .id = u"capture-compatibility",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Advanced capture")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Capture APIs, window detection and color compatibility")),
+        .title = settingsText("高级捕获选项"),
+        .description = settingsText("捕获接口、窗口检测与色彩兼容性"),
         .reset = SettingsSectionReset::ScreenshotCaptureCompatibility,
         .items = catalogPageScreenshotsSectionCaptureCompatibilityItems,
         .factory = nullptr,
@@ -2180,20 +1733,14 @@ constexpr CatalogSectionRecord catalogPageScreenshotsSections[] = {
 };
 
 constexpr CatalogRelatedLinkRecord catalogPageScreenshotsLinks[] = {
-    {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image export")),
-     u"files-history",
-     u"screenshots",
-     {}},
-    {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot shortcuts")),
-     u"shortcuts-mouse",
-     u"screenshot-shortcuts",
-     {}},
+    {settingsText("图像导出"), u"files-history", u"screenshots", {}},
+    {settingsText("截图快捷键"), u"shortcuts-mouse", u"screenshot-shortcuts", {}},
 };
 
 constexpr TranslatableText catalogPageScreenshotsAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Function settings")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen capture")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Capture & annotation")),
+    settingsText("功能设置"),
+    settingsText("屏幕截图"),
+    settingsText("截图与标注"),
 };
 
 constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems[] =
@@ -2204,9 +1751,8 @@ constexpr CatalogItemFactory catalogPageScreenRecordingSectionScreenRecordingAct
 constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
     {
         .id = u"animated-images",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Animated images")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "GIF, APNG and WebP looping")),
+        .title = settingsText("动图"),
+        .description = settingsText("GIF、APNG 和 WebP 循环播放"),
         .reset = SettingsSectionReset::ScreenRecordingAnimation,
         .items = {},
         .factory = screenRecordingAnimationItems,
@@ -2215,9 +1761,8 @@ constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
     },
     {
         .id = u"screen-recording-action-toolbar",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Action toolbar")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Customize the screen recording action toolbar")),
+        .title = settingsText("操作工具栏"),
+        .description = settingsText("自定义屏幕录制操作工具栏"),
         .reset = SettingsSectionReset::ScreenRecordingActionToolbar,
         .items = catalogPageScreenRecordingSectionScreenRecordingActionToolbarItems,
         .factory = nullptr,
@@ -2227,27 +1772,20 @@ constexpr CatalogSectionRecord catalogPageScreenRecordingSections[] = {
 };
 
 constexpr CatalogRelatedLinkRecord catalogPageScreenRecordingLinks[] = {
-    {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Video export")),
-     u"files-history",
-     u"screen-recording-output",
-     {}},
-    {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Recording shortcuts")),
-     u"shortcuts-mouse",
-     u"screen-recording-shortcuts",
-     {}},
+    {settingsText("视频导出"), u"files-history", u"screen-recording-output", {}},
+    {settingsText("屏幕录制快捷键"), u"shortcuts-mouse", u"screen-recording-shortcuts", {}},
 };
 
 constexpr TranslatableText catalogPageScreenRecordingAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "GIF")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Record video")),
+    settingsText("GIF"),
+    settingsText("录制视频"),
 };
 
 constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
     {
         .id = u"screenshot-shortcuts",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshots")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Shortcut keys for screenshot tools and cursor movement")),
+        .title = settingsText("截图"),
+        .description = settingsText("截图工具和鼠标指针移动的快捷键"),
         .reset = SettingsSectionReset::ScreenshotEditorShortcuts,
         .items = {},
         .factory = screenshotShortcutItems,
@@ -2256,9 +1794,8 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
     },
     {
         .id = u"drawing-shortcuts",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Annotation")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for annotation tools")),
+        .title = settingsText("标注"),
+        .description = settingsText("标注工具快捷键"),
         .reset = SettingsSectionReset::DrawingShortcuts,
         .items = {},
         .factory = drawingShortcutItems,
@@ -2267,9 +1804,8 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
     },
     {
         .id = u"screen-recording-shortcuts",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for recording controls")),
+        .title = settingsText("屏幕录制"),
+        .description = settingsText("屏幕录制控制快捷键"),
         .reset = SettingsSectionReset::ScreenRecordingShortcuts,
         .items = {},
         .factory = screenRecordingShortcutItems,
@@ -2279,9 +1815,8 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     {
         .id = u"other-shortcuts",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image recognition")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Shortcut keys for image recognition tools")),
+        .title = settingsText("图像识别"),
+        .description = settingsText("图像识别工具的快捷键"),
         .reset = SettingsSectionReset::ScreenshotOtherShortcuts,
         .items = {},
         .factory = screenshotOtherShortcutItems,
@@ -2292,17 +1827,14 @@ constexpr CatalogSectionRecord catalogPageShortcutsMouseSections[] = {
 };
 
 constexpr CatalogRelatedLinkRecord globalShortcutsLink{
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global shortcuts")),
-    u"global-hotkeys",
-    {},
-    {}};
+    settingsText("全局快捷键"), u"global-hotkeys", {}, {}};
 constexpr CatalogRelatedLinkRecord catalogPageShortcutsMouseLinks[] = {
     globalShortcutsLink,
 };
 
 constexpr TranslatableText catalogPageShortcutsMouseAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Application shortcuts")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Keyboard shortcuts")),
+    settingsText("应用快捷键"),
+    settingsText("键盘快捷键"),
 };
 
 constexpr CatalogItemFactory catalogPageDesktopToolsSectionTrayItems[] = {
@@ -2319,9 +1851,8 @@ constexpr CatalogItemFactory catalogPageDesktopToolsSectionTrayItems[] = {
 constexpr CatalogSectionRecord catalogPageDesktopToolsSections[] = {
     {
         .id = u"tray",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "System tray icon and appearance")),
+        .title = settingsText("托盘"),
+        .description = settingsText("系统托盘图标与外观"),
         .reset = SettingsSectionReset::Tray,
         .items = catalogPageDesktopToolsSectionTrayItems,
         .factory = nullptr,
@@ -2331,10 +1862,7 @@ constexpr CatalogSectionRecord catalogPageDesktopToolsSections[] = {
 };
 
 constexpr CatalogRelatedLinkRecord catalogPageDesktopToolsLinks[] = {
-    {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme & skins")),
-     u"general-appearance",
-     {},
-     {}},
+    {settingsText("主题与皮肤"), u"general-appearance", {}, {}},
 };
 
 constexpr CatalogItemFactory catalogPageFilesHistorySectionStorageStatusItems[] = {
@@ -2345,10 +1873,8 @@ constexpr CatalogItemFactory catalogPageFilesHistorySectionStorageStatusItems[] 
 constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
     {
         .id = u"screenshots",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Image export")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog",
-            "Shared image export settings for screenshots")),
+        .title = settingsText("图像导出"),
+        .description = settingsText("截图的图像导出设置"),
         .reset = SettingsSectionReset::ScreenshotOutput,
         .items = {},
         .factory = screenshotOutputItems,
@@ -2357,9 +1883,8 @@ constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
     },
     {
         .id = u"export-tasks",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export tasks")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Choose which tasks run after a successful image export")),
+        .title = settingsText("导出任务"),
+        .description = settingsText("选择图像导出成功后执行的任务"),
         .reset = SettingsSectionReset::ExportTasks,
         .items = {},
         .factory = exportTaskItems,
@@ -2368,9 +1893,8 @@ constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
     },
     {
         .id = u"screen-recording-output",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Video export")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Recording output location and filename settings")),
+        .title = settingsText("视频导出"),
+        .description = settingsText("录制输出位置和文件名设置"),
         .reset = SettingsSectionReset::ScreenRecordingOutput,
         .items = {},
         .factory = videoOutputItems,
@@ -2379,9 +1903,8 @@ constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
     },
     {
         .id = u"storage-status",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Data storage")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "App-wide storage usage, location, mode, errors, and cleanup")),
+        .title = settingsText("数据存储"),
+        .description = settingsText("整个应用的存储用量、位置、模式、错误与清理"),
         .reset = SettingsSectionReset::None,
         .items = catalogPageFilesHistorySectionStorageStatusItems,
         .factory = nullptr,
@@ -2391,10 +1914,10 @@ constexpr CatalogSectionRecord catalogPageFilesHistorySections[] = {
 };
 
 constexpr TranslatableText catalogPageFilesHistoryAliases[] = {
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Storage and privacy")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Save location")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export")),
-    settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Backup")),
+    settingsText("存储与隐私"),
+    settingsText("保存位置"),
+    settingsText("导出"),
+    settingsText("备份"),
 };
 
 #if defined(Q_OS_MACOS)
@@ -2409,9 +1932,8 @@ constexpr CatalogItemFactory catalogPageAppPermissionsSectionPermissionsItems[] 
 constexpr CatalogSectionRecord catalogPageAppPermissionsSections[] = {
     {
         .id = u"permissions",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "App permissions")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Permission status and access")),
+        .title = settingsText("应用权限"),
+        .description = settingsText("权限状态与授权"),
         .reset = SettingsSectionReset::None,
         .items = catalogPageAppPermissionsSectionPermissionsItems,
         .factory = nullptr,
@@ -2425,8 +1947,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"global-hotkeys",
         .route = u"/",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global shortcuts")),
-        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Global shortcuts page")),
+        .title = settingsText("全局快捷键"),
+        .description = settingsText("全局快捷键页面"),
         .sections = catalogPageGlobalHotkeysSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
@@ -2435,8 +1957,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"general",
         .route = u"/settings/general",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "General")),
-        .description = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Language and startup")),
+        .title = settingsText("常规"),
+        .description = settingsText("启动与系统集成"),
         .sections = catalogPageGeneralSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
@@ -2445,9 +1967,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"general-appearance",
         .route = u"/settings/general-appearance",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Appearance")),
-        .description =
-            settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Theme, skins and toolbar layout")),
+        .title = settingsText("外观"),
+        .description = settingsText("主题、皮肤与工具栏布局"),
         .sections = catalogPageGeneralAppearanceSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
@@ -2456,9 +1977,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"screenshots",
         .route = u"/settings/screenshots",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshots")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Selection, capture guides and annotation tools")),
+        .title = settingsText("截图"),
+        .description = settingsText("选区、截图辅助线与标注工具"),
         .sections = catalogPageScreenshotsSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageScreenshotsLinks,
@@ -2467,9 +1987,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"screen-recording",
         .route = u"/settings/screen-recording",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Video, audio and animated-image recording preferences")),
+        .title = settingsText("屏幕录制"),
+        .description = settingsText("视频、音频与动图录制偏好"),
         .sections = catalogPageScreenRecordingSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageScreenRecordingLinks,
@@ -2478,9 +1997,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"shortcuts-mouse",
         .route = u"/settings/shortcuts-mouse",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Application shortcuts")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Keyboard shortcuts used within Snow Shot tools")),
+        .title = settingsText("应用快捷键"),
+        .description = settingsText("Snow Shot 工具内使用的键盘快捷键"),
         .sections = catalogPageShortcutsMouseSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageShortcutsMouseLinks,
@@ -2489,9 +2007,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"desktop-tools",
         .route = u"/settings/desktop-tools",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Tray and Auxiliary Tools")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Desktop access to your capture tools")),
+        .title = settingsText("托盘和辅助工具"),
+        .description = settingsText("在桌面快速使用截图工具"),
         .sections = catalogPageDesktopToolsSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = catalogPageDesktopToolsLinks,
@@ -2500,9 +2017,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"files-history",
         .route = u"/settings/files-history",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Export & storage")),
-        .description = settingsText(QT_TRANSLATE_NOOP(
-            "SettingsCatalog", "Save locations, clipboard behavior, and cleanup")),
+        .title = settingsText("导出与存储"),
+        .description = settingsText("保存位置、剪贴板行为与清理"),
         .sections = catalogPageFilesHistorySections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
@@ -2512,9 +2028,8 @@ constexpr CatalogPageRecord catalogPages[] = {
     {
         .id = u"app-permissions",
         .route = u"/settings/appPermissions",
-        .title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "App permissions")),
-        .description = settingsText(
-            QT_TRANSLATE_NOOP("SettingsCatalog", "Manage macOS permissions for Snow Shot")),
+        .title = settingsText("应用权限"),
+        .description = settingsText("管理 Snow Shot 的 macOS 权限"),
         .sections = catalogPageAppPermissionsSections,
         .kind = SettingsPageKind::GeneratedSettings,
         .links = {},
@@ -2634,7 +2149,7 @@ QVector<SettingsNavigationNode> builtInNavigation() {
 
     SettingsNavigationGroupDefinition settingsGroup;
     settingsGroup.id = QStringLiteral("nav.settings");
-    settingsGroup.title = settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Settings"));
+    settingsGroup.title = settingsText("设置");
     settingsGroup.iconFactory = []() { return outlined_icons::Setting(); };
     settingsGroup.pages = {
         {QStringLiteral("nav.general"), QStringLiteral("general"),
@@ -2683,14 +2198,6 @@ void validateIndexKeyComponent(QStringList* errors, const QString& value, const 
 }
 
 } // namespace
-
-bool TranslatableText::isValid() const {
-    return context != nullptr && source != nullptr && *context != '\0' && *source != '\0';
-}
-
-QString TranslatableText::translated() const {
-    return isValid() ? QCoreApplication::translate(context, source) : QString();
-}
 
 bool SettingsLocation::isEmpty() const {
     return pageId.trimmed().isEmpty();
@@ -2845,17 +2352,14 @@ QVector<SettingsTrayMenuGroupDefinition> SettingsCatalog::trayMenuGroups() const
     SettingsTrayMenuGroupDefinition systemGroup;
     systemGroup.id = QStringLiteral("system");
     systemGroup.options = {
-        {QStringLiteral("tray.show-main-window"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Show main interface")),
+        {QStringLiteral("tray.show-main-window"), settingsText("显示主界面"),
          SettingsTrayMenuOptionKind::ShowMainWindow, GlobalShortcutAction::Screenshot,
          []() { return custom_outlined_icons::Window(); }},
-        {QStringLiteral("tray.restart-app"),
-         settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Restart app")),
+        {QStringLiteral("tray.restart-app"), settingsText("重启应用"),
          SettingsTrayMenuOptionKind::RestartApp, GlobalShortcutAction::Screenshot,
          []() { return custom_outlined_icons::Restart(); }},
-        {QStringLiteral("tray.exit"), settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Exit")),
-         SettingsTrayMenuOptionKind::Exit, GlobalShortcutAction::Screenshot,
-         []() { return custom_outlined_icons::Exit(); }},
+        {QStringLiteral("tray.exit"), settingsText("退出"), SettingsTrayMenuOptionKind::Exit,
+         GlobalShortcutAction::Screenshot, []() { return custom_outlined_icons::Exit(); }},
     };
     groups.push_back(std::move(systemGroup));
     return groups;
@@ -2882,90 +2386,77 @@ TrayCommandManifest buildBuiltInTrayCommandManifest() {
     const auto quick = [](const QString& id, const char* title, GlobalShortcutAction action,
                           std::function<adqt::icons::IconRef()> iconFactory,
                           bool checkable = false) {
-        return SettingsTrayMenuOptionDefinition{
-            id,     {"SettingsCatalog", title}, SettingsTrayMenuOptionKind::QuickAction,
-            action, std::move(iconFactory),     checkable};
+        return SettingsTrayMenuOptionDefinition{id,
+                                                {title},
+                                                SettingsTrayMenuOptionKind::QuickAction,
+                                                action,
+                                                std::move(iconFactory),
+                                                checkable};
     };
 
     manifest.groups = {
         {QStringLiteral("screenshot"),
-         {quick(QStringLiteral("quick.screenshot"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot"),
-                GlobalShortcutAction::Screenshot,
+         {quick(QStringLiteral("quick.screenshot"), "截图", GlobalShortcutAction::Screenshot,
                 []() { return custom_twotone_icons::ScreenshotFeature(); }),
-          quick(QStringLiteral("quick.screenshot-scrolling"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Scrolling screenshot"),
+          quick(QStringLiteral("quick.screenshot-scrolling"), "滚动截图",
                 GlobalShortcutAction::ScreenshotScrolling,
                 []() { return custom_outlined_icons::ScrollingScreenshot(); }),
-          quick(QStringLiteral("quick.screenshot-copy"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Copy to clipboard"),
+          quick(QStringLiteral("quick.screenshot-copy"), "复制到剪贴板",
                 GlobalShortcutAction::ScreenshotCopy,
                 []() { return custom_outlined_icons::ScreenshotCopy(); }),
-          quick(QStringLiteral("quick.screenshot-save"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Save as file"),
+          quick(QStringLiteral("quick.screenshot-save"), "保存为文件",
                 GlobalShortcutAction::ScreenshotSave,
                 []() { return custom_outlined_icons::Save(); }),
-          quick(QStringLiteral("quick.screenshot-quick-save"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Quick save"),
+          quick(QStringLiteral("quick.screenshot-quick-save"), "快速保存",
                 GlobalShortcutAction::ScreenshotQuickSave,
                 []() { return custom_outlined_icons::QuickSave(); }),
-          quick(QStringLiteral("quick.screenshot-full-screen"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Current monitor"),
+          quick(QStringLiteral("quick.screenshot-full-screen"), "当前显示器",
                 GlobalShortcutAction::ScreenshotFullScreen,
                 []() { return custom_outlined_icons::ScreenshotFullScreen(); }),
-          quick(QStringLiteral("quick.screenshot-focused-window"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Focused window"),
+          quick(QStringLiteral("quick.screenshot-focused-window"), "焦点窗口",
                 GlobalShortcutAction::ScreenshotFocusedWindow,
                 []() { return custom_outlined_icons::ScreenshotFocusedWindow(); })}},
         {QStringLiteral("screen-recording"),
-         {quick(QStringLiteral("quick.screen-record"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording"),
+         {quick(QStringLiteral("quick.screen-record"), "屏幕录制",
                 GlobalShortcutAction::ScreenRecord,
                 []() { return custom_outlined_icons::RecordScreen(); }),
-          quick(QStringLiteral("quick.screen-record-copy"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Record/copy video"),
+          quick(QStringLiteral("quick.screen-record-copy"), "录制/复制视频",
                 GlobalShortcutAction::ScreenRecordCopy,
                 []() { return custom_outlined_icons::ScreenshotCopy(); }),
-          quick(QStringLiteral("quick.open-screen-recording-folder"),
-                QT_TRANSLATE_NOOP("SettingsCatalog", "Screen recording folder"),
+          quick(QStringLiteral("quick.open-screen-recording-folder"), "屏幕录制文件夹",
                 GlobalShortcutAction::OpenScreenRecordingFolder,
                 []() { return custom_outlined_icons::RecordingFolder(); })}},
         {QStringLiteral("other"),
-         {quick(QStringLiteral("quick.global-canvas"),
-                QT_TRANSLATE_NOOP("SettingsCatalog",
-                                  "Full-screen canvas (enable/disable click-through)"),
+         {quick(QStringLiteral("quick.global-canvas"), "全屏画布（开启/关闭鼠标穿透）",
                 GlobalShortcutAction::GlobalCanvas,
                 []() { return custom_outlined_icons::FullScreenCanvas(); }),
 #ifdef Q_OS_WIN
           quick(QStringLiteral("quick.toggle-window-under-cursor-always-on-top"),
-                QT_TRANSLATE_NOOP("SettingsCatalog",
-                                  "Toggle always on top for the window under the cursor"),
+                "切换鼠标指针所在窗口的置顶状态",
                 GlobalShortcutAction::ToggleWindowUnderCursorAlwaysOnTop,
                 []() { return custom_outlined_icons::WindowUnderCursorAlwaysOnTop(); }),
 #endif
           quick(
-              QStringLiteral("quick.toggle-global-hotkeys"),
-              QT_TRANSLATE_NOOP("SettingsCatalog", "Disable global shortcuts"),
+              QStringLiteral("quick.toggle-global-hotkeys"), "禁用全局快捷键",
               GlobalShortcutAction::ToggleGlobalShortcuts,
               []() { return custom_outlined_icons::Disabled(); }, true),
           quick(
               QStringLiteral("quick.toggle-disable-on-focused-fullscreen-window"),
-              QT_TRANSLATE_NOOP("SettingsCatalog", "Automatic disabling in fullscreen windows"),
-              GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
+              "全屏窗口自动禁用", GlobalShortcutAction::ToggleDisableOnFocusedFullscreenWindow,
               []() { return custom_outlined_icons::ScreenshotFullScreen(); }, true)}},
         {QStringLiteral("system"),
          {{QStringLiteral("tray.show-main-window"),
-           {"SettingsCatalog", QT_TRANSLATE_NOOP("SettingsCatalog", "Show main interface")},
+           {"显示主界面"},
            SettingsTrayMenuOptionKind::ShowMainWindow,
            GlobalShortcutAction::Screenshot,
            []() { return custom_outlined_icons::Window(); }},
           {QStringLiteral("tray.restart-app"),
-           {"SettingsCatalog", QT_TRANSLATE_NOOP("SettingsCatalog", "Restart app")},
+           {"重启应用"},
            SettingsTrayMenuOptionKind::RestartApp,
            GlobalShortcutAction::Screenshot,
            []() { return custom_outlined_icons::Restart(); }},
           {QStringLiteral("tray.exit"),
-           {"SettingsCatalog", QT_TRANSLATE_NOOP("SettingsCatalog", "Exit")},
+           {"退出"},
            SettingsTrayMenuOptionKind::Exit,
            GlobalShortcutAction::Screenshot,
            []() { return custom_outlined_icons::Exit(); }}}}};
@@ -3153,10 +2644,6 @@ QStringList SettingsCatalog::validationErrors() const {
                         break;
                     case SettingsSelectBinding::TrayMenuSkinPosition:
                         expectedKey = QStringLiteral("interface/tray_menu_skin_position");
-                        break;
-                    case SettingsSelectBinding::Language:
-                        expectedKey = QStringLiteral("interface/language");
-                        expectedSource = SettingsSelectSource::LanguageCatalog;
                         break;
                     case SettingsSelectBinding::ScreenshotApiMode:
                         expectedKey = QStringLiteral("screenshot/api_mode");
@@ -3753,19 +3240,14 @@ QStringList SettingsCatalog::validationErrors() const {
 SettingsCatalog buildBuiltInSettingsCatalog() {
     auto pages = builtInPages();
     const QHash<QString, QVector<TranslatableText>> aliases{
-        {QStringLiteral("screenshot.capture-cursor"),
-         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Mouse pointer"))}},
+        {QStringLiteral("screenshot.capture-cursor"), {settingsText("鼠标指针")}},
         {QStringLiteral("system.auto-start-at-boot"),
-         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Autostart")),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Launch at login"))}},
+         {settingsText("开机自启"), settingsText("登录时启动")}},
         {QStringLiteral("screenshot-output.image-save-directory"),
-         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Save location")),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Screenshot folder"))}},
+         {settingsText("保存位置"), settingsText("截图文件夹")}},
         {QStringLiteral("screen-recording-output.video-save-directory"),
-         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Save location")),
-          settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "Recording folder"))}},
-        {QStringLiteral("screen-recording.animated-image-frame-rate"),
-         {settingsText(QT_TRANSLATE_NOOP("SettingsCatalog", "GIF frame rate"))}},
+         {settingsText("保存位置"), settingsText("录制文件夹")}},
+        {QStringLiteral("screen-recording.animated-image-frame-rate"), {settingsText("GIF 帧率")}},
     };
     for (auto& page : pages) {
         for (auto& section : page.sections) {

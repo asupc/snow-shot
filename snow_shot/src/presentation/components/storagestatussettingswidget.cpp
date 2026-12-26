@@ -54,16 +54,16 @@ QString modeText(snow_shot::storage::StorageMode mode) {
     using snow_shot::storage::StorageMode;
     switch (mode) {
     case StorageMode::ApplicationData:
-        return StorageStatusSettingsWidget::tr("Application data");
+        return QStringLiteral("应用数据");
     case StorageMode::Custom:
-        return StorageStatusSettingsWidget::tr("Custom directory");
+        return QStringLiteral("自定义目录");
     case StorageMode::Portable:
-        return StorageStatusSettingsWidget::tr("Portable");
+        return QStringLiteral("便携模式");
     case StorageMode::FutureVersionReadOnly:
-        return StorageStatusSettingsWidget::tr("Read-only (newer configuration)");
+        return QStringLiteral("只读（配置版本较新）");
     case StorageMode::Degraded:
     default:
-        return StorageStatusSettingsWidget::tr("Unavailable");
+        return QStringLiteral("不可用");
     }
 }
 
@@ -163,11 +163,9 @@ StorageStatusSettingsWidget::StorageStatusSettingsWidget(
 void StorageStatusSettingsWidget::applyTheme(
     const snow_shot::presentation::styles::ThemeColorScheme& scheme) {
     m_colorScheme = scheme;
-    const QVector<QLabel*> valueLabels{m_totalValue,       m_recordingTempValue,
-                                       m_otherValue,       m_locationValue,
-                                       m_modeValue,        m_errorValue,
-                                       m_diagnosticsValue, m_logLocationValue,
-                                       m_logStatusValue};
+    const QVector<QLabel*> valueLabels{m_totalValue,       m_recordingTempValue, m_otherValue,
+                                       m_locationValue,    m_modeValue,          m_errorValue,
+                                       m_diagnosticsValue, m_logLocationValue,   m_logStatusValue};
     QVector<QLabel*> labels = valueLabels;
     if (m_directoryModal)
         labels << m_directoryProgressLabel;
@@ -194,73 +192,72 @@ void StorageStatusSettingsWidget::applyTheme(
 
 void StorageStatusSettingsWidget::retranslateUi() {
     if (m_directoryButton) {
-        m_directoryTitle->setText(tr("Storage directory"));
-        m_directoryButton->setText(tr("Choose directory"));
-        m_directoryButton->setAccessibleName(tr("Choose storage directory"));
+        m_directoryTitle->setText(QStringLiteral("存储目录"));
+        m_directoryButton->setText(QStringLiteral("选择目录"));
+        m_directoryButton->setAccessibleName(QStringLiteral("选择存储目录"));
         m_directoryDescription->setText(
-            tr("Current storage location: %1")
+            QStringLiteral("当前存储位置：%1")
                 .arg(
                     QDir::toNativeSeparators(m_runtimeSession.storageStatus().effectiveDirectory)));
     }
     if (m_directoryModal) {
-        m_directoryModal->setWindowTitle(tr("Storage directory"));
-        m_directoryModal->setAcceptText(tr("OK"));
-        m_directoryModal->setRejectText(tr("Cancel"));
-        m_directoryField->setLabel(tr("Storage directory"));
-        m_directoryInput->setAccessibleName(tr("Storage directory"));
-        m_directoryInput->lineEdit()->setAccessibleName(tr("Storage directory"));
-        m_directoryInput->setBrowseButtonText(tr("Choose storage directory"));
-        m_restoreDirectoryButton->setText(tr("Restore default directory"));
+        m_directoryModal->setWindowTitle(QStringLiteral("存储目录"));
+        m_directoryModal->setAcceptText(QStringLiteral("确定"));
+        m_directoryModal->setRejectText(QStringLiteral("取消"));
+        m_directoryField->setLabel(QStringLiteral("存储目录"));
+        m_directoryInput->setAccessibleName(QStringLiteral("存储目录"));
+        m_directoryInput->lineEdit()->setAccessibleName(QStringLiteral("存储目录"));
+        m_directoryInput->setBrowseButtonText(QStringLiteral("选择存储目录"));
+        m_restoreDirectoryButton->setText(QStringLiteral("恢复默认目录"));
         m_restoreDirectoryButton->setAccessibleName(m_restoreDirectoryButton->text());
-        m_migrateField->setLabel(tr("Migrate existing data"));
-        m_migrateSwitch->setAccessibleName(tr("Migrate existing data"));
+        m_migrateField->setLabel(QStringLiteral("迁移现有数据"));
+        m_migrateSwitch->setAccessibleName(QStringLiteral("迁移现有数据"));
         if (!m_directoryField->errorMessages().isEmpty())
             static_cast<void>(m_directoryField->validate());
         updateDirectoryProgress();
     }
     if (m_directoryConfirmation) {
-        m_directoryConfirmation->setWindowTitle(tr("Change storage directory?"));
+        m_directoryConfirmation->setWindowTitle(QStringLiteral("更改存储目录？"));
         m_directoryConfirmation->setText(
             m_migrateSwitch->isChecked()
-                ? tr("Existing data will be migrated to %1. Verified files will be removed from "
-                     "the old directory after the switch. Continue?")
+                ? QStringLiteral(
+                      "现有数据将迁移至 %1。切换后将从旧目录删除已校验的文件。是否继续？")
                       .arg(m_directoryInput->text())
-                : tr("Settings will be copied to %1. Other app data will stay in the old "
-                     "directory. Continue?")
+                : QStringLiteral("设置将复制至 %1。其他应用数据将保留在旧目录中。是否继续？")
                       .arg(m_directoryInput->text()));
-        m_directoryConfirmation->setAcceptText(tr("Proceed"));
-        m_directoryConfirmation->setRejectText(tr("Cancel"));
+        m_directoryConfirmation->setAcceptText(QStringLiteral("继续"));
+        m_directoryConfirmation->setRejectText(QStringLiteral("取消"));
     }
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("diagnostics")),
-                                 tr("Logs and crash reports"));
+                                 QStringLiteral("日志和崩溃报告"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("logLocation")),
-                                 tr("Log location"));
+                                 QStringLiteral("日志位置"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("logStatus")),
-                                 tr("Diagnostics status"));
-    m_diagnosticsValue->setAccessibleName(tr("Logs and crash reports disk usage"));
-    m_logLocationValue->setAccessibleName(tr("Effective log location"));
-    m_logStatusValue->setAccessibleName(tr("Diagnostics status"));
-    m_descriptions->setTitle(tr("App storage usage"));
-    m_refreshButton->setText(tr("Refresh"));
-    m_refreshButton->setAccessibleName(tr("Refresh storage usage"));
+                                 QStringLiteral("诊断状态"));
+    m_diagnosticsValue->setAccessibleName(QStringLiteral("日志和崩溃报告磁盘用量"));
+    m_logLocationValue->setAccessibleName(QStringLiteral("实际日志位置"));
+    m_logStatusValue->setAccessibleName(QStringLiteral("诊断状态"));
+    m_descriptions->setTitle(QStringLiteral("应用存储用量"));
+    m_refreshButton->setText(QStringLiteral("刷新"));
+    m_refreshButton->setAccessibleName(QStringLiteral("刷新存储用量"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("total")),
-                                 tr("Total app storage"));
+                                 QStringLiteral("应用总存储"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("recordingTemp")),
-                                 tr("Recording temporary files"));
+                                 QStringLiteral("屏幕录制临时文件"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("other")),
-                                 tr("Other files"));
+                                 QStringLiteral("其他文件"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("location")),
-                                 tr("Storage location"));
+                                 QStringLiteral("存储位置"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("mode")),
-                                 tr("Storage mode"));
+                                 QStringLiteral("存储模式"));
     m_descriptions->setItemLabel(m_descriptions->indexOf(QStringLiteral("error")),
-                                 tr("Latest error"));
-    m_totalValue->setAccessibleName(tr("Total app storage usage"));
-    m_recordingTempValue->setAccessibleName(tr("Recording temporary disk usage"));
-    m_otherValue->setAccessibleName(tr("Other app data disk usage"));
-    m_locationValue->setAccessibleName(tr("Effective storage location"));
-    m_modeValue->setAccessibleName(tr("Effective storage mode"));
-    m_errorValue->setAccessibleName(tr("Latest storage error"));
+                                 QStringLiteral("最近错误"));
+    m_totalValue->setAccessibleName(QStringLiteral("应用总存储用量"));
+    m_recordingTempValue->setAccessibleName(QStringLiteral("屏幕录制临时文件磁盘用量"));
+    m_otherValue->setAccessibleName(QStringLiteral("其他应用数据磁盘用量"));
+    m_locationValue->setAccessibleName(QStringLiteral("当前存储位置"));
+    m_modeValue->setAccessibleName(QStringLiteral("当前存储模式"));
+    m_errorValue->setAccessibleName(QStringLiteral("最近的存储错误"));
 }
 
 void StorageStatusSettingsWidget::changeEvent(QEvent* event) {
@@ -286,30 +283,29 @@ void StorageStatusSettingsWidget::syncStatus(const snow_shot::storage::StorageSt
     if (m_directoryButton) {
         m_directoryButton->setEnabled(status.writeAvailable && !status.directoryChanging);
         m_directoryDescription->setText(
-            tr("Current storage location: %1")
+            QStringLiteral("当前存储位置：%1")
                 .arg(QDir::toNativeSeparators(status.effectiveDirectory)));
     }
     const snow_shot::storage::AppStorageUsage& usage = status.appUsage;
-    m_totalValue->setText(usage.scanning ? tr("Scanning…") : formattedBytes(usage.totalBytes()));
+    m_totalValue->setText(usage.scanning ? QStringLiteral("正在扫描…")
+                                         : formattedBytes(usage.totalBytes()));
     m_recordingTempValue->setText(formattedBytes(usage.recordingTempBytes));
     m_otherValue->setText(formattedBytes(usage.otherBytes));
     m_diagnosticsValue->setText(formattedBytes(usage.diagnosticsBytes));
-    m_logLocationValue->setText(
-        status.diagnostics.directory.isEmpty() ? tr("Unavailable") : status.diagnostics.directory);
-    QString diagnosticsState = !status.diagnostics.loggingAvailable ? tr("File logging unavailable")
+    m_logLocationValue->setText(status.diagnostics.directory.isEmpty()
+                                    ? QStringLiteral("不可用")
+                                    : status.diagnostics.directory);
+    QString diagnosticsState = !status.diagnostics.loggingAvailable
+                                   ? QStringLiteral("文件日志不可用")
                                : status.diagnostics.crashCaptureAvailable
-                                   ? tr("File logging and crash capture active")
-                                   : tr("File logging active; crash capture unavailable");
+                                   ? QStringLiteral("文件日志和崩溃捕获已启用")
+                                   : QStringLiteral("文件日志已启用；崩溃捕获不可用");
     if (!status.diagnostics.fallbackReason.isEmpty())
-        diagnosticsState += u'\n' + QCoreApplication::translate(
-                                        "DiagnosticsService",
-                                        status.diagnostics.fallbackReason.toUtf8().constData());
+        diagnosticsState += u'\n' + status.diagnostics.fallbackReason;
     if (!status.diagnostics.lastError.isEmpty())
-        diagnosticsState +=
-            u'\n' + QCoreApplication::translate("DiagnosticsService",
-                                                status.diagnostics.lastError.toUtf8().constData());
+        diagnosticsState += u'\n' + status.diagnostics.lastError;
     m_logStatusValue->setText(diagnosticsState);
-    m_locationValue->setText(status.effectiveDirectory.isEmpty() ? tr("Unavailable")
+    m_locationValue->setText(status.effectiveDirectory.isEmpty() ? QStringLiteral("不可用")
                                                                  : status.effectiveDirectory);
     m_modeValue->setText(modeText(status.effectiveMode));
     QString latestError = status.lastConfigurationError;
@@ -318,7 +314,7 @@ void StorageStatusSettingsWidget::syncStatus(const snow_shot::storage::StorageSt
     }
     const bool hasError = !latestError.isEmpty();
     m_errorValue->setProperty("hasError", hasError);
-    m_errorValue->setText(hasError ? latestError : tr("None"));
+    m_errorValue->setText(hasError ? latestError : QStringLiteral("无"));
     m_refreshButton->setEnabled(!usage.scanning && !status.cacheClearing);
     applyTheme(m_colorScheme);
 }
@@ -352,9 +348,7 @@ void StorageStatusSettingsWidget::openDirectoryDialog() {
     fieldOptions.commitPolicy = fields::CommitPolicy::Explicit;
     fields::Metadata directoryMetadata;
     directoryMetadata.id = QStringLiteral("directory");
-    directoryMetadata.label = {
-        "StorageStatusSettingsWidget",
-        QT_TRANSLATE_NOOP("StorageStatusSettingsWidget", "Storage directory")};
+    directoryMetadata.label = {"存储目录"};
     const auto directoryField = fields::directoryPath(directoryMetadata, fieldOptions);
     m_directoryInput = directoryField.editor;
     m_directoryInput->setObjectName(QStringLiteral("storage-directory-path-input"));
@@ -383,9 +377,7 @@ void StorageStatusSettingsWidget::openDirectoryDialog() {
     });
     fields::Metadata migrateMetadata;
     migrateMetadata.id = QStringLiteral("migrate");
-    migrateMetadata.label = {
-        "StorageStatusSettingsWidget",
-        QT_TRANSLATE_NOOP("StorageStatusSettingsWidget", "Migrate existing data")};
+    migrateMetadata.label = {"迁移现有数据"};
     const auto migrateField = fields::switchField(migrateMetadata, fieldOptions);
     m_migrateSwitch = migrateField.editor;
     m_migrateSwitch->setObjectName(QStringLiteral("storage-directory-migrate"));
@@ -428,7 +420,7 @@ void StorageStatusSettingsWidget::openDirectoryDialog() {
     });
     connect(m_directoryInput, &DirectoryPathInput::browseRequested, this, [this, selectDirectory] {
         selectDirectory(QFileDialog::getExistingDirectory(
-            m_directoryModal->contentWidget()->window(), tr("Choose storage directory"),
+            m_directoryModal->contentWidget()->window(), QStringLiteral("选择存储目录"),
             m_directoryInput->text()));
     });
     connect(modal, &AdModal::closeRequested, this, [this, modal](AdModal::CloseReason reason) {
@@ -518,24 +510,24 @@ void StorageStatusSettingsWidget::updateDirectoryProgress() {
     QString text;
     switch (m_directoryProgress.stage) {
     case Stage::Preparing:
-        text = tr("Preparing migration…");
+        text = QStringLiteral("正在准备迁移…");
         break;
     case Stage::Switching:
-        text = tr("Switching storage directory…");
+        text = QStringLiteral("正在切换存储目录…");
         break;
     case Stage::Cleaning:
-        text = tr("Removing old files — %1/%2")
+        text = QStringLiteral("正在删除旧文件 — %1/%2")
                    .arg(m_directoryProgress.completed)
                    .arg(m_directoryProgress.total);
         break;
     case Stage::Verifying:
-        text = tr("Verifying data — %1/%2")
+        text = QStringLiteral("正在校验数据 — %1/%2")
                    .arg(m_directoryProgress.completed)
                    .arg(m_directoryProgress.total);
         break;
     case Stage::Copying:
-        text = m_directoryProgress.category == u"logs" ? tr("Migrating logs — %1/%2")
-                                                       : tr("Migrating other data — %1/%2");
+        text = m_directoryProgress.category == u"logs" ? QStringLiteral("正在迁移日志 — %1/%2")
+                                                       : QStringLiteral("正在迁移其他数据 — %1/%2");
         text = text.arg(m_directoryProgress.completed).arg(m_directoryProgress.total);
         break;
     }
@@ -550,7 +542,7 @@ void StorageStatusSettingsWidget::finishDirectoryChange(
     AdMessage::Request message;
     if (result.success) {
         message.content =
-            result.warning.isEmpty() ? tr("Storage migration complete") : result.warning;
+            result.warning.isEmpty() ? QStringLiteral("存储迁移完成") : result.warning;
         for (auto* field :
              m_directoryForm
                  ->findChildren<snow_shot::presentation::components::form_fields::FormField*>()) {

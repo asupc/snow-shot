@@ -51,7 +51,6 @@
 #include <QScreen>
 #include <QSet>
 #include <QTemporaryDir>
-#include <QTranslator>
 #include <QLabel>
 #include <QWindow>
 #include <QTimerEvent>
@@ -791,7 +790,7 @@ class StyleToolbarCommands final : public ScreenshotToolbarCommandSink,
     std::function<void(bool)> selectionToolbarVisibility = [](bool) {};
 };
 
-void overlayPreparationCachesContentAndInvalidatesTranslations() {
+void overlayPreparationCachesContent() {
     class HintPresentationObserver final : public QObject {
       public:
         int shows = 0;
@@ -810,27 +809,6 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
             return false;
         }
     } presentationObserver;
-    class TranslationObserver final : public QTranslator {
-      public:
-        mutable int calls = 0;
-        QString disabledRadiusTooltip;
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "ScreenshotShortcutHintsWidget" ||
-                QByteArray(context) == "SettingsCatalog" ||
-                QByteArray(context) == "ScreenshotSelectionToolbarWidget") {
-                ++calls;
-            }
-            if (QByteArray(context) == "ScreenshotSelectionToolbarWidget" &&
-                QByteArray(source) == "Corner radius is unavailable for custom regions") {
-                return disabledRadiusTooltip;
-            }
-            return {};
-        }
-    } translator;
     QTemporaryDir directory;
     auto& storage = snow_shot::storage::ApplicationStorage::instance();
     require(storage
@@ -848,7 +826,6 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
         ScreenshotOverlayUiHost host;
         host.setToolbarCommandSinks(commands, commands);
         host.attachSelectionToolbarToOverlay(&overlay);
-        QApplication::installTranslator(&translator);
         QApplication::processEvents();
 
         ScreenshotShortcutHintContext context;
@@ -861,13 +838,13 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
         require(hints != nullptr && !hints->accessibleName().isEmpty(),
                 "shortcut hints must publish their initial content");
         const QString initialLines = hints->accessibleName();
-        translator.calls = 0;
+        const QSize cachedHintSize = hints->size();
         for (int frame = 0; frame < 20; ++frame) {
             present(frame % 2 == 0 ? 0.75 : 1.0, QRectF(600 + frame, 20, 120, 80),
                     overlay.mapToGlobal(QPoint(800, 20 + frame)));
         }
-        require(translator.calls == 0 && hints->accessibleName() == initialLines,
-                "pointer, selection and opacity updates must reuse translated hint content");
+        require(hints->accessibleName() == initialLines && hints->size() == cachedHintSize,
+                "pointer, selection and opacity updates must reuse cached hint content");
 
         const QRectF hintBounds(hints->mapToGlobal(QPoint()), hints->size());
         present(1.0, hintBounds, overlay.mapToGlobal(QPoint(800, 20)));
@@ -883,11 +860,10 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
         const QPoint outside = overlay.mapToGlobal(QPoint(800, 20));
         const QPoint hintCenter = hintBounds.center().toPoint();
         const QRect cachedLayout = hints->geometry();
-        translator.calls = 0;
         for (int frame = 0; frame < 20; ++frame) {
             host.updateShortcutHintPointer(&overlay, outside);
         }
-        require(translator.calls == 0 && hints->geometry() == cachedLayout &&
+        require(hints->geometry() == cachedLayout &&
                     presentationObserver.shows == 0 && presentationObserver.hides == 0 &&
                     presentationObserver.raises == 0,
                 "unchanged pointer-only hints must reuse content and layout without showing or "
@@ -932,18 +908,14 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
         hints->removeEventFilter(&presentationObserver);
 
         snow_shot::shortcuts::ShortcutDisplayService::instance().refresh();
-        require(translator.calls > 0, "native shortcut legend changes must regenerate hint rows");
-        translator.calls = 0;
-        QEvent languageChange(QEvent::LanguageChange);
-        QApplication::sendEvent(hints, &languageChange);
-        require(translator.calls > 0, "language changes must regenerate cached hint rows");
+        require(hints->accessibleName() == initialLines,
+                "shortcut display refresh preserves unchanged hint rows");
 
         context.configuredShortcuts = snow_shot::shortcuts::ShortcutBindingMap{
             {QStringLiteral("move_cursor_up"),
              snow_shot::shortcuts::bindingsFromPortableText({QStringLiteral("F12")}, true)}};
-        translator.calls = 0;
         present(1.0, {}, overlay.mapToGlobal(QPoint(800, 20)));
-        require(translator.calls > 0 && hints->accessibleName() != initialLines,
+        require(hints->accessibleName() != initialLines,
                 "binding configuration changes must invalidate hint content");
 
         class ToolbarPaintObserver final : public QObject {
@@ -980,29 +952,28 @@ void overlayPreparationCachesContentAndInvalidatesTranslations() {
         }
         toolbar->removeEventFilter(&toolbarPaints);
         host.hideSelectionToolbar();
-        translator.calls = 0;
         for (int frame = 0; frame < 20; ++frame) {
             host.hideSelectionToolbar();
         }
-        require(translator.calls == 0, "hiding an already hidden toolbar must not prepare it");
+        require(!toolbar->isVisible(), "hiding an already hidden toolbar must keep it hidden");
 
         toolbar->setCornerRadiusApplicable(false);
-        translator.calls = 0;
         for (int frame = 0; frame < 20; ++frame) {
             toolbar->setCornerRadiusApplicable(false);
         }
-        require(translator.calls == 0,
-                "unchanged corner applicability must not regenerate its tooltip");
-        translator.disabledRadiusTooltip = QStringLiteral("translated disabled radius");
-        QApplication::sendEvent(toolbar, &languageChange);
-        bool sawTranslatedRadius = false;
+        QLabel* radiusLabel = nullptr;
         for (QLabel* label : toolbar->findChildren<QLabel*>()) {
-            sawTranslatedRadius =
-                sawTranslatedRadius || label->toolTip() == translator.disabledRadiusTooltip;
+            if (label->toolTip() == QStringLiteral("自定义区域不支持圆角半径")) {
+                radiusLabel = label;
+                break;
+            }
         }
-        require(sawTranslatedRadius,
+        require(radiusLabel != nullptr, "disabling corner radius publishes its Chinese tooltip");
+        radiusLabel->setToolTip(QStringLiteral("stale tooltip"));
+        QEvent languageChange(QEvent::LanguageChange);
+        QApplication::sendEvent(toolbar, &languageChange);
+        require(radiusLabel->toolTip() == QStringLiteral("自定义区域不支持圆角半径"),
                 "language changes must refresh the disabled radius tooltip despite its guard");
-        QApplication::removeTranslator(&translator);
     }
     storage.shutdown();
 }
@@ -2523,7 +2494,7 @@ int main(int argc, char** argv) {
             storage.shutdown();
         }
         if (!overlayRevealOnly)
-            overlayPreparationCachesContentAndInvalidatesTranslations();
+            overlayPreparationCachesContent();
         return 0;
     }
     if (application.arguments().contains(QStringLiteral("--toolbar-guide-hover-only"))) {

@@ -342,7 +342,7 @@ void RecordingClipExportJob::fail(QString message, bool canceled, bool sourceCha
                          : canceled    ? nullptr
                          : m_upgrade   ? RecordingRenderDialog::presetExportFailedMessage()
                          : m_error.isEmpty()
-                             ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering failed")
+                             ? "渲染失败"
                              : nullptr;
     if (m_failurePolicy == FailurePolicy::KeepSource) {
         close(Outcome::Kept);
@@ -455,7 +455,7 @@ RecordingExportState RecordingClipExportJob::state() const {
     RecordingExportState result;
     result.sourcePath = *m_source;
     result.error = m_errorTranslation
-                       ? QCoreApplication::translate("RecordingRenderDialog", m_errorTranslation)
+                       ? QString::fromUtf8(m_errorTranslation)
                        : m_error;
     result.percent = m_percent;
     if (m_retained) {

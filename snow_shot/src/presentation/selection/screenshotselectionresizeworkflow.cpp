@@ -3,7 +3,6 @@
 
 #include "snow_shot/presentation/screenshotselectionresizemodalcontent.h"
 #include "snow_shot/presentation/screenshotselectionsettingsstore.h"
-#include "snow_shot/presentation/languagemanager.h"
 
 #include "widgets/modal.h"
 
@@ -51,28 +50,15 @@ bool ScreenshotSelectionResizeWorkflow::open(QObject* modalParent,
                          settingsStore->setPresets(presets);
                      });
 
-    modal->setWindowTitle(tr("Resize selection"));
+    modal->setWindowTitle(QStringLiteral("调整选区大小"));
     modal->setPreferredWidth(500);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
-    modal->setAcceptText(tr("OK"));
-    modal->setRejectText(tr("Cancel"));
+    modal->setAcceptText(QStringLiteral("确定"));
+    modal->setRejectText(QStringLiteral("取消"));
     modal->setStandardButtons(adqt::widgets::AdModal::StandardButton::Ok |
                               adqt::widgets::AdModal::StandardButton::Cancel);
     modal->setContentWidget(content);
     modal->setInitialFocusWidget(content->initialFocusWidget());
-
-    QObject::connect(&snow_shot::presentation::LanguageManager::instance(),
-                     &snow_shot::presentation::LanguageManager::languageChanged, modal,
-                     [modal, content](const QString&, const QLocale&) {
-                         modal->setWindowTitle(QCoreApplication::translate(
-                             "ScreenshotSelectionResizeWorkflow", "Resize selection"));
-                         modal->setAcceptText(QCoreApplication::translate(
-                             "ScreenshotSelectionResizeWorkflow", "OK"));
-                         modal->setRejectText(QCoreApplication::translate(
-                             "ScreenshotSelectionResizeWorkflow", "Cancel"));
-                         QEvent languageChange(QEvent::LanguageChange);
-                         QCoreApplication::sendEvent(content, &languageChange);
-                     });
 
     QObject::connect(
         modal, &adqt::widgets::AdModal::closeRequested, modal,

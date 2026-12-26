@@ -55,7 +55,7 @@ struct DirectoryCheck {
 
 DirectoryCheck ensureWritableDirectory(const QString& path) {
     if (path.trimmed().isEmpty()) {
-        return {false, QStringLiteral("The storage directory path is empty")};
+        return {false, QStringLiteral("存储目录路径为空")};
     }
     QDir directory;
     if (!directory.mkpath(path)) {
@@ -68,7 +68,7 @@ DirectoryCheck ensureWritableDirectory(const QString& path) {
     QTemporaryFile probe(QDir(path).filePath(QStringLiteral(".snow-shot-write-test-XXXXXX")));
     probe.setAutoRemove(true);
     if (!probe.open()) {
-        return {false, QStringLiteral("The storage directory is not writable")};
+        return {false, QStringLiteral("存储目录不可写")};
     }
     return {true, {}};
 }
@@ -211,8 +211,7 @@ ApplicationStorage::resolveDirectory(const StorageInitializationOptions& options
     StorageDirectorySelection selection;
     selection.paths.executableDirectory = executableDirectory;
     if (defaultDirectory.isEmpty()) {
-        selection.fallbackReason = QCoreApplication::translate(
-            "StorageDirectoryChange", "The storage directory path is empty");
+        selection.fallbackReason = QStringLiteral("存储目录路径为空");
         return selection;
     }
     selection.paths.defaultDirectory = defaultDirectory;
@@ -621,7 +620,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
 #ifndef Q_OS_WIN
     Q_UNUSED(directory);
     Q_UNUSED(migrate);
-    return StorageResult::failure(tr("Custom storage directories are only supported on Windows"));
+    return StorageResult::failure(QStringLiteral("仅 Windows 支持自定义存储目录"));
 #else
     const auto storageAvailable = [this] {
         return m_initialized && m_status.writeAvailable && !m_status.directoryChanging &&
@@ -630,7 +629,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
     if (m_preparingDirectoryChange || m_finishingDirectoryChange || m_checkpointInProgress ||
         !storageAvailable())
         return StorageResult::failure(
-            tr("Storage is busy or unavailable. Try again when current operations finish"));
+            QStringLiteral("存储正忙或不可用。请在当前操作完成后重试"));
     const QString destination = QDir::cleanPath(QDir::fromNativeSeparators(directory.trimmed()));
     const auto validation = m_status.paths.validateChange(m_status.effectiveDirectory, destination);
     if (!validation.success)
@@ -666,7 +665,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
         if (m_suspendForDirectoryChange && m_resumeAfterDirectoryChange)
             m_resumeAfterDirectoryChange(m_status.effectiveDirectory);
         return StorageResult::failure(
-            tr("Storage is busy or unavailable. Try again when current operations finish"));
+            QStringLiteral("存储正忙或不可用。请在当前操作完成后重试"));
     }
     m_status = before;
     m_status.directoryChanging = true;
@@ -693,7 +692,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             if (!diagnostics::DiagnosticsService::instance().initialize(next)) {
                 if (!active->outcome)
                     active->outcome = StorageDirectoryChangeResult{};
-                active->outcome->warning += tr("File logging could not be restarted");
+                active->outcome->warning += QStringLiteral("无法重新启动文件日志");
             }
         };
         try {
@@ -758,8 +757,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
             } catch (...) {
                 // Logging is best effort; storage outcome and producer restoration remain valid.
             }
-            const auto error = QCoreApplication::translate(
-                "StorageDirectoryChange", "Could not change the storage directory");
+            const auto error = QStringLiteral("无法更改存储目录");
             auto outcome = active->outcome.value_or(StorageDirectoryChangeResult{});
             if (outcome.success)
                 outcome.warning +=
@@ -781,8 +779,7 @@ StorageResult ApplicationStorage::requestDirectoryChange(const QString& director
         m_preparingDirectoryChange = false;
         clearPreparing.dismiss();
         finishDirectoryChange();
-        return StorageResult::failure(QCoreApplication::translate(
-            "StorageDirectoryChange", "Could not change the storage directory"));
+        return StorageResult::failure(QStringLiteral("无法更改存储目录"));
     }
     m_preparingDirectoryChange = false;
     clearPreparing.dismiss();
@@ -809,8 +806,7 @@ void ApplicationStorage::finishDirectoryChange() {
         else
             throw std::future_error(std::future_errc::no_state);
     } catch (...) {
-        const auto error = QCoreApplication::translate("StorageDirectoryChange",
-                                                       "Could not change the storage directory");
+        const auto error = QStringLiteral("无法更改存储目录");
         if (result.success)
             result.warning += (result.warning.isEmpty() ? QString() : QStringLiteral("\n")) + error;
         else

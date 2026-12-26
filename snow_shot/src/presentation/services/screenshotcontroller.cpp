@@ -39,7 +39,6 @@
 #include "snow_shot/platform/macos/applicationactivation.h"
 #include "snow_shot/platform/macos/screenshotsessionfocus.h"
 #endif
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/shortcuts/shortcutdisplayservice.h"
 
 #include "snow_shot/app/editionfeatures.h"
@@ -191,15 +190,11 @@ struct CaptureActionStart {
 QString captureActionMessage(CaptureAction action, bool success) {
     switch (action) {
     case CaptureAction::Copy:
-        return success ? QCoreApplication::translate("ScreenshotController",
-                                                     "Screenshot copied to clipboard")
-                       : QCoreApplication::translate(
-                             "ScreenshotController",
-                             "The screenshot could not be copied to the clipboard");
+        return success ? QStringLiteral("截图已复制到剪贴板")
+                       : QStringLiteral("无法将截图复制到剪贴板");
     case CaptureAction::QuickSave:
-        return success ? QCoreApplication::translate("ScreenshotController", "Screenshot saved")
-                       : QCoreApplication::translate("ScreenshotController",
-                                                     "The screenshot could not be saved");
+        return success ? QStringLiteral("截图已保存")
+                       : QStringLiteral("无法保存截图");
     default:
         Q_UNREACHABLE();
     }
@@ -230,8 +225,7 @@ ScreenshotActionResult fileActionResult(const ScreenshotExportTaskResult& result
 }
 
 QString exportQueueFullMessage() {
-    return QCoreApplication::translate("ScreenshotController",
-                                       "The screenshot export queue is full");
+    return QStringLiteral("截图导出队列已满");
 }
 
 struct ScreenshotSelectionImageOutput {
@@ -1166,15 +1160,11 @@ bool ScreenshotController::Impl::ensureScrollingFeature() {
                 if (failure.kind == snow_shot::CaptureFailure::Kind::OutputTooLarge) {
                     m_messages->warning(
                         QStringLiteral("scrolling-output-too-large"),
-                        QCoreApplication::translate("ScreenshotController",
-                                                    "Image too large. Processing stopped"));
+                        QStringLiteral("尺寸过大，已停止处理"));
                 } else {
                     m_messages->warning(
                         QStringLiteral("scrolling-capture-failed"),
-                        QCoreApplication::translate(
-                            "ScreenshotController",
-                            "Scrolling capture stopped. Check screen permissions and display "
-                            "settings, then try again"));
+                        QStringLiteral("滚动截图已停止。请检查屏幕录制权限和显示器设置，然后重试"));
                 }
             },
             [this] { return m_captureState.presentationSuppressed; },
@@ -1545,9 +1535,7 @@ void ScreenshotController::Impl::createDisplayConfigurationObserver() {
                 setMoveTool();
                 m_messages->warning(
                     QStringLiteral("scrolling-display-changed"),
-                    QCoreApplication::translate("ScreenshotController",
-                                                "Scrolling capture stopped because the display "
-                                                "configuration changed. Select the region again"));
+                    QStringLiteral("显示器配置已更改，滚动截图已停止。请重新选择区域"));
             }
             if (m_captureWorkflow != nullptr) {
                 m_captureWorkflow->handleDisplayConfigurationChanged();
@@ -2024,7 +2012,7 @@ void ScreenshotController::Impl::finishRecapture(bool succeeded, bool reportFail
         m_captureState.sessionState == ScreenshotSessionState::Editing) {
         m_messages->error(
             QStringLiteral("recapture"),
-            QCoreApplication::translate("ScreenshotController", "Could not recapture the screen"));
+            QStringLiteral("无法重新截取屏幕"));
     }
 }
 
@@ -2102,10 +2090,7 @@ void ScreenshotController::Impl::connectSelectorSignals() {
                          if (!m_interaction.inactive())
                              m_messages->warning(
                                  QStringLiteral("smart-selection-permission"),
-                                 QCoreApplication::translate(
-                                     "ScreenshotController",
-                                     "Smart selection is using window mode. Enable Accessibility "
-                                     "access in screenshot settings to select window elements"));
+                                 QStringLiteral("智能选择正在使用窗口模式。请在截图设置中启用辅助功能权限，以选择窗口元素"));
                      });
     QObject::connect(m_selectorCoordinator, &ScreenshotSelectorCoordinator::refreshFinished, &owner,
                      [this](bool ok) { m_selectorWorkflow->handleRefreshFinished(ok); });
@@ -2440,21 +2425,13 @@ void ScreenshotController::Impl::showScrollingInterfacePrompt(
     modal->setObjectName(QStringLiteral("screenshotScrollingInterfacePrompt"));
     modal->setClosePolicy(AdModal::ClosePolicy::Manual);
     const auto translate = [modal] {
-        modal->setWindowTitle(QCoreApplication::translate(
-            "ScreenshotController", "Capture UI during scrolling screenshots"));
-        modal->setText(QCoreApplication::translate(
-            "ScreenshotController",
-            "The current selection may capture the screenshot toolbar or the scrolling screenshot "
-            "thumbnail preview. Exclude these elements from the scrolling screenshot? If you’re "
-            "using Remote Desktop, excluding them may make them disappear from your view and "
-            "prevent you from using them."));
-        modal->setAcceptText(QCoreApplication::translate("ScreenshotController", "Hide interface"));
+        modal->setWindowTitle(QStringLiteral("滚动截图时捕获界面"));
+        modal->setText(QStringLiteral("当前选区可能会捕获截图工具栏或滚动截图的缩略图预览。要从滚动截图中排除这些元素吗？如果你正在使用远程桌面，排除后可能无法看到或使用这些元素。"));
+        modal->setAcceptText(QStringLiteral("隐藏界面"));
         modal->setRejectText(
-            QCoreApplication::translate("ScreenshotController", "I’m using Remote Desktop"));
+            QStringLiteral("我正在使用远程桌面"));
     };
     translate();
-    QObject::connect(&snow_shot::presentation::LanguageManager::instance(),
-                     &snow_shot::presentation::LanguageManager::languageChanged, modal, translate);
     rememberKeyboardOwner(QApplication::focusWidget());
     m_pendingScrollingStart = PendingScrollingStart{
         modal, keyboardOwnerOverlay(), m_captureState.sessionId, m_selection.changeRevision(),
@@ -2478,8 +2455,7 @@ void ScreenshotController::Impl::showScrollingInterfacePrompt(
                 !settings.setCaptureUiInScrollingScreenshot(captureInterface)) {
                 m_messages->error(
                     QStringLiteral("scrolling-interface-settings"),
-                    QCoreApplication::translate("ScreenshotController",
-                                                "Unable to save scrolling screenshot settings"));
+                    QStringLiteral("无法保存滚动截图设置"));
                 return;
             }
             if (!m_pendingScrollingStart || m_pendingScrollingStart->modal != modal)
@@ -2781,8 +2757,7 @@ void ScreenshotController::Impl::printSelection() {
             if (result.status == ScreenshotPrintService::Status::Failed)
                 impl.m_messages->error(
                     QStringLiteral("screenshot-print"),
-                    QCoreApplication::translate("ScreenshotPrintService",
-                                                "The image could not be printed: %1")
+                    QStringLiteral("无法打印图像：%1")
                         .arg(result.error));
         });
     m_cancelNativeImageDialog = [receiver, printer, finished] {
@@ -2816,9 +2791,7 @@ void ScreenshotController::Impl::printSelection() {
                                                       : QStringLiteral("service_rejected")}},
                 QtWarningMsg);
             finished({ScreenshotPrintService::Status::Failed,
-                      result.error.isEmpty() ? QCoreApplication::translate(
-                                                   "ScreenshotPrintService",
-                                                   "The image could not be prepared for printing")
+                      result.error.isEmpty() ? QStringLiteral("无法准备要打印的图像")
                                              : result.error});
         }
     };
@@ -2830,8 +2803,7 @@ void ScreenshotController::Impl::printSelection() {
              {QStringLiteral("stage"), QStringLiteral("request_image")}},
             QtWarningMsg);
         finished({ScreenshotPrintService::Status::Failed,
-                  QCoreApplication::translate("ScreenshotPrintService",
-                                              "The image could not be prepared for printing")});
+                  QStringLiteral("无法准备要打印的图像")});
     }
 }
 
@@ -2912,8 +2884,7 @@ void ScreenshotController::Impl::airDropSelection() {
                 result.status == Service::Status::Unavailable)
                 impl.m_messages->error(
                     QStringLiteral("screenshot-airdrop"),
-                    QCoreApplication::translate("ScreenshotAirDropService",
-                                                "The image could not be shared with AirDrop: %1")
+                    QStringLiteral("无法通过隔空投送共享图像：%1")
                         .arg(result.error));
         });
     m_cancelNativeImageDialog = [receiver, sharing, finished] {
@@ -2946,9 +2917,7 @@ void ScreenshotController::Impl::airDropSelection() {
             !sharing->shareImage(receiver, dialogOwner, std::move(result.image), filename,
                                  finished))
             finished({Service::Status::Failed,
-                      result.error.isEmpty() ? QCoreApplication::translate(
-                                                   "ScreenshotAirDropService",
-                                                   "The image could not be prepared for AirDrop")
+                      result.error.isEmpty() ? QStringLiteral("无法准备要隔空投送的图像")
                                              : result.error});
     };
     if (!m_airDropArtifact || !m_airDropArtifact->requestImage(&owner, ready))
@@ -3005,8 +2974,7 @@ void ScreenshotController::Impl::saveSelectionToFile() {
             })) {
         m_messages->error(
             QString::fromLatin1(kSaveMessageKey),
-            QCoreApplication::translate("ScreenshotController",
-                                        "The screenshot could not be prepared for saving"));
+            QStringLiteral("无法准备要保存的截图"));
     }
 }
 
@@ -3017,8 +2985,7 @@ void ScreenshotController::Impl::saveSelectionWithSystemDialog(
     if (!output.source.isValid()) {
         m_messages->error(
             QString::fromLatin1(kSaveMessageKey),
-            QCoreApplication::translate("ScreenshotController",
-                                        "The screenshot could not be prepared for saving"));
+            QStringLiteral("无法准备要保存的截图"));
         return;
     }
     const QPointer<ScreenshotController> receiver(&owner);
@@ -3072,7 +3039,7 @@ void ScreenshotController::Impl::saveSelectionWithSystemDialog(
 #endif
         return QFileDialog::getSaveFileName(
             dialogOwner.data(),
-            QCoreApplication::translate("ScreenshotController", "Save screenshot"),
+            QStringLiteral("保存截图"),
             defaults.initialPath, ScreenshotImageFileService::saveDialogFilter(), &selectedFilter);
     }();
     if (!receiver || m_captureEpoch != epoch || selectedPath.isEmpty()) {
@@ -3239,8 +3206,7 @@ void ScreenshotController::Impl::saveSourceToFile(
                                      false))
         complete(ScreenshotExportTaskResult::failure(
             ScreenshotExportFailureStage::Queue,
-            QCoreApplication::translate("ScreenshotController",
-                                        "The screenshot export queue is full")));
+            QStringLiteral("截图导出队列已满")));
 }
 
 void ScreenshotController::Impl::completeFileSave(
@@ -3254,8 +3220,7 @@ void ScreenshotController::Impl::completeFileSave(
     m_exportJob = {};
     if (!result.succeeded() && feedback == ActionFeedback::Capture && notify) {
         m_messages->error(QString::fromLatin1(kSaveMessageKey),
-                          QCoreApplication::translate("ScreenshotController",
-                                                      "The screenshot could not be saved: %1")
+                          QStringLiteral("无法保存截图：%1")
                               .arg(result.error));
         return;
     }
@@ -3406,8 +3371,7 @@ CaptureActionStart ScreenshotController::Impl::copySelection(bool userInitiated,
                                                                output);
             });
         if (!scheduled) {
-            auto error = QCoreApplication::translate(
-                "ScreenshotController", "The scrolling screenshot could not be prepared");
+            auto error = QStringLiteral("无法准备滚动截图");
             if (feedback == ActionFeedback::Capture)
                 m_messages->error(QString::fromLatin1(kCopyMessageKey), error);
             completeScrollingResultExport(*exportGeneration);
@@ -3437,9 +3401,7 @@ CaptureActionStart ScreenshotController::Impl::copySelection(bool userInitiated,
         ScreenshotClipboardService::cancelPublication(output.publication);
         if (feedback == ActionFeedback::Capture)
             m_captureWorkflow->cancelCapture();
-        return {false, QCoreApplication::translate(
-                           "ScreenshotController",
-                           "The screenshot clipboard operation could not be started")};
+        return {false, QStringLiteral("无法启动截图剪贴板操作")};
     }
     playExportShutterSound(userInitiated);
     detachCaptureForExport(ScreenshotCaptureFocusDisposition::RestorePrevious);
@@ -3530,9 +3492,7 @@ void ScreenshotController::Impl::exportArtifact(std::shared_ptr<ScreenshotExport
             : artifact->requestClipboard(receiver, prepared);
     if (!scheduled)
         complete({ActionOutcome::Failed,
-                  QCoreApplication::translate(
-                      "ScreenshotController",
-                      "The screenshot clipboard operation could not be started")});
+                  QStringLiteral("无法启动截图剪贴板操作")});
 }
 
 void ScreenshotController::Impl::completeCopyExport(
@@ -4591,8 +4551,7 @@ void ScreenshotController::Impl::insertDrawTemplate(const QByteArray& payload) {
         if (m_messages != nullptr) {
             m_messages->error(
                 QStringLiteral("draw-template"),
-                QCoreApplication::translate("ScreenshotController",
-                                            "Could not insert the annotation template"));
+                QStringLiteral("无法插入标注模板"));
         }
     }
 }

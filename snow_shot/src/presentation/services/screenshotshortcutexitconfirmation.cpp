@@ -40,11 +40,10 @@ struct ScreenshotShortcutExitConfirmation::Impl {
         suspension = shortcutManager.suspendInput();
 
         AdModalService::Request request;
-        request.title = QCoreApplication::translate("ScreenshotController", "Exit screenshot?");
-        request.text = QCoreApplication::translate("ScreenshotController",
-                                                   "Your current screenshot will be discarded");
-        request.acceptText = QCoreApplication::translate("ScreenshotController", "Exit");
-        request.rejectText = QCoreApplication::translate("ScreenshotController", "Cancel");
+        request.title = QStringLiteral("退出截图？");
+        request.text = QStringLiteral("当前截图将被丢弃");
+        request.acceptText = QStringLiteral("退出");
+        request.rejectText = QStringLiteral("取消");
         request.acceptAccentRole = AdButton::AccentRole::Danger;
         request.preferredWidth = 416;
 

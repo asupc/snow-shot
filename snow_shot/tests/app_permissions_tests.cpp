@@ -23,7 +23,6 @@
 #include <QLayout>
 #include <QScrollBar>
 #include <QTemporaryDir>
-#include <QTranslator>
 #include <cstdlib>
 #include <iostream>
 
@@ -381,14 +380,6 @@ void routingPolicy() {
     require(dispatched == 1,
             "granted screen access must allow capture on every supported platform");
 }
-class PermissionTranslator final : public QTranslator {
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QString::fromUtf8(context) == u"SettingsPageWidget" &&
-            QString::fromUtf8(source) == u"Authorized")
-            return QStringLiteral("Localized authorized");
-        return {};
-    }
-};
 void pageAndAlerts() {
     QTemporaryDir temporary;
     auto& storage = snow_shot::storage::ApplicationStorage::instance();
@@ -424,7 +415,7 @@ void pageAndAlerts() {
         }
         require(followsSystem, "App Permissions must follow the shared connection settings");
         settings::SettingsSearchIndex search(registry);
-        const auto hits = search.search(QStringLiteral("Accessibility"));
+        const auto hits = search.search(QStringLiteral("辅助功能"));
         require(
             std::any_of(hits.begin(), hits.end(),
                         [](const auto& hit) { return hit.location.pageId == u"app-permissions"; }),
@@ -445,13 +436,12 @@ void pageAndAlerts() {
                     "all permission rows use one standard action button");
             const QVector<QStringList> expectedRows{
                 {QStringLiteral("screen-recording"),
-                 QStringLiteral("Screen & System Audio Recording"),
-                 QStringLiteral("Capture screenshots and record your screen and system audio")},
-                {QStringLiteral("accessibility"), QStringLiteral("Accessibility"),
-                 QStringLiteral("Select individual window elements for smart selection")},
-                {QStringLiteral("microphone"), QStringLiteral("Microphone"),
-                 QStringLiteral("Optional. Record your microphone when microphone audio is "
-                                "enabled for recording")}};
+                 QStringLiteral("屏幕与系统音频录制"),
+                 QStringLiteral("截取屏幕，以及录制屏幕和系统音频")},
+                {QStringLiteral("accessibility"), QStringLiteral("辅助功能"),
+                 QStringLiteral("在智能选择中单独选择窗口元素")},
+                {QStringLiteral("microphone"), QStringLiteral("麦克风"),
+                 QStringLiteral("可选。启用录制麦克风音频时，用于录制麦克风声音")}};
             for (const QStringList& expected : expectedRows) {
                 auto* row =
                     page.findChild<QWidget*>(QStringLiteral("settings-item-") + expected.at(0));
@@ -465,7 +455,7 @@ void pageAndAlerts() {
             require(page.findChildren<adqt::widgets::AdAlert*>().isEmpty(),
                     "permission page has no inline status or error bars");
             for (auto* button : {screen, accessibility, microphone}) {
-                require(button->text() == u"Authorized" &&
+                require(button->text() == u"已授权" &&
                             button->accentRole() == adqt::widgets::AdButton::AccentRole::Success,
                         "granted permissions use the Authorized success button");
                 button->click();
@@ -473,8 +463,8 @@ void pageAndAlerts() {
             require(native->opens == 0, "Authorized buttons are status-only");
             auto* refresh =
                 page.findChild<adqt::widgets::AdButton*>(QStringLiteral("sectionRefreshButton"));
-            require(refresh && refresh->toolTip() == u"Refresh" &&
-                        refresh->accessibleName() == u"Refresh",
+            require(refresh && refresh->toolTip() == u"刷新" &&
+                        refresh->accessibleName() == u"刷新",
                     "permission category uses the standard header refresh action");
             auto* confirmation = page.findChild<adqt::widgets::AdPopconfirm*>(
                 QStringLiteral("sectionResetPopconfirm"));
@@ -490,11 +480,11 @@ void pageAndAlerts() {
             service.refresh();
             flush();
             for (auto* button : {screen, accessibility}) {
-                require(button->text() == u"Go to settings" &&
+                require(button->text() == u"前往设置" &&
                             button->accentRole() == adqt::widgets::AdButton::AccentRole::Danger,
                         "unavailable core permissions use error actions");
             }
-            require(microphone->text() == u"Go to settings" &&
+            require(microphone->text() == u"前往设置" &&
                         microphone->accentRole() == adqt::widgets::AdButton::AccentRole::Orange,
                     "unavailable microphone uses a warning action");
             screen->click();
@@ -513,7 +503,7 @@ void pageAndAlerts() {
             native->value.statuses[0] = S::Checking;
             service.refresh();
             flush();
-            require(screen->text() == u"Checking…" &&
+            require(screen->text() == u"正在检查…" &&
                         screen->accentRole() == adqt::widgets::AdButton::AccentRole::Neutral,
                     "checking permissions use a neutral status button");
             screen->click();
@@ -522,13 +512,9 @@ void pageAndAlerts() {
             native->value.statuses.fill(S::Granted);
             service.refresh();
             flush();
-            PermissionTranslator translator;
-            QApplication::installTranslator(&translator);
             page.retranslateUi();
-            require(microphone->text() == u"Localized authorized",
-                    "permission action labels retranslate");
-            QApplication::removeTranslator(&translator);
-            page.retranslateUi();
+            require(microphone->text() == u"已授权",
+                    "permission action labels stay authorized after refresh");
             page.reveal({QStringLiteral("app-permissions"), QStringLiteral("permissions"),
                          QStringLiteral("microphone")});
             require(QApplication::focusWidget() != nullptr, "deep links focus a permission row");

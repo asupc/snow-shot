@@ -269,7 +269,7 @@ class SettingsPageWidget::Impl {
             panelLayout->setContentsMargins(metric.padding, metric.paddingSM, metric.padding,
                                             metric.paddingSM);
             panelLayout->setSpacing(metric.marginXS);
-            relatedHeader = new QLabel(q.tr("Related settings"), relatedPanel);
+            relatedHeader = new QLabel(QStringLiteral("相关设置"), relatedPanel);
             relatedHeader->setObjectName(QStringLiteral("settingsRelatedHeading"));
             relatedHeader->setWordWrap(true);
             panelLayout->addWidget(relatedHeader);
@@ -709,8 +709,7 @@ class SettingsPageWidget::Impl {
                                         if (!service->openSettings(permission)) {
                                             adqt::widgets::AdMessage::Request request;
                                             request.content =
-                                                q.tr("Could not open System Settings. Open System "
-                                                     "Settings > Privacy & Security > %1")
+                                                QStringLiteral("无法打开系统设置。请前往“系统设置 > 隐私与安全性 > %1”")
                                                     .arg(snow_shot::presentation::appPermissionName(
                                                         permission));
                                             adqt::widgets::AdMessageService::error(
@@ -1099,13 +1098,13 @@ class SettingsPageWidget::Impl {
         const bool granted = status == snow_shot::presentation::AppPermissionStatus::Granted;
         auto* button = runtime.permissionControl;
         if (checking) {
-            button->setText(q.tr("Checking…"));
+            button->setText(QStringLiteral("正在检查…"));
             button->setAccentRole(adqt::widgets::AdButton::AccentRole::Neutral);
         } else if (granted) {
-            button->setText(q.tr("Authorized"));
+            button->setText(QStringLiteral("已授权"));
             button->setAccentRole(adqt::widgets::AdButton::AccentRole::Success);
         } else {
-            button->setText(q.tr("Go to settings"));
+            button->setText(QStringLiteral("前往设置"));
             button->setAccentRole(permission == snow_shot::presentation::AppPermission::Microphone
                                       ? adqt::widgets::AdButton::AccentRole::Orange
                                       : adqt::widgets::AdButton::AccentRole::Danger);
@@ -1155,16 +1154,16 @@ class SettingsPageWidget::Impl {
         QStringList names;
         for (auto permission : missing)
             names.append(snow_shot::presentation::appPermissionName(permission));
-        permissionBanner->setText(q.tr("Permissions needed"));
+        permissionBanner->setText(QStringLiteral("需要授权"));
         QStringList actions;
         using Permission = snow_shot::presentation::AppPermission;
         if (missing.contains(Permission::ScreenRecording))
-            actions.append(q.tr("Screenshots and screen recording"));
+            actions.append(QStringLiteral("截图和屏幕录制"));
         if (missing.contains(Permission::Microphone))
-            actions.append(q.tr("Microphone recording"));
+            actions.append(QStringLiteral("麦克风录音"));
         permissionBanner->setInformativeText(
-            q.tr("To use %1, review access to: %2")
-                .arg(actions.join(q.tr(", ")), names.join(q.tr(", "))));
+            QStringLiteral("要使用%1，请检查以下权限：%2")
+                .arg(actions.join(QStringLiteral("、")), names.join(QStringLiteral("、"))));
         permissionBanner->setVisible(bannerVisible);
     }
 
@@ -1184,7 +1183,7 @@ class SettingsPageWidget::Impl {
 
     void retranslateUi(int firstItem = 0, bool initializing = false) {
         if (relatedHeader != nullptr) {
-            relatedHeader->setText(q.tr("Related settings"));
+            relatedHeader->setText(QStringLiteral("相关设置"));
             relatedPanel->setAccessibleName(relatedHeader->text());
             for (int index = 0; index < relatedButtons.size(); ++index) {
                 const QString title = page->relatedLinks.at(index).title.translated();
@@ -1255,7 +1254,7 @@ class SettingsPageWidget::Impl {
             }
         }
         if (permissionButton) {
-            permissionButton->setText(q.tr("Review permissions"));
+            permissionButton->setText(QStringLiteral("查看权限"));
             permissionButton->setAccessibleName(permissionButton->text());
             syncMousePermission();
         }

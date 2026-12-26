@@ -536,7 +536,7 @@ void selectionPresetSelectUsesPrimaryAddActionAndClearsAfterEdits() {
     auto* addButton =
         content.findChild<adqt::widgets::AdButton*>(QStringLiteral("selectionPresetAddButton"));
     require(addButton != nullptr, "preset popup should expose an Add action");
-    require(addButton->text() == QStringLiteral("Add"),
+    require(addButton->text() == QStringLiteral("添加"),
             "preset popup action should use the concise Add label");
     require(addButton->accentRole() == adqt::widgets::AdButton::AccentRole::Primary,
             "preset popup Add action should use the primary color");

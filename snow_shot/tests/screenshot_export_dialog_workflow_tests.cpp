@@ -56,7 +56,6 @@
 #include <QScopeGuard>
 #include <QScreen>
 #include <QSemaphore>
-#include <QTranslator>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -572,7 +571,7 @@ void pdfDialogAndSettings(QWidget& owner, const QTemporaryDir& temp) {
     require(child<AdSelect>(content, "saveFormatSelect")->currentValue().toString() ==
                     QStringLiteral("pdf") &&
                 quality->isEnabled() && quality->value() == 100 &&
-                quality->marks().value(100).label == QStringLiteral("Lossless"),
+                quality->marks().value(100).label == QStringLiteral("无损"),
             "PDF must start at lossless quality with the correct endpoint label");
     require(canvas->pdfLayout().pagePoints.width() > canvas->pdfLayout().pagePoints.height(),
             "PDF preview must show the configured landscape page");
@@ -1003,7 +1002,7 @@ void canvasInteraction() {
             QLineF(point, (cursor - QRectF(canvas.rect()).center() - canvas.pan()) / canvas.zoom())
                     .length() < .001,
         "zoom must preserve the image point under the cursor");
-    require(child<QLabel>(&canvas, "savePreviewZoom")->text() == QStringLiteral("Scale: 115%"),
+    require(child<QLabel>(&canvas, "savePreviewZoom")->text() == QStringLiteral("缩放：115%"),
             "zoom readout did not update");
     const QPointF pan = canvas.pan();
     QMouseEvent down(QEvent::MouseButtonPress, QPointF(100, 100), QPointF(100, 100), Qt::LeftButton,
@@ -1311,8 +1310,8 @@ void canvasZoomHint() {
     };
     canvas.setSource(fixture(), QSize(160, 100));
     requireToolbar();
-    require(fit->toolTip() == QStringLiteral("Fit image to window") &&
-                actual->toolTip() == QStringLiteral("View at actual size (100%)"),
+    require(fit->toolTip() == QStringLiteral("适应窗口") &&
+                actual->toolTip() == QStringLiteral("以实际大小查看（100%）"),
             "export zoom actions must use the image editor tooltips");
     auto* hint = child<CanvasStatusReadout>(&canvas, "savePreviewZoom");
     auto* busy = child<CanvasStatusReadout>(&canvas, "savePreviewStatus");
@@ -1329,7 +1328,7 @@ void canvasZoomHint() {
     canvas.setBusy(true);
     require(busy->isVisible() && busy->pos() == QPoint(8, 8) &&
                 !busy->dismissalTimer()->isActive() &&
-                busy->toolTip() == QStringLiteral("Rendering preview") &&
+                busy->toolTip() == QStringLiteral("正在渲染预览") &&
                 busy->accessibleName() == busy->toolTip(),
             "rendering status must persist at the shared top-left inset with accessible copy");
     const auto expire = [&] {
@@ -1350,7 +1349,7 @@ void canvasZoomHint() {
     };
     pressKey(Qt::Key_Plus);
     require(hint->isVisible() && timer->isActive() &&
-                hint->text() == QStringLiteral("Scale: 115%") && hint->x() == 8 &&
+                hint->text() == QStringLiteral("缩放：115%") && hint->x() == 8 &&
                 canvas.height() - hint->geometry().bottom() - 1 == 8 &&
                 hint->size() == hint->sizeHint(),
             "zoom hint must match the pinned-window text, fitted size, and inset");
@@ -1383,10 +1382,10 @@ void canvasZoomHint() {
             "zoom input clamped to the current value must not show the hint");
     canvas.setSource(fixture(), QSize(12000, 8000));
     require(qAbs(canvas.zoom() - 0.05) < 0.000001 &&
-                hint->text() == QStringLiteral("Scale: 5.0%") && hint->isHidden(),
+                hint->text() == QStringLiteral("缩放：5.0%") && hint->isHidden(),
             "export zoom below ten percent must retain one decimal without showing a hint");
     pressKey(Qt::Key_Plus);
-    require(hint->text() == QStringLiteral("Scale: %1%").arg(canvas.zoom() * 100, 0, 'f', 1) &&
+    require(hint->text() == QStringLiteral("缩放：%1%").arg(canvas.zoom() * 100, 0, 'f', 1) &&
                 hint->accessibleName() == hint->toolTip(),
             "transient export zoom must retain decimal precision and complete accessible text");
     expire();
@@ -1394,7 +1393,7 @@ void canvasZoomHint() {
     canvas.setSplitRatio(0.37);
     actual->click();
     require(canvas.zoom() == 1 && canvas.splitRatio() == 0.37 && hint->isVisible() &&
-                hint->text() == QStringLiteral("Scale: 100%"),
+                hint->text() == QStringLiteral("缩放：100%"),
             "the actual-size action zooms the source to 100% and preserves the divider");
     fit->click();
     require(qAbs(canvas.zoom() - 0.05) < 0.000001 && canvas.pan().isNull() &&
@@ -1407,33 +1406,18 @@ void canvasZoomHint() {
     canvas.resize(400, 300);
     require(canvas.zoom() == 1 && hint->isHidden(),
             "explicit actual size survives shrinking a window that already showed 100%");
-    class HintTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "CanvasStatusReadout" ||
-                QByteArray(context) == "ScreenshotSavePreviewCanvas")
-                return QStringLiteral("Translated ") + QString::fromUtf8(source);
-            return {};
-        }
-    } translator;
-    require(QApplication::installTranslator(&translator), "shared hint translator unavailable");
     QEvent languageChange(QEvent::LanguageChange);
     QApplication::sendEvent(hint, &languageChange);
     QApplication::sendEvent(busy, &languageChange);
     QApplication::sendEvent(&canvas, &languageChange);
     require(hint->isHidden() && !timer->isActive() &&
-                hint->text().startsWith(QStringLiteral("Translated Scale: ")) &&
+                hint->text().startsWith(QStringLiteral("缩放：")) &&
                 busy->isVisible() &&
-                busy->toolTip() == QStringLiteral("Translated Rendering preview"),
+                busy->toolTip() == QStringLiteral("正在渲染预览"),
             "shared language updates must preserve hidden zoom and persistent rendering status");
-    require(fit->toolTip() == QStringLiteral("Translated Fit image to window") &&
-                actual->toolTip() == QStringLiteral("Translated View at actual size (100%)"),
-            "the floating toolbar must retranslate its actions on language changes");
-    QApplication::removeTranslator(&translator);
+    require(fit->toolTip() == QStringLiteral("适应窗口") &&
+                actual->toolTip() == QStringLiteral("以实际大小查看（100%）"),
+            "the floating toolbar must keep Chinese tooltips on language changes");
     canvas.setBusy(false);
     require(busy->isHidden() && !busy->dismissalTimer()->isActive(),
             "rendering completion must dismiss its status synchronously");
@@ -1719,7 +1703,7 @@ void browseShortcutDirectory(AdModal* editor, const QString& selectedPath, bool 
     requireJoinedPathControl(path);
     require(adqt::icons::describeIcon(path->browseButton()->iconRef()).key.name ==
                     QStringLiteral("folder-open") &&
-                path->browseButton()->toolTip() == QStringLiteral("Select save directory") &&
+                path->browseButton()->toolTip() == QStringLiteral("选择保存目录") &&
                 path->browseButton()->accessibleName() == path->browseButton()->toolTip(),
             "shortcut path must use the save directory icon and accessible browse label");
     const QString previousPath = path->text();
@@ -2003,10 +1987,10 @@ void previewAndSave(QWidget& owner, const QTemporaryDir& temp) {
     auto* dimensions = child<QWidget>(content, "saveDimensionsForm");
     auto* sizeLabel = child<QLabel>(dimensions, "saveSizeLabel");
     auto* unit = child<AdSegmented>(dimensions, "saveSizeUnitSegmented");
-    require(sizeLabel->text() == QStringLiteral("Size") && unit->count() == 2 &&
+    require(sizeLabel->text() == QStringLiteral("尺寸") && unit->count() == 2 &&
                 unit->currentValue() == QStringLiteral("pixels") &&
-                unit->optionLabel(0) == QStringLiteral("Pixels") &&
-                unit->optionLabel(1) == QStringLiteral("Percentage") &&
+                unit->optionLabel(0) == QStringLiteral("像素") &&
+                unit->optionLabel(1) == QStringLiteral("百分比") &&
                 sizeLabel->geometry().right() < unit->geometry().left() &&
                 unit->geometry().right() == dimensions->rect().right(),
             "size header must have a single label and a right-aligned unit selector");
@@ -2072,7 +2056,7 @@ void previewAndSave(QWidget& owner, const QTemporaryDir& temp) {
         format->setCurrentValue(key);
         quality->setValue(100);
         require(!qualityRow->isHidden() && !compressionRow->isHidden() &&
-                    quality->marks().value(quality->maximum()).label == QStringLiteral("Lossless"),
+                    quality->marks().value(quality->maximum()).label == QStringLiteral("无损"),
                 "lossless formats must show both controls and label quality 100 as Lossless");
         if (key == QStringLiteral("webp"))
             captureExportTestWindow(modal, QStringLiteral("export-lossless"));
@@ -2212,19 +2196,6 @@ void pendingCancellation(QWidget& owner) {
     require(artifact->isCancelled(), "closing must cancel row-source preparation");
     flush();
 }
-
-class ExportTestTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context).startsWith("ScreenshotSave") ||
-            QByteArray(context) == "CanvasStatusReadout")
-            return QStringLiteral("Translated ") + QString::fromUtf8(source);
-        return {};
-    }
-};
 
 void sizeUnits(QWidget& owner, const QTemporaryDir& temp) {
     QString savedPath;
@@ -2373,44 +2344,21 @@ void sizeUnits(QWidget& owner, const QTemporaryDir& temp) {
     require(width->value() == 40 && height->value() == 25 && generation() == before + 1,
             "switching to pixels must first commit pending percentages");
     percentage();
-    ExportTestTranslator translator;
-    require(QApplication::installTranslator(&translator), "size translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(content, &languageChange);
     flush();
-    require(child<QLabel>(content, "saveSizeLabel")->text() == QStringLiteral("Translated Size") &&
-                unit->optionLabel(0) == QStringLiteral("Translated Pixels") &&
-                unit->optionLabel(1) == QStringLiteral("Translated Percentage") &&
-                unit->accessibleName() == QStringLiteral("Translated Size unit") &&
-                width->toolTip() == QStringLiteral("Translated Width") &&
-                height->accessibleName() == QStringLiteral("Translated Height") &&
+    require(child<QLabel>(content, "saveSizeLabel")->text() == QStringLiteral("尺寸") &&
+                unit->optionLabel(0) == QStringLiteral("像素") &&
+                unit->optionLabel(1) == QStringLiteral("百分比") &&
+                unit->accessibleName() == QStringLiteral("尺寸单位") &&
+                width->toolTip() == QStringLiteral("宽度") &&
+                height->accessibleName() == QStringLiteral("高度") &&
                 unit->currentValue() == QStringLiteral("percentage") && width->value() == 25 &&
                 height->value() == 25,
-            "size controls must retranslate without changing values or unit selection");
-    QApplication::removeTranslator(&translator);
+            "size controls must keep Chinese labels without changing values or unit selection");
     flush();
     processUntil([&] { return child<QLabel>(content, "savePreviewStatus")->isHidden(); });
     captureExportTestWindow(modal, QStringLiteral("export-percentage"));
-    const auto translationDir = qEnvironmentVariable("SNOW_EXPORT_TEST_TRANSLATION_DIR");
-    if (!translationDir.isEmpty()) {
-        for (const auto& language : {QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-            QTranslator catalog;
-            require(
-                catalog.load(
-                    QDir(translationDir).filePath(QStringLiteral("snow_shot_%1.qm").arg(language))),
-                "export screenshot translation catalog is missing");
-            require(QApplication::installTranslator(&catalog), "catalog installation failed");
-            flush();
-            auto* dimensions = child<QWidget>(content, "saveDimensionsForm");
-            auto* label = child<QLabel>(content, "saveSizeLabel");
-            require(unit->optionLabel(0) == QStringLiteral("像素") &&
-                        label->geometry().right() < unit->geometry().left() &&
-                        dimensions->rect().contains(unit->geometry()) &&
-                        unit->width() >= unit->minimumSizeHint().width(),
-                    "translated size header must fit without clipping");
-            captureExportTestWindow(modal, QStringLiteral("export-percentage-%1").arg(language));
-            QApplication::removeTranslator(&catalog);
-            flush();
-        }
-    }
     child<AdLineEdit>(content, "saveDirectoryInput")->setText(temp.path());
     child<AdLineEdit>(content, "saveFilenameInput")->setText(QStringLiteral("percentage-save"));
     before = generation();
@@ -2461,35 +2409,35 @@ void shortcutWrappingAndLanguageChange(QWidget& owner, const QTemporaryDir& temp
     child<AdButton>(content, "savePathAddButton")->click();
     auto* editor = child<AdModal>(content, "savePathEditorModal");
     editor->acceptButton()->click();
-    ExportTestTranslator translator;
-    require(QApplication::installTranslator(&translator), "test translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(content, &languageChange);
     flush();
-    require(modal->windowTitle() == QStringLiteral("Translated Save as file") &&
-                editor->windowTitle() == QStringLiteral("Translated Add save path") &&
+    require(modal->windowTitle() == QStringLiteral("保存为文件") &&
+                editor->windowTitle() == QStringLiteral("添加保存路径") &&
                 child<AdLineEdit>(editor->contentWidget(), "savePathNameInput")->accessibleName() ==
-                    QStringLiteral("Translated Name"),
-            "open dialogs must retranslate captions and accessible names");
+                    QStringLiteral("名称"),
+            "open dialogs must keep Chinese captions and accessible names");
     const auto* browse = child<AdButton>(editor->contentWidget(), "savePathValueBrowseButton");
-    require(browse->toolTip() == QStringLiteral("Translated Select save directory") &&
+    require(browse->toolTip() == QStringLiteral("选择保存目录") &&
                 browse->accessibleName() == browse->toolTip(),
-            "shortcut browse button must retranslate its tooltip and accessible name");
+            "shortcut browse button must keep Chinese tooltip and accessible name");
     auto* quality = child<AdSlider>(content, "saveQualitySlider");
     require(
         quality->marks().size() == 2 &&
-            quality->marks().value(quality->minimum()).label == QStringLiteral("Translated 0%") &&
-            quality->marks().value(quality->maximum()).label == QStringLiteral("Translated 100%"),
-        "quality endpoint descriptions must retranslate through the slider marks");
+            quality->marks().value(quality->minimum()).label == QStringLiteral("0%") &&
+            quality->marks().value(quality->maximum()).label == QStringLiteral("100%"),
+        "quality endpoint descriptions must remain 0% and 100%");
     auto* zoomHint = child<QLabel>(content, "savePreviewZoom");
-    require(zoomHint->text().startsWith(QStringLiteral("Translated Scale: ")) &&
+    QApplication::sendEvent(zoomHint, &languageChange);
+    flush();
+    require(zoomHint->text().startsWith(QStringLiteral("缩放：")) &&
                 zoomHint->isHidden(),
-            "zoom hint must retranslate without becoming visible");
+            "zoom hint must keep Chinese scale text without becoming visible");
     const auto* form = qobject_cast<AdForm*>(editor->contentWidget());
     require(form->field(QStringLiteral("name"))
                 ->errorMessages()
-                .contains(QStringLiteral("Translated Please enter a name")),
-            "visible validation must retranslate with its dialog");
-    QApplication::removeTranslator(&translator);
-    flush();
+                .contains(QStringLiteral("请输入名称")),
+            "visible validation must keep Chinese messages");
     editor->rejectButton()->click();
     flush();
     requireShortcutsFit();
@@ -2515,7 +2463,7 @@ void duplicateFilenameWarning(QWidget& owner, const QTemporaryDir& temp) {
     filename->setText(QStringLiteral("duplicate.jpg"));
     flush();
     require(item->warningMessages() ==
-                    QStringList{QStringLiteral("A file with this name already exists")} &&
+                    QStringList{QStringLiteral("已存在同名文件")} &&
                 item->validateStatus() == AdFormItem::ValidateStatus::Warning &&
                 message->isVisible() &&
                 message->palette().color(QPalette::WindowText) ==
@@ -2525,12 +2473,11 @@ void duplicateFilenameWarning(QWidget& owner, const QTemporaryDir& temp) {
                 !content->findChild<AdModal*>(QStringLiteral("saveOverwriteModal")),
             "duplicate filename warning must not block Save or open a confirmation while typing");
     captureExportTestWindow(modal, QStringLiteral("duplicate-filename-warning"));
-    ExportTestTranslator translator;
-    require(QApplication::installTranslator(&translator), "test translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(content, &languageChange);
     flush();
-    require(message->text() == QStringLiteral("Translated A file with this name already exists"),
-            "duplicate filename warning must retranslate while visible");
-    QApplication::removeTranslator(&translator);
+    require(message->text() == QStringLiteral("已存在同名文件"),
+            "duplicate filename warning must keep Chinese text while visible");
     flush();
     filename->setText(QStringLiteral("unique"));
     require(item->warningMessages().isEmpty() &&
@@ -2823,12 +2770,11 @@ void optimizedPipelineBehavior(QWidget& owner) {
             "source preview was not published provisionally while encoding remained busy");
     require(content->property("previewDecodeCount").toInt() == 0,
             "provisional preview unexpectedly started a decode");
-    ExportTestTranslator translator;
-    require(QApplication::installTranslator(&translator), "pending export translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(content, &languageChange);
     flush();
     require(description->text().isEmpty(),
             "language changes must not restore stale output details while encoding");
-    QApplication::removeTranslator(&translator);
     flush();
 
     released->store(true, std::memory_order_release);

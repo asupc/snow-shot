@@ -21,17 +21,17 @@ constexpr auto kStorageEntries =
     QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System;
 
 QString message(const char* text) {
-    return QCoreApplication::translate("StorageDirectoryChange", text);
+    return QString::fromUtf8(text);
 }
 QString exceptionMessage() {
     return message(
-        QT_TRANSLATE_NOOP("StorageDirectoryChange", "Could not change the storage directory"));
+        "无法更改存储目录");
 }
 StorageResult tryLockMigration(QLockFile& lock) {
     if (lock.tryLock(0))
         return StorageResult::ok();
     return StorageResult::failure(message(
-        QT_TRANSLATE_NOOP("StorageDirectoryChange", "Another storage migration is in progress")));
+        "另一项存储迁移正在进行"));
 }
 QString normalized(const QString& path) {
     return QDir::cleanPath(QDir::fromNativeSeparators(path)).toCaseFolded();
@@ -71,8 +71,7 @@ StorageResult writeObject(const QString& path, const QJsonObject& object) {
     QSaveFile file(path);
     const auto bytes = QJsonDocument(object).toJson();
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-        return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange", "Could not save the storage directory selection")));
+        return StorageResult::failure(message("无法保存所选存储目录"));
     return StorageResult::ok();
 }
 QJsonObject readObject(const QString& path) {
@@ -156,8 +155,7 @@ StorageResult inventory(const StorageDirectoryChangeOptions& options, const QStr
             continue;
         if (storageLink(child) || (!child.isDir() && !child.isFile()))
             return StorageResult::failure(
-                message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                          "Storage contains a link or unsupported file: %1"))
+                message("存储目录包含链接或不支持的文件：%1")
                     .arg(child.absoluteFilePath()));
         if (child.isDir()) {
             directories.append(name);
@@ -188,12 +186,9 @@ QString savedStorageDirectory(const QString& directory, const QString& executabl
     const auto object = readObject(path);
     if (recoveryWarning && object.contains(QStringLiteral("transaction")))
         *recoveryWarning = message(
-            QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                              "An interrupted storage migration was detected. The last committed "
-                              "directory is in use; remaining copies have been preserved"));
+            "检测到中断的存储迁移。当前使用上次确认的目录，剩余副本已保留");
     if (recoveryWarning && QFileInfo::exists(path) && object.isEmpty())
-        *recoveryWarning = message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange", "The saved storage directory selection could not be read"));
+        *recoveryWarning = message("无法读取已保存的存储目录选择");
     const QString selected = object.value(QStringLiteral("directory")).toString();
     return QDir::isAbsolutePath(selected) ? selected : QString();
 }
@@ -210,7 +205,7 @@ StorageResult validateContents(const StorageDirectoryPaths& paths, const QString
         return StorageResult::ok();
     const auto nonEmpty = [] {
         return StorageResult::failure(message(
-            QT_TRANSLATE_NOOP("StorageDirectoryChange", "Choose a new or empty directory")));
+            "请选择新目录或空目录"));
     };
     if (!target.isDir())
         return nonEmpty();
@@ -224,8 +219,7 @@ StorageResult validateContents(const StorageDirectoryPaths& paths, const QString
     for (const auto& child : directory.entryInfoList(kStorageEntries)) {
         if (storageLink(child))
             return StorageResult::failure(
-                message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                          "Storage contains a link or unsupported file: %1"))
+                message("存储目录包含链接或不支持的文件：%1")
                     .arg(child.absoluteFilePath()));
         const auto path = normalized(child.absoluteFilePath());
         if (child.isFile() && path == bootstrap) {
@@ -235,9 +229,7 @@ StorageResult validateContents(const StorageDirectoryPaths& paths, const QString
             if (!warning.isEmpty())
                 return StorageResult::failure(warning);
             if (saved.isEmpty() || normalized(saved) != normalized(source))
-                return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-                    "StorageDirectoryChange",
-                    "The saved storage directory does not match the current directory")));
+                return StorageResult::failure(message("已保存的存储目录与当前目录不一致"));
             continue;
         }
         if (child.isFile() && path == bootstrap + u".lock") {
@@ -257,9 +249,7 @@ StorageResult validateContents(const StorageDirectoryPaths& paths, const QString
         if (isExecutableStorageRoot(paths, destination) && !isManagedExecutableStorageEntry(child))
             continue;
         return StorageResult::failure(
-            message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                      "The default directory already contains %1. Snow Shot cannot "
-                                      "merge existing data"))
+            message("默认目录中已有 %1，Snow Shot 无法合并现有数据")
                 .arg(child.fileName()));
     }
     return StorageResult::ok();
@@ -270,8 +260,7 @@ StorageResult StorageDirectoryPaths::validateChange(const QString& source,
                                                     const QString& destination) const {
     if (destination.trimmed().isEmpty() || !QDir::isAbsolutePath(destination) || source.isEmpty() ||
         !QDir::isAbsolutePath(source))
-        return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange", "Choose an absolute storage directory path")));
+        return StorageResult::failure(message("请输入存储目录的绝对路径"));
 #ifdef Q_OS_WIN
     const auto windowsPath = QDir::fromNativeSeparators(destination);
     const bool drivePath = windowsPath.size() >= 3 && windowsPath.at(0).isLetter() &&
@@ -279,25 +268,19 @@ StorageResult StorageDirectoryPaths::validateChange(const QString& source,
     const bool networkPath = windowsPath.startsWith(u"//") && !windowsPath.startsWith(u"//?/") &&
                              !windowsPath.startsWith(u"//./");
     if (!drivePath && !networkPath)
-        return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange", "Choose an absolute storage directory path")));
+        return StorageResult::failure(message("请输入存储目录的绝对路径"));
 #endif
     const auto components = QDir::fromNativeSeparators(destination).split(u'/');
     for (const auto& component : components) {
         if (component != u"." && component != u".." &&
             (component.endsWith(u'.') || component.endsWith(u' ')))
-            return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-                "StorageDirectoryChange", "Choose an absolute storage directory path")));
+            return StorageResult::failure(message("请输入存储目录的绝对路径"));
     }
     if (contains(resolvedPath(source), resolvedPath(destination)) ||
         contains(resolvedPath(destination), resolvedPath(source)))
-        return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange",
-            "The new directory must be separate from the current storage directory")));
+        return StorageResult::failure(message("新目录不能与当前存储目录相同，也不能互相包含"));
     if (linkedPath(source) || linkedPath(destination))
-        return StorageResult::failure(message(QT_TRANSLATE_NOOP(
-            "StorageDirectoryChange",
-            "Storage directory paths must not contain symbolic links or junctions")));
+        return StorageResult::failure(message("存储目录路径不能包含符号链接或目录联接"));
     return validateContents(*this, source, destination);
 }
 
@@ -322,8 +305,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
             return {false, result.error, {}};
         if (!QDir().mkpath(o.paths.defaultDirectory) || !QDir().mkpath(o.destination))
             return {false,
-                    message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                              "Could not create the storage directory")),
+                    message("无法创建存储目录"),
                     {}};
         const QString bootstrap =
             storageBootstrapPath(o.paths.defaultDirectory, o.paths.executableDirectory);
@@ -339,8 +321,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
             QDir(o.destination).filePath(QStringLiteral(".snow-shot-write-XXXXXX")));
         if (!probe.open())
             return {false,
-                    message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                              "The storage directory is not writable")),
+                    message("存储目录不可写"),
                     {}};
         probe.close();
         probe.remove();
@@ -351,9 +332,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
         if (!volume.isValid() || !volume.isReady() || volume.isReadOnly() ||
             volume.bytesAvailable() < required)
             return {false,
-                    message(QT_TRANSLATE_NOOP(
-                        "StorageDirectoryChange",
-                        "The destination does not have enough writable disk space")),
+                    message("目标目录没有足够的可写磁盘空间"),
                     {}};
 
         const bool previousExists = QFileInfo::exists(bootstrap);
@@ -395,17 +374,14 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
                 previousExists ? writeObject(bootstrap, previous)
                                : (QFile::remove(bootstrap)
                                       ? StorageResult::ok()
-                                      : StorageResult::failure(message(QT_TRANSLATE_NOOP(
-                                            "StorageDirectoryChange",
-                                            "Could not save the storage directory selection"))));
+                                      : StorageResult::failure(message("无法保存所选存储目录")));
             return {false, error, restored.success ? QString() : restored.error};
         };
         bool committed = false;
         try {
             for (const auto& dir : directories) {
                 if (!QDir().mkpath(QDir(o.destination).filePath(dir)))
-                    return fail(message(QT_TRANSLATE_NOOP(
-                        "StorageDirectoryChange", "Could not create the storage directory")));
+                    return fail(message("无法创建存储目录"));
             }
             QHash<QString, qint64> totals, completed;
             for (const auto& entry : entries)
@@ -421,7 +397,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
                        totals[group]);
                 if (linkedPath(from) || linkedPath(to) || !QFile::copy(from, to))
                     return fail(
-                        message(QT_TRANSLATE_NOOP("StorageDirectoryChange", "Could not copy %1"))
+                        message("无法复制 %1")
                             .arg(from));
                 copied.append(entry.relative);
                 report(StorageDirectoryProgress::Stage::Verifying, group, completed[group],
@@ -430,8 +406,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
                 result = checkpoint(QStringLiteral("verify"));
                 if (!result.success || entry.hash.isEmpty() || entry.hash != digest(to))
                     return fail(result.success
-                                    ? message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                                                "Verification failed for %1"))
+                                    ? message("%1 校验失败")
                                           .arg(from)
                                     : result.error);
                 report(StorageDirectoryProgress::Stage::Copying, group, ++completed[group],
@@ -489,9 +464,7 @@ StorageDirectoryChangeResult changeStorageDirectory(const StorageDirectoryChange
             QString warning;
             if (!retained.isEmpty())
                 warning =
-                    message(QT_TRANSLATE_NOOP("StorageDirectoryChange",
-                                              "The new storage directory is active, but some old "
-                                              "files could not be removed: %1"))
+                    message("新存储目录已启用，但部分旧文件无法删除：%1")
                         .arg(retained.join(u'\n'));
             if (!result.success)
                 warning += (warning.isEmpty() ? QString() : QStringLiteral("\n")) + result.error;

@@ -17,7 +17,6 @@
 #include <QScopeGuard>
 #include <QStyle>
 #include <QTest>
-#include <QTranslator>
 #include <QWindow>
 
 #include <cstdlib>
@@ -661,35 +660,17 @@ void keyboardAndDeferredShowAreSafe() {
     require(!popup.popover()->isVisible(), "late acknowledgment cannot reopen a cancelled popup");
 }
 
-class Translator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) == "RecordingAudioGainPopover")
-            return QStringLiteral("Localized %1").arg(QString::fromUtf8(source));
-        return {};
-    }
-};
-
-void openEditorRetranslatesWithoutResettingGain(QApplication& app) {
+void openEditorShowsGainWithoutResettingIt() {
     QWidget host;
     adqt::widgets::AdButton trigger(&host);
     RecordingAudioGainPopover popup(&trigger, RecordingAudioGainPopover::Source::Microphone);
     popup.prepareSurface();
     popup.setGainDb(-9);
-    Translator translator;
-    app.installTranslator(&translator);
-    QEvent language(QEvent::LanguageChange);
-    QApplication::sendEvent(&trigger, &language);
     auto* slider = popup.popover()->contentWidget()->findChild<adqt::widgets::AdSlider*>();
-    require(slider->accessibleName() == QStringLiteral("Localized Microphone gain") &&
-                slider->tooltipFormatter()(-9) == QStringLiteral("Localized -9 dB") &&
+    require(slider != nullptr && slider->accessibleName() == QStringLiteral("麦克风增益") &&
+                slider->tooltipFormatter()(-9) == QStringLiteral("-9 dB") &&
                 popup.gainDb() == -9,
-            "retained slider and gain tooltip retranslate without resetting gain");
-    app.removeTranslator(&translator);
-    QApplication::sendEvent(&trigger, &language);
-    require(slider->accessibleName() == QStringLiteral("Microphone gain") &&
-                slider->tooltipFormatter()(-9) == QStringLiteral("-9 dB"),
-            "slider and tooltip restore the source language");
+            "gain editor shows its Chinese label and preserves gain");
 }
 
 void displayTopologyClosesBeforeNativeReroute(QApplication& app) {
@@ -795,7 +776,7 @@ int main(int argc, char** argv) {
     pointerEditingClearsKeyboardFocusFeedback();
     keyboardAndDeferredShowAreSafe();
     hoverDragAndDeactivateKeepInteractionSafe(app);
-    openEditorRetranslatesWithoutResettingGain(app);
+    openEditorShowsGainWithoutResettingIt();
     displayTopologyClosesBeforeNativeReroute(app);
     const qsizetype snapshot = app.arguments().indexOf(QStringLiteral("--snapshot-dir"));
     if (snapshot >= 0 && snapshot + 1 < app.arguments().size())

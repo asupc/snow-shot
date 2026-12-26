@@ -76,7 +76,6 @@
 #include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QTextBoundaryFinder>
-#include <QTranslator>
 #include <QWheelEvent>
 #include <QWindow>
 #include <private/qwindow_p.h>
@@ -1643,38 +1642,38 @@ void screenshotUiPreferencesNormalizeAndApplyPickerVisibilityPolicies() {
 
 void shortcutHintStagesUseTheExactRequiredLines() {
     const auto keyLine = [](const QString& label, const QStringList& keys) {
-        return label + QStringLiteral(": ") +
+        return label + QStringLiteral("：") +
                snow_shot::presentation::formatShortcutListDisplayText(
                    snow_shot::shortcuts::bindingsFromPortableText(keys, true));
     };
     const QStringList cursorLines{
-        keyLine(QStringLiteral("Move cursor up"), {QStringLiteral("W"), QStringLiteral("Up")}),
-        keyLine(QStringLiteral("Move cursor down"), {QStringLiteral("S"), QStringLiteral("Down")}),
-        keyLine(QStringLiteral("Move cursor left"), {QStringLiteral("A"), QStringLiteral("Left")}),
-        keyLine(QStringLiteral("Move cursor right"),
+        keyLine(QStringLiteral("向上移动光标"), {QStringLiteral("W"), QStringLiteral("Up")}),
+        keyLine(QStringLiteral("向下移动光标"), {QStringLiteral("S"), QStringLiteral("Down")}),
+        keyLine(QStringLiteral("向左移动光标"), {QStringLiteral("A"), QStringLiteral("Left")}),
+        keyLine(QStringLiteral("向右移动光标"),
                 {QStringLiteral("D"), QStringLiteral("Right")}),
     };
     const QStringList commonLines{
-        keyLine(QStringLiteral("Copy color"), {QStringLiteral("C")}),
-        keyLine(QStringLiteral("Toggle global/relative coordinates"), {QStringLiteral("Shift+P")}),
-        keyLine(QStringLiteral("Toggle cursor visibility"), {QStringLiteral("`")}),
-        QStringLiteral("Switch color format: %1")
+        keyLine(QStringLiteral("复制颜色"), {QStringLiteral("C")}),
+        keyLine(QStringLiteral("切换全局/相对坐标"), {QStringLiteral("Shift+P")}),
+        keyLine(QStringLiteral("切换鼠标指针显示"), {QStringLiteral("`")}),
+        QStringLiteral("切换颜色格式：%1")
             .arg(snow_shot::shortcuts::ShortcutDisplayService::instance().modifierText(
                 Qt::ShiftModifier)),
     };
     QStringList selectionLines = cursorLines;
     selectionLines.append({
-        keyLine(QStringLiteral("Move entire selection"), {QStringLiteral("Space")}),
-        keyLine(QStringLiteral("Keep selection width and height consistent"),
+        keyLine(QStringLiteral("移动整个选区"), {QStringLiteral("Space")}),
+        keyLine(QStringLiteral("保持选区宽高一致"),
                 {QStringLiteral("Shift")}),
-        keyLine(QStringLiteral("Selection aspect ratio snap"), {QStringLiteral("Q")}),
+        keyLine(QStringLiteral("选区宽高比吸附"), {QStringLiteral("Q")}),
     });
     selectionLines.append(commonLines);
     QStringList smartLines = cursorLines;
     smartLines.append({
-        QStringLiteral("Switch element level: Mouse wheel"),
-        keyLine(QStringLiteral("Select window/window sub-element"), {QStringLiteral("Tab")}),
-        keyLine(QStringLiteral("Selection aspect ratio snap"), {QStringLiteral("Q")}),
+        QStringLiteral("切换元素层级：鼠标滚轮"),
+        keyLine(QStringLiteral("选择窗口/窗口子元素"), {QStringLiteral("Tab")}),
+        keyLine(QStringLiteral("选区宽高比吸附"), {QStringLiteral("Q")}),
     });
     smartLines.append(commonLines);
 
@@ -4836,20 +4835,6 @@ void scrollingThumbnailEdgePatchesRefreshOverlap() {
 }
 
 void scrollingResultPreviewRestoresTransparencyAndReadout() {
-    class PreviewTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "CanvasStatusReadout" &&
-                QByteArray(source) == "Result preview in progress") {
-                return QStringLiteral("Result preview translated");
-            }
-            return {};
-        }
-    } translator;
     NoopOverlayEventSink sink;
     SnowCanvasRuntime canvasRuntime;
     auto* canvas = new SnowCanvasWidget(canvasRuntime);
@@ -4876,7 +4861,7 @@ void scrollingResultPreviewRestoresTransparencyAndReadout() {
     require(readout && readout->message() == CanvasStatusReadout::Message::ResultPreview &&
                 !readout->dismissalTimer()->isActive(),
             "scrolling result status must use the shared persistent hint component");
-    require(label->toolTip() == QStringLiteral("Result preview in progress") &&
+    require(label->toolTip() == QStringLiteral("正在预览结果") &&
                 label->accessibleName() == label->toolTip(),
             "result preview status must retain complete accessible text");
     const QRect logicalAnchor = selection.translated(canvas->pos());
@@ -4900,12 +4885,10 @@ void scrollingResultPreviewRestoresTransparencyAndReadout() {
     overlay.setScrollingResultPreview(preview, selection);
     require(renderCanvas(*canvas) == rendered,
             "clearing the crop guides must restore the unmarked preview");
-    qApp->installTranslator(&translator);
     QEvent language(QEvent::LanguageChange);
     QCoreApplication::sendEvent(label, &language);
-    require(label->toolTip() == QStringLiteral("Result preview translated"),
-            "result preview status must refresh after a language change");
-    qApp->removeTranslator(&translator);
+    require(label->toolTip() == QStringLiteral("正在预览结果") && label->isVisible(),
+            "result preview status must keep its text after a language change");
     overlay.setScrollingResultPreview(preview, selection, false);
     require(!label->isVisible(), "overlays outside the bottom-left owner must hide the readout");
     overlay.setScrollingResultPreview(preview, selection);
@@ -5336,7 +5319,7 @@ void regionEventsRemainOwnedByOverlay() {
             bindings, snow_shot::shortcuts::ShortcutPolicy::Application);
     };
     const auto nextHint = [&display](const auto& bindings) {
-        return QStringLiteral("%1 to switch region type").arg(display(bindings));
+        return QStringLiteral("按 %1 切换区域类型").arg(display(bindings));
     };
     overlay.resize(1280, 720);
     QApplication::processEvents();
@@ -5360,37 +5343,18 @@ void regionEventsRemainOwnedByOverlay() {
                 hintLabel->height() >= hintLabel->heightForWidth(hintLabel->width()),
             "a long custom hint must wrap without clipping inside a narrow overlay");
 
-    class RegionHintTranslator final : public QTranslator {
-      public:
-        QString prefix = QStringLiteral("Localized next:\n");
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "ScreenshotRegionTypeControl" &&
-                QByteArray(source) == "%1 to switch region type")
-                return prefix + QStringLiteral("%1");
-            return {};
-        }
-    } translator;
-    qApp->installTranslator(&translator);
-    QEvent language(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(control, &language);
-    require(hintLabel->text() == translator.prefix + display(nextCustom),
-            "the next cycling hint must retranslate on LanguageChange");
-    overlay.resize(1280, 720);
-    QApplication::processEvents();
-    require(
-        control->width() <=
-            std::max(
-                {150,
-                 hintLabel->fontMetrics().boundingRect(translator.prefix.chopped(1)).width() + 32,
-                 hintLabel->fontMetrics().boundingRect(display(nextCustom)).width() + 32}),
-        "translated line breaks must measure the widest line instead of adding line widths");
-    translator.prefix = QStringLiteral("Refreshed next: ");
+    const QString wideHintLine = QStringLiteral("按快捷键切换当前选区类型的说明文字第一行");
+    const QString narrowHintLine = QStringLiteral("第二行");
+    hintLabel->setText(wideHintLine);
+    const int singleLineWidth = control->sizeHint().width();
+    hintLabel->setText(wideHintLine + QLatin1Char('\n') + narrowHintLine);
+    require(control->sizeHint().width() == singleLineWidth &&
+                singleLineWidth <=
+                    hintLabel->fontMetrics().boundingRect(wideHintLine).width() + 32,
+            "line breaks must measure the widest line instead of adding line widths");
     snow_shot::shortcuts::ShortcutDisplayService::instance().refresh();
-    require(hintLabel->text() == translator.prefix + display(nextCustom),
+    require(hintLabel->text() == nextHint(nextCustom),
             "keyboard-layout display refresh must rebuild the cached next cycling hint");
-    qApp->removeTranslator(&translator);
-    QCoreApplication::sendEvent(control, &language);
     require(settings.setShortcuts(nextId, {snow_shot::shortcuts::unavailableForeignShortcut()}) &&
                 !settings.shortcuts(nextId).isEmpty() && hintLabel->isHidden() &&
                 hintLabel->text().isEmpty(),

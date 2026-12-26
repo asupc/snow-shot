@@ -314,7 +314,7 @@ ScreenshotToolbarMainPanel::ScreenshotToolbarMainPanel(const Options& options, Q
     if (options.showDragHandle) {
         auto* handle = new QLabel(this);
         handle->setObjectName(QStringLiteral("screenshotToolbarDragHandle"));
-        configureScreenshotToolPaletteTooltip(handle, "Drag toolbar");
+        configureScreenshotToolPaletteTooltip(handle, "拖动工具栏");
         handle->setFocusPolicy(Qt::NoFocus);
         handle->setCursor(Qt::SizeAllCursor);
         handle->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -466,7 +466,7 @@ void ScreenshotToolbarMainPanel::addTrailingDragHandle() {
 
     auto* handle = new QLabel(this);
     handle->setObjectName(QStringLiteral("screenshotToolbarTrailingDragHandle"));
-    configureScreenshotToolPaletteTooltip(handle, "Drag toolbar");
+    configureScreenshotToolPaletteTooltip(handle, "拖动工具栏");
     handle->setFocusPolicy(Qt::NoFocus);
     handle->setCursor(Qt::SizeAllCursor);
     handle->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
@@ -493,17 +493,6 @@ void ScreenshotToolbarMainPanel::commitControlScale(
         return;
     m_physicalScale = context.logicalScale;
     applyMetrics();
-}
-
-void ScreenshotToolbarMainPanel::changeEvent(QEvent* event) {
-    if (event != nullptr && event->type() == QEvent::LanguageChange) {
-        retranslateUi();
-    }
-    QFrame::changeEvent(event);
-}
-
-void ScreenshotToolbarMainPanel::retranslateUi() {
-    retranslateScreenshotToolPalette(this);
 }
 
 void ScreenshotToolbarMainPanel::applyMetrics() {

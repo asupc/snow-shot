@@ -39,59 +39,12 @@
 #include <QStandardItemModel>
 #include <QVariant>
 #include <QWidget>
-#include <QVariant>
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
 
-ScreenshotToolPaletteTranslationText::ScreenshotToolPaletteTranslationText(const char* sourceText)
-    : source(QString::fromUtf8(sourceText != nullptr ? sourceText : "")) {}
-
-ScreenshotToolPaletteTranslationText::ScreenshotToolPaletteTranslationText(
-    const QString& sourceText)
-    : source(sourceText) {}
-
-QString ScreenshotToolPaletteTranslationText::translated() const {
-    if (source.isEmpty()) {
-        return QString();
-    }
-
-    const QByteArray sourceUtf8 = source.toUtf8();
-    QString translated =
-        QCoreApplication::translate("ScreenshotToolPalette", sourceUtf8.constData());
-    for (const QString& argument : arguments) {
-        translated = translated.arg(argument);
-    }
-    return translated;
-}
-
-ScreenshotToolPaletteTranslationText
-ScreenshotToolPaletteTranslationText::arg(const QString& value) const {
-    ScreenshotToolPaletteTranslationText result(*this);
-    result.arguments.push_back(value);
-    return result;
-}
-
-ScreenshotToolPaletteTranslationText
-ScreenshotToolPaletteTranslationText::arg(double value, int fieldWidth, char format,
-                                          int precision) const {
-    Q_UNUSED(fieldWidth);
-    return arg(QString::number(value, format, precision));
-}
-
 namespace {
-constexpr const char* kTooltipSourceProperty = "snowShotTranslationTooltipSource";
-constexpr const char* kTooltipArgumentsProperty = "snowShotTranslationTooltipArguments";
-constexpr const char* kAccessibleNameSourceProperty = "snowShotTranslationAccessibleNameSource";
-constexpr const char* kAccessibleNameArgumentsProperty =
-    "snowShotTranslationAccessibleNameArguments";
-constexpr const char* kPlaceholderSourceProperty = "snowShotTranslationPlaceholderSource";
-constexpr const char* kPlaceholderArgumentsProperty = "snowShotTranslationPlaceholderArguments";
-constexpr int kItemTranslationSourceRole = Qt::UserRole + 1001;
-constexpr int kItemTranslationContextRole = Qt::UserRole + 1002;
-constexpr int kItemTranslationArgumentsRole = Qt::UserRole + 1003;
-constexpr const char* kTranslationContext = "ScreenshotToolPalette";
 
 class NumericSliderBinding final : public QObject {
   public:
@@ -142,16 +95,8 @@ class NumericSliderBinding final : public QObject {
                 return;
         }
         m_trigger->setProperty("screenshotNumericSliderTrigger", true);
-        m_trigger->setProperty(kTooltipSourceProperty, QVariant());
-        m_trigger->setProperty(kTooltipArgumentsProperty, QVariant());
         m_trigger->setProperty(adqt::widgets::detail::kPopupTriggerTooltipEnabledProperty, false);
         m_trigger->setToolTip({});
-        if (config.labelContext) {
-            m_trigger->setProperty(kAccessibleNameSourceProperty, QVariant());
-            m_trigger->setProperty(kAccessibleNameArgumentsProperty, QVariant());
-        } else {
-            setScreenshotToolPaletteAccessibleNameSource(m_trigger, config.label);
-        }
         refreshLabels();
         sync();
     }
@@ -349,13 +294,6 @@ class NumericSliderBinding final : public QObject {
             return true;
         if (watched == m_trigger) {
             const QPointer<NumericSliderBinding> guard(this);
-            if (type == QEvent::LanguageChange) {
-                refreshLabels();
-                if (visible())
-                    m_popup->refreshPopupLayout();
-                if (!guard)
-                    return true;
-            }
             if (m_config.hoverChanged) {
                 if (snow_shot::presentation::pointerHoverPositionWithin(m_trigger, event))
                     setHover(true);
@@ -455,8 +393,7 @@ class NumericSliderBinding final : public QObject {
 
     QString refreshLabel(const Row& row) const {
         const char* label = rowConfig(row).label;
-        const char* context = m_config.labelContext ? m_config.labelContext : kTranslationContext;
-        const QString text = label ? QCoreApplication::translate(context, label) : QString();
+        const QString text = label ? QString::fromUtf8(label) : QString();
         if (row.label)
             row.label->setText(text);
         if (row.slider)
@@ -579,33 +516,6 @@ NumericSliderBinding* numericSliderBinding(const QWidget* trigger) {
             return binding;
     }
     return nullptr;
-}
-
-QString translateSource(const QVariant& source, const QVariant& context,
-                        const QVariant& arguments) {
-    if (!source.isValid() || source.toString().isEmpty()) {
-        return QString();
-    }
-    const QByteArray sourceUtf8 = source.toString().toUtf8();
-    const QByteArray contextUtf8 = context.toString().isEmpty() ? QByteArray(kTranslationContext)
-                                                                : context.toString().toUtf8();
-    QString translated =
-        QCoreApplication::translate(contextUtf8.constData(), sourceUtf8.constData());
-    const QStringList formatArguments = arguments.toStringList();
-    for (const QString& argument : formatArguments) {
-        translated = translated.arg(argument);
-    }
-    return translated;
-}
-
-void setTranslationSource(QWidget* widget, const char* sourceProperty,
-                          const char* argumentsProperty,
-                          const ScreenshotToolPaletteTranslationText& text) {
-    if (widget == nullptr || text.source.isEmpty()) {
-        return;
-    }
-    widget->setProperty(sourceProperty, text.source);
-    widget->setProperty(argumentsProperty, text.arguments);
 }
 
 constexpr int STYLE_PREVIEW_ICON_SIZE = 22;
@@ -1048,14 +958,7 @@ void StrokeWidthPreviewButton::setMixed(bool mixed) {
 }
 
 void StrokeWidthPreviewButton::updateAccessibleWidth() {
-    setAccessibleDescription(m_mixed ? QCoreApplication::translate("ScreenshotToolPalette", "Mixed")
-                                     : strokeWidthText(m_strokeWidth));
-}
-
-void StrokeWidthPreviewButton::changeEvent(QEvent* event) {
-    StylePreviewButton::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange && m_mixed)
-        updateAccessibleWidth();
+    setAccessibleDescription(m_mixed ? QStringLiteral("混合") : strokeWidthText(m_strokeWidth));
 }
 
 void StrokeWidthPreviewButton::setTextFallbackEnabled(bool enabled) {
@@ -1137,8 +1040,7 @@ QString NumericValuePreviewButton::valueText() const {
 }
 
 void NumericValuePreviewButton::updateAccessibleValue() {
-    setAccessibleDescription(m_mixed ? QCoreApplication::translate("ScreenshotToolPalette", "Mixed")
-                                     : valueText() + m_suffix);
+    setAccessibleDescription(m_mixed ? QStringLiteral("混合") : valueText() + m_suffix);
 }
 
 void NumericValuePreviewButton::setPhysicalScale(qreal scale) {
@@ -1300,9 +1202,7 @@ void ColorPickerTrigger::setMixed(bool mixed) {
 
 void ColorPickerTrigger::updateAccessibleValue() {
     if (m_preview == Preview::Outline) {
-        setAccessibleDescription(m_mixed
-                                     ? QCoreApplication::translate("ScreenshotToolPalette", "Mixed")
-                                     : strokeWidthText(m_strokeWidth));
+        setAccessibleDescription(m_mixed ? QStringLiteral("混合") : strokeWidthText(m_strokeWidth));
     }
 }
 
@@ -1595,149 +1495,16 @@ void configureScreenshotToolPaletteTooltip(QWidget* trigger, const char* source)
         return;
     }
 
-    configureScreenshotToolPaletteTooltip(trigger, ScreenshotToolPaletteTranslationText(source));
+    configureScreenshotToolPaletteTooltip(trigger, QString::fromUtf8(source));
 }
 
-void configureScreenshotToolPaletteTooltip(QWidget* trigger,
-                                           const ScreenshotToolPaletteTranslationText& text) {
-    if (trigger == nullptr || text.source.isEmpty()) {
+void configureScreenshotToolPaletteTooltip(QWidget* trigger, const QString& text) {
+    if (trigger == nullptr || text.isEmpty()) {
         return;
     }
 
-    setTranslationSource(trigger, kTooltipSourceProperty, kTooltipArgumentsProperty, text);
-    setTranslationSource(trigger, kAccessibleNameSourceProperty, kAccessibleNameArgumentsProperty,
-                         text);
-    const QString translated = text.translated();
-    trigger->setToolTip(translated);
-    trigger->setAccessibleName(translated);
-}
-
-void setScreenshotToolPaletteTooltipSource(QWidget* widget, const char* source) {
-    if (source == nullptr || source[0] == '\0') {
-        return;
-    }
-    setTranslationSource(widget, kTooltipSourceProperty, kTooltipArgumentsProperty,
-                         ScreenshotToolPaletteTranslationText(source));
-}
-
-void setScreenshotToolPaletteAccessibleNameSource(QWidget* widget, const char* source) {
-    if (source == nullptr || source[0] == '\0') {
-        return;
-    }
-    setTranslationSource(widget, kAccessibleNameSourceProperty, kAccessibleNameArgumentsProperty,
-                         ScreenshotToolPaletteTranslationText(source));
-}
-
-void setScreenshotToolPalettePlaceholderSource(QWidget* widget, const char* source) {
-    if (source == nullptr || source[0] == '\0') {
-        return;
-    }
-    setTranslationSource(widget, kPlaceholderSourceProperty, kPlaceholderArgumentsProperty,
-                         ScreenshotToolPaletteTranslationText(source));
-}
-
-void setScreenshotToolPaletteItemTranslationSource(QStandardItem* item, const char* source) {
-    if (source == nullptr || source[0] == '\0') {
-        return;
-    }
-    setScreenshotToolPaletteItemTranslationSource(item,
-                                                  ScreenshotToolPaletteTranslationText(source));
-}
-
-void setScreenshotToolPaletteItemTranslationSource(
-    QStandardItem* item, const ScreenshotToolPaletteTranslationText& text) {
-    if (item == nullptr || text.source.isEmpty()) {
-        return;
-    }
-    item->setData(text.source, kItemTranslationSourceRole);
-    item->setData(text.arguments, kItemTranslationArgumentsRole);
-    item->setData(QString::fromLatin1(kTranslationContext), kItemTranslationContextRole);
-    item->setData(text.translated(), adqt::widgets::AdSelect::DefaultLabelRole);
-}
-
-void setScreenshotToolPaletteItemTranslationSource(QStandardItem* item, const char* source,
-                                                   const char* context) {
-    if (item == nullptr || source == nullptr || source[0] == '\0') {
-        return;
-    }
-    item->setData(QString::fromUtf8(source), kItemTranslationSourceRole);
-    item->setData(QStringList{}, kItemTranslationArgumentsRole);
-    item->setData(QString::fromLatin1(context), kItemTranslationContextRole);
-    item->setData(QCoreApplication::translate(context, source),
-                  adqt::widgets::AdSelect::DefaultLabelRole);
-}
-
-void retranslateScreenshotToolPalette(QWidget* root) {
-    if (root == nullptr) {
-        return;
-    }
-
-    const auto retranslateWidget = [](QWidget* widget) {
-        if (widget == nullptr) {
-            return;
-        }
-        const QVariant context = widget->property("snowShotTranslationContext");
-        const QVariant tooltipSource = widget->property(kTooltipSourceProperty);
-        const QVariant tooltipArguments = widget->property(kTooltipArgumentsProperty);
-        if (tooltipSource.isValid()) {
-            widget->setToolTip(translateSource(tooltipSource, context, tooltipArguments));
-        }
-        const QVariant accessibleSource = widget->property(kAccessibleNameSourceProperty);
-        const QVariant accessibleArguments = widget->property(kAccessibleNameArgumentsProperty);
-        if (accessibleSource.isValid()) {
-            widget->setAccessibleName(
-                translateSource(accessibleSource, context, accessibleArguments));
-        }
-        const QVariant placeholderSource = widget->property(kPlaceholderSourceProperty);
-        const QVariant placeholderArguments = widget->property(kPlaceholderArgumentsProperty);
-        if (placeholderSource.isValid()) {
-            const QString translated =
-                translateSource(placeholderSource, context, placeholderArguments);
-            if (auto* select = qobject_cast<adqt::widgets::AdSelect*>(widget)) {
-                select->setPlaceholder(translated);
-            } else if (auto* lineEdit = qobject_cast<QLineEdit*>(widget)) {
-                lineEdit->setPlaceholderText(translated);
-            }
-        }
-    };
-
-    const auto retranslateSubtree = [&retranslateWidget](QWidget* subtree) {
-        if (subtree == nullptr) {
-            return;
-        }
-
-        retranslateWidget(subtree);
-        for (QWidget* widget : subtree->findChildren<QWidget*>()) {
-            retranslateWidget(widget);
-        }
-
-        for (QStandardItemModel* model : subtree->findChildren<QStandardItemModel*>()) {
-            if (model == nullptr) {
-                continue;
-            }
-            for (int row = 0; row < model->rowCount(); ++row) {
-                for (int column = 0; column < model->columnCount(); ++column) {
-                    QStandardItem* item = model->item(row, column);
-                    if (item == nullptr) {
-                        continue;
-                    }
-                    const QVariant source = item->data(kItemTranslationSourceRole);
-                    if (!source.isValid()) {
-                        continue;
-                    }
-                    const QVariant context = item->data(kItemTranslationContextRole);
-                    const QVariant arguments = item->data(kItemTranslationArgumentsRole);
-                    item->setData(translateSource(source, context, arguments),
-                                  adqt::widgets::AdSelect::DefaultLabelRole);
-                }
-            }
-        }
-    };
-
-    retranslateSubtree(root);
-    for (adqt::widgets::AdPopover* popover : root->findChildren<adqt::widgets::AdPopover*>()) {
-        retranslateSubtree(popover->contentWidget());
-    }
+    trigger->setToolTip(text);
+    trigger->setAccessibleName(text);
 }
 
 bool screenshotToolPaletteMetricsApplyTo(const ScreenshotToolPaletteButtonMetrics& metrics,
@@ -1776,8 +1543,7 @@ createScreenshotToolPaletteSliderEditor(QBoxLayout* layout, QWidget* parent,
     editor.icon = new QLabel(parent);
     editor.icon->setObjectName(config.iconObjectName);
     editor.icon->setAlignment(Qt::AlignCenter);
-    configureScreenshotToolPaletteTooltip(
-        editor.icon, ScreenshotToolPaletteTranslationText(config.accessibleName));
+    configureScreenshotToolPaletteTooltip(editor.icon, config.accessibleName);
     editor.icon->setAttribute(Qt::WA_TransparentForMouseEvents);
     layout->addWidget(editor.icon);
 
@@ -1790,12 +1556,8 @@ createScreenshotToolPaletteSliderEditor(QBoxLayout* layout, QWidget* parent,
     editor.slider->setValue(config.initialValue);
     editor.slider->setTooltipFormatter(
         [](double value) { return QStringLiteral("%1%").arg(qRound(value)); });
-    configureScreenshotToolPaletteTooltip(
-        editor.slider, ScreenshotToolPaletteTranslationText(config.sliderTooltip));
-    setScreenshotToolPaletteAccessibleNameSource(editor.slider,
-                                                 config.accessibleName.toUtf8().constData());
-    editor.slider->setAccessibleName(
-        ScreenshotToolPaletteTranslationText(config.accessibleName).translated());
+    configureScreenshotToolPaletteTooltip(editor.slider, config.sliderTooltip);
+    editor.slider->setAccessibleName(config.accessibleName);
     editor.slider->setAccessibleDescription(QStringLiteral("%1%").arg(config.initialValue));
     layout->addWidget(editor.slider);
     configureScreenshotToolPaletteSliderEditor(editor, metrics);
@@ -1815,17 +1577,10 @@ createScreenshotToolPaletteSelectEditor(QWidget* parent,
     editor.select = new adqt::widgets::AdSelect(parent);
     editor.select->setFocusPolicy(Qt::NoFocus);
     editor.select->setObjectName(config.objectName);
-    setScreenshotToolPaletteTooltipSource(editor.select, config.tooltip.toUtf8().constData());
-    setScreenshotToolPaletteAccessibleNameSource(editor.select,
-                                                 config.accessibleName.toUtf8().constData());
-    setScreenshotToolPalettePlaceholderSource(editor.select,
-                                              config.placeholder.toUtf8().constData());
-    editor.select->setToolTip(ScreenshotToolPaletteTranslationText(config.tooltip).translated());
-    editor.select->setAccessibleName(
-        ScreenshotToolPaletteTranslationText(config.accessibleName).translated());
+    editor.select->setToolTip(config.tooltip);
+    editor.select->setAccessibleName(config.accessibleName);
     editor.select->setMode(adqt::widgets::AdSelect::Mode::Single);
-    editor.select->setPlaceholder(
-        ScreenshotToolPaletteTranslationText(config.placeholder).translated());
+    editor.select->setPlaceholder(config.placeholder);
     editor.select->setControlSize(config.compact ? adqt::widgets::AdSelect::ControlSize::Small
                                                  : adqt::widgets::AdSelect::ControlSize::Middle);
     editor.select->setVariant(adqt::widgets::AdSelect::Variant::Borderless);

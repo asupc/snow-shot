@@ -130,7 +130,7 @@ class DirectCaptureController::Impl {
               [this](const QString& error, bool warning) {
                   qWarning("Direct capture failed: %s", qPrintable(error));
                   emit owner.operationFailed(
-                      DirectCaptureController::tr("Capture failed: %1").arg(error), warning);
+                      QStringLiteral("捕获失败：%1").arg(error), warning);
               },
               []() { playCameraShutterSound(); },
               [this]() {
@@ -161,7 +161,7 @@ class DirectCaptureController::Impl {
                 } catch (const std::exception& error) {
                     result.failure = QString::fromUtf8(error.what());
                 } catch (...) {
-                    result.failure = DirectCaptureController::tr("The capture operation failed");
+                    result.failure = QStringLiteral("捕获操作失败");
                 }
                 if (stopped.load())
                     return;
@@ -219,8 +219,7 @@ class DirectCaptureController::Impl {
                              result.succeeded() ? QString{} : result.errorString());
                     });
                 if (!clipboard.isValid())
-                    done(false, DirectCaptureController::tr(
-                                    "The clipboard write operation could not be queued"));
+                    done(false, QStringLiteral("无法将剪贴板写入操作加入队列"));
             };
         return request.copyFile
                    ? artifact->requestClipboardFile(&owner, format, request.filenameFormat,

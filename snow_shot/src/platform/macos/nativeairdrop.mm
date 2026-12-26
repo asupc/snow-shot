@@ -115,8 +115,7 @@ ScreenshotAirDropService::NativeBackend screenshotNativeAirDropBackend() {
                 NSArray* items = @[ [NSURL fileURLWithPath:path.toNSString()] ];
                 if (!view.window || !service || ![service canPerformWithItems:items]) {
                     completion({ScreenshotAirDropService::Status::Unavailable,
-                                QCoreApplication::translate("ScreenshotAirDropService",
-                                                            "AirDrop is unavailable on this Mac")});
+                                QStringLiteral("此 Mac 上无法使用隔空投送")});
                     return;
                 }
                 session = [SnowShotAirDropSession new];
@@ -138,8 +137,7 @@ ScreenshotAirDropService::NativeBackend screenshotNativeAirDropBackend() {
                 (void)exception;
                 ScreenshotAirDropService::Result result{
                     ScreenshotAirDropService::Status::Failed,
-                    QCoreApplication::translate("ScreenshotAirDropService",
-                                                "The AirDrop sharing window could not be opened")};
+                    QStringLiteral("无法打开隔空投送共享窗口")};
                 cancel = {};
                 if (session)
                     [session finish:std::move(result)];

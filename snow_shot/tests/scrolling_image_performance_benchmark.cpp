@@ -21,12 +21,9 @@ namespace {
 using namespace snow_shot::scrolling_benchmark;
 namespace perf = snow_shot::capture_detail::scrolling_perf;
 
-QString text(const char* source) {
-    return QCoreApplication::translate("ScrollingImageBenchmark", source);
-}
 void require(bool condition, const char* message) {
     if (!condition)
-        throw std::runtime_error(text(message).toStdString());
+        throw std::runtime_error(QString::fromUtf8(message).toStdString());
 }
 int integerOption(const QCommandLineParser& parser, const char* name) {
     bool valid = false;

@@ -288,11 +288,11 @@ void TitleBarWidget::retranslateUi() {
         window()->setWindowTitle(snow_shot::app::edition::productName());
     }
 #ifndef Q_OS_MACOS
-    m_closeButton->setToolTip(tr("Close"));
-    m_closeButton->setAccessibleName(tr("Close"));
-    m_minimizeButton->setToolTip(tr("Minimize"));
-    m_minimizeButton->setAccessibleName(tr("Minimize"));
-    const QString maximizeText = m_maximized ? tr("Restore") : tr("Maximize");
+    m_closeButton->setToolTip(QStringLiteral("关闭"));
+    m_closeButton->setAccessibleName(QStringLiteral("关闭"));
+    m_minimizeButton->setToolTip(QStringLiteral("最小化"));
+    m_minimizeButton->setAccessibleName(QStringLiteral("最小化"));
+    const QString maximizeText = m_maximized ? QStringLiteral("还原") : QStringLiteral("最大化");
     m_maximizeButton->setToolTip(maximizeText);
     m_maximizeButton->setAccessibleName(maximizeText);
 #endif

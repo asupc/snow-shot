@@ -91,11 +91,9 @@ target_link_libraries(shared INTERFACE "$<$<CONFIG:Release>:$<LINK_ONLY:{target}
         for source in ("screenshotqrcontroller.cpp", "screenshottabledocument.cpp",
                        "screenshotimageconversioncontroller.h", "texttranslationsettingswidget.cpp",
                        "translationservice.cpp", "translationlanguagedetector.cpp",
-                       "translationlanguagedetector.h", "qrc_snow_shot_translations.cpp",
-                       "snow_shot_translations.qrc",
+                       "translationlanguagedetector.h",
                        "screenshotlatexrenderer.cpp", "screenshotlatexrenderer.h",
-                       "qrc_snow_shot_microtex.cpp", "snow_shot_microtex.qrc",
-                       "snow_shot_en_US.qm"):
+                       "qrc_snow_shot_microtex.cpp", "snow_shot_microtex.qrc"):
             with self.subTest(source=source):
                 output = self.configure(f'''
 add_library(shared INTERFACE)
@@ -126,11 +124,6 @@ target_sources(mini INTERFACE "$<$<CONFIG:Release>:path/screenshotqrcontroller.c
 ''', succeeds=False)
         self.assertIn("Full-only source:", output)
 
-    def test_only_mini_translation_catalogs_are_allowed(self):
-        self.configure('''
-target_sources(mini INTERFACE path/i18n/mini/snow_shot_en_US.qm path/i18n/mini/snow_shot_ru.qm)
-''')
-
     def test_source_filter_removes_full_only_automoc_headers_and_implementations(self):
         self.configure('''
 snow_shot_mini_filter_sources(sources
@@ -138,8 +131,6 @@ snow_shot_mini_filter_sources(sources
     path/texttranslationsettingswidget.cpp path/screenshotimageconversioncontroller.h
     path/screenshotlatexrenderer.cpp path/screenshotlatexrenderer.h
     path/qrc_snow_shot_microtex.cpp path/snow_shot_microtex.qrc
-    path/qrc_snow_shot_translations.cpp path/snow_shot_translations.qrc
-    path/snow_shot_en_US.qm path/snow_shot_zh_CN.qm path/snow_shot_zh_TW.qm path/snow_shot_ru.qm
     path/screenshotqroverlaycontroller.h)
 if(NOT sources STREQUAL "path/screenshotqroverlaycontroller.h")
     message(FATAL_ERROR "Unexpected Mini sources: ${sources}")

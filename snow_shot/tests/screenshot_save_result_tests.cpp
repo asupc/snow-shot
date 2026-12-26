@@ -33,7 +33,6 @@
 #include <QScreen>
 #include <QTemporaryDir>
 #include <QThread>
-#include <QTranslator>
 #include <QMimeData>
 #include <stdexcept>
 #include <cstring>
@@ -220,34 +219,19 @@ struct Dialog {
     }
 };
 
-class ResultTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
+void setResultActionFontScale(Dialog& dialog, bool enlarged) {
+    for (const char* name : {"saveContinueEditingButton", "saveCopyImageFileButton",
+                             "saveCopyImagePathButton", "saveOpenFolderButton"}) {
+        auto* button = dialog.button(name);
+        if (!button->property("testOriginalFont").isValid())
+            button->setProperty("testOriginalFont", QVariant::fromValue(button->font()));
+        QFont font = button->property("testOriginalFont").value<QFont>();
+        if (enlarged)
+            font.setPixelSize(56);
+        button->setFont(font);
     }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        return QByteArray(context) == "ScreenshotSaveAsFileDialog"
-                   ? QStringLiteral("T: ") + QString::fromUtf8(source)
-                   : QString();
-    }
-};
-
-class LongActionTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        const QByteArray text(source);
-        if (QByteArray(context) == "ScreenshotSaveAsFileDialog" &&
-            (text == "Continue editing" || text == "Copy image file" || text == "Copy image path" ||
-             text == "Open folder")) {
-            const auto label = QString::fromUtf8(source);
-            return label + QStringLiteral(" / ") + label + QStringLiteral(" / ") + label;
-        }
-        return {};
-    }
-};
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+}
 
 class StableGeometry final : public QObject {
   public:
@@ -316,10 +300,10 @@ void resultLifecycle(const QString& directory) {
     geometry.verify();
     require(
         dialog.result()->status() == AdResult::Status::Success &&
-            dialog.result()->title() == QStringLiteral("Saved successfully") &&
+            dialog.result()->title() == QStringLiteral("保存成功") &&
             !dialog.modal->rejectButton()->isVisible() &&
             !dialog.modal->acceptButton()->isVisible() &&
-            dialog.button("saveOpenFolderButton")->text() == QStringLiteral("Open folder") &&
+            dialog.button("saveOpenFolderButton")->text() == QStringLiteral("打开文件夹") &&
             dialog.button("saveOpenFolderButton")->accentRole() == AdButton::AccentRole::Primary &&
             dialog.button("saveOpenFolderButton")->buttonStyle() == AdButton::ButtonStyle::Solid &&
             dialog.button("saveOpenFolderButton")->isDefault(),
@@ -360,22 +344,20 @@ void resultLifecycle(const QString& directory) {
     if (!snapshot.isEmpty())
         require(dialog.content()->window()->grab().save(snapshot), "save result screenshot");
     assertFooterFits();
-    ResultTranslator translator;
-    require(QApplication::installTranslator(&translator), "install result translator");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(resultScroll, &languageChange);
     flush();
-    require(dialog.result()->title() == QStringLiteral("T: Saved successfully") &&
+    require(dialog.result()->title() == QStringLiteral("保存成功") &&
                 dialog.button("saveContinueEditingButton")->text() ==
-                    QStringLiteral("T: Continue editing") &&
-                dialog.button("saveOpenFolderButton")->text() == QStringLiteral("T: Open folder"),
-            "result and footer must retranslate while visible");
+                    QStringLiteral("继续编辑") &&
+                dialog.button("saveOpenFolderButton")->text() == QStringLiteral("打开文件夹"),
+            "result and footer must keep Chinese labels when visible");
     assertFooterFits();
-    QApplication::removeTranslator(&translator);
-    flush();
     dialog.button("saveContinueEditingButton")->click();
     flush();
     geometry.verify();
     require(!dialog.result()->isVisible() &&
-                dialog.modal->acceptButton()->text() == QStringLiteral("Save") &&
+                dialog.modal->acceptButton()->text() == QStringLiteral("保存") &&
                 dialog.modal->rejectButton()->isVisible() &&
                 child<AdLineEdit>(dialog.content(), "saveFilenameInput")->isEnabled(),
             "Continue editing restores enabled settings and Save/Cancel");
@@ -411,12 +393,12 @@ void resultLifecycle(const QString& directory) {
 }
 
 void wrappedResultActions(const QString& directory) {
-    LongActionTranslator translator;
-    require(QApplication::installTranslator(&translator), "install long action labels");
-    const auto restore = qScopeGuard([&] { QApplication::removeTranslator(&translator); });
     Dialog dialog(directory);
+    setResultActionFontScale(dialog, true);
     child<AdLineEdit>(dialog.content(), "saveFilenameInput")
         ->setText(QStringLiteral("wrapped-actions"));
+    flush();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
     flush();
     StableGeometry geometry{
         dialog.content()->window(), dialog.content(),
@@ -450,14 +432,15 @@ void wrappedResultActions(const QString& directory) {
 }
 
 void resultActionsFollowAvailableWidth(const QString& directory) {
-    LongActionTranslator translator;
-    require(QApplication::installTranslator(&translator), "install responsive action labels");
-    const auto restore = qScopeGuard([&] { QApplication::removeTranslator(&translator); });
     Dialog dialog(directory);
+    setResultActionFontScale(dialog, true);
     child<AdLineEdit>(dialog.content(), "saveFilenameInput")
         ->setText(QStringLiteral("responsive-actions"));
     dialog.save();
     const auto verifyActions = [&] {
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        flush();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
         flush();
         auto* window = dialog.content()->window();
         require(window->screen()->availableGeometry().contains(window->frameGeometry()),
@@ -477,14 +460,14 @@ void resultActionsFollowAvailableWidth(const QString& directory) {
     };
     dialog.modal->setPreferredWidth(680);
     verifyActions();
-    QApplication::removeTranslator(&translator);
+    setResultActionFontScale(dialog, false);
     verifyActions();
-    require(QApplication::installTranslator(&translator), "restore long action labels");
+    setResultActionFontScale(dialog, true);
     verifyActions();
     dialog.button("saveContinueEditingButton")->click();
-    QApplication::removeTranslator(&translator);
     dialog.modal->setPreferredWidth(900);
-    require(QApplication::installTranslator(&translator), "translate hidden result actions");
+    setResultActionFontScale(dialog, true);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
     flush();
     StableGeometry geometry{dialog.content()->window(), dialog.content(),
                             dialog.modal->footerWidget()};
@@ -583,13 +566,13 @@ void resultActions(const QString& directory) {
         require(dialog.events.isEmpty() &&
                     child<QLabel>(dialog.content(), "saveResultError")->isVisible(),
                 "copy failure retains a retryable result");
-        ResultTranslator translator;
-        require(QApplication::installTranslator(&translator), "install action error translator");
+        QEvent languageChange(QEvent::LanguageChange);
+        QApplication::sendEvent(child<QWidget>(dialog.content(), "saveResultScroll"),
+                                &languageChange);
         flush();
         require(child<QLabel>(dialog.content(), "saveResultError")->text() ==
-                    QStringLiteral("T: The saved file no longer exists"),
-                "cached action errors must retranslate");
-        QApplication::removeTranslator(&translator);
+                    QStringLiteral("已保存的文件不存在"),
+                "cached action errors must keep Chinese text on language refresh");
         require(dialog.image.save(path), "restore saved file");
         dialog.button("saveCopyImageFileButton")->click();
         dialog.complete();

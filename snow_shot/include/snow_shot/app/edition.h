@@ -16,8 +16,8 @@ inline constexpr bool isMini = SNOW_SHOT_EDITION_MINI != 0;
 inline constexpr bool qrRecognition = SNOW_SHOT_ENABLE_QR_RECOGNITION != 0;
 
 [[nodiscard]] inline QString productName() {
-    return isMini ? QCoreApplication::translate("EditionMetadata", "Snow Shot Mini")
-                  : QCoreApplication::translate("EditionMetadata", "Snow Shot");
+    return isMini ? QStringLiteral("Snow Shot Mini")
+                  : QStringLiteral("Snow Shot");
 }
 [[nodiscard]] inline QString applicationName() {
     return isMini ? QStringLiteral("snow_shot_mini") : QStringLiteral("snow_shot");

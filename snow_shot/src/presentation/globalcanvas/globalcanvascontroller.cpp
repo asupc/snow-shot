@@ -207,7 +207,7 @@ class GlobalCanvasController::Session final : public QWidget, public SnowCanvasC
             owner.m_platform.setInputTransparent(this, transparent);
             palette->setGlobalCanvasClickThrough(transparent);
             emit owner.errorOccurred(
-                GlobalCanvasController::tr("Could not change canvas click-through"));
+                QStringLiteral("无法切换画布的鼠标穿透状态"));
             return;
         }
         transparent = next;
@@ -334,7 +334,7 @@ class GlobalCanvasController::Session final : public QWidget, public SnowCanvasC
     void laserFailed(const QString& error) {
         setLaserEnabled(false);
         emit owner.errorOccurred(
-            GlobalCanvasController::tr("Could not show the laser pointer: %1").arg(error));
+            QStringLiteral("无法显示激光笔：%1").arg(error));
     }
     void receiveLaserFrame() {
         if (!laserRunning)
@@ -378,7 +378,7 @@ class GlobalCanvasController::Session final : public QWidget, public SnowCanvasC
         if (!laserSource)
             laserSource = owner.m_platform.createEffectsSource();
         if (!laserSource) {
-            laserFailed(GlobalCanvasController::tr("The laser pointer is unavailable"));
+            laserFailed(QStringLiteral("激光笔不可用"));
             return;
         }
         ++laserGeneration;
@@ -466,7 +466,7 @@ class GlobalCanvasController::Session final : public QWidget, public SnowCanvasC
             QTimer::singleShot(0, this, [this]() {
                 if (!owner.m_platform.setInputTransparent(this, transparent))
                     emit owner.errorOccurred(
-                        GlobalCanvasController::tr("Could not change canvas click-through"));
+                        QStringLiteral("无法切换画布的鼠标穿透状态"));
             });
         }
         return result;

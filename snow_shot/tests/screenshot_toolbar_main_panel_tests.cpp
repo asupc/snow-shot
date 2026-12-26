@@ -26,7 +26,6 @@
 #include "antd_icons.h"
 
 #include <QApplication>
-#include <QTranslator>
 #include <QCoreApplication>
 #include <QDir>
 #include <QEvent>
@@ -676,8 +675,8 @@ void actionButtonsRecoverAfterLoading() {
             owner.show();
             palette.show();
             flushEvents();
-            auto* copySource = buttonWithTooltip(palette, QStringLiteral("Copy to clipboard"));
-            auto* saveSource = buttonWithTooltip(palette, QStringLiteral("Save as file"));
+            auto* copySource = buttonWithTooltip(palette, QStringLiteral("复制到剪贴板"));
+            auto* saveSource = buttonWithTooltip(palette, QStringLiteral("保存为文件"));
             require(copySource && saveSource, "editor loading fixture has copy and save actions");
             int copies = 0;
             QObject::connect(&palette, &ScreenshotToolPalette::copyRequested, &palette,
@@ -740,7 +739,7 @@ void cachedToolbarIconsFollowThemeColors() {
     auto* watermarkOpacity =
         toolbar.findChild<QLabel*>(QStringLiteral("screenshotWatermarkOpacityIcon"));
     auto* dragHandle = qobject_cast<QLabel*>(toolbar.dragHandle());
-    auto* copyButton = buttonWithTooltip(toolbar, QStringLiteral("Copy to clipboard"));
+    auto* copyButton = buttonWithTooltip(toolbar, QStringLiteral("复制到剪贴板"));
     require(selectionOpacity != nullptr && watermarkOpacity != nullptr && dragHandle != nullptr &&
                 copyButton != nullptr,
             "theme icon test should expose screenshot toolbar icon controls");
@@ -748,14 +747,14 @@ void cachedToolbarIconsFollowThemeColors() {
     ScreenshotToolPalette recordingToolbar(recordingOptions());
     prepare(recordingToolbar);
     auto* recordStartButton =
-        buttonWithTooltip(recordingToolbar, QStringLiteral("Start recording"));
+        buttonWithTooltip(recordingToolbar, QStringLiteral("开始录制"));
     auto* microphoneButton =
-        buttonWithTooltip(recordingToolbar, QStringLiteral("Record microphone"));
+        buttonWithTooltip(recordingToolbar, QStringLiteral("录制麦克风"));
     auto* systemAudioButton =
-        buttonWithTooltip(recordingToolbar, QStringLiteral("Record system audio"));
-    auto* pauseButton = buttonWithTooltip(recordingToolbar, QStringLiteral("Pause recording"));
+        buttonWithTooltip(recordingToolbar, QStringLiteral("录制系统音频"));
+    auto* pauseButton = buttonWithTooltip(recordingToolbar, QStringLiteral("暂停录制"));
     auto* copyRecordingButton =
-        buttonWithTooltip(recordingToolbar, QStringLiteral("Copy recording"));
+        buttonWithTooltip(recordingToolbar, QStringLiteral("复制录制内容"));
     require(recordStartButton != nullptr && microphoneButton != nullptr &&
                 systemAudioButton != nullptr && pauseButton != nullptr &&
                 copyRecordingButton != nullptr,
@@ -882,7 +881,7 @@ void recordingAudioIconsFollowSettings() {
     prepare(toolbar);
     auto* microphone =
         toolbar.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenRecordingMicrophone"));
-    auto* systemAudio = buttonWithTooltip(toolbar, QStringLiteral("Record system audio"));
+    auto* systemAudio = buttonWithTooltip(toolbar, QStringLiteral("录制系统音频"));
     require(microphone != nullptr && systemAudio != nullptr, "recording audio controls exist");
 
     QImage preview(480, 160, QImage::Format_ARGB32_Premultiplied);
@@ -2067,27 +2066,14 @@ void airDropToolbarRoutingAndLayoutMigration() {
                         content->layout()->indexOf(shareOption) ==
                             content->layout()->indexOf(printOption) + 1,
                     "rendered popup places AirDrop immediately right of Print");
-            class AirDropTranslator final : public QTranslator {
-              public:
-                bool isEmpty() const override {
-                    return false;
-                }
-                QString translate(const char* context, const char* source, const char*,
-                                  int) const override {
-                    if (qstrcmp(context, "ScreenshotToolPalette") == 0 &&
-                        qstrcmp(source, "AirDrop") == 0)
-                        return QStringLiteral("Translated AirDrop");
-                    return {};
-                }
-            } translator;
-            require(QApplication::installTranslator(&translator),
-                    "install AirDrop label translator");
+            QEvent languageChange(QEvent::LanguageChange);
+            QApplication::sendEvent(&palette, &languageChange);
+            QApplication::sendEvent(button, &languageChange);
+            QApplication::sendEvent(shareOption, &languageChange);
             flushEvents();
-            require(button->accessibleName() == QStringLiteral("Translated AirDrop") &&
-                        shareOption->accessibleName() == QStringLiteral("Translated AirDrop"),
-                    "AirDrop source and materialized popup retranslate on LanguageChange");
-            QApplication::removeTranslator(&translator);
-            flushEvents();
+            require(button->accessibleName() == QStringLiteral("隔空投送") &&
+                        shareOption->accessibleName() == QStringLiteral("隔空投送"),
+                    "AirDrop source and materialized popup keep Chinese labels on LanguageChange");
             shareOption->click();
             require(shares == 2 && prints == 0, "popup AirDrop dispatches once");
         }
@@ -2297,27 +2283,13 @@ void speechBubbleReusesShapeControlsWithIndependentStyles() {
     auto* thought = group->button(3);
     require(thought != nullptr && group->buttons().size() == 4,
             "Thought Bubble is the fourth Speech Bubble type after Diamond");
-    require(thought->accessibleName() == QStringLiteral("Thought bubble"),
-            "Thought Bubble has an accessible English label");
-    class BubbleTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (qstrcmp(context, "ScreenshotToolPalette") == 0 &&
-                qstrcmp(source, "Thought bubble") == 0)
-                return QStringLiteral("Translated thought bubble");
-            return {};
-        }
-    } translator;
-    require(QApplication::installTranslator(&translator), "install bubble label translator");
+    require(thought->accessibleName() == QStringLiteral("思考气泡"),
+            "Thought Bubble has an accessible Chinese label");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(&palette, &languageChange);
     flushEvents();
-    require(thought->accessibleName() == QStringLiteral("Translated thought bubble"),
-            "Thought Bubble retranslates on LanguageChange");
-    QApplication::removeTranslator(&translator);
-    flushEvents();
+    require(thought->accessibleName() == QStringLiteral("思考气泡"),
+            "Thought Bubble keeps its Chinese label on LanguageChange");
     auto* radius = row->findChild<adqt::widgets::AdButton*>(
         QStringLiteral("screenshotSelectionCornerRadiusButton"));
     require(radius && radius->isVisible() && radius->isEnabled(),

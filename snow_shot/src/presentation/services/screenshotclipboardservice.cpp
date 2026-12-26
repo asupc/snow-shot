@@ -764,14 +764,12 @@ QString ScreenshotClipboardCommitResult::errorString() const {
     if (succeeded() || superseded)
         return {};
     if (failure == ScreenshotClipboardCommitFailure::Cancelled)
-        return QCoreApplication::translate("ScreenshotClipboardService",
-                                           "The clipboard operation was cancelled");
+        return QStringLiteral("剪贴板操作已取消");
     return writeFailureMessage();
 }
 
 QString ScreenshotClipboardCommitResult::writeFailureMessage() {
-    return QCoreApplication::translate("ScreenshotClipboardService",
-                                       "Failed to write to the clipboard");
+    return QStringLiteral("写入剪贴板失败");
 }
 
 ScreenshotClipboardCommitHandle::ScreenshotClipboardCommitHandle(

@@ -193,29 +193,26 @@ QString captureError() {
         const auto append = [&details](uint32_t issue, const QString& source) {
             switch (issue) {
             case SNOW_RECORDING_AUDIO_INPUT_PERMISSION_DENIED:
-                details.append(QCoreApplication::translate("ScreenRecordingController",
-                                                           "%1 access was denied.")
+                details.append(QStringLiteral("未获准访问%1。")
                                    .arg(source));
                 break;
             case SNOW_RECORDING_AUDIO_INPUT_UNAVAILABLE:
                 details.append(
-                    QCoreApplication::translate("ScreenRecordingController", "%1 is unavailable.")
+                    QStringLiteral("%1不可用。")
                         .arg(source));
                 break;
             case SNOW_RECORDING_AUDIO_INPUT_TIMED_OUT:
-                details.append(QCoreApplication::translate("ScreenRecordingController",
-                                                           "%1 could not start in time.")
+                details.append(QStringLiteral("等待%1启动超时。")
                                    .arg(source));
                 break;
             }
         };
         append(audio.system,
-               QCoreApplication::translate("ScreenRecordingController", "System audio"));
+               QStringLiteral("系统音频"));
         append(audio.microphone,
-               QCoreApplication::translate("ScreenRecordingController", "Microphone"));
+               QStringLiteral("麦克风"));
         if (audio.saved_file_utf8 && *audio.saved_file_utf8)
-            details.append(QCoreApplication::translate("ScreenRecordingController",
-                                                       "Recorded audio was saved to %1.")
+            details.append(QStringLiteral("已将录制的音频保存到 %1。")
                                .arg(QString::fromUtf8(audio.saved_file_utf8)));
         if (!details.isEmpty())
             return details.join(u'\n');
@@ -224,23 +221,17 @@ QString captureError() {
     if (message.contains(recoveryMarker)) {
         const QString path = message.section(recoveryMarker, 1).trimmed();
         if (QFileInfo(path).isFile())
-            return QCoreApplication::translate(
-                       "ScreenRecordingController",
-                       "The recording could not be finalized. Recoverable media was saved to %1.")
+            return QStringLiteral("无法完成录制。可恢复的媒体文件已保存到 %1。")
                 .arg(path);
-        return QCoreApplication::translate(
-                   "ScreenRecordingController",
-                   "The recording could not be finalized. Recoverable media and its timeline "
-                   "were saved in:\n%1\n\nKeep this folder to recover the recording")
+        return QStringLiteral("无法完成录制文件。可恢复的媒体及其时间轴已保存在：\n%1\n\n请保留此文件夹，以便恢复录制内容")
             .arg(path);
     }
     if (message.contains(QStringLiteral("keyboard recording:"))) {
-        return QCoreApplication::translate("ScreenRecordingController",
-                                           "Keyboard recording failed: %1")
+        return QStringLiteral("键盘录制失败：%1")
             .arg(message.section(QStringLiteral("keyboard recording:"), 1).trimmed());
     }
     return message.isEmpty()
-               ? QCoreApplication::translate("ScreenRecordingController", "Unknown recording error")
+               ? QStringLiteral("未知录制错误")
                : message;
 }
 
@@ -671,7 +662,7 @@ struct ScreenRecordingController::Impl {
         SNOW_SHOT_RECORDING_PERF_MILESTONE("open.preview_created");
         uiSession->preview->reportError = [this](const QString& error) {
             showRecordingWarning(QStringLiteral("screen-recording-preview-error"),
-                                 tr("Motion preview unavailable: %1").arg(error));
+                                 QStringLiteral("无法预览动效：%1").arg(error));
         };
         toolbarWindow = uiSession->toolbar.get();
         // Keep the toolbar above the area even when drawing or resizing activates the area.
@@ -1519,7 +1510,7 @@ struct ScreenRecordingController::Impl {
         const auto sources = inputs();
         if (!sources.capturesScreen() && !sources.microphone && !sources.systemAudio) {
             showRecordingModal(
-                tr("Enable the microphone or system audio before starting an M4A recording."),
+                QStringLiteral("请先启用麦克风或系统音频，再开始录制 M4A。"),
                 adqt::widgets::AdModal::Preset::Confirm);
             return StartResult::Unavailable;
         }
@@ -1862,9 +1853,7 @@ struct ScreenRecordingController::Impl {
                         if (result.outputLease)
                             result.outputPath = *result.outputLease;
                         if (result.outputPath.isEmpty()) {
-                            result.failure = QCoreApplication::translate(
-                                "ScreenRecordingController",
-                                "Unable to create the recording directory");
+                            result.failure = QStringLiteral("无法创建录制目录");
                             return result;
                         }
                         if (postProcess) {
@@ -1875,9 +1864,7 @@ struct ScreenRecordingController::Impl {
                                     target.completeBaseName() + QStringLiteral("-source"),
                                     QStringLiteral("mp4"));
                             if (!result.intermediateLease) {
-                                result.failure = QCoreApplication::translate(
-                                    "ScreenRecordingController",
-                                    "Unable to create the recording directory");
+                                result.failure = QStringLiteral("无法创建录制目录");
                                 return result;
                             }
                         }
@@ -2816,8 +2803,7 @@ struct ScreenRecordingController::Impl {
         toolbarExclusionErrorReported = true;
         showRecordingWarning(
             QStringLiteral("recording-toolbar-exclusion-error"),
-            QCoreApplication::translate("ScreenRecordingController",
-                                        "Unable to exclude toolbar controls from recording"));
+            QStringLiteral("无法从录制中排除工具栏控件"));
     }
 
     void pollToolbarExclusions() {
@@ -2898,7 +2884,7 @@ struct ScreenRecordingController::Impl {
                 snow_webcam_destroy);
             if (!webcam) {
                 webcamFailed = true;
-                notifyWebcamError(tr("The webcam could not be initialized"));
+                notifyWebcamError(QStringLiteral("无法初始化摄像头"));
                 return;
             }
         }
@@ -2922,7 +2908,7 @@ struct ScreenRecordingController::Impl {
         if (areaWindow)
             areaWindow->setWebcamOverlay({});
         showRecordingWarning(QStringLiteral("screen-recording-webcam-error"),
-                             tr("Webcam unavailable: %1").arg(error));
+                             QStringLiteral("摄像头不可用：%1").arg(error));
     }
 
 #ifdef Q_OS_MACOS
@@ -3194,8 +3180,8 @@ struct ScreenRecordingController::Impl {
                                      toolbarWindow->setAutoHideBlocked(modal, false);
                              });
         }
-        modal->setWindowTitle(tr("Screen recording"));
-        modal->setText(message.isEmpty() ? tr("The recording operation failed") : message);
+        modal->setWindowTitle(QStringLiteral("屏幕录制"));
+        modal->setText(message.isEmpty() ? QStringLiteral("录制操作失败") : message);
         modal->setStandardButtons(AdModal::StandardButton::Ok);
         QObject::connect(modal, &AdModal::finished, modal, &QObject::deleteLater);
         modal->open();

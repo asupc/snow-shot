@@ -53,8 +53,7 @@ namespace snow_shot::presentation::style_presets {
 [[nodiscard]] const QVector<double>& watermarkFontSizes();
 
 // Shared tooltip pattern for an S/M/L/XL preset: "<pattern> S (30px)".
-[[nodiscard]] ScreenshotToolPaletteTranslationText sizePresetTooltip(const char* pattern, int index,
-                                                                     double value);
+[[nodiscard]] QString sizePresetTooltip(const char* pattern, int index, double value);
 
 } // namespace snow_shot::presentation::style_presets
 

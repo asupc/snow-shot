@@ -40,7 +40,6 @@
 #include <QListView>
 #include <QPainter>
 #include <QLineF>
-#include <QTranslator>
 #include "snow_shot/presentation/screenrecordingcontroller.h"
 #include "snow_shot/presentation/screenrecordingtoolbarwindow.h"
 #include "snow_shot/presentation/screenrecordingareawindow.h"
@@ -447,9 +446,9 @@ int recordingWindowCount() {
     return count;
 }
 
-adqt::widgets::AdButton* recordingToolbarButton(const char* accessibleName) {
+adqt::widgets::AdButton* recordingToolbarButton(const QString& accessibleName) {
     for (auto* button : palette()->mainPanel()->findChildren<adqt::widgets::AdButton*>()) {
-        if (button->accessibleName() == QLatin1String(accessibleName)) {
+        if (button->accessibleName() == accessibleName) {
             return button;
         }
     }
@@ -481,9 +480,9 @@ void stopAndCopyBusyIndicatorsStayOnTheInitiatingControl() {
         controller.open({40, 40, 320, 240});
         controller.startRecording();
         waitForRecording(controller);
-        auto* startButton = recordingToolbarButton("Start recording");
-        auto* stopButton = recordingToolbarButton("Stop recording");
-        auto* copyButton = recordingToolbarButton("Copy recording");
+        auto* startButton = recordingToolbarButton(QStringLiteral("开始录制"));
+        auto* stopButton = recordingToolbarButton(QStringLiteral("停止录制"));
+        auto* copyButton = recordingToolbarButton(QStringLiteral("复制录制内容"));
         require(startButton != nullptr && stopButton != nullptr && copyButton != nullptr,
                 "recording start, stop, and copy controls must exist");
         if (copy) {
@@ -608,7 +607,7 @@ void recordingCanCloseDuringAndAfterFinalization() {
                         joinHeldExport(release, previousExports);
                         waitForIdle(controller);
                     }
-                    auto* closeButton = recordingToolbarButton("Close recording");
+                    auto* closeButton = recordingToolbarButton(QStringLiteral("关闭录制"));
                     require(closeButton && closeButton->isEnabled(),
                             "Close must remain available during and after recording finalization");
                     QPointer<QWidget> toolbar(closeButton->window());
@@ -758,7 +757,7 @@ void recordingDeleteOnCloseTests(const QString& directory) {
                 sessionDestroyGate = release.get_future().share();
                 sessionDestroyEntered = false;
                 if (route == 0) {
-                    recordingToolbarButton("Close recording")->click();
+                    recordingToolbarButton(QStringLiteral("关闭录制"))->click();
                 } else if (route == 1) {
                     require(palette()->activateRecordingShortcut(QStringLiteral("end_recording")),
                             "configured recording Close shortcut must activate");
@@ -943,7 +942,7 @@ void recordingDeleteOnCloseTests(const QString& directory) {
             exportGate = release.get_future().share();
             exportEntered = &entered;
             if (action == 2)
-                recordingToolbarButton("Trim video")->click();
+                recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
             else
                 require(controller.controlAutomation(action == 0 ? QStringLiteral("stop")
                                                                  : QStringLiteral("copy"),
@@ -1226,7 +1225,7 @@ void closeAndStopHaveIndependentUiLifetimes() {
                     "export failure must be reported even after Close");
             if (failure) {
                 require(
-                    errors.lastText.contains(QStringLiteral("Keep this folder")) &&
+                    errors.lastText.contains(QStringLiteral("请保留此文件夹")) &&
                         errors.lastText.contains(QStringLiteral("D:/recordings/recovery")),
                     "failed recovery must show an actionable translated message and media path");
             }
@@ -1950,20 +1949,6 @@ QImage previewTrimImage(QWidget& widget, const QFont& visualFont) {
             apply(it->widget, it->font);
     return image;
 }
-class PreviewTestTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) == "CanvasStatusReadout" &&
-            QByteArray(source) == "Motion preview in progress") {
-            return QStringLiteral("Preview translated");
-        }
-        return {};
-    }
-};
-
 #ifdef Q_OS_MACOS
 void effectsPreviewPhysicalPixels() {
     auto state = std::make_shared<RecordingEffectTestState>();
@@ -2205,7 +2190,7 @@ void effectsPreviewLifecycle() {
     require(readout && readout->message() == CanvasStatusReadout::Message::MotionPreview &&
                 !readout->dismissalTimer()->isActive(),
             "recording motion status must use the shared persistent hint component");
-    require(label->text() == QStringLiteral("Motion preview in progress"),
+    require(label->text() == QStringLiteral("动效预览中"),
             "preview label must use requested text");
     require(label->testAttribute(Qt::WA_TransparentForMouseEvents),
             "readout must not intercept drawing");
@@ -2312,18 +2297,8 @@ void effectsPreviewLifecycle() {
     modal.hide();
     pumpPreview();
     require(state->active, "preview must return when the modal operation ends");
-    PreviewTestTranslator translator;
-    qApp->installTranslator(&translator);
-    QEvent languageChange(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(&area, &languageChange);
-    pumpPreview();
-    require(label->accessibleName() == QStringLiteral("Preview translated"),
-            "visible readout must retranslate");
-    qApp->removeTranslator(&translator);
-    QCoreApplication::sendEvent(&area, &languageChange);
-    pumpPreview();
     CanvasStatusReadout narrow(&area);
-    const QString complete = QStringLiteral("Motion preview in progress");
+    const QString complete = QStringLiteral("动效预览中");
     narrow.setMessage(CanvasStatusReadout::Message::MotionPreview);
     narrow.layoutIn(QRect(0, 0, 80, 28));
     require(narrow.width() <= 64 && narrow.toolTip() == complete &&
@@ -2501,11 +2476,11 @@ void m4aRecordingLifecycle() {
     auto* prompt = area->findChild<QWidget*>(QStringLiteral("screenRecordingStatusPrompt"));
     require(prompt, "the M4A recording region owns the status prompt");
     const auto checkPrompt = [&](bool microphone, bool systemAudio) {
-        const auto expected = QStringLiteral("Format: M4A; %1; %2")
-                                  .arg(microphone ? QStringLiteral("Microphone enabled")
-                                                  : QStringLiteral("Microphone disabled"),
-                                       systemAudio ? QStringLiteral("System audio enabled")
-                                                   : QStringLiteral("System audio disabled"));
+        const auto expected = QStringLiteral("格式：M4A；%1；%2")
+                                  .arg(microphone ? QStringLiteral("麦克风已开启")
+                                                  : QStringLiteral("麦克风已关闭"),
+                                       systemAudio ? QStringLiteral("系统音频已开启")
+                                                   : QStringLiteral("系统音频已关闭"));
         require(prompt->isVisible() && prompt->accessibleName() == expected &&
                     area->recordingRegion() == region &&
                     area->selectionRect().contains(prompt->geometry()),
@@ -2609,9 +2584,9 @@ void m4aRecordingLifecycle() {
         return !automated.automationState().value(QStringLiteral("error")).toString().isEmpty();
     });
     const QString message = automated.automationState().value(QStringLiteral("error")).toString();
-    require(message.contains(QStringLiteral("System audio is unavailable.")) &&
-                message.contains(QStringLiteral("Microphone access was denied.")) &&
-                message.contains(QStringLiteral("Recorded audio was saved to partial.m4a.")),
+    require(message.contains(QStringLiteral("系统音频不可用。")) &&
+                message.contains(QStringLiteral("未获准访问麦克风。")) &&
+                message.contains(QStringLiteral("已将录制的音频保存到 partial.m4a。")),
             "audio failures identify each device and retain the saved recording path");
     audioInputError = false;
     failStartOperation = false;
@@ -2688,14 +2663,14 @@ void recordingStatusPrompts() {
     pumpPreview();
     const QImage microphone = renderPrompt();
     require(prompt->accessibleName() ==
-                    QStringLiteral("Format: MP4; Microphone enabled; System audio disabled") &&
+                    QStringLiteral("格式：MP4；麦克风已开启；系统音频已关闭") &&
                 microphone != disabled,
             "microphone toggles must immediately update the prompt text alternative and icon");
     checkStatusColors(true, true);
     palette()->recordingSystemAudioToggled(true);
     pumpPreview();
     require(prompt->accessibleName() ==
-                    QStringLiteral("Format: MP4; Microphone enabled; System audio enabled") &&
+                    QStringLiteral("格式：MP4；麦克风已开启；系统音频已开启") &&
                 renderPrompt() != microphone,
             "system audio toggles must immediately update the prompt text alternative and icon");
     checkStatusColors(true, false);
@@ -2719,14 +2694,14 @@ void recordingStatusPrompts() {
         palette()->recordingOutputFormatChanged(format);
         const QString label =
             format == QStringLiteral("webp") ? QStringLiteral("WebP") : format.toUpper();
-        require(showsStatus(QStringLiteral("Format: %1; Microphone disabled; System audio disabled")
+        require(showsStatus(QStringLiteral("格式：%1；麦克风已关闭；系统音频已关闭")
                                 .arg(label)),
                 "animated formats must show concise names and disabled audio icons");
         checkStatusColors(false, true);
         checkCentered();
     }
     palette()->recordingOutputFormatChanged(QStringLiteral("mp4"));
-    require(showsStatus(QStringLiteral("Format: MP4; Microphone enabled; System audio enabled")),
+    require(showsStatus(QStringLiteral("格式：MP4；麦克风已开启；系统音频已开启")),
             "switching back to video must restore the selected audio status");
     require(settings.setShowStatusPrompts(false), "disable status prompts in storage");
     pumpPreview();
@@ -2741,24 +2716,6 @@ void recordingStatusPrompts() {
     larger.setPixelSize(24);
     prompt->setFont(larger);
     checkCentered();
-    class PromptTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            return QByteArray(context) == "RecordingStatusPrompt"
-                       ? QStringLiteral("Translated: ") + QString::fromUtf8(source)
-                       : QString();
-        }
-    } translator;
-    require(qApp->installTranslator(&translator), "install prompt translation fixture");
-    pumpPreview();
-    require(prompt->accessibleName().startsWith(QStringLiteral("Translated: Format:")),
-            "visible prompts must retranslate on language change");
-    checkCentered();
-    qApp->removeTranslator(&translator);
     prompt->setFont(area->font());
     pumpPreview();
     if (const QString path = qEnvironmentVariable("SNOW_TEST_RECORDING_STATUS_PREVIEW");
@@ -3660,8 +3617,8 @@ void delayCountdownBlocksTheStartUntilItElapses() {
         const int startsBefore = starts.load();
         palette()->setRecordingStartDelaySeconds(1);
         palette()->recordingStartDelaySecondsChanged(1);
-        auto* startButton = recordingToolbarButton("Start recording");
-        auto* closeButton = recordingToolbarButton("Close recording");
+        auto* startButton = recordingToolbarButton(QStringLiteral("开始录制"));
+        auto* closeButton = recordingToolbarButton(QStringLiteral("关闭录制"));
         require(startButton != nullptr && closeButton != nullptr,
                 "recording start and close controls must exist");
         controller.startRecording();
@@ -5310,31 +5267,14 @@ void recordingSettingsDialog() {
             "real recording preferences inhibit auto-hide even outside the toolbar");
     require(saved.setAutoHideToolbar(false), "restore the auto-hide preference");
 
-    class SettingsTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "ScreenRecordingSettingsDialog" ||
-                QByteArray(context) == "SettingsCatalog")
-                return QStringLiteral("Translated: ") + QString::fromUtf8(source);
-            return {};
-        }
-    } translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "install recording settings translations");
     QCoreApplication::processEvents();
-    require(modal->windowTitle() == QStringLiteral("Translated: Screen recording settings") &&
-                loopField->label() == QStringLiteral("Translated: Loop animated images") &&
+    require(modal->windowTitle() == QStringLiteral("屏幕录制设置") &&
+                loopField->label() == QStringLiteral("循环播放动图") &&
                 loopField->tooltipText() ==
                     snow_shot::presentation::settings::builtInSettingsRegistry()
                         .field(QStringLiteral("screen-recording.loop-animated-images"))
                         ->definition->description.translated(),
-            "open recording preferences must retranslate their title, labels and options");
-    QCoreApplication::removeTranslator(&translator);
-    QCoreApplication::processEvents();
+            "open recording preferences must show their Chinese title, labels and options");
 
     loopSwitch->setChecked(false);
     QCoreApplication::processEvents();
@@ -5458,7 +5398,7 @@ void recordingActionToolbarPreferenceUpdatesOpenWindow() {
                     drawing,
             "an open recording window applies grouped and hidden action preferences immediately");
     controls->setRecordingSession(ScreenshotToolPalette::RecordingSessionStatus::recording());
-    require(group->accessibleName() == QStringLiteral("Stop recording") && duration->isHidden(),
+    require(group->accessibleName() == QStringLiteral("停止录制") && duration->isHidden(),
             "live preferences survive recording state transitions");
     require(toolbarSettings.setLayout(kind, {{}, layout::defaultOrder(kind)}),
             "hide every recording action while its toolbar is open");
@@ -5843,36 +5783,27 @@ void recordingRenderLayout() {
                         "every render action must fit within the footer");
             }
         };
-        const auto verifyLanguages = [&](const QString& phase) {
-            for (const auto* locale : {"en_US", "zh_CN", "zh_TW"}) {
-                QTranslator translator;
-                require(translator.load(QDir(QStringLiteral(SNOW_SHOT_TEST_TRANSLATIONS_DIR))
-                                            .filePath(QStringLiteral("snow_shot_%1.qm")
-                                                          .arg(QString::fromLatin1(locale)))),
-                        "load the complete render dialog catalog");
-                QCoreApplication::installTranslator(&translator);
-                verifyLayout();
-                const QSize size = modal->contentWidget()->window()->size();
-                modal->open();
-                modal->open();
-                verifyLayout();
-                require(modal->contentWidget()->window()->size() == size,
-                        "repeated render dialog refreshes must preserve its fitted size");
-                if (const QString snapshots =
-                        qEnvironmentVariable("SNOW_RECORDING_RENDER_SNAPSHOT_DIR");
-                    !snapshots.isEmpty()) {
-                    QDir().mkpath(snapshots);
-                    const QString name = QStringLiteral("%1-%2-%3.png")
-                                             .arg(phase, QString::fromLatin1(locale))
-                                             .arg(path.contains("Project") ? 1 : 0);
-                    require(modal->contentWidget()->window()->grab().save(
-                                QDir(snapshots).filePath(name)),
-                            "render dialog layout snapshot must save");
-                }
-                QCoreApplication::removeTranslator(&translator);
+        const auto verifyChineseLayout = [&](const QString& phase) {
+            verifyLayout();
+            const QSize size = modal->contentWidget()->window()->size();
+            modal->open();
+            modal->open();
+            verifyLayout();
+            require(modal->contentWidget()->window()->size() == size,
+                    "repeated render dialog refreshes must preserve its fitted size");
+            if (const QString snapshots =
+                    qEnvironmentVariable("SNOW_RECORDING_RENDER_SNAPSHOT_DIR");
+                !snapshots.isEmpty()) {
+                QDir().mkpath(snapshots);
+                const QString name = QStringLiteral("%1-%2-%3.png")
+                                         .arg(phase, QStringLiteral("zh_CN"))
+                                         .arg(path.contains("Project") ? 1 : 0);
+                require(modal->contentWidget()->window()->grab().save(
+                            QDir(snapshots).filePath(name)),
+                        "render dialog layout snapshot must save");
             }
         };
-        verifyLanguages(QStringLiteral("canceled"));
+        verifyChineseLayout(QStringLiteral("canceled"));
         const int retainedHeight = modal->contentWidget()->window()->height();
         modal->footerWidget()
             ->findChild<AdButton*>(QStringLiteral("screenRecordingRenderRetry"))
@@ -5884,7 +5815,7 @@ void recordingRenderLayout() {
                 "retry must shrink the dialog after hiding source details");
         renderState = SNOW_RECORDING_RENDER_STATE_FAILED;
         wait(retained, "render failure must show source details again");
-        verifyLanguages(QStringLiteral("failed"));
+        verifyChineseLayout(QStringLiteral("failed"));
         require(job.release(false), "layout test must keep its source");
         wait([&] { return !modal->isOpen(); }, "layout test must finish source cleanup");
     }
@@ -5903,27 +5834,6 @@ void verifyRecoveryMessage(adqt::widgets::AdModal& modal, const QString& message
     require(containsMessage(message), "the recovery dialog explains the export failure");
     require(diagnostic.isEmpty() || !containsMessage(diagnostic),
             "the recovery dialog keeps backend diagnostics out of its visible text");
-
-    class RecoveryTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            return QByteArrayView(context) == "RecordingRenderDialog"
-                       ? QStringLiteral("Translated: ") + QString::fromUtf8(source)
-                       : QString();
-        }
-    } translator;
-    QCoreApplication::installTranslator(&translator);
-    QEvent languageChange(QEvent::LanguageChange);
-    QApplication::sendEvent(modal.contentWidget(), &languageChange);
-    require(containsMessage(QStringLiteral("Translated: ") + message),
-            "the open recovery dialog retranslates the export failure");
-    QCoreApplication::removeTranslator(&translator);
-    QEvent restoreLanguage(QEvent::LanguageChange);
-    QApplication::sendEvent(modal.contentWidget(), &restoreLanguage);
 }
 
 void recordingEncoderProfiles() {
@@ -6089,24 +5999,9 @@ void recordingPostProcessingLifecycle() {
         require(progress->formattedText() == QStringLiteral("41%") &&
                     controller.automationState().value(QStringLiteral("render_progress")) == 41.75,
                 "render modal must show whole percentages while retaining precise native progress");
-        class RenderTranslator final : public QTranslator {
-          public:
-            bool isEmpty() const override {
-                return false;
-            }
-            QString translate(const char* context, const char* source, const char*,
-                              int) const override {
-                return QByteArray(context) == "RecordingRenderDialog"
-                           ? QStringLiteral("Translated: ") + QString::fromUtf8(source)
-                           : QString();
-            }
-        } translator;
-        QCoreApplication::installTranslator(&translator);
-        QCoreApplication::processEvents();
-        require(modal->windowTitle() == QStringLiteral("Translated: Rendering recording") &&
-                    progress->accessibleName() == QStringLiteral("Translated: Rendering progress"),
-                "open render dialog must retranslate without replacing its progress");
-        QCoreApplication::removeTranslator(&translator);
+        require(modal->windowTitle() == QStringLiteral("渲染录制内容") &&
+                    progress->accessibleName() == QStringLiteral("渲染进度"),
+                "open render dialog shows Chinese title and progress label without replacing its progress");
         QCoreApplication::processEvents();
         const QString snapshots = qEnvironmentVariable("SNOW_RECORDING_RENDER_SNAPSHOT_DIR");
         if (!snapshots.isEmpty()) {
@@ -6703,7 +6598,7 @@ void recordingPostProcessingLifecycle() {
              "failed playback preparation keeps the original reservation");
         auto* modal = job.findChild<AdModal*>(QStringLiteral("screenRecordingRenderModal"));
         require(modal && modal->isOpen(), "show a retryable preparation failure");
-        verifyRecoveryMessage(*modal, QStringLiteral("Unable to start rendering"),
+        verifyRecoveryMessage(*modal, QStringLiteral("无法开始渲染"),
                               QStringLiteral("test backend"));
         require(job.release(false), "release the inaccessible intermediate");
         wait([&] { return !modal->isOpen(); }, "finish playback error cleanup");
@@ -6728,7 +6623,7 @@ void recordingPostProcessingLifecycle() {
         wait([&] { return job.state().actions.testFlag(RecordingExportState::Action::Discard); },
              "failed discard restores the source and its actions");
         failSourceDiscard = false;
-        verifyRecoveryMessage(*modal, QStringLiteral("Unable to discard the source recording"),
+        verifyRecoveryMessage(*modal, QStringLiteral("无法丢弃原始录制文件"),
                               QStringLiteral("test backend"));
         if (const QString snapshots = qEnvironmentVariable("SNOW_RECORDING_RENDER_SNAPSHOT_DIR");
             !snapshots.isEmpty())
@@ -6776,7 +6671,7 @@ void recordingColorSamplingIsConnected(bool nativeDesktop = false) {
     require(tools->activateDrawingShortcut(QStringLiteral("shape")), "activate shape for sampling");
     adqt::widgets::AdColorPicker* picker = nullptr;
     for (auto* candidate : tools->findChildren<adqt::widgets::AdColorPicker*>()) {
-        if (candidate->accessibleName() == QStringLiteral("Stroke color"))
+        if (candidate->accessibleName() == QStringLiteral("描边颜色"))
             picker = candidate;
     }
     require(picker != nullptr, "recording shape stroke picker exists");
@@ -6975,7 +6870,7 @@ void recordingActiveToolsReturnToExportSettings() {
     require(exportButton != nullptr, "recording toggle fixture exposes export settings");
     adqt::widgets::AdButton* selectButton = nullptr;
     for (auto* button : tools->findChildren<adqt::widgets::AdButton*>()) {
-        if (button->toolTip().startsWith(QStringLiteral("Select elements"))) {
+        if (button->toolTip().startsWith(QStringLiteral("选择元素"))) {
             selectButton = button;
             break;
         }
@@ -7265,7 +7160,7 @@ void recordingFolderTests(const QString& directory) {
     const auto expectFolder = [&] { expectDirectory(directory); };
     const auto expectFile = [&](const QString& path) {
         controller.openRecordingFolder();
-        auto* button = recordingToolbarButton("Open recording folder");
+        auto* button = recordingToolbarButton(QStringLiteral("打开录制文件夹"));
         require(button && button->isEnabled(), "the toolbar can open the recording folder");
         button->click();
         require(receiver.directories.isEmpty() && receiver.files == QStringList{path, path},
@@ -7540,7 +7435,7 @@ void recordingBackgroundExports(const QString& directory) {
                 controller.controlAutomation(QStringLiteral("annotations"), annotations, &error) &&
                 controller.controlAutomation(QStringLiteral("undo"), {}, &error),
             "seed a recording with both an annotation and redo history");
-    recordingToolbarButton("Stop recording")->click();
+    recordingToolbarButton(QStringLiteral("停止录制"))->click();
     require(QTest::qWaitFor([&] {
                 return controller.automationState().value(QStringLiteral("state")) ==
                        QStringLiteral("trimming");
@@ -7551,12 +7446,12 @@ void recordingBackgroundExports(const QString& directory) {
     auto* speed = panel->findChild<AdSelect*>(QStringLiteral("screenRecordingTrimSpeed"));
     auto* format = panel->findChild<AdSelect*>(QStringLiteral("screenRecordingTrimFormat"));
     first->setValue(3);
-    recordingToolbarButton("Copy recording")->click();
+    recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
     const QString copyId = taskId();
     first->setValue(7);
     speed->setCurrentValue(150u);
     format->setCurrentValue(QStringLiteral("gif"));
-    recordingToolbarButton("Copy recording")->click();
+    recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
     require(attempts.size() == 1 && attempts[0].plan.first == 3 &&
                 attempts[0].plan.edits.speed_percent == 100 && attempts[0].path.endsWith(u".mp4") &&
                 copyId != taskId() && copyId != fullId &&
@@ -7579,17 +7474,17 @@ void recordingBackgroundExports(const QString& directory) {
         QMetaObject::invokeMethod(picker(), "accept", Qt::DirectConnection);
     };
     first->setValue(9);
-    recordingToolbarButton("Save to file")->click();
+    recordingToolbarButton(QStringLiteral("保存到文件"))->click();
     const auto savePath = QDir(directory).filePath(QStringLiteral("selected.gif"));
     choosePath(savePath);
     require(QTest::qWaitFor([&] { return progress().size() == 4; }),
             "the full export, both copies, and the first Save each have a progress window");
     const auto earlierWindows = progress();
     first->setValue(11);
-    recordingToolbarButton("Save to file")->click();
+    recordingToolbarButton(QStringLiteral("保存到文件"))->click();
     choosePath(savePath);
     require(attempts.size() == 1 && picker() &&
-                picker()->windowTitle() == u"This file is in use by another export",
+                picker()->windowTitle() == u"另一个导出任务正在使用此文件",
             "an occupied explicit destination reopens the picker");
     const auto otherPath = QDir(directory).filePath(QStringLiteral("other.gif"));
     choosePath(otherPath);
@@ -7610,14 +7505,14 @@ void recordingBackgroundExports(const QString& directory) {
             "the second Save opens its own progress window");
     requireRunningProgress(recovery);
     first->setValue(7);
-    recordingToolbarButton("Copy recording")->click();
+    recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
     const auto canceledId = taskId();
     require(controller.controlExportTask(canceledId, QStringLiteral("cancel_render")) &&
                 !controller.controlExportTask(canceledId, QStringLiteral("cancel_render")) &&
                 attempts.size() == 1 &&
                 attempts[0].state->load() == SNOW_RECORDING_RENDER_STATE_RUNNING,
             "targeted queued cancellation starts no encoder and leaves the active Copy running");
-    recordingToolbarButton("Copy recording")->click();
+    recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
     require(taskId() != canceledId && attempts.size() == 1,
             "an identical queued Copy keeps its own submission and filename");
     auto* surface = recovery->contentWidget()->window();
@@ -7853,8 +7748,8 @@ void recordingExportNamingTests(const QString& directory) {
             popup.hide();
             popup.setParent(nullptr);
             desktopWindowNames = {QStringLiteral("Other App"), QStringLiteral("Changed title")};
-            recordingToolbarButton("Trim video")->click();
-            auto* copy = recordingToolbarButton("Copy recording");
+            recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
+            auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
             {
                 QEventLoop ready;
                 const auto isReady = [&] {
@@ -7910,7 +7805,7 @@ void recordingExportNamingTests(const QString& directory) {
                 }
             });
             acceptSave.start(10);
-            exportAndWait([&] { recordingToolbarButton("Save to file")->click(); }, path(4),
+            exportAndWait([&] { recordingToolbarButton(QStringLiteral("保存到文件"))->click(); }, path(4),
                           "cached cropped Save");
             acceptSave.stop();
             requireNaming(copy->isEnabled(), "Save completion restores Copy");
@@ -7944,7 +7839,7 @@ void recordingExportNamingTests(const QString& directory) {
             }
             requireNaming(windowNameLookups == beforeLookups + 1,
                           "trimmed Copy and Save retain the names captured at start");
-            recordingToolbarButton("Close recording")->click();
+            recordingToolbarButton(QStringLiteral("关闭录制"))->click();
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         }
     }
@@ -8085,8 +7980,8 @@ void recordingTrimPlaybackTests(const QString& directory) {
                     &error),
                 "start play/pause fixture");
         waitForRecording(controller);
-        recordingToolbarButton("Trim video")->click();
-        auto* copy = recordingToolbarButton("Copy recording");
+        recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
+        auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
         wait([&] { return copy->isEnabled() && !controller.hasPendingExports(); });
         auto* panel = static_cast<RecordingTrimToolbar*>(palette()->recordingTrimPanel());
         auto* toggle = panel->findChild<adqt::widgets::AdButton*>(
@@ -8097,51 +7992,51 @@ void recordingTrimPlaybackTests(const QString& directory) {
             panel->findChild<adqt::widgets::AdSelect*>(QStringLiteral("screenRecordingTrimSpeed"));
         auto* first = panel->findChild<QSlider*>(QStringLiteral("screenRecordingTrimStart"));
         auto* end = panel->findChild<QSlider*>(QStringLiteral("screenRecordingTrimEnd"));
-        require(toggle->isEnabled() && toggle->toolTip() == QStringLiteral("Pause"),
+        require(toggle->isEnabled() && toggle->toolTip() == QStringLiteral("暂停"),
                 "opening trim autoplays and immediately offers Pause");
         publish(clipBoundaries[7] + 100, true);
         toggle->click();
-        require(clipFirst == 7 && toggle->toolTip() == QStringLiteral("Play"),
+        require(clipFirst == 7 && toggle->toolTip() == QStringLiteral("播放"),
                 "Pause freezes the displayed variable-duration frame");
         const int seeksBeforeSpeed = clipSeekCalls;
         speed->setCurrentValue(125u);
-        require(clipSeekCalls == seeksBeforeSpeed && toggle->toolTip() == QStringLiteral("Play"),
+        require(clipSeekCalls == seeksBeforeSpeed && toggle->toolTip() == QStringLiteral("播放"),
                 "changing speed preserves paused playback without seeking");
         toggle->click();
         require(clipFirst == 7 && clipPreviewSpeed == 125 &&
-                    toggle->toolTip() == QStringLiteral("Pause"),
+                    toggle->toolTip() == QStringLiteral("暂停"),
                 "Play resumes at the paused frame and retains speed");
         speed->setCurrentValue(150u);
-        require(toggle->toolTip() == QStringLiteral("Pause"),
+        require(toggle->toolTip() == QStringLiteral("暂停"),
                 "changing speed also preserves playing state");
         failClipSeek = true;
         toggle->click();
         failClipSeek = false;
-        require(toggle->toolTip() == QStringLiteral("Pause"),
+        require(toggle->toolTip() == QStringLiteral("暂停"),
                 "rejected playback requests do not change the accepted state");
         const int beforeRapid = clipSeekCalls;
         toggle->click();
         toggle->click();
         require(clipSeekCalls == beforeRapid + 2 && clipFirst == 7 &&
-                    toggle->toolTip() == QStringLiteral("Pause"),
+                    toggle->toolTip() == QStringLiteral("暂停"),
                 "rapid clicks alternate immediately before another preview arrives");
         publish(clipBoundaries[25], false, true);
-        require(toggle->toolTip() == QStringLiteral("Pause"),
+        require(toggle->toolTip() == QStringLiteral("暂停"),
                 "stale preview cannot undo a newer playback intent");
         toggle->click();
         require(clipFirst == 7, "stale preview cannot replace the accepted playback position");
         panel->seekRequested(9);
-        require(clipFirst == 9 && toggle->toolTip() == QStringLiteral("Play"),
+        require(clipFirst == 9 && toggle->toolTip() == QStringLiteral("播放"),
                 "timeline scrubbing pauses and updates the next resume position");
         first->setValue(3);
         end->setValue(20);
-        require(clipFirst == 19 && toggle->toolTip() == QStringLiteral("Play"),
+        require(clipFirst == 19 && toggle->toolTip() == QStringLiteral("播放"),
                 "moving the trim end pauses at the final included frame");
         toggle->click();
         require(clipFirst == 19 && clipEnd == 20,
                 "a scrubbed final frame resumes without being mistaken for completion");
         publish(clipBoundaries[20], false);
-        require(toggle->toolTip() == QStringLiteral("Play"),
+        require(toggle->toolTip() == QStringLiteral("播放"),
                 "natural completion changes the action to Play");
         toggle->click();
         require(clipFirst == 3 && clipEnd == 20,
@@ -8149,7 +8044,7 @@ void recordingTrimPlaybackTests(const QString& directory) {
         publish(clipBoundaries[12] + 1, true);
         replay->click();
         require(clipFirst == 3 && clipPreviewSpeed == 150 &&
-                    toggle->toolTip() == QStringLiteral("Pause"),
+                    toggle->toolTip() == QStringLiteral("暂停"),
                 "Replay restarts the selection and retains speed");
         first->setValue(19);
         publish(clipBoundaries[20], false);
@@ -8165,14 +8060,14 @@ void recordingTrimPlaybackTests(const QString& directory) {
                 "the trim preview remains interactive during export");
         clipExportState = SNOW_RECORDING_RENDER_STATE_SUCCEEDED;
         wait([&] { return copy->isEnabled() && !controller.hasPendingExports(); });
-        require(toggle->isEnabled() && toggle->toolTip() == QStringLiteral("Play"),
+        require(toggle->isEnabled() && toggle->toolTip() == QStringLiteral("播放"),
                 "export completion restores paused playback controls");
         toggle->click();
         clipPreviewError = "fixture preview failure";
         wait([&] { return !toggle->isEnabled(); });
         const int failedSeeks = clipSeekCalls;
         panel->playbackToggleRequested();
-        require(toggle->toolTip() == QStringLiteral("Play") && copy->isEnabled() &&
+        require(toggle->toolTip() == QStringLiteral("播放") && copy->isEnabled() &&
                     clipSeekCalls == failedSeeks,
                 "preview failure disables playback while leaving export available");
         // A successful export must not re-enable a failed preview.
@@ -8180,7 +8075,7 @@ void recordingTrimPlaybackTests(const QString& directory) {
         wait([&] { return copy->isEnabled() && !controller.hasPendingExports(); });
         require(!toggle->isEnabled(), "busy-state changes preserve playback failure availability");
         QPointer<RecordingTrimToolbar> retired = panel;
-        recordingToolbarButton("Close recording")->click();
+        recordingToolbarButton(QStringLiteral("关闭录制"))->click();
         if (retired)
             retired->playbackToggleRequested();
         require(!controller.isOpen() && clipSeekCalls == failedSeeks,
@@ -8216,9 +8111,10 @@ void recordingChooseAtExportTests(const QString& directory) {
     const auto choose = QStringLiteral("choose_at_export");
     const QPoint previousCursor = QCursor::pos();
     const auto restoreCursor = qScopeGuard([&] { QCursor::setPos(previousCursor); });
-    for (const auto* action : {"Stop recording", "Copy recording", "Save to file"}) {
-        const bool stop = QLatin1String(action) == u"Stop recording";
-        const bool postProcessing = QLatin1String(action) == u"Save to file";
+    for (const QString& action :
+         {QStringLiteral("停止录制"), QStringLiteral("复制录制内容"), QStringLiteral("保存到文件")}) {
+        const bool stop = action == QStringLiteral("停止录制");
+        const bool postProcessing = action == QStringLiteral("保存到文件");
         require(settings.setPostProcessingEnabled(postProcessing), "choose the recording pipeline");
         ScreenRecordingController controller(testEffectsSource);
         controller.open(region);
@@ -8228,9 +8124,9 @@ void recordingChooseAtExportTests(const QString& directory) {
             controls->findChild<AdSelect*>(QStringLiteral("screenRecordingOutputFormat"));
         auto* prompt = area->findChild<QWidget*>(QStringLiteral("screenRecordingStatusPrompt"));
         captureFormat->setCurrentValue(choose);
-        require(captureFormat->currentText() == u"Choose at export" &&
+        require(captureFormat->currentText() == QStringLiteral("导出时选择") &&
                     settings.outputFormat() == choose && prompt && prompt->isVisible() &&
-                    prompt->accessibleName().contains(u"Choose at export"),
+                    prompt->accessibleName().contains(QStringLiteral("导出时选择")),
                 "the capture toolbar and recording-area indicator display the saved mode");
         controller.startRecording();
         waitForRecording(controller);
@@ -8250,8 +8146,8 @@ void recordingChooseAtExportTests(const QString& directory) {
         QApplication::clipboard()->setText(QStringLiteral("before editing"));
         recordingToolbarButton(action)->click();
         require(recordingStopRequested, "each recording action finalizes capture immediately");
-        auto* copy = recordingToolbarButton("Copy recording");
-        auto* save = recordingToolbarButton("Save to file");
+        auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
+        auto* save = recordingToolbarButton(QStringLiteral("保存到文件"));
         require(QTest::qWaitFor([&] {
                     return controller.automationState().value(QStringLiteral("state")) ==
                                QStringLiteral("trimming") &&
@@ -8364,14 +8260,14 @@ void recordingChooseAtExportTests(const QString& directory) {
                         "animations disable audio controls and keep video visible");
             }
             const QString original = clipPath;
-            recordingToolbarButton("Close recording")->click();
+            recordingToolbarButton(QStringLiteral("关闭录制"))->click();
             require(!controller.isOpen() && QFileInfo::exists(original) &&
                         clipExports == finalExports && settings.lastTrimExportFormat() == u"webp",
                     "leaving trim retains the finalized MP4 and format preference");
         } else {
             format->setCurrentValue(QStringLiteral("m4a"));
             require(area->audioOnly() && prompt->isVisible() &&
-                        prompt->accessibleName().startsWith(u"Format: M4A") && volume->isEnabled(),
+                        prompt->accessibleName().startsWith(QStringLiteral("格式：M4A")) && volume->isEnabled(),
                     "M4A presents the audio-only trim message even for silent captures");
             const QPoint point = volume->rect().center();
             const QPoint global = volume->mapToGlobal(point);
@@ -8403,7 +8299,7 @@ void recordingChooseAtExportTests(const QString& directory) {
                 content->findChild<QLabel*>(QStringLiteral("screenshotNumericSliderLabel"));
             auto* slider = volumeSlider();
             require(content->objectName() == u"screenshotNumericSliderRow" && label &&
-                        label->text() == u"Audio volume" &&
+                        label->text() == QStringLiteral("音量") &&
                         popover->placement() == AdPopover::Placement::Bottom &&
                         !popover->arrowVisible() && slider && slider->minimum() == 0 &&
                         slider->maximum() == 200 && slider->value() == 100,
@@ -8493,7 +8389,7 @@ void recordingChooseAtExportTests(const QString& directory) {
                         [&] { return copy->isEnabled() && copiedPath().endsWith(u".webp"); }) &&
                         clipExports == savedExports,
                     "Copy reuses the published animation export");
-            recordingToolbarButton("Close recording")->click();
+            recordingToolbarButton(QStringLiteral("关闭录制"))->click();
         }
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
@@ -8523,14 +8419,14 @@ void recordingChooseAtExportRetriesAfterFailedStop() {
     ErrorObserver errors(&controller);
     qApp->installEventFilter(&errors);
     controller.open(QRect(80, 80, 320, 240));
-    auto* startButton = recordingToolbarButton("Start recording");
+    auto* startButton = recordingToolbarButton(QStringLiteral("开始录制"));
     require(startButton && startButton->isEnabled(), "Start is initially enabled");
     startButton->click();
     waitForRecording(controller);
     {
         const auto clearFailure = qScopeGuard([] { failExport = false; });
         failExport = true;
-        recordingToolbarButton("Stop recording")->click();
+        recordingToolbarButton(QStringLiteral("停止录制"))->click();
         require(QTest::qWaitFor([&] { return errors.shown == 1; }),
                 "a failed Stop reports one error");
     }
@@ -8541,7 +8437,7 @@ void recordingChooseAtExportRetriesAfterFailedStop() {
             "a failed Stop restores the capture controls in the same window");
     startButton->click();
     waitForRecording(controller);
-    recordingToolbarButton("Close recording")->click();
+    recordingToolbarButton(QStringLiteral("关闭录制"))->click();
     waitForIdle(controller);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
@@ -8563,7 +8459,7 @@ void recordingNativeSavePanel(const QString& directory) {
             "start a recording for the native save panel");
     waitForRecording(controller);
     auto* area = recordingAreaWindow();
-    auto* save = recordingToolbarButton("Save to file");
+    auto* save = recordingToolbarButton(QStringLiteral("保存到文件"));
     auto* toolbar = save->window();
     save->click();
     require(QTest::qWaitFor([&] { return macosFinishRecordingSavePanel(area, toolbar, false); }),
@@ -8580,7 +8476,7 @@ void recordingNativeSavePanel(const QString& directory) {
     QFile saved(destination);
     require(saved.open(QIODevice::ReadOnly) && saved.readAll() == QByteArray("finalized recording"),
             "the selected file contains the original recording");
-    recordingToolbarButton("Close recording")->click();
+    recordingToolbarButton(QStringLiteral("关闭录制"))->click();
 }
 #endif
 
@@ -8683,12 +8579,12 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
     auto* playPause =
         range.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenRecordingTrimPlayPause"));
     require(playPause && playPause->iconRef() == adqt::icons::antd::outlined::PlayCircle() &&
-                playPause->toolTip() == QStringLiteral("Play") &&
+                playPause->toolTip() == QStringLiteral("播放") &&
                 playPause->accessibleName() == playPause->toolTip(),
             "paused trim offers the Ant Design Play Circle action");
     range.setPlaying(true);
     require(playPause->iconRef() == adqt::icons::antd::outlined::PauseCircle() &&
-                playPause->toolTip() == QStringLiteral("Pause") &&
+                playPause->toolTip() == QStringLiteral("暂停") &&
                 playPause->accessibleName() == playPause->toolTip(),
             "playing trim offers the matching Pause Circle action");
     int toggleRequests = 0;
@@ -8967,37 +8863,26 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
     visualHost.hide();
     range.commitControlScale({});
     ThemeManager::instance().setThemeMode(previousTheme);
-    class TrimTranslator final : public QTranslator {
-      public:
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "RecordingTrimToolbar")
-                return QStringLiteral("Translated ") + QString::fromUtf8(source);
-            return {};
-        }
-    } translator;
-    QCoreApplication::installTranslator(&translator);
     QEvent languageChange(QEvent::LanguageChange);
     QApplication::sendEvent(&range, &languageChange);
-    require(playPause->toolTip() == QStringLiteral("Translated Play") &&
+    require(playPause->toolTip() == QStringLiteral("播放") &&
                 playPause->accessibleName() == playPause->toolTip(),
-            "Play tooltip and accessible name retranslate live");
+            "Play tooltip and accessible name use Chinese copy");
     range.setPlaying(true);
-    require(playPause->toolTip() == QStringLiteral("Translated Pause") &&
+    require(playPause->toolTip() == QStringLiteral("暂停") &&
                 playPause->accessibleName() == playPause->toolTip(),
-            "Pause tooltip and accessible name use the active language");
-    require(first->accessibleName() == QStringLiteral("Translated Trim start") &&
+            "Pause tooltip and accessible name use Chinese copy");
+    require(first->accessibleName() == QStringLiteral("裁剪起点") &&
                 range.findChild<adqt::widgets::AdButton*>()->toolTip() ==
-                    QStringLiteral("Translated Replay"),
-            "trim accessibility and Replay retranslate live");
-    require(first->toolTip().startsWith(QStringLiteral("Translated Trim start\n")),
-            "timecode tooltips retranslate alongside the trim handle names");
-    require(speed->accessibleName() == QStringLiteral("Translated Speed") &&
-                speed->toolTip() == QStringLiteral("Translated Playback and export speed") &&
+                    QStringLiteral("重播"),
+            "trim accessibility and Replay use Chinese labels");
+    require(first->toolTip().startsWith(QStringLiteral("裁剪起点\n")),
+            "timecode tooltips keep the Chinese trim handle name prefix");
+    require(speed->accessibleName() == QStringLiteral("速度") &&
+                speed->toolTip() == QStringLiteral("播放和导出速度") &&
                 speed->accessibleDescription() == speed->toolTip() && range.speedPercent() == 175 &&
-                speed->currentText() == QStringLiteral("Translated 1.75x"),
-            "speed accessibility and labels retranslate without changing the rate");
-    QCoreApplication::removeTranslator(&translator);
+                speed->currentText() == QStringLiteral("1.75x"),
+            "speed accessibility and labels use Chinese copy without changing the rate");
     recordingTrimPlaybackTests(directory);
     for (bool postProcessing : {false, true}) {
         ScreenRecordingController controller(testEffectsSource);
@@ -9011,9 +8896,9 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
                                            &error),
                 "start variable-speed trim fixture");
         waitForRecording(controller);
-        recordingToolbarButton("Trim video")->click();
-        auto* copy = recordingToolbarButton("Copy recording");
-        auto* close = recordingToolbarButton("Close recording");
+        recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
+        auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
+        auto* close = recordingToolbarButton(QStringLiteral("关闭录制"));
         wait([&] { return copy->isEnabled() && !controller.hasPendingExports(); });
         auto* speedSelect = palette()->findChild<adqt::widgets::AdSelect*>(
             QStringLiteral("screenRecordingTrimSpeed"));
@@ -9245,10 +9130,10 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
             waitForRecording(controller);
             require(captureActivity == QVector<bool>{true},
                     "recording suppresses floating surfaces before entering trim");
-            auto* close = recordingToolbarButton("Close recording");
-            auto* trim = recordingToolbarButton("Trim video");
-            auto* save = recordingToolbarButton("Save to file");
-            auto* copy = recordingToolbarButton("Copy recording");
+            auto* close = recordingToolbarButton(QStringLiteral("关闭录制"));
+            auto* trim = recordingToolbarButton(QStringLiteral("裁剪视频"));
+            auto* save = recordingToolbarButton(QStringLiteral("保存到文件"));
+            auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
             require(close && trim && save && copy && close->x() < trim->x() &&
                         trim->x() < save->x() && save->x() < copy->x(),
                     "main toolbar ends with Close, Trim, Save, Copy");
@@ -9445,31 +9330,11 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
             auto* cancel = cropModal->footerWidget()->findChild<adqt::widgets::AdButton*>(
                 QStringLiteral("screenRecordingRenderCancel"));
             require(cropProgress && cancel &&
-                        cropModal->windowTitle() == QStringLiteral("Rendering recording") &&
-                        cropProgress->accessibleName() == QStringLiteral("Rendering progress"),
+                        cropModal->windowTitle() == QStringLiteral("渲染录制内容") &&
+                        cropProgress->accessibleName() == QStringLiteral("渲染进度") &&
+                        cancel->text() == QStringLiteral("取消"),
                     "crop export uses the shared rendering modal and accessible copy");
             wait([&] { return cropProgress->percent() == 41; });
-            class CropRenderTranslator final : public QTranslator {
-              public:
-                bool isEmpty() const override {
-                    return false;
-                }
-                QString translate(const char* context, const char* source, const char*,
-                                  int) const override {
-                    return QByteArray(context) == "RecordingRenderDialog"
-                               ? QStringLiteral("Translated ") + QString::fromUtf8(source)
-                               : QString();
-                }
-            } cropTranslator;
-            QCoreApplication::installTranslator(&cropTranslator);
-            QEvent cropLanguageChange(QEvent::LanguageChange);
-            QApplication::sendEvent(cropModal->contentWidget(), &cropLanguageChange);
-            require(cropModal->windowTitle() == QStringLiteral("Translated Rendering recording") &&
-                        cancel->text() == QStringLiteral("Translated Cancel") &&
-                        cropProgress->accessibleName() ==
-                            QStringLiteral("Translated Rendering progress"),
-                    "crop export retranslates from the shared rendering context");
-            QCoreApplication::removeTranslator(&cropTranslator);
             cancel->click();
             require(!cancel->isEnabled(), "cancel disables repeated cancellation immediately");
             wait([&] { return copy->isEnabled() && !controller.hasPendingExports(); });
@@ -9506,12 +9371,12 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
                         {{QStringLiteral("post_processing"), postProcessing}}, &error),
                     "start crop exit fixture");
             waitForRecording(controller);
-            auto* trim = recordingToolbarButton("Trim video");
+            auto* trim = recordingToolbarButton(QStringLiteral("裁剪视频"));
             trim->click();
             wait([&] { return trim->isEnabled(); });
             require(captureActivity == QVector<bool>({true, false}),
                     "trim playback keeps floating surfaces available");
-            auto* start = recordingToolbarButton("Start recording");
+            auto* start = recordingToolbarButton(QStringLiteral("开始录制"));
             QPointer<QSlider> timeline =
                 palette()->findChild<QSlider*>(QStringLiteral("screenRecordingTrimStart"));
             require(start && start->isEnabled(), "crop editor allows starting a new recording");
@@ -9530,7 +9395,7 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
                         "leaving crop restores drawing controls");
             }
             require(!timeline || !timeline->isVisible(), "leaving crop hides the timeline");
-            recordingToolbarButton("Close recording")->click();
+            recordingToolbarButton(QStringLiteral("关闭录制"))->click();
             wait([&] { return !controller.isRecording(); });
             QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
             require(captureActivity == (restart ? QVector<bool>({true, false, true, false})
@@ -9552,7 +9417,7 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
                                            &error),
                 "start detached trim export fixture");
         waitForRecording(controller);
-        recordingToolbarButton("Trim video")->click();
+        recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
         wait([&] {
             return controller.automationState().value(QStringLiteral("state")) ==
                        QStringLiteral("trimming") &&
@@ -9560,14 +9425,14 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
         });
         palette()->findChild<QSlider*>(QStringLiteral("screenRecordingTrimStart"))->setValue(5);
         clipExportState = SNOW_RECORDING_RENDER_STATE_RUNNING;
-        recordingToolbarButton("Copy recording")->click();
+        recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
         require(notificationPaths.isEmpty(),
                 "pending detached export has no completion notification");
         std::promise<void> releaseClipDestroy;
         clipDestroyGate = releaseClipDestroy.get_future().share();
         clipDestroyEntered = false;
         const int oldClips = clipDestroys.load();
-        recordingToolbarButton("Close recording")->click();
+        recordingToolbarButton(QStringLiteral("关闭录制"))->click();
         require(!controller.isOpen(), "recording windows close while trimmed export continues");
         clipExportState = SNOW_RECORDING_RENDER_STATE_SUCCEEDED;
         wait([&] { return notificationPaths.size() == 1; });
@@ -9598,10 +9463,10 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
         exportEntered = &entered;
         const int beforeRenders = renderStarts, beforeOpens = clipOpens,
                   beforeDiscards = sourceDiscards, beforeSessions = destroyedSessions;
-        recordingToolbarButton("Trim video")->click();
+        recordingToolbarButton(QStringLiteral("裁剪视频"))->click();
         require(reached.wait_for(std::chrono::seconds(2)) == std::future_status::ready,
                 "trim finalization reaches its worker barrier");
-        recordingToolbarButton("Close recording")->click();
+        recordingToolbarButton(QStringLiteral("关闭录制"))->click();
         require(!controller.isOpen(), "Close stays responsive during trim preparation");
         require(captureActivity == QVector<bool>({true, false}),
                 "closing during trim preparation leaves floating surfaces available");
@@ -9630,9 +9495,9 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
                                            {{QStringLiteral("path"), original}}, &error),
                 "start isolated trim Save fixture");
         waitForRecording(controller);
-        auto* save = recordingToolbarButton("Save to file");
-        auto* copy = recordingToolbarButton("Copy recording");
-        auto* trim = recordingToolbarButton("Trim video");
+        auto* save = recordingToolbarButton(QStringLiteral("保存到文件"));
+        auto* copy = recordingToolbarButton(QStringLiteral("复制录制内容"));
+        auto* trim = recordingToolbarButton(QStringLiteral("裁剪视频"));
         trim->click();
         wait([&] { return save->isEnabled(); });
         QFile originalFile(original);
@@ -9692,7 +9557,7 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
         clipExportState = SNOW_RECORDING_RENDER_STATE_RUNNING;
         const QString detachedSave = selectSavePath(QStringLiteral("detached-save"));
         require(!QFileInfo::exists(detachedSave), "an in-flight Save has yet to publish its file");
-        recordingToolbarButton("Close recording")->click();
+        recordingToolbarButton(QStringLiteral("关闭录制"))->click();
         require(!controller.isOpen() && !QFileInfo::exists(detachedSave),
                 "closing the windows leaves the Save running in the background");
         clipExportState = SNOW_RECORDING_RENDER_STATE_SUCCEEDED;
@@ -9711,7 +9576,7 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
     require(controller.startAutomation(QRect(80, 80, 320, 240), {}, &error), "start Save fixture");
     waitForRecording(controller);
     // Save first stops the recording and opens the trim editor asynchronously.
-    recordingToolbarButton("Save to file")->click();
+    recordingToolbarButton(QStringLiteral("保存到文件"))->click();
     QPointer<QFileDialog> firstDialog;
     wait([&] {
         for (auto* widget : QApplication::topLevelWidgets()) {
@@ -9728,8 +9593,8 @@ void recordingTrimmingTests(const QString& directory, bool uiOnly = false) {
             "canceling Save preserves a stopped recording in the editor");
     const int beforeExports = clipExports;
     const QPointer<QFileDialog> closedDialog =
-        openSaveDialog(recordingToolbarButton("Save to file"));
-    recordingToolbarButton("Copy recording")->click();
+        openSaveDialog(recordingToolbarButton(QStringLiteral("保存到文件")));
+    recordingToolbarButton(QStringLiteral("复制录制内容"))->click();
     require(clipExports == beforeExports, "the open Save chooser reserves the export action");
     require(controller.controlAutomation(QStringLiteral("close"), {}, &error),
             "Close retires the editor while Save is visible");
@@ -11824,38 +11689,23 @@ template <typename Application> int runRecordingControllerTests(Application& app
         return 0;
     }
     if (app.arguments().contains(QStringLiteral("--effects-preview-only"))) {
-        class KeyTranslator : public QTranslator {
-          public:
-            bool isEmpty() const override {
-                return false;
-            }
-            QString translate(const char* context, const char*, const char*, int) const override {
-                return QByteArray(context) == "RecordingKeyboard" ? QStringLiteral("translated")
-                                                                  : QString();
-            }
-        } translator;
         const RecordingKeyboardLabels original(true);
         for (const auto& entry : original.entries) {
             if (entry.key_code >= 0x200 && entry.key_code <= 0x204) {
-                const char* expected[] = {"Left", "Right", "Middle", "Button 4", "Button 5"};
+                const char* expected[] = {"左键", "右键", "中键", "按键 4", "按键 5"};
                 require(QByteArray(reinterpret_cast<const char*>(entry.utf8), entry.utf8_len) ==
                             expected[entry.key_code - 0x200],
-                        "mouse icon labels must use compact button names");
+                        "mouse icon labels must use compact Chinese button names");
             }
         }
-        require(app.installTranslator(&translator), "key translator must install");
-        const RecordingKeyboardLabels localized(true);
-        require(localized.text == original.text,
-                "all key legends must ignore application language");
-        require(localized.text.contains(QByteArray("Backspace")) &&
-                    localized.text.contains(QByteArray("Num 0")),
-                "key legends must use English names");
-        for (const auto& entry : localized.entries) {
+        require(original.text.contains(QByteArray("Backspace")) &&
+                    original.text.contains(QByteArray("Num 0")),
+                "non-mouse key legends keep their fixed key names");
+        for (const auto& entry : original.entries) {
             require(entry.key_code != 0x5B && entry.key_code != 0x5C &&
                         (entry.key_code < 0xA0 || entry.key_code > 0xA5),
                     "physical modifier legends must be resolved from native side and AltGr state");
         }
-        app.removeTranslator(&translator);
         recordingKeyboardFontFollowsApplication();
         playbackPreviewAtZero();
         effectsPreviewLifecycle();

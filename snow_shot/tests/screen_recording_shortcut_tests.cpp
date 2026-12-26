@@ -253,8 +253,8 @@ void recordingSelectionEditsAnnotationsAndPreservesPassThrough() {
         }
         return static_cast<adqt::widgets::AdButton*>(nullptr);
     };
-    auto* select = findButton(QStringLiteral("Select elements"));
-    auto* settings = findButton(QStringLiteral("Export settings"));
+    auto* select = findButton(QStringLiteral("选择元素"));
+    auto* settings = findButton(QStringLiteral("导出设置"));
     require(select != nullptr && settings != nullptr && select->isVisible(),
             "the recording toolbar must expose Select elements");
     QLayout* layout = palette.mainPanel()->layout();
@@ -358,8 +358,8 @@ void recordingSelectionEditsAnnotationsAndPreservesPassThrough() {
                 SnowCanvasStyleToolbarSource::SelectedRectangle,
             "Select must select an existing recording annotation");
     palette.prepareForDisplay();
-    auto* duplicate = findButton(QStringLiteral("Copy selected elements"));
-    auto* remove = findButton(QStringLiteral("Delete selected elements"));
+    auto* duplicate = findButton(QStringLiteral("复制选中元素"));
+    auto* remove = findButton(QStringLiteral("删除选中元素"));
     require(duplicate != nullptr && remove != nullptr && duplicate->isEnabled() &&
                 remove->isEnabled(),
             "selection actions must become available for a selected annotation");
@@ -545,7 +545,7 @@ void recordingControlShortcutsFollowButtonsAndSettings() {
         }
         return static_cast<adqt::widgets::AdButton*>(nullptr);
     };
-    auto* exportButton = findButton(QStringLiteral("Stop recording"));
+    auto* exportButton = findButton(QStringLiteral("停止录制"));
     const QString originalExportDisplay = snow_shot::presentation::formatShortcutDisplayText(
         snow_shot::shortcuts::bindingFromPortableText(QStringLiteral("Ctrl+E")));
     require(exportButton != nullptr && exportButton->toolTip().contains(originalExportDisplay),
@@ -569,7 +569,7 @@ void recordingControlShortcutsFollowButtonsAndSettings() {
             "recording shortcut may be cleared");
     focus(toolbar);
     press(toolbar, Qt::Key_F12);
-    require(exports == 4 && exportButton->toolTip() == QStringLiteral("Stop recording"),
+    require(exports == 4 && exportButton->toolTip() == QStringLiteral("停止录制"),
             "cleared shortcuts must remove bindings and hints");
     require(settings.setShortcuts(QStringLiteral("export"), {QStringLiteral("F11")}) &&
                 snow_shot::storage::DrawingShortcutSettings().setArrow({QStringLiteral("F11")}),

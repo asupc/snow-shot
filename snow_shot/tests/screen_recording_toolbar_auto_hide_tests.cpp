@@ -25,7 +25,6 @@
 #include <QScopeGuard>
 #include <QScreen>
 #include <QTimer>
-#include <QTranslator>
 
 #include <cstdlib>
 #include <iostream>
@@ -514,33 +513,9 @@ void defaultOffAndLifecycle() {
                 fixture.control()->focusPolicy() == Qt::NoFocus &&
                 fixture.control()->testAttribute(Qt::WA_ShowWithoutActivating),
             "the collapsed control must sit at its edge and avoid taking keyboard focus");
-    const QString originalName = fixture.control()->accessibleName();
-    const QString originalTooltip = fixture.control()->toolTip();
-    class EdgeControlTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == "ScreenRecordingToolbarWindow")
-                return QStringLiteral("Translated: ") + QString::fromUtf8(source);
-            return {};
-        }
-    } translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "install recording edge-control translations");
-    pump();
-    require(fixture.control()->accessibleName() ==
-                    QStringLiteral("Translated: Show recording toolbar") &&
-                fixture.control()->toolTip() ==
-                    QStringLiteral("Translated: Show recording toolbar"),
-            "an existing edge control must retranslate its accessible name and tooltip");
-    QCoreApplication::removeTranslator(&translator);
-    pump();
-    require(fixture.control()->accessibleName() == originalName &&
-                fixture.control()->toolTip() == originalTooltip,
-            "removing edge-control translations must restore the current application language");
+    require(fixture.control()->accessibleName() == QStringLiteral("显示屏幕录制工具栏") &&
+                fixture.control()->toolTip() == QStringLiteral("显示屏幕录制工具栏"),
+            "the collapsed edge control uses Chinese accessible name and tooltip");
     require(storage::RecordingSettings().setAutoHideToolbar(false), "disable a collapsed toolbar");
     require(fixture.toolbar.isVisible() && !fixture.control()->isVisible() &&
                 fixture.toolbar.contentPosition() == fixture.positionWithinBounds(content),
@@ -909,8 +884,8 @@ void renderScreenRecordingToolbarAutoHidePreviews() {
                                                              {QStringLiteral("duration")},
                                                              {QStringLiteral("microphone")}})),
             "prepare compact recording toolbar visual-review fixtures");
-    const QString outputDirectory = QDir(QString::fromUtf8(SNOW_SHOT_TEST_TRANSLATIONS_DIR))
-                                        .filePath(QStringLiteral("toolbar-auto-hide-artifacts"));
+    const QString outputDirectory =
+        QDir::temp().filePath(QStringLiteral("snow-shot-toolbar-auto-hide-artifacts"));
     require(QDir().mkpath(outputDirectory), "create recording toolbar visual-review directory");
     const QDir directory(outputDirectory);
     constexpr int groupWidth = 156;

@@ -64,8 +64,8 @@ SectionHeaderWidget::SectionHeaderWidget(
     headerLayout->addStretch(0);
 
     m_resetButton->setObjectName(QStringLiteral("sectionResetButton"));
-    m_resetButton->setToolTip(tr("Reset"));
-    m_resetButton->setAccessibleName(tr("Reset"));
+    m_resetButton->setToolTip(QStringLiteral("重置"));
+    m_resetButton->setAccessibleName(QStringLiteral("重置"));
     headerLayout->addWidget(m_resetButton);
 
     m_resetPopconfirm->setObjectName(QStringLiteral("sectionResetPopconfirm"));
@@ -142,18 +142,18 @@ void SectionHeaderWidget::changeEvent(QEvent* event) {
 
 void SectionHeaderWidget::retranslateUi() {
     const QString actionText =
-        m_trailingAction == TrailingAction::Refresh ? tr("Refresh") : tr("Reset");
+        m_trailingAction == TrailingAction::Refresh ? QStringLiteral("刷新") : QStringLiteral("重置");
     m_resetButton->setToolTip(actionText);
     m_resetButton->setAccessibleName(actionText);
     const QString expansionText =
-        m_expandButton->isChecked() ? tr("Collapse %1").arg(m_title) : tr("Expand %1").arg(m_title);
+        m_expandButton->isChecked() ? QStringLiteral("收起%1").arg(m_title) : QStringLiteral("展开%1").arg(m_title);
     m_expandButton->setAccessibleName(expansionText);
     m_expandButton->setToolTip(expansionText);
     updateResetConfirmationText();
 }
 
 void SectionHeaderWidget::updateResetConfirmationText() {
-    m_resetPopconfirm->setText(tr("Reset \"%1\" to default settings?").arg(m_title));
+    m_resetPopconfirm->setText(QStringLiteral("确定重置\"%1\"为默认设置吗？").arg(m_title));
 }
 
 void SectionHeaderWidget::paintEvent(QPaintEvent* event) {

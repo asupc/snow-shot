@@ -133,36 +133,36 @@ constexpr int kRecordingSettingsColorPickerWidth = 154;
 constexpr int kMouseEffectsFrameRateMinimum = 30;
 constexpr int kMouseEffectsFrameRateMaximum = 120;
 [[maybe_unused]] constexpr const char* kScreenshotToolPaletteTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Print"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Auto mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Fill regions"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Show cursor"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Cursor data is unavailable for this screenshot"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Recapture"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Hide selection toolbar"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Gaussian blur"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Grayscale"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Inversion"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Emboss"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brightness"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Smart erase"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic intensity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Adjust mosaic intensity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Opacity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Adjust opacity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle highlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Vertical scrolling"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Horizontal scrolling"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Straight arrow"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Curved arrow"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Elbow arrow"),
+    "打印",
+    "画笔马赛克",
+    "矩形马赛克",
+    "自动马赛克",
+    "填充区域",
+    "显示光标",
+    "此截图没有可用的光标数据",
+    "重新截图",
+    "隐藏选区工具栏",
+    "马赛克类型",
+    "马赛克",
+    "高斯模糊",
+    "灰度",
+    "反相",
+    "浮雕",
+    "亮度",
+    "智能擦除",
+    "纯色填充",
+    "填充颜色",
+    "填充颜色 %1",
+    "马赛克强度",
+    "调整马赛克强度",
+    "不透明度",
+    "调整不透明度",
+    "矩形高亮",
+    "垂直滚动",
+    "水平滚动",
+    "直线箭头",
+    "曲线箭头",
+    "折线箭头",
 };
 
 namespace outlined_icons = adqt::icons::antd::outlined;
@@ -172,80 +172,80 @@ namespace toolbar_layout = snow_shot::presentation::toolbar_layout;
 
 constexpr int TOOLBAR_ITEM_SPACING = 8;
 [[maybe_unused]] constexpr const char* TOOLTIP_TRANSLATIONS[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Edit selection"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Pan"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Resize window"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Select elements"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Shape"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Speech bubble"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Spotlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Eraser"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Element eraser"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle eraser"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush eraser"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Undo"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Redo"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Record screen"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Barcode recognition"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Scrolling screenshot"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Save as file"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Quick save"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Cancel screenshot"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Copy to clipboard"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Confirm edit"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Stop recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Pause recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Resume recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Record microphone"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Record system audio"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Open recording folder"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Close recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Export settings"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse trail color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse click color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse trail color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse trail color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse click color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mouse click color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Show cursor in recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Show keystrokes in recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Follow mouse"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Record webcam"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Copy recording"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Trim video"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Save to file"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Animated recording formats do not contain audio"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Recording format"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Red"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Green"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Blue"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Yellow"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Drag toolbar"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align left"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Center horizontally"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align right"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distribute horizontally"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align top"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Center vertically"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align bottom"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distribute vertically"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Send to back"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Send backward"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Bring forward"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Bring to front"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Copy selected elements"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Delete selected elements"),
+    "编辑选区",
+    "平移",
+    "调整窗口大小",
+    "选择元素",
+    "图形",
+    "对话气泡",
+    "箭头",
+    "直线",
+    "画笔",
+    "高亮",
+    "画笔高亮",
+    "聚光灯",
+    "放大镜",
+    "文本",
+    "序号",
+    "橡皮擦",
+    "元素橡皮擦",
+    "矩形橡皮擦",
+    "画笔橡皮擦",
+    "水印",
+    "撤销",
+    "重做",
+    "录制屏幕",
+    "条码识别",
+    "滚动截图",
+    "保存为文件",
+    "快速保存",
+    "取消截图",
+    "复制到剪贴板",
+    "确认编辑",
+    "开始录制",
+    "停止录制",
+    "暂停录制",
+    "继续录制",
+    "录制麦克风",
+    "录制系统音频",
+    "打开录制文件夹",
+    "关闭录制",
+    "导出设置",
+    "鼠标轨迹颜色",
+    "鼠标点击颜色",
+    "鼠标轨迹颜色 %1",
+    "鼠标轨迹颜色 透明",
+    "鼠标点击颜色 %1",
+    "鼠标点击颜色 透明",
+    "在录制中显示光标",
+    "在录制中显示按键",
+    "跟随鼠标",
+    "录制摄像头",
+    "复制录制内容",
+    "裁剪视频",
+    "保存到文件",
+    "动画录制格式不包含音频",
+    "录制格式",
+    "透明",
+    "红色",
+    "绿色",
+    "蓝色",
+    "黄色",
+    "拖动工具栏",
+    "左对齐",
+    "水平居中",
+    "右对齐",
+    "水平分布",
+    "顶对齐",
+    "垂直居中",
+    "底对齐",
+    "垂直分布",
+    "置于底层",
+    "下移一层",
+    "上移一层",
+    "置于顶层",
+    "复制选中元素",
+    "删除选中元素",
 };
 constexpr int TOOLBAR_SEPARATOR_HEIGHT = 16;
 constexpr int TOOLBAR_SEPARATOR_WIDTH = 1;
@@ -691,58 +691,58 @@ QString drawingShortcutToolIdForItemId(const QString& itemId) {
 }
 
 QString drawingShortcutToolIdForTooltipSource(const QString& source) {
-    if (source == QStringLiteral("Symbol annotation")) {
+    if (source == QStringLiteral("符号标注")) {
         return QStringLiteral("bracket");
     }
-    if (source == QStringLiteral("Angle annotation")) {
+    if (source == QStringLiteral("角度标注")) {
         return QStringLiteral("angle");
     }
-    if (source == QStringLiteral("Distance annotation")) {
+    if (source == QStringLiteral("距离标注")) {
         return QStringLiteral("distance");
     }
-    if (source == QStringLiteral("Line")) {
+    if (source == QStringLiteral("直线")) {
         return QStringLiteral("line");
     }
-    if (source == QStringLiteral("Magnifier")) {
+    if (source == QStringLiteral("放大镜")) {
         return QStringLiteral("magnifier");
     }
-    if (source == QStringLiteral("Spotlight")) {
+    if (source == QStringLiteral("聚光灯")) {
         return QStringLiteral("spotlight");
     }
-    if (source == QStringLiteral("Select elements")) {
+    if (source == QStringLiteral("选择元素")) {
         return QStringLiteral("select");
     }
-    if (source == QStringLiteral("Speech bubble")) {
+    if (source == QStringLiteral("对话气泡")) {
         return QStringLiteral("speech_bubble");
     }
-    if (source == QStringLiteral("Shape")) {
+    if (source == QStringLiteral("图形")) {
         return QStringLiteral("shape");
     }
-    if (source == QStringLiteral("Arrow")) {
+    if (source == QStringLiteral("箭头")) {
         return QStringLiteral("arrow");
     }
-    if (source == QStringLiteral("Brush")) {
+    if (source == QStringLiteral("画笔")) {
         return QStringLiteral("brush");
     }
-    if (source == QStringLiteral("Highlight") || source == QStringLiteral("Brush highlight")) {
+    if (source == QStringLiteral("高亮") || source == QStringLiteral("画笔高亮")) {
         return QStringLiteral("highlight");
     }
-    if (source == QStringLiteral("Text")) {
+    if (source == QStringLiteral("文本")) {
         return QStringLiteral("text");
     }
-    if (source == QStringLiteral("Sequence number")) {
+    if (source == QStringLiteral("序号")) {
         return QStringLiteral("serial_number");
     }
-    if (source == QStringLiteral("Mosaic")) {
+    if (source == QStringLiteral("马赛克")) {
         return QStringLiteral("filter");
     }
-    if (source == QStringLiteral("Eraser")) {
+    if (source == QStringLiteral("橡皮擦")) {
         return QStringLiteral("eraser");
     }
-    if (source == QStringLiteral("Reset")) {
+    if (source == QStringLiteral("重置")) {
         return QStringLiteral("reset_canvas");
     }
-    if (source == QStringLiteral("Watermark")) {
+    if (source == QStringLiteral("水印")) {
         return QStringLiteral("watermark");
     }
     return {};
@@ -759,19 +759,14 @@ void applyScreenshotShortcutTooltip(QWidget* widget, const QString& source,
     const auto shortcuts = snow_shot::storage::ScreenshotShortcutSettings().shortcuts(actionId);
     const QString displayShortcuts =
         snow_shot::presentation::formatShortcutListDisplayText(shortcuts);
-    const QString title = ScreenshotToolPaletteTranslationText(source).translated();
     if (displayShortcuts.isEmpty()) {
-        configureScreenshotToolPaletteTooltip(widget, ScreenshotToolPaletteTranslationText(source));
+        configureScreenshotToolPaletteTooltip(widget, source);
         return;
     }
 
-    configureScreenshotToolPaletteTooltip(
-        widget, ScreenshotToolPaletteTranslationText(QStringLiteral("%1 (%2)"))
-                    .arg(title)
-                    .arg(displayShortcuts));
-    const QByteArray sourceUtf8 = source.toUtf8();
-    setScreenshotToolPaletteAccessibleNameSource(widget, sourceUtf8.constData());
-    widget->setAccessibleName(title);
+    configureScreenshotToolPaletteTooltip(widget,
+                                          QStringLiteral("%1 (%2)").arg(source, displayShortcuts));
+    widget->setAccessibleName(source);
 }
 
 void applyScreenRecordingShortcutTooltip(QWidget* widget, const QString& source,
@@ -784,18 +779,14 @@ void applyScreenRecordingShortcutTooltip(QWidget* widget, const QString& source,
         snow_shot::storage::ScreenRecordingShortcutSettings().shortcuts(actionId);
     const QString displayShortcuts =
         snow_shot::presentation::formatShortcutListDisplayText(shortcuts);
-    const QString title = ScreenshotToolPaletteTranslationText(source).translated();
     if (displayShortcuts.isEmpty()) {
-        configureScreenshotToolPaletteTooltip(widget, ScreenshotToolPaletteTranslationText(source));
+        configureScreenshotToolPaletteTooltip(widget, source);
         return;
     }
 
-    configureScreenshotToolPaletteTooltip(
-        widget, ScreenshotToolPaletteTranslationText(QStringLiteral("%1 (%2)"))
-                    .arg(title)
-                    .arg(displayShortcuts));
-    setScreenshotToolPaletteAccessibleNameSource(widget, source.toUtf8().constData());
-    widget->setAccessibleName(title);
+    configureScreenshotToolPaletteTooltip(widget,
+                                          QStringLiteral("%1 (%2)").arg(source, displayShortcuts));
+    widget->setAccessibleName(source);
 }
 
 void applyDrawingShortcutTooltip(QWidget* widget, const QString& source,
@@ -815,11 +806,10 @@ void applyDrawingShortcutTooltip(QWidget* widget, const QString& source,
     const QString displayShortcuts =
         snow_shot::presentation::formatShortcutListDisplayText(shortcuts);
 
-    const QString title = ScreenshotToolPaletteTranslationText(source).translated();
     widget->setToolTip(displayShortcuts.isEmpty()
-                           ? title
-                           : QStringLiteral("%1 (%2)").arg(title, displayShortcuts));
-    widget->setAccessibleName(title);
+                           ? source
+                           : QStringLiteral("%1 (%2)").arg(source, displayShortcuts));
+    widget->setAccessibleName(source);
 }
 
 std::optional<snow_shot::storage::ScreenshotToolbarLayout>
@@ -2088,7 +2078,8 @@ void ScreenshotToolPalette::setSelectionOpacity(qreal opacity, bool mixed) {
         m_selectionOpacitySlider->setValue(qRound(m_selectionOpacity * 100.0));
         m_selectionOpacitySlider->setProperty("mixed", mixed);
         m_selectionOpacitySlider->setAccessibleDescription(
-            mixed ? tr("Mixed") : QStringLiteral("%1%").arg(m_selectionOpacitySlider->value()));
+            mixed ? QStringLiteral("混合")
+                  : QStringLiteral("%1%").arg(m_selectionOpacitySlider->value()));
     }
 }
 
@@ -2653,12 +2644,12 @@ void ScreenshotToolPalette::refreshRecordingMouseOptions() {
     const QSignalBlocker highlightBlocker(m_recordHighlightCheckbox);
     const QSignalBlocker clicksBlocker(m_recordClicksCheckbox);
     const QSignalBlocker scrollingBlocker(m_recordScrollingCheckbox);
-    m_recordHighlightCheckbox->setText(tr("Mouse highlight"));
-    m_recordClicksCheckbox->setText(tr("Record mouse clicks"));
-    m_recordScrollingCheckbox->setText(tr("Record mouse scrolling"));
-    m_recordHighlightCheckbox->setAccessibleName(tr("Mouse highlight"));
-    m_recordClicksCheckbox->setAccessibleName(tr("Record mouse clicks"));
-    m_recordScrollingCheckbox->setAccessibleName(tr("Record mouse scrolling"));
+    m_recordHighlightCheckbox->setText(QStringLiteral("鼠标高亮"));
+    m_recordClicksCheckbox->setText(QStringLiteral("录制鼠标按键"));
+    m_recordScrollingCheckbox->setText(QStringLiteral("录制鼠标滚动"));
+    m_recordHighlightCheckbox->setAccessibleName(QStringLiteral("鼠标高亮"));
+    m_recordClicksCheckbox->setAccessibleName(QStringLiteral("录制鼠标按键"));
+    m_recordScrollingCheckbox->setAccessibleName(QStringLiteral("录制鼠标滚动"));
     m_recordHighlightCheckbox->setChecked(m_recordingMouseHighlightEnabled);
     m_recordClicksCheckbox->setChecked(m_recordingRecordMouseClicks);
     m_recordScrollingCheckbox->setChecked(m_recordingRecordMouseScrolling);
@@ -2673,10 +2664,10 @@ void ScreenshotToolPalette::refreshRecordingKeyboardOptions() {
     const QSignalBlocker lettersBlocker(m_recordLettersAndSymbolsCheckbox);
     const QSignalBlocker controlsBlocker(m_recordControlKeysCheckbox);
     const QSignalBlocker shortcutsBlocker(m_recordPreserveKeyboardShortcutsCheckbox);
-    m_recordNumberKeysCheckbox->setText(tr("Number keys"));
-    m_recordLettersAndSymbolsCheckbox->setText(tr("Letters and symbols"));
-    m_recordControlKeysCheckbox->setText(tr("Control keys"));
-    m_recordPreserveKeyboardShortcutsCheckbox->setText(tr("Preserve keyboard shortcuts"));
+    m_recordNumberKeysCheckbox->setText(QStringLiteral("数字键"));
+    m_recordLettersAndSymbolsCheckbox->setText(QStringLiteral("字母和符号"));
+    m_recordControlKeysCheckbox->setText(QStringLiteral("控制键"));
+    m_recordPreserveKeyboardShortcutsCheckbox->setText(QStringLiteral("保留键盘快捷键"));
     m_recordNumberKeysCheckbox->setChecked(m_recordingRecordNumberKeys);
     m_recordLettersAndSymbolsCheckbox->setChecked(m_recordingRecordLettersAndSymbols);
     m_recordControlKeysCheckbox->setChecked(m_recordingRecordControlKeys);
@@ -2703,18 +2694,16 @@ void ScreenshotToolPalette::refreshRecordingFollowMouseOptions() {
         checkbox->setAccessibleDescription(description);
         checkbox->setChecked(checked);
     };
-    updateCheckbox(m_recordFollowMouseSmoothMovementCheckbox, tr("Smooth movement"),
-                   tr("Animate the recording area as it follows the cursor."),
+    updateCheckbox(m_recordFollowMouseSmoothMovementCheckbox, QStringLiteral("平滑移动"),
+                   QStringLiteral("录制区域跟随鼠标指针时平滑移动。"),
                    m_recordingFollowMouseSmoothMovement);
     updateCheckbox(
-        m_recordFollowMouseReduceJitterCheckbox, tr("Reduce jitter"),
-        tr("Start moving the recording area when the cursor enters the outer twelfth of its width "
-           "or height."),
+        m_recordFollowMouseReduceJitterCheckbox, QStringLiteral("减少抖动"),
+        QStringLiteral("鼠标指针进入距边缘十二分之一宽度或高度的范围时，开始移动录制区域。"),
         m_recordingFollowMouseReduceJitter);
-    updateCheckbox(
-        m_recordFollowMouseOptimizeFullScreenCheckbox, tr("Optimize full-screen recording"),
-        tr("When recording a full monitor, capture the entire monitor under the cursor."),
-        m_recordingFollowMouseOptimizeFullScreen);
+    updateCheckbox(m_recordFollowMouseOptimizeFullScreenCheckbox, QStringLiteral("优化全屏录制"),
+                   QStringLiteral("录制整个显示器时，捕获光标所在显示器的完整画面。"),
+                   m_recordingFollowMouseOptimizeFullScreen);
 }
 
 void ScreenshotToolPalette::refreshRecordingOptionRadio(adqt::widgets::AdRadio* radio,
@@ -2727,8 +2716,8 @@ void ScreenshotToolPalette::refreshRecordingWebcamOptions() {
     if (!m_recordWebcamSquareRadio || !m_recordWebcamCircleRadio) {
         return;
     }
-    refreshRecordingOptionRadio(m_recordWebcamSquareRadio, tr("Square"));
-    refreshRecordingOptionRadio(m_recordWebcamCircleRadio, tr("Circle"));
+    refreshRecordingOptionRadio(m_recordWebcamSquareRadio, QStringLiteral("方形"));
+    refreshRecordingOptionRadio(m_recordWebcamCircleRadio, QStringLiteral("圆形"));
 }
 
 void ScreenshotToolPalette::refreshRecordingPostProcessingOptions() {
@@ -2737,8 +2726,8 @@ void ScreenshotToolPalette::refreshRecordingPostProcessingOptions() {
     }
     const QSignalBlocker progressBlocker(m_recordProgressBarRadio);
     const QSignalBlocker playbackBlocker(m_recordPlaybackTimeRadio);
-    refreshRecordingOptionRadio(m_recordProgressBarRadio, tr("Show progress bar"));
-    refreshRecordingOptionRadio(m_recordPlaybackTimeRadio, tr("Show playback time"));
+    refreshRecordingOptionRadio(m_recordProgressBarRadio, QStringLiteral("显示进度条"));
+    refreshRecordingOptionRadio(m_recordPlaybackTimeRadio, QStringLiteral("显示播放时间"));
     m_recordProgressBarRadio->setChecked(!m_recordPlaybackTimeSelected);
     m_recordPlaybackTimeRadio->setChecked(m_recordPlaybackTimeSelected);
 }
@@ -2808,7 +2797,7 @@ void ScreenshotToolPalette::setSelectionBackgroundOpacityState(int percent, bool
         m_backgroundOpacityEditor->setValue(
             m_backgroundOpacityPreviewPercent.value_or(m_backgroundOpacityPercent));
         m_backgroundOpacityEditor->setValueSuffix(QStringLiteral("%"));
-        m_backgroundOpacityEditor->setAccessibleName(tr("Selection background opacity"));
+        m_backgroundOpacityEditor->setAccessibleName(QStringLiteral("选区背景不透明度"));
         m_backgroundOpacityEditor->setAccessibleDescription(m_backgroundOpacityEditor->valueText());
         if (!available)
             emit selectionBackgroundPreviewVisibleChanged(false);
@@ -2839,9 +2828,9 @@ void ScreenshotToolPalette::setLayoutCompactionState(ScreenshotLayoutCompaction 
         m_layoutCompactionButton->setEnabled(available);
         setScreenshotToolPaletteButtonActive(m_layoutCompactionButton, m_layoutCompaction.enabled);
         m_layoutCompactionButton->setAccessibleDescription(
-            !available                   ? tr("Only available for multi-region selections")
-            : m_layoutCompaction.enabled ? tr("Layout compaction enabled")
-                                         : tr("Layout compaction disabled"));
+            !available                   ? QStringLiteral("仅适用于多区域选区")
+            : m_layoutCompaction.enabled ? QStringLiteral("已启用紧凑布局")
+                                         : QStringLiteral("已禁用紧凑布局"));
     }
     if (m_layoutSpacingEditor) {
         m_layoutSpacingEditor->setEnabled(available);
@@ -2850,8 +2839,7 @@ void ScreenshotToolPalette::setLayoutCompactionState(ScreenshotLayoutCompaction 
             canvasUsesPoints ? ScreenshotSelectionDisplayUnit::LogicalPixels
                              : ScreenshotSelectionDisplayUnit::PhysicalPixels));
         m_layoutSpacingEditor->setAccessibleDescription(
-            available ? m_layoutSpacingEditor->valueText()
-                      : tr("Only available for multi-region selections"));
+            available ? m_layoutSpacingEditor->valueText() : QStringLiteral("仅适用于多区域选区"));
     }
 }
 
@@ -2957,7 +2945,7 @@ void ScreenshotToolPalette::updateScrollingAutoScrollDirection() {
             autoScrollIntervalIcon(m_scrollingRecognitionMode, m_scrollingAutoScrollReversed));
     }
     if (m_scrollingReverseDirectionCheckbox) {
-        const QString label = tr("Reverse scroll direction");
+        const QString label = QStringLiteral("反转滚动方向");
         m_scrollingReverseDirectionCheckbox->setText(label);
         m_scrollingReverseDirectionCheckbox->setAccessibleName(label);
         m_scrollingReverseDirectionCheckbox->setChecked(m_scrollingAutoScrollReversed);
@@ -3763,8 +3751,7 @@ void ScreenshotToolPalette::applyScaledToolbarMetrics() {
         m_recordWebcamButton->setFocusPolicy(Qt::StrongFocus);
     }
     if (m_recordPreferencesButton != nullptr) {
-        configureScreenshotToolPaletteStyleButton(m_recordPreferencesButton,
-                                                  "Screen recording settings",
+        configureScreenshotToolPaletteStyleButton(m_recordPreferencesButton, "屏幕录制设置",
                                                   styleButtonMetrics(m_physicalScale));
     }
     if (m_backgroundOpacityEditor) {
@@ -4484,52 +4471,6 @@ bool ScreenshotToolPalette::event(QEvent* event) {
     return handled;
 }
 
-void ScreenshotToolPalette::changeEvent(QEvent* event) {
-    if (event != nullptr && event->type() == QEvent::LanguageChange) {
-        retranslateUi();
-    }
-    QWidget::changeEvent(event);
-}
-
-void ScreenshotToolPalette::retranslateUi() {
-    if (m_scrollingAutoScrollIntervalEditor != nullptr) {
-        m_scrollingAutoScrollIntervalEditor->setValueSuffix(tr("ms", "Auto-scroll interval unit"));
-        updateScrollingAutoScrollDirection();
-    }
-    if (m_scrollingCaptureInterfaceCheckbox != nullptr) {
-        updateActionCheckboxMetrics();
-        applyCumulativeStyleLayoutMetrics(m_selectActionPanel);
-        updateToolbarGeometry();
-    }
-    retranslateScreenshotToolPalette(this);
-    setSelectionBackgroundOpacityState(m_backgroundOpacityPercent, m_backgroundOpacityAvailable);
-    setLayoutCompactionState(m_layoutCompaction, m_layoutCompactionAvailable,
-                             m_layoutCompactionCanvasUsesPoints);
-    retranslateDrawTemplateUi();
-    if (m_styleControls != nullptr) {
-        m_styleControls->retranslateWatermarkTemplateUi();
-        m_styleControls->retranslateTextEmphasisUi();
-        m_styleControls->retranslateMagnifierUi();
-    }
-    if (m_mainPanel != nullptr) {
-        retranslateScreenshotToolPalette(m_mainPanel);
-    }
-    if (m_selectionOpacitySlider != nullptr) {
-        m_selectionOpacitySlider->setAccessibleDescription(
-            m_selectionOpacityMixed
-                ? tr("Mixed")
-                : QStringLiteral("%1%").arg(qRound(m_selectionOpacity * 100.0)));
-    }
-    if (m_recordDurationLabel != nullptr) {
-        m_recordDurationLabel->setAccessibleName(tr("Recording duration"));
-    }
-    refreshRecordingExportSettingsText();
-    updateRecordingControls();
-    refreshShortcutTooltips();
-    setCursorAvailable(m_cursorAvailable);
-    setQrCodeState(m_qrCodeAvailable, m_qrCodeVisible, m_qrCodeError);
-}
-
 void ScreenshotToolPalette::setGlobalCanvasClickThrough(bool enabled) {
     if (m_globalCanvasClickThroughButton != nullptr) {
         m_globalCanvasClickThroughButton->setChecked(enabled);
@@ -4544,19 +4485,17 @@ void ScreenshotToolPalette::setGlobalCanvasLaserPointer(bool enabled) {
 
 void ScreenshotToolPalette::refreshShortcutTooltips() {
     if (m_globalCanvasExitButton != nullptr) {
-        const QString title = tr("Exit");
+        const QString title = QStringLiteral("退出");
         const QString hint =
             snow_shot::presentation::formatShortcutListDisplayText({QStringLiteral("Esc")});
-        configureScreenshotToolPaletteTooltip(
-            m_globalCanvasExitButton,
-            ScreenshotToolPaletteTranslationText(QStringLiteral("%1 (%2)")).arg(title).arg(hint));
-        setScreenshotToolPaletteAccessibleNameSource(m_globalCanvasExitButton, "Exit");
+        configureScreenshotToolPaletteTooltip(m_globalCanvasExitButton,
+                                              QStringLiteral("%1 (%2)").arg(title, hint));
         m_globalCanvasExitButton->setAccessibleName(title);
     }
     if (m_globalCanvasClickThroughButton != nullptr) {
         const QString hint = snow_shot::presentation::formatShortcutListDisplayText(
             snow_shot::storage::ShortcutSettings().globalCanvas());
-        const QString title = tr("Click-through");
+        const QString title = QStringLiteral("鼠标穿透");
         m_globalCanvasClickThroughButton->setToolTip(
             hint.isEmpty() ? title : QStringLiteral("%1 (%2)").arg(title, hint));
         m_globalCanvasClickThroughButton->setAccessibleName(title);
@@ -4589,19 +4528,17 @@ void ScreenshotToolPalette::refreshShortcutTooltips() {
     refreshRecordingShortcutTooltips();
     if (m_cursorButton) {
         m_cursorButton->setAccessibleDescription(
-            m_cursorAvailable ? QString() : tr("Cursor data is unavailable for this screenshot"));
+            m_cursorAvailable ? QString() : QStringLiteral("此截图没有可用的光标数据"));
         if (m_cursorAvailable)
-            applyScreenshotShortcutTooltip(m_cursorButton, QStringLiteral("Show cursor"),
+            applyScreenshotShortcutTooltip(m_cursorButton, QStringLiteral("显示光标"),
                                            QStringLiteral("toggle_cursor_visibility"));
         else {
-            configureScreenshotToolPaletteTooltip(m_cursorButton,
-                                                  "Cursor data is unavailable for this screenshot");
-            setScreenshotToolPaletteAccessibleNameSource(m_cursorButton, "Show cursor");
-            m_cursorButton->setAccessibleName(tr("Show cursor"));
+            configureScreenshotToolPaletteTooltip(m_cursorButton, "此截图没有可用的光标数据");
+            m_cursorButton->setAccessibleName(QStringLiteral("显示光标"));
         }
     }
     if (m_recaptureButton != nullptr) {
-        applyScreenshotShortcutTooltip(m_recaptureButton, QStringLiteral("Recapture"),
+        applyScreenshotShortcutTooltip(m_recaptureButton, QStringLiteral("重新截图"),
                                        QStringLiteral("recapture"));
     }
 }
@@ -4669,7 +4606,7 @@ void ScreenshotToolPalette::createMainToolbar(const Options& options) {
 
     if (options.showRecordingControls) {
         m_recordExportSettingsButton =
-            addActionButton("Export settings", custom_outlined_icons::ExportSettings());
+            addActionButton("导出设置", custom_outlined_icons::ExportSettings());
         m_recordExportSettingsButton->setObjectName(
             QStringLiteral("screenRecordingExportSettings"));
         panelLayout->addWidget(m_recordExportSettingsButton);
@@ -4678,11 +4615,10 @@ void ScreenshotToolPalette::createMainToolbar(const Options& options) {
     }
 
     const bool hasEditingTools = addMainToolButtons(options, panelLayout);
-    const bool hasSecondaryTools =
-        options.showScreenRecordButton ||
-        (options.showQrTool && snow_shot::app::edition::qrRecognition) ||
-        options.showScrollingScreenshotTool ||
-        (options.showSaveButton && !options.saveButtonWithResultActions);
+    const bool hasSecondaryTools = options.showScreenRecordButton ||
+                                   (options.showQrTool && snow_shot::app::edition::qrRecognition) ||
+                                   options.showScrollingScreenshotTool ||
+                                   (options.showSaveButton && !options.saveButtonWithResultActions);
     if (hasEditingTools && hasSecondaryTools) {
         addMainToolbarSeparator();
     }
@@ -5079,8 +5015,8 @@ void ScreenshotToolPalette::refreshDrawingToolGroup(int groupIndex) {
         if (optionId == QStringLiteral("undo") || optionId == QStringLiteral("redo")) {
             applyScreenshotShortcutTooltip(optionButton,
                                            optionId == QStringLiteral("undo")
-                                               ? QStringLiteral("Undo")
-                                               : QStringLiteral("Redo"),
+                                               ? QStringLiteral("撤销")
+                                               : QStringLiteral("重做"),
                                            optionId);
             optionButton->setEnabled(historyActionEnabled(optionId));
         } else {
@@ -5162,8 +5098,8 @@ void ScreenshotToolPalette::ensureDrawingToolGroupPopover(adqt::widgets::AdButto
             } else if (itemId == QStringLiteral("undo") || itemId == QStringLiteral("redo")) {
                 applyScreenshotShortcutTooltip(button,
                                                itemId == QStringLiteral("undo")
-                                                   ? QStringLiteral("Undo")
-                                                   : QStringLiteral("Redo"),
+                                                   ? QStringLiteral("撤销")
+                                                   : QStringLiteral("重做"),
                                                itemId);
                 button->setEnabled(historyActionEnabled(itemId));
             }
@@ -5355,12 +5291,6 @@ void ScreenshotToolPalette::applyActionToolShortcutTooltip(QWidget* widget, cons
     if (m_options.showRecordingControls) {
         if (auto* source = recordingActionSourceButton(itemId);
             source != nullptr && source != widget) {
-            for (const char* property :
-                 {"snowShotTranslationTooltipSource", "snowShotTranslationTooltipArguments",
-                  "snowShotTranslationAccessibleNameSource",
-                  "snowShotTranslationAccessibleNameArguments"}) {
-                widget->setProperty(property, source->property(property));
-            }
             widget->setToolTip(source->toolTip());
             widget->setAccessibleName(source->accessibleName());
             widget->setAccessibleDescription(source->accessibleDescription());
@@ -5871,12 +5801,12 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     if (options.showMoveTool) {
         if (options.moveToolPresentation ==
             ScreenshotToolPalette::MoveToolPresentation::ResizeWindow) {
-            m_moveButton = addToolButton("Resize window", custom_outlined_icons::ToolMove());
+            m_moveButton = addToolButton("调整窗口大小", custom_outlined_icons::ToolMove());
         } else if (options.moveToolPresentation == MoveToolPresentation::Pan) {
-            m_moveButton = addToolButton("Pan", custom_outlined_icons::ToolMove());
+            m_moveButton = addToolButton("平移", custom_outlined_icons::ToolMove());
         } else {
-            m_moveButton = addToolButton("Edit selection", custom_outlined_icons::ToolMove());
-            applyScreenshotShortcutTooltip(m_moveButton, QStringLiteral("Edit selection"),
+            m_moveButton = addToolButton("编辑选区", custom_outlined_icons::ToolMove());
+            applyScreenshotShortcutTooltip(m_moveButton, QStringLiteral("编辑选区"),
                                            QStringLiteral("move_tool"));
         }
         addButton(m_moveButton);
@@ -5885,7 +5815,7 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showSelectTool) {
-        m_selectButton = addToolButton("Select elements", custom_outlined_icons::ToolSelect());
+        m_selectButton = addToolButton("选择元素", custom_outlined_icons::ToolSelect());
         addButton(m_selectButton);
         connect(m_selectButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Select); });
@@ -5896,15 +5826,14 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showShapeTool) {
-        m_shapeButton = addToolButton("Shape", custom_outlined_icons::ToolRectangle());
+        m_shapeButton = addToolButton("图形", custom_outlined_icons::ToolRectangle());
         addButton(m_shapeButton);
         connect(m_shapeButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Shape); });
     }
 
     if (options.showSpeechBubbleTool) {
-        m_speechBubbleButton =
-            addToolButton("Speech bubble", custom_outlined_icons::ToolSpeechBubble());
+        m_speechBubbleButton = addToolButton("对话气泡", custom_outlined_icons::ToolSpeechBubble());
         m_speechBubbleButton->setObjectName(QStringLiteral("screenshotSpeechBubbleButton"));
         addButton(m_speechBubbleButton);
         connect(m_speechBubbleButton, &adqt::widgets::AdButton::clicked, this,
@@ -5912,37 +5841,35 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showArrowTool) {
-        m_arrowButton = addToolButton("Arrow", custom_outlined_icons::ToolArrow());
+        m_arrowButton = addToolButton("箭头", custom_outlined_icons::ToolArrow());
         m_arrowButton->setObjectName(QStringLiteral("screenshotArrowButton"));
         addButton(m_arrowButton);
         connect(m_arrowButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Arrow); });
     }
     if (options.showAngleTool) {
-        m_angleButton = addToolButton("Angle annotation", custom_outlined_icons::AngleAnnotation());
+        m_angleButton = addToolButton("角度标注", custom_outlined_icons::AngleAnnotation());
         m_angleButton->setObjectName(QStringLiteral("screenshotAngleButton"));
         addButton(m_angleButton);
         connect(m_angleButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Angle); });
     }
     if (options.showBracketTool) {
-        m_bracketButton =
-            addToolButton("Symbol annotation", custom_outlined_icons::BracketAnnotation());
+        m_bracketButton = addToolButton("符号标注", custom_outlined_icons::BracketAnnotation());
         m_bracketButton->setObjectName(QStringLiteral("screenshotBracketButton"));
         addButton(m_bracketButton);
         connect(m_bracketButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Bracket); });
     }
     if (options.showDistanceTool) {
-        m_distanceButton =
-            addToolButton("Distance annotation", custom_outlined_icons::DistanceAnnotation());
+        m_distanceButton = addToolButton("距离标注", custom_outlined_icons::DistanceAnnotation());
         m_distanceButton->setObjectName(QStringLiteral("screenshotDistanceButton"));
         addButton(m_distanceButton);
         connect(m_distanceButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Distance); });
     }
     if (options.showLineTool) {
-        m_lineButton = addToolButton("Line", custom_outlined_icons::ToolLine());
+        m_lineButton = addToolButton("直线", custom_outlined_icons::ToolLine());
         m_lineButton->setObjectName(QStringLiteral("screenshotLineButton"));
         addButton(m_lineButton);
         connect(m_lineButton, &adqt::widgets::AdButton::clicked, this,
@@ -5950,7 +5877,7 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showBrushTool) {
-        m_brushButton = addToolButton("Brush", custom_outlined_icons::ToolFreeDraw());
+        m_brushButton = addToolButton("画笔", custom_outlined_icons::ToolFreeDraw());
         addButton(m_brushButton);
         connect(m_brushButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Brush); });
@@ -5958,21 +5885,21 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
 
     if (options.showHighlightTool || options.showRectangleHighlightTool ||
         options.showBrushHighlightTool) {
-        m_highlighterButton = addToolButton("Highlight", custom_outlined_icons::ToolHighlight());
+        m_highlighterButton = addToolButton("高亮", custom_outlined_icons::ToolHighlight());
         m_highlighterButton->setObjectName(QStringLiteral("screenshotHighlighterButton"));
         addButton(m_highlighterButton);
         connect(m_highlighterButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::BrushHighlight); });
     }
     if (options.showMagnifierTool) {
-        m_magnifierButton = addToolButton("Magnifier", custom_outlined_icons::ToolMagnifier());
+        m_magnifierButton = addToolButton("放大镜", custom_outlined_icons::ToolMagnifier());
         m_magnifierButton->setObjectName(QStringLiteral("screenshotMagnifierButton"));
         addButton(m_magnifierButton);
         connect(m_magnifierButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Magnifier); });
     }
     if (options.showSpotlightTool) {
-        m_spotlightButton = addToolButton("Spotlight", custom_outlined_icons::ToolSpotlight());
+        m_spotlightButton = addToolButton("聚光灯", custom_outlined_icons::ToolSpotlight());
         m_spotlightButton->setObjectName(QStringLiteral("screenshotSpotlightButton"));
         addButton(m_spotlightButton);
         connect(m_spotlightButton, &adqt::widgets::AdButton::clicked, this,
@@ -5980,29 +5907,28 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showTextTool) {
-        m_textButton = addToolButton("Text", custom_outlined_icons::ToolText());
+        m_textButton = addToolButton("文本", custom_outlined_icons::ToolText());
         addButton(m_textButton);
         connect(m_textButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::Text); });
     }
 
     if (options.showSequenceNumberTool) {
-        m_sequenceNumberButton =
-            addToolButton("Sequence number", custom_outlined_icons::ToolSerialNumber());
+        m_sequenceNumberButton = addToolButton("序号", custom_outlined_icons::ToolSerialNumber());
         addButton(m_sequenceNumberButton);
         connect(m_sequenceNumberButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::SequenceNumber); });
     }
 
     if (options.showFilterTool) {
-        m_filterButton = addToolButton("Mosaic", custom_outlined_icons::ToolFilter());
+        m_filterButton = addToolButton("马赛克", custom_outlined_icons::ToolFilter());
         addButton(m_filterButton);
         connect(m_filterButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateToolFromToolbar(Tool::BrushFilter); });
     }
 
     if (options.showEraserTool) {
-        m_eraserButton = addToolButton("Eraser", custom_outlined_icons::ToolEraser());
+        m_eraserButton = addToolButton("橡皮擦", custom_outlined_icons::ToolEraser());
         m_eraserButton->setObjectName(QStringLiteral("screenshotEraserButton"));
         addButton(m_eraserButton);
         connect(m_eraserButton, &adqt::widgets::AdButton::clicked, this,
@@ -6010,7 +5936,7 @@ bool ScreenshotToolPalette::addMainToolButtons(const Options& options, QBoxLayou
     }
 
     if (options.showWatermarkTool) {
-        m_watermarkButton = addToolButton("Watermark", custom_outlined_icons::ToolWatermark());
+        m_watermarkButton = addToolButton("水印", custom_outlined_icons::ToolWatermark());
         m_watermarkButton->setObjectName(QStringLiteral("screenshotWatermarkButton"));
         addButton(m_watermarkButton);
         connect(m_watermarkButton, &adqt::widgets::AdButton::clicked, this,
@@ -6050,10 +5976,10 @@ bool ScreenshotToolPalette::addMainHistoryButtons(const Options& options, QBoxLa
         return false;
     }
 
-    m_undoButton = addActionButton("Undo", outlined_icons::Undo());
-    m_redoButton = addActionButton("Redo", outlined_icons::Redo());
-    applyScreenshotShortcutTooltip(m_undoButton, QStringLiteral("Undo"), QStringLiteral("undo"));
-    applyScreenshotShortcutTooltip(m_redoButton, QStringLiteral("Redo"), QStringLiteral("redo"));
+    m_undoButton = addActionButton("撤销", outlined_icons::Undo());
+    m_redoButton = addActionButton("重做", outlined_icons::Redo());
+    applyScreenshotShortcutTooltip(m_undoButton, QStringLiteral("撤销"), QStringLiteral("undo"));
+    applyScreenshotShortcutTooltip(m_redoButton, QStringLiteral("重做"), QStringLiteral("redo"));
     m_undoButton->setObjectName(QStringLiteral("screenshotUndoButton"));
     m_redoButton->setObjectName(QStringLiteral("screenshotRedoButton"));
     m_undoButton->setEnabled(false);
@@ -6086,8 +6012,8 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
     };
 
     if (options.showQrTool && snow_shot::app::edition::qrRecognition) {
-        m_qrButton = addToolButton("Barcode recognition", outlined_icons::Qrcode());
-        applyScreenshotShortcutTooltip(m_qrButton, QStringLiteral("Barcode recognition"),
+        m_qrButton = addToolButton("条码识别", outlined_icons::Qrcode());
+        applyScreenshotShortcutTooltip(m_qrButton, QStringLiteral("条码识别"),
                                        QStringLiteral("qr_code_recognition"));
         m_qrButton->setObjectName(QStringLiteral("screenshotQrRecognitionButton"));
         m_qrButton->setBusyIndicatorPresentation(
@@ -6098,9 +6024,8 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
     }
 
     if (options.showScreenRecordButton) {
-        m_screenRecordButton =
-            addToolButton("Record screen", custom_outlined_icons::RecordScreen());
-        applyScreenshotShortcutTooltip(m_screenRecordButton, QStringLiteral("Record screen"),
+        m_screenRecordButton = addToolButton("录制屏幕", custom_outlined_icons::RecordScreen());
+        applyScreenshotShortcutTooltip(m_screenRecordButton, QStringLiteral("录制屏幕"),
                                        QStringLiteral("video_recording"));
         addButton(m_screenRecordButton);
         connect(m_screenRecordButton, &adqt::widgets::AdButton::clicked, this,
@@ -6109,9 +6034,8 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
 
     if (options.showScrollingScreenshotTool) {
         m_scrollingScreenshotButton =
-            addToolButton("Scrolling screenshot", custom_outlined_icons::ScrollingScreenshot());
-        applyScreenshotShortcutTooltip(m_scrollingScreenshotButton,
-                                       QStringLiteral("Scrolling screenshot"),
+            addToolButton("滚动截图", custom_outlined_icons::ScrollingScreenshot());
+        applyScreenshotShortcutTooltip(m_scrollingScreenshotButton, QStringLiteral("滚动截图"),
                                        QStringLiteral("scrolling_screenshot"));
         m_scrollingScreenshotButton->setObjectName(
             QStringLiteral("screenshotScrollingScreenshotButton"));
@@ -6123,29 +6047,28 @@ bool ScreenshotToolPalette::addMainSecondaryButtons(const Options& options, QBox
     if (options.showSaveButton && !options.saveButtonWithResultActions) {
         if (options.showAirDropButton &&
             snow_shot::app::editionActionToolAvailable(QStringLiteral("airdrop"))) {
-            m_airDropButton = addActionButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "AirDrop"),
-                                              custom_outlined_icons::AirDrop());
+            m_airDropButton = addActionButton("隔空投送", custom_outlined_icons::AirDrop());
             m_airDropButton->setObjectName(QStringLiteral("screenshotAirDropButton"));
             m_airDropButton->hide();
             connect(m_airDropButton, &adqt::widgets::AdButton::clicked, this,
                     [this] { activateActionTool(QStringLiteral("airdrop")); });
         }
-        m_printButton = addActionButton("Print", outlined_icons::Printer());
-        applyScreenshotShortcutTooltip(m_printButton, QStringLiteral("Print"),
+        m_printButton = addActionButton("打印", outlined_icons::Printer());
+        applyScreenshotShortcutTooltip(m_printButton, QStringLiteral("打印"),
                                        QStringLiteral("print"));
         m_printButton->setObjectName(QStringLiteral("screenshotPrintButton"));
         m_printButton->hide();
         connect(m_printButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("print")); });
-        m_quickSaveButton = addActionButton("Quick save", custom_outlined_icons::QuickSave());
-        applyScreenshotShortcutTooltip(m_quickSaveButton, QStringLiteral("Quick save"),
+        m_quickSaveButton = addActionButton("快速保存", custom_outlined_icons::QuickSave());
+        applyScreenshotShortcutTooltip(m_quickSaveButton, QStringLiteral("快速保存"),
                                        QStringLiteral("quick_save"));
         m_quickSaveButton->setObjectName(QStringLiteral("screenshotQuickSaveButton"));
         m_quickSaveButton->hide();
         connect(m_quickSaveButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("quick-save")); });
-        m_saveButton = addActionButton("Save as file", custom_outlined_icons::Save());
-        applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("Save as file"),
+        m_saveButton = addActionButton("保存为文件", custom_outlined_icons::Save());
+        applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("保存为文件"),
                                        QStringLiteral("save_as_file"));
         m_saveButton->setObjectName(QStringLiteral("screenshotSaveAsFileButton"));
         addButton(m_saveButton);
@@ -6297,8 +6220,7 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
 
     if (options.showGlobalCanvasActions) {
         m_globalCanvasLaserPointerButton =
-            addToolButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Laser pointer"),
-                          custom_outlined_icons::LaserPointer());
+            addToolButton("激光笔", custom_outlined_icons::LaserPointer());
         m_globalCanvasLaserPointerButton->setObjectName(
             QStringLiteral("globalCanvasLaserPointerButton"));
         m_globalCanvasLaserPointerButton->setCheckable(true);
@@ -6311,7 +6233,7 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
         connect(m_globalCanvasLaserPointerButton, &adqt::widgets::AdButton::clicked, this,
                 &ScreenshotToolPalette::globalCanvasLaserPointerRequested);
         m_globalCanvasClickThroughButton =
-            addToolButton("Click-through", custom_outlined_icons::Mouse());
+            addToolButton("鼠标穿透", custom_outlined_icons::Mouse());
         m_globalCanvasClickThroughButton->setObjectName(
             QStringLiteral("globalCanvasClickThroughButton"));
         m_globalCanvasClickThroughButton->setCheckable(true);
@@ -6323,7 +6245,7 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
         addButton(m_globalCanvasClickThroughButton);
         connect(m_globalCanvasClickThroughButton, &adqt::widgets::AdButton::clicked, this,
                 &ScreenshotToolPalette::globalCanvasClickThroughRequested);
-        m_globalCanvasExitButton = addActionButton("Exit", outlined_icons::Close(), true);
+        m_globalCanvasExitButton = addActionButton("退出", outlined_icons::Close(), true);
         m_globalCanvasExitButton->setObjectName(QStringLiteral("globalCanvasExitButton"));
         addButton(m_globalCanvasExitButton);
         connect(m_globalCanvasExitButton, &adqt::widgets::AdButton::clicked, this,
@@ -6332,8 +6254,8 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
     }
 
     if ((options.actions & CancelAction) != 0) {
-        m_cancelButton = addActionButton("Cancel screenshot", outlined_icons::Close(), true);
-        applyScreenshotShortcutTooltip(m_cancelButton, QStringLiteral("Cancel screenshot"),
+        m_cancelButton = addActionButton("取消截图", outlined_icons::Close(), true);
+        applyScreenshotShortcutTooltip(m_cancelButton, QStringLiteral("取消截图"),
                                        QStringLiteral("cancel_screenshot"));
         addButton(m_cancelButton);
         connect(m_cancelButton, &adqt::widgets::AdButton::clicked, this,
@@ -6343,29 +6265,28 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
     if (options.showSaveButton && options.saveButtonWithResultActions) {
         if (options.showAirDropButton &&
             snow_shot::app::editionActionToolAvailable(QStringLiteral("airdrop"))) {
-            m_airDropButton = addActionButton(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "AirDrop"),
-                                              custom_outlined_icons::AirDrop());
+            m_airDropButton = addActionButton("隔空投送", custom_outlined_icons::AirDrop());
             m_airDropButton->setObjectName(QStringLiteral("screenshotAirDropButton"));
             m_airDropButton->hide();
             connect(m_airDropButton, &adqt::widgets::AdButton::clicked, this,
                     [this] { activateActionTool(QStringLiteral("airdrop")); });
         }
-        m_printButton = addActionButton("Print", outlined_icons::Printer());
-        applyScreenshotShortcutTooltip(m_printButton, QStringLiteral("Print"),
+        m_printButton = addActionButton("打印", outlined_icons::Printer());
+        applyScreenshotShortcutTooltip(m_printButton, QStringLiteral("打印"),
                                        QStringLiteral("print"));
         m_printButton->setObjectName(QStringLiteral("screenshotPrintButton"));
         m_printButton->hide();
         connect(m_printButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("print")); });
-        m_quickSaveButton = addActionButton("Quick save", custom_outlined_icons::QuickSave());
-        applyScreenshotShortcutTooltip(m_quickSaveButton, QStringLiteral("Quick save"),
+        m_quickSaveButton = addActionButton("快速保存", custom_outlined_icons::QuickSave());
+        applyScreenshotShortcutTooltip(m_quickSaveButton, QStringLiteral("快速保存"),
                                        QStringLiteral("quick_save"));
         m_quickSaveButton->setObjectName(QStringLiteral("screenshotQuickSaveButton"));
         m_quickSaveButton->hide();
         connect(m_quickSaveButton, &adqt::widgets::AdButton::clicked, this,
                 [this]() { activateActionTool(QStringLiteral("quick-save")); });
-        m_saveButton = addActionButton("Save as file", custom_outlined_icons::Save());
-        applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("Save as file"),
+        m_saveButton = addActionButton("保存为文件", custom_outlined_icons::Save());
+        applyScreenshotShortcutTooltip(m_saveButton, QStringLiteral("保存为文件"),
                                        QStringLiteral("save_as_file"));
         m_saveButton->setObjectName(QStringLiteral("screenshotSaveAsFileButton"));
         addButton(m_saveButton);
@@ -6374,11 +6295,10 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
     }
 
     if ((options.actions & CopyAction) != 0) {
-        m_copyButton =
-            addActionButton("Copy to clipboard", options.copyButtonWithNeutralIcon
-                                                     ? outlined_icons::Copy()
-                                                     : primaryIcon(outlined_icons::Copy()));
-        applyScreenshotShortcutTooltip(m_copyButton, QStringLiteral("Copy to clipboard"),
+        m_copyButton = addActionButton("复制到剪贴板", options.copyButtonWithNeutralIcon
+                                                           ? outlined_icons::Copy()
+                                                           : primaryIcon(outlined_icons::Copy()));
+        applyScreenshotShortcutTooltip(m_copyButton, QStringLiteral("复制到剪贴板"),
                                        QStringLiteral("copy_to_clipboard"));
         addButton(m_copyButton);
         connect(m_copyButton, &adqt::widgets::AdButton::clicked, this,
@@ -6391,7 +6311,7 @@ void ScreenshotToolPalette::addMainActionButtons(const Options& options, QBoxLay
     }
 
     if ((options.actions & ConfirmAction) != 0) {
-        m_confirmButton = addActionButton("Confirm edit", primaryIcon(outlined_icons::Check()));
+        m_confirmButton = addActionButton("确认编辑", primaryIcon(outlined_icons::Check()));
         addButton(m_confirmButton);
         connect(m_confirmButton, &adqt::widgets::AdButton::clicked, this,
                 &ScreenshotToolPalette::confirmRequested);
@@ -6751,9 +6671,8 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
         presets->build(
             layout, m_recordExportSettingsPanel, this, colors,
             [tooltipPattern, transparentTooltip](const QColor& color) {
-                return color.alpha() == 0
-                           ? ScreenshotToolPaletteTranslationText(transparentTooltip)
-                           : ScreenshotToolPaletteTranslationText(tooltipPattern).arg(color.name());
+                return color.alpha() == 0 ? QString::fromUtf8(transparentTooltip)
+                                          : QString::fromUtf8(tooltipPattern).arg(color.name());
             },
             picker->value().solidColor,
             [picker](const QColor& color) {
@@ -6770,20 +6689,18 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
     m_recordMouseTrailIcon = addEffectLabel(QStringLiteral("screenRecordingMouseTrailIcon"));
     m_recordMouseTrailColorPicker =
         createPicker(QStringLiteral("screenRecordingMouseTrailColor"),
-                     QStringLiteral("Mouse trail color"), m_recordingMouseTrailColor);
+                     QStringLiteral("鼠标轨迹颜色"), m_recordingMouseTrailColor);
     m_recordMouseTrailColorPresets =
-        addPresets(m_recordMouseTrailColorPicker, 255, "Mouse trail color %1",
-                   "Mouse trail color transparent");
+        addPresets(m_recordMouseTrailColorPicker, 255, "鼠标轨迹颜色 %1", "鼠标轨迹颜色 透明");
     addSeparator(QStringLiteral("screenRecordingExportTrailSeparator"));
 
     m_recordMouseClickIcon = addEffectLabel(QStringLiteral("screenRecordingMouseClickIcon"));
     refreshRecordingMouseEffectIcons();
     m_recordMouseClickColorPicker =
         createPicker(QStringLiteral("screenRecordingMouseClickColor"),
-                     QStringLiteral("Mouse click color"), m_recordingMouseClickColor);
+                     QStringLiteral("鼠标点击颜色"), m_recordingMouseClickColor);
     m_recordMouseClickColorPresets =
-        addPresets(m_recordMouseClickColorPicker, 128, "Mouse click color %1",
-                   "Mouse click color transparent");
+        addPresets(m_recordMouseClickColorPicker, 128, "鼠标点击颜色 %1", "鼠标点击颜色 透明");
     addSeparator(QStringLiteral("screenRecordingExportClickSeparator"));
 
     m_recordCursorButton = createScreenshotToolPaletteStyleActionButton(
@@ -7009,8 +6926,7 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
         m_recordingStartDelaySeconds, styleButtonMetrics(m_physicalScale));
     m_recordDelayButton->setObjectName(QStringLiteral("screenRecordingStartDelaySeconds"));
     bindScreenshotToolPaletteNumericSlider(
-        m_recordDelayButton,
-        numericSliderConfig(QT_TR_NOOP("Recording start delay"), 0, 10, [this](int seconds) {
+        m_recordDelayButton, numericSliderConfig("录制启动延迟", 0, 10, [this](int seconds) {
             setRecordingStartDelaySeconds(seconds);
             emit recordingStartDelaySecondsChanged(m_recordingStartDelaySeconds);
         }));
@@ -7028,7 +6944,7 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
         emit recordingStartDelaySecondsChanged(m_recordingStartDelaySeconds);
     });
     m_recordSettingsButton = createScreenshotToolPaletteStyleActionButton(
-        m_recordExportSettingsPanel, "Settings", custom_outlined_icons::RecordingRenderSettings(),
+        m_recordExportSettingsPanel, "设置", custom_outlined_icons::RecordingRenderSettings(),
         styleButtonMetrics(m_physicalScale));
     m_recordSettingsButton->setObjectName(QStringLiteral("screenRecordingEffectSettings"));
     m_recordSettingsButton->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
@@ -7045,7 +6961,7 @@ void ScreenshotToolPalette::createRecordingExportSettingsToolbar() {
         m_recordSettingsModal->open();
     });
     m_recordPreferencesButton = createScreenshotToolPaletteStyleActionButton(
-        m_recordExportSettingsPanel, "Screen recording settings", outlined_icons::Setting(),
+        m_recordExportSettingsPanel, "屏幕录制设置", outlined_icons::Setting(),
         styleButtonMetrics(m_physicalScale));
     m_recordPreferencesButton->setObjectName(QStringLiteral("screenRecordingSettings"));
     layout->addWidget(m_recordPreferencesButton);
@@ -7177,12 +7093,12 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
         form->addField(label, input, key);
         return input;
     };
-    m_recordTrailDurationInput =
-        addNumber(QStringLiteral("screenRecordingMouseTrailDuration"), tr("Mouse trail duration"),
-                  QStringLiteral("duration"), 100, 2000, 100, m_recordingMouseTrailDurationMs);
+    m_recordTrailDurationInput = addNumber(
+        QStringLiteral("screenRecordingMouseTrailDuration"), QStringLiteral("鼠标轨迹持续时间"),
+        QStringLiteral("duration"), 100, 2000, 100, m_recordingMouseTrailDurationMs);
     m_recordTrailDurationInput->setWheelStepEnabled(true);
     m_recordWebcamSizeInput =
-        addNumber(QStringLiteral("screenRecordingWebcamSize"), tr("Webcam size"),
+        addNumber(QStringLiteral("screenRecordingWebcamSize"), QStringLiteral("摄像头大小"),
                   QStringLiteral("webcamSize"), 50, 500, 1, m_recordingWebcamSize);
     connect(m_recordWebcamSizeInput, &adqt::widgets::AdInputNumber::valueChanged, this,
             [this](double value) {
@@ -7192,7 +7108,7 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
                     emit recordingWebcamSizeChanged(m_recordingWebcamSize);
             });
     m_recordWebcamFrameRateInput =
-        addNumber(QStringLiteral("screenRecordingWebcamFrameRate"), tr("Webcam frame rate"),
+        addNumber(QStringLiteral("screenRecordingWebcamFrameRate"), QStringLiteral("摄像头帧率"),
                   QStringLiteral("webcamFrameRate"), 1, 30, 1, m_recordingWebcamFrameRate);
     connect(m_recordWebcamFrameRateInput, &adqt::widgets::AdInputNumber::valueChanged, this,
             [this](double value) {
@@ -7202,7 +7118,7 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
                     emit recordingWebcamFrameRateChanged(m_recordingWebcamFrameRate);
             });
     m_recordKeyboardSizeInput =
-        addNumber(QStringLiteral("screenRecordingKeyboardSize"), tr("Keyboard size"),
+        addNumber(QStringLiteral("screenRecordingKeyboardSize"), QStringLiteral("键盘大小"),
                   QStringLiteral("keyboardSize"), 32, 128, 8, m_recordingKeyboardSize);
     connect(m_recordKeyboardSizeInput, &adqt::widgets::AdInputNumber::valueChanged, this,
             [this](double value) {
@@ -7233,16 +7149,16 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
         return picker;
     };
     m_recordKeyboardBackgroundPicker = addColorPicker(
-        QStringLiteral("screenRecordingKeyboardBackgroundColor"), tr("Keyboard background color"),
+        QStringLiteral("screenRecordingKeyboardBackgroundColor"), QStringLiteral("键盘背景颜色"),
         QStringLiteral("background"), m_recordingKeyboardBackgroundColor);
     m_recordKeyboardForegroundPicker = addColorPicker(
-        QStringLiteral("screenRecordingKeyboardForegroundColor"), tr("Keyboard foreground color"),
+        QStringLiteral("screenRecordingKeyboardForegroundColor"), QStringLiteral("键盘前景颜色"),
         QStringLiteral("foreground"), m_recordingKeyboardForegroundColor);
     m_recordHighlightColorPicker = addColorPicker(
-        QStringLiteral("screenRecordingMouseHighlightColor"), tr("Mouse highlight color"),
+        QStringLiteral("screenRecordingMouseHighlightColor"), QStringLiteral("鼠标高亮颜色"),
         QStringLiteral("highlightColor"), m_recordingMouseHighlightColor);
     m_recordHighlightRadiusInput = addNumber(
-        QStringLiteral("screenRecordingMouseHighlightRadius"), tr("Mouse highlight radius"),
+        QStringLiteral("screenRecordingMouseHighlightRadius"), QStringLiteral("鼠标高亮半径"),
         QStringLiteral("highlightRadius"), 8, 128, 1, m_recordingMouseHighlightRadius);
     connect(m_recordHighlightRadiusInput, &adqt::widgets::AdInputNumber::valueChanged, this,
             [this](double value) {
@@ -7253,7 +7169,7 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
                 }
             });
     m_recordMouseEffectsFrameRateInput = addNumber(
-        QStringLiteral("screenRecordingMouseEffectsFrameRate"), tr("Mouse effects frame rate"),
+        QStringLiteral("screenRecordingMouseEffectsFrameRate"), QStringLiteral("鼠标效果帧率"),
         QStringLiteral("mouseEffectsFrameRate"), kMouseEffectsFrameRateMinimum,
         kMouseEffectsFrameRateMaximum, 1, m_recordingMouseEffectsFrameRate);
     connect(m_recordMouseEffectsFrameRateInput, &adqt::widgets::AdInputNumber::valueChanged, this,
@@ -7265,8 +7181,8 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
             });
     m_recordHighlightSwatch = new QLabel(form);
     m_recordHighlightSwatch->setObjectName(QStringLiteral("screenRecordingMouseHighlightSwatch"));
-    m_recordHighlightSwatch->setAccessibleName(tr("Mouse highlight preview"));
-    form->addField(tr("Mouse highlight preview"), m_recordHighlightSwatch,
+    m_recordHighlightSwatch->setAccessibleName(QStringLiteral("鼠标高亮预览"));
+    form->addField(QStringLiteral("鼠标高亮预览"), m_recordHighlightSwatch,
                    QStringLiteral("highlightPreview"));
     refreshRecordingHighlightSwatch();
     connect(m_recordHighlightColorPicker, &adqt::widgets::AdColorPicker::valueChanged, this,
@@ -7278,7 +7194,7 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
                 }
             });
     m_recordProgressBarSizeInput =
-        addNumber(QStringLiteral("screenRecordingProgressBarSize"), tr("Progress bar size"),
+        addNumber(QStringLiteral("screenRecordingProgressBarSize"), QStringLiteral("进度条大小"),
                   QStringLiteral("progressBarSize"), 3, 32, 1, m_recordProgressBarSize);
     connect(m_recordProgressBarSizeInput, &adqt::widgets::AdInputNumber::valueChanged, this,
             [this](double value) {
@@ -7288,9 +7204,9 @@ bool ScreenshotToolPalette::ensureRecordingEffectSettingsModal() {
                     emit recordingProgressBarSizeChanged(m_recordProgressBarSize);
                 }
             });
-    m_recordProgressBarColorPicker =
-        addColorPicker(QStringLiteral("screenRecordingProgressBarColor"), tr("Progress bar color"),
-                       QStringLiteral("progressBarColor"), m_recordProgressBarColor);
+    m_recordProgressBarColorPicker = addColorPicker(
+        QStringLiteral("screenRecordingProgressBarColor"), QStringLiteral("进度条颜色"),
+        QStringLiteral("progressBarColor"), m_recordProgressBarColor);
     connect(m_recordProgressBarColorPicker, &adqt::widgets::AdColorPicker::valueChanged, this,
             [this](const adqt::widgets::AdColorValue& value) {
                 if (value.isSolid() && value.solidColor.isValid()) {
@@ -7365,56 +7281,57 @@ void ScreenshotToolPalette::refreshRecordingEffectSettingsModalText() {
     if (m_recordSettingsForm == nullptr || m_recordSettingsModal == nullptr) {
         return;
     }
-    m_recordHighlightColorPicker->setAccessibleName(tr("Mouse highlight color"));
-    m_recordHighlightRadiusInput->setAccessibleName(tr("Mouse highlight radius"));
-    m_recordHighlightRadiusInput->setSuffixText(tr("px"));
+    m_recordHighlightColorPicker->setAccessibleName(QStringLiteral("鼠标高亮颜色"));
+    m_recordHighlightRadiusInput->setAccessibleName(QStringLiteral("鼠标高亮半径"));
+    m_recordHighlightRadiusInput->setSuffixText(QStringLiteral("px"));
     m_recordSettingsForm->field(QStringLiteral("highlightRadius"))
-        ->setLabel(tr("Mouse highlight radius"));
-    const auto mouseRateLabel = tr("Mouse effects frame rate");
+        ->setLabel(QStringLiteral("鼠标高亮半径"));
+    const auto mouseRateLabel = QStringLiteral("鼠标效果帧率");
     const auto mouseRateDescription =
-        tr("Set how often mouse positions are sampled for effects such as trails. Sampling runs "
-           "at least as fast as video");
+        QStringLiteral("设置鼠标轨迹等效果的位置采样频率。采样频率不会低于视频帧率");
     auto* mouseRateField = m_recordSettingsForm->field(QStringLiteral("mouseEffectsFrameRate"));
     mouseRateField->setLabel(mouseRateLabel);
     mouseRateField->setTooltipText(mouseRateDescription);
     m_recordMouseEffectsFrameRateInput->setAccessibleName(mouseRateLabel);
     m_recordMouseEffectsFrameRateInput->setAccessibleDescription(mouseRateDescription);
     m_recordMouseEffectsFrameRateInput->setToolTip(mouseRateDescription);
-    m_recordMouseEffectsFrameRateInput->setSuffixText(tr("fps"));
-    m_recordHighlightSwatch->setAccessibleName(tr("Mouse highlight preview"));
+    m_recordMouseEffectsFrameRateInput->setSuffixText(QStringLiteral("帧/秒"));
+    m_recordHighlightSwatch->setAccessibleName(QStringLiteral("鼠标高亮预览"));
     m_recordSettingsForm->field(QStringLiteral("highlightColor"))
-        ->setLabel(tr("Mouse highlight color"));
+        ->setLabel(QStringLiteral("鼠标高亮颜色"));
     m_recordSettingsForm->field(QStringLiteral("highlightPreview"))
-        ->setLabel(tr("Mouse highlight preview"));
-    m_recordSettingsModal->setWindowTitle(tr("Effect settings"));
-    m_recordSettingsModal->setAcceptText(
-        QCoreApplication::translate("ScreenRecordingSettingsDialog", "Done"));
-    m_recordWebcamSizeInput->setAccessibleName(tr("Webcam size"));
-    m_recordWebcamSizeInput->setSuffixText(tr("px"));
-    m_recordSettingsForm->field(QStringLiteral("webcamSize"))->setLabel(tr("Webcam size"));
-    m_recordWebcamFrameRateInput->setAccessibleName(tr("Webcam frame rate"));
-    m_recordWebcamFrameRateInput->setSuffixText(tr("fps"));
+        ->setLabel(QStringLiteral("鼠标高亮预览"));
+    m_recordSettingsModal->setWindowTitle(QStringLiteral("效果设置"));
+    m_recordSettingsModal->setAcceptText(QStringLiteral("完成"));
+    m_recordWebcamSizeInput->setAccessibleName(QStringLiteral("摄像头大小"));
+    m_recordWebcamSizeInput->setSuffixText(QStringLiteral("px"));
+    m_recordSettingsForm->field(QStringLiteral("webcamSize"))
+        ->setLabel(QStringLiteral("摄像头大小"));
+    m_recordWebcamFrameRateInput->setAccessibleName(QStringLiteral("摄像头帧率"));
+    m_recordWebcamFrameRateInput->setSuffixText(QStringLiteral("帧/秒"));
     m_recordSettingsForm->field(QStringLiteral("webcamFrameRate"))
-        ->setLabel(tr("Webcam frame rate"));
-    m_recordKeyboardSizeInput->setAccessibleName(tr("Keyboard size"));
-    m_recordKeyboardSizeInput->setSuffixText(tr("px"));
-    m_recordTrailDurationInput->setSuffixText(tr("ms"));
-    m_recordTrailDurationInput->setAccessibleName(tr("Mouse trail duration"));
-    m_recordKeyboardBackgroundPicker->setAccessibleName(tr("Keyboard background color"));
-    m_recordKeyboardForegroundPicker->setAccessibleName(tr("Keyboard foreground color"));
-    m_recordProgressBarSizeInput->setAccessibleName(tr("Progress bar size"));
-    m_recordProgressBarSizeInput->setSuffixText(tr("px"));
+        ->setLabel(QStringLiteral("摄像头帧率"));
+    m_recordKeyboardSizeInput->setAccessibleName(QStringLiteral("键盘大小"));
+    m_recordKeyboardSizeInput->setSuffixText(QStringLiteral("px"));
+    m_recordTrailDurationInput->setSuffixText(QStringLiteral("ms"));
+    m_recordTrailDurationInput->setAccessibleName(QStringLiteral("鼠标轨迹持续时间"));
+    m_recordKeyboardBackgroundPicker->setAccessibleName(QStringLiteral("键盘背景颜色"));
+    m_recordKeyboardForegroundPicker->setAccessibleName(QStringLiteral("键盘前景颜色"));
+    m_recordProgressBarSizeInput->setAccessibleName(QStringLiteral("进度条大小"));
+    m_recordProgressBarSizeInput->setSuffixText(QStringLiteral("px"));
     m_recordSettingsForm->field(QStringLiteral("progressBarSize"))
-        ->setLabel(tr("Progress bar size"));
-    m_recordProgressBarColorPicker->setAccessibleName(tr("Progress bar color"));
+        ->setLabel(QStringLiteral("进度条大小"));
+    m_recordProgressBarColorPicker->setAccessibleName(QStringLiteral("进度条颜色"));
     m_recordSettingsForm->field(QStringLiteral("progressBarColor"))
-        ->setLabel(tr("Progress bar color"));
-    m_recordSettingsForm->field(QStringLiteral("keyboardSize"))->setLabel(tr("Keyboard size"));
-    m_recordSettingsForm->field(QStringLiteral("duration"))->setLabel(tr("Mouse trail duration"));
+        ->setLabel(QStringLiteral("进度条颜色"));
+    m_recordSettingsForm->field(QStringLiteral("keyboardSize"))
+        ->setLabel(QStringLiteral("键盘大小"));
+    m_recordSettingsForm->field(QStringLiteral("duration"))
+        ->setLabel(QStringLiteral("鼠标轨迹持续时间"));
     m_recordSettingsForm->field(QStringLiteral("background"))
-        ->setLabel(tr("Keyboard background color"));
+        ->setLabel(QStringLiteral("键盘背景颜色"));
     m_recordSettingsForm->field(QStringLiteral("foreground"))
-        ->setLabel(tr("Keyboard foreground color"));
+        ->setLabel(QStringLiteral("键盘前景颜色"));
 }
 
 void ScreenshotToolPalette::updateRecordingFormatMetrics() {
@@ -7435,19 +7352,18 @@ void ScreenshotToolPalette::updateRecordingFormatMetrics() {
 
 void ScreenshotToolPalette::refreshRecordingExportSettingsText() {
     if (m_recordCursorButton != nullptr)
-        m_recordCursorButton->setAccessibleName(tr("Show cursor in recording"));
+        m_recordCursorButton->setAccessibleName(QStringLiteral("在录制中显示光标"));
     if (m_recordKeyboardButton != nullptr)
-        m_recordKeyboardButton->setAccessibleName(tr("Show keystrokes in recording"));
+        m_recordKeyboardButton->setAccessibleName(QStringLiteral("在录制中显示按键"));
     if (m_recordFollowMouseButton)
-        m_recordFollowMouseButton->setAccessibleName(tr("Follow mouse"));
+        m_recordFollowMouseButton->setAccessibleName(QStringLiteral("跟随鼠标"));
     if (m_recordWebcamButton)
-        m_recordWebcamButton->setAccessibleName(tr("Record webcam"));
+        m_recordWebcamButton->setAccessibleName(QStringLiteral("录制摄像头"));
     if (m_recordPostProcessingButton != nullptr)
-        m_recordPostProcessingButton->setAccessibleName(tr("Post-processing effects"));
+        m_recordPostProcessingButton->setAccessibleName(QStringLiteral("后处理效果"));
     if (m_recordPreferencesButton != nullptr) {
-        configureScreenshotToolPaletteTooltip(m_recordPreferencesButton,
-                                              "Screen recording settings");
-        m_recordPreferencesButton->setAccessibleName(tr("Screen recording settings"));
+        configureScreenshotToolPaletteTooltip(m_recordPreferencesButton, "屏幕录制设置");
+        m_recordPreferencesButton->setAccessibleName(QStringLiteral("屏幕录制设置"));
     }
     refreshRecordingMouseOptions();
     refreshRecordingKeyboardOptions();
@@ -7455,8 +7371,8 @@ void ScreenshotToolPalette::refreshRecordingExportSettingsText() {
     refreshRecordingWebcamOptions();
     refreshRecordingPostProcessingOptions();
     if (m_recordSettingsButton != nullptr) {
-        configureScreenshotToolPaletteTooltip(m_recordSettingsButton, "Settings");
-        m_recordSettingsButton->setAccessibleName(tr("Settings"));
+        configureScreenshotToolPaletteTooltip(m_recordSettingsButton, "设置");
+        m_recordSettingsButton->setAccessibleName(QStringLiteral("设置"));
     }
     // The dialog is built on demand, so retranslation must not assume it exists.
     refreshRecordingEffectSettingsModalText();
@@ -7473,17 +7389,17 @@ void ScreenshotToolPalette::refreshRecordingExportSettingsText() {
                     recordingFormatLabel(chooseRecordingFormatAtExport)});
     m_recordOutputFormatSelect->setOptions(formats);
     m_recordOutputFormatSelect->setCurrentValue(m_recordingOutputFormat);
-    m_recordOutputFormatSelect->setToolTip(tr("Recording format"));
-    m_recordOutputFormatSelect->setAccessibleName(tr("Recording format"));
+    m_recordOutputFormatSelect->setToolTip(QStringLiteral("录制格式"));
+    m_recordOutputFormatSelect->setAccessibleName(QStringLiteral("录制格式"));
 
     if (m_recordMouseTrailColorPicker != nullptr) {
-        m_recordMouseTrailColorPicker->setAccessibleName(tr("Mouse trail color"));
+        m_recordMouseTrailColorPicker->setAccessibleName(QStringLiteral("鼠标轨迹颜色"));
     }
     if (m_recordMouseClickColorPicker != nullptr) {
-        m_recordMouseClickColorPicker->setAccessibleName(tr("Mouse click color"));
+        m_recordMouseClickColorPicker->setAccessibleName(QStringLiteral("鼠标点击颜色"));
     }
-    configureScreenshotToolPaletteTooltip(m_recordMouseTrailIcon, "Mouse trail color");
-    configureScreenshotToolPaletteTooltip(m_recordMouseClickIcon, "Mouse click color");
+    configureScreenshotToolPaletteTooltip(m_recordMouseTrailIcon, "鼠标轨迹颜色");
+    configureScreenshotToolPaletteTooltip(m_recordMouseClickIcon, "鼠标点击颜色");
     updateRecordingFormatMetrics();
 }
 
@@ -8100,44 +8016,44 @@ void ScreenshotToolPalette::createSelectionActionFamily() {
     const auto addSpacing = [this](int spacing) {
         m_selectionActionSpacers.push_back(addStyleToolbarSpacing(m_selectActionLayout, spacing));
     };
-    addSelectButton("Send to back", outlined_icons::VerticalAlignBottom(),
+    addSelectButton("置于底层", outlined_icons::VerticalAlignBottom(),
                     &ScreenshotToolPalette::sendSelectionToBackRequested);
     addSpacing(STYLE_ITEM_SPACING);
-    addSelectButton("Send backward", outlined_icons::ArrowDown(),
+    addSelectButton("下移一层", outlined_icons::ArrowDown(),
                     &ScreenshotToolPalette::sendSelectionBackwardRequested);
     addSpacing(STYLE_ITEM_SPACING);
-    addSelectButton("Bring forward", outlined_icons::ArrowUp(),
+    addSelectButton("上移一层", outlined_icons::ArrowUp(),
                     &ScreenshotToolPalette::bringSelectionForwardRequested);
     addSpacing(STYLE_ITEM_SPACING);
-    addSelectButton("Bring to front", outlined_icons::VerticalAlignTop(),
+    addSelectButton("置于顶层", outlined_icons::VerticalAlignTop(),
                     &ScreenshotToolPalette::bringSelectionToFrontRequested);
     addSpacing(STYLE_GROUP_SPACING * 2);
     m_selectActionLayout->addWidget(createStyleToolbarSeparator(m_selectActionPanel));
     addSpacing(STYLE_GROUP_SPACING * 2);
-    addAlignButton("Align left", custom_outlined_icons::AlignLeft(),
+    addAlignButton("左对齐", custom_outlined_icons::AlignLeft(),
                    &ScreenshotToolPalette::alignSelectionLeftRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Center horizontally", custom_outlined_icons::AlignCenterHorizontal(),
+    addAlignButton("水平居中", custom_outlined_icons::AlignCenterHorizontal(),
                    &ScreenshotToolPalette::alignSelectionCenterHorizontallyRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Align right", custom_outlined_icons::AlignRight(),
+    addAlignButton("右对齐", custom_outlined_icons::AlignRight(),
                    &ScreenshotToolPalette::alignSelectionRightRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Distribute horizontally", custom_outlined_icons::DistributeHorizontal(),
+    addAlignButton("水平分布", custom_outlined_icons::DistributeHorizontal(),
                    &ScreenshotToolPalette::distributeSelectionHorizontallyRequested, true);
     addSpacing(STYLE_GROUP_SPACING * 2);
     m_selectActionLayout->addWidget(createStyleToolbarSeparator(m_selectActionPanel));
     addSpacing(STYLE_GROUP_SPACING * 2);
-    addAlignButton("Align top", custom_outlined_icons::AlignTop(),
+    addAlignButton("顶对齐", custom_outlined_icons::AlignTop(),
                    &ScreenshotToolPalette::alignSelectionTopRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Center vertically", custom_outlined_icons::AlignCenterVertical(),
+    addAlignButton("垂直居中", custom_outlined_icons::AlignCenterVertical(),
                    &ScreenshotToolPalette::alignSelectionCenterVerticallyRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Align bottom", custom_outlined_icons::AlignBottom(),
+    addAlignButton("底对齐", custom_outlined_icons::AlignBottom(),
                    &ScreenshotToolPalette::alignSelectionBottomRequested, false);
     addSpacing(STYLE_ITEM_SPACING);
-    addAlignButton("Distribute vertically", custom_outlined_icons::DistributeVertical(),
+    addAlignButton("垂直分布", custom_outlined_icons::DistributeVertical(),
                    &ScreenshotToolPalette::distributeSelectionVerticallyRequested, true);
     addSpacing(STYLE_GROUP_SPACING * 2);
     m_selectActionLayout->addWidget(createStyleToolbarSeparator(m_selectActionPanel));
@@ -8149,8 +8065,8 @@ void ScreenshotToolPalette::createSelectionActionFamily() {
     ScreenshotToolPaletteSliderEditorConfig opacityConfig;
     opacityConfig.iconObjectName = QStringLiteral("screenshotSelectionOpacityIcon");
     opacityConfig.sliderObjectName = QStringLiteral("screenshotSelectionOpacitySlider");
-    opacityConfig.accessibleName = QStringLiteral("Opacity");
-    opacityConfig.sliderTooltip = QStringLiteral("Adjust opacity");
+    opacityConfig.accessibleName = QStringLiteral("不透明度");
+    opacityConfig.sliderTooltip = QStringLiteral("调整不透明度");
     opacityConfig.iconRef = custom_outlined_icons::Opacity();
     opacityConfig.initialValue = qRound(m_selectionOpacity * 100.0);
     opacityConfig.baseIconSize = STYLE_ICON_SIZE;
@@ -8172,10 +8088,10 @@ void ScreenshotToolPalette::createSelectionActionFamily() {
     addSpacing(STYLE_ITEM_SPACING);
     m_selectActionLayout->addWidget(createStyleToolbarSeparator(m_selectActionPanel));
     addSpacing(STYLE_GROUP_SPACING * 2);
-    addSelectButton("Copy selected elements", custom_outlined_icons::Duplicate(),
+    addSelectButton("复制选中元素", custom_outlined_icons::Duplicate(),
                     &ScreenshotToolPalette::duplicateSelectionRequested);
     addSpacing(STYLE_ITEM_SPACING);
-    addSelectButton("Delete selected elements", custom_outlined_icons::Trash(),
+    addSelectButton("删除选中元素", custom_outlined_icons::Trash(),
                     &ScreenshotToolPalette::deleteSelectionRequested);
     m_selectionActionAvailabilityInitialized = false;
     updateSelectionActionAvailability(m_hasSelectedElements, m_selectedElementCount,
@@ -8186,9 +8102,9 @@ void ScreenshotToolPalette::createSelectionActionFamily() {
 void ScreenshotToolPalette::createDrawTemplateSelect() {
     ScreenshotToolPaletteSelectEditorConfig config;
     config.objectName = QStringLiteral("screenshotDrawTemplateSelect");
-    config.accessibleName = QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Annotation template");
-    config.tooltip = QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Annotation template");
-    config.placeholder = QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Annotation template");
+    config.accessibleName = "标注模板";
+    config.tooltip = "标注模板";
+    config.placeholder = "标注模板";
     config.baseWidth = TEXT_TRANSFORM_SELECT_WIDTH;
     config.compact = false;
     config.searchEnabled = true;
@@ -8219,9 +8135,9 @@ void ScreenshotToolPalette::createDrawTemplateSelect() {
         button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         m_drawTemplateAddButton = button;
         button->setEnabled(m_hasSelectedElements);
-        button->setText(tr("Add template"));
-        button->setToolTip(tr("Add template"));
-        button->setAccessibleName(tr("Add template"));
+        button->setText(QStringLiteral("添加模板"));
+        button->setToolTip(QStringLiteral("添加模板"));
+        button->setAccessibleName(QStringLiteral("添加模板"));
         connect(button, &QAbstractButton::clicked, this, [this]() {
             if (m_drawTemplateSelect != nullptr) {
                 m_drawTemplateSelect->hidePopup();
@@ -8303,7 +8219,7 @@ void ScreenshotToolPalette::openCreateDrawTemplateModal() {
         names.insert(record.toObject().value(QStringLiteral("name")).toString().toCaseFolded());
     }
     int suffix = 1;
-    while (names.contains(tr("Template %1").arg(suffix).toCaseFolded())) {
+    while (names.contains(QStringLiteral("模板 %1").arg(suffix).toCaseFolded())) {
         ++suffix;
     }
 
@@ -8321,17 +8237,17 @@ void ScreenshotToolPalette::openCreateDrawTemplateModal() {
     nameInput->setObjectName(QStringLiteral("screenshotDrawTemplateNameInput"));
     nameInput->setAllowClear(true);
     nameInput->setMaxLength(80);
-    nameInput->setText(tr("Template %1").arg(suffix));
+    nameInput->setText(QStringLiteral("模板 %1").arg(suffix));
     auto* nameItem =
-        form->addField(tr("Template name"), nameInput, QStringLiteral("drawTemplateName"));
+        form->addField(QStringLiteral("模板名称"), nameInput, QStringLiteral("drawTemplateName"));
     nameItem->setItemLayout(adqt::widgets::AdFormItem::ItemLayout::Vertical);
     nameItem->setRequired(true);
-    nameItem->setRequiredMessage(tr("Please enter a template name"));
+    nameItem->setRequiredMessage(QStringLiteral("请输入模板名称"));
     nameItem->setFormValidator([](const QVariant& value, adqt::widgets::AdFormItem*) {
         adqt::widgets::AdFormItem::ValidationResult result;
         if (value.toString().trimmed().isEmpty()) {
             result.status = adqt::widgets::AdFormItem::ValidateStatus::Error;
-            result.errors.push_back(tr("Please enter a template name"));
+            result.errors.push_back(QStringLiteral("请输入模板名称"));
         }
         return result;
     });
@@ -8436,7 +8352,7 @@ void ScreenshotToolPalette::openDeleteDrawTemplateModal(int index) {
                 }
                 const snow_shot::storage::DrawTemplateSettings settings;
                 if (!settings.removeTemplate(index, target)) {
-                    modal->setText(tr("Could not delete the annotation template"));
+                    modal->setText(QStringLiteral("无法删除标注模板"));
                     return;
                 }
                 refreshDrawTemplateOptions();
@@ -8454,38 +8370,37 @@ void ScreenshotToolPalette::openDeleteDrawTemplateModal(int index) {
 
 void ScreenshotToolPalette::retranslateDrawTemplateUi() {
     if (m_drawTemplateAddButton != nullptr) {
-        m_drawTemplateAddButton->setText(tr("Add template"));
-        m_drawTemplateAddButton->setToolTip(tr("Add template"));
-        m_drawTemplateAddButton->setAccessibleName(tr("Add template"));
+        m_drawTemplateAddButton->setText(QStringLiteral("添加模板"));
+        m_drawTemplateAddButton->setToolTip(QStringLiteral("添加模板"));
+        m_drawTemplateAddButton->setAccessibleName(QStringLiteral("添加模板"));
     }
     if (m_drawTemplateEmptyLabel != nullptr) {
         m_drawTemplateEmptyLabel->setText(m_drawTemplateSelect != nullptr &&
                                                   !m_drawTemplateSelect->searchText().isEmpty()
-                                              ? tr("No matching templates")
-                                              : tr("No templates yet"));
+                                              ? QStringLiteral("没有匹配的模板")
+                                              : QStringLiteral("暂无模板"));
     }
     if (m_createDrawTemplateModal != nullptr) {
-        m_createDrawTemplateModal->setWindowTitle(tr("Add template"));
-        m_createDrawTemplateModal->setAcceptText(tr("Add"));
-        m_createDrawTemplateModal->setRejectText(tr("Cancel"));
+        m_createDrawTemplateModal->setWindowTitle(QStringLiteral("添加模板"));
+        m_createDrawTemplateModal->setAcceptText(QStringLiteral("添加"));
+        m_createDrawTemplateModal->setRejectText(QStringLiteral("取消"));
     }
     if (m_drawTemplateNameItem != nullptr) {
-        m_drawTemplateNameItem->setLabel(tr("Template name"));
-        m_drawTemplateNameItem->setRequiredMessage(tr("Please enter a template name"));
+        m_drawTemplateNameItem->setLabel(QStringLiteral("模板名称"));
+        m_drawTemplateNameItem->setRequiredMessage(QStringLiteral("请输入模板名称"));
     }
     if (m_drawTemplateAlert != nullptr) {
         m_drawTemplateAlert->setText(m_drawTemplateAlertKind == 1
-                                         ? tr("Could not capture selected elements")
-                                         : tr("Could not save the annotation template"));
+                                         ? QStringLiteral("无法捕获所选元素")
+                                         : QStringLiteral("无法保存标注模板"));
         m_drawTemplateAlert->setVisible(m_drawTemplateAlertKind != 0);
     }
     if (m_deleteDrawTemplateModal != nullptr) {
-        m_deleteDrawTemplateModal->setWindowTitle(tr("Delete annotation template"));
+        m_deleteDrawTemplateModal->setWindowTitle(QStringLiteral("删除标注模板"));
         m_deleteDrawTemplateModal->setText(
-            tr("Delete annotation template \"%1\"? This action cannot be undone")
-                .arg(m_deleteDrawTemplateName));
-        m_deleteDrawTemplateModal->setAcceptText(tr("Delete"));
-        m_deleteDrawTemplateModal->setRejectText(tr("Cancel"));
+            QStringLiteral("删除标注模板“%1”？此操作无法撤销").arg(m_deleteDrawTemplateName));
+        m_deleteDrawTemplateModal->setAcceptText(QStringLiteral("删除"));
+        m_deleteDrawTemplateModal->setRejectText(QStringLiteral("取消"));
     }
 }
 
@@ -8502,29 +8417,28 @@ void ScreenshotToolPalette::createMoveActionFamily() {
     m_styleControlLayouts.push_back(layout);
 
     m_addRegionButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, QT_TR_NOOP("Add screenshot region"),
-        custom_outlined_icons::ScreenshotRegionAdd(), actionButtonMetrics(m_physicalScale));
+        m_moveActionControls, "添加截图区域", custom_outlined_icons::ScreenshotRegionAdd(),
+        actionButtonMetrics(m_physicalScale));
     m_addRegionButton->setObjectName(QStringLiteral("screenshotAddRegionButton"));
-    applyScreenshotShortcutTooltip(m_addRegionButton, QStringLiteral("Add screenshot region"),
+    applyScreenshotShortcutTooltip(m_addRegionButton, QStringLiteral("添加截图区域"),
                                    QStringLiteral("add_screenshot_region"));
     layout->addWidget(m_addRegionButton);
     addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
     m_subtractRegionButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, QT_TR_NOOP("Subtract screenshot region"),
-        custom_outlined_icons::ScreenshotRegionReduce(), actionButtonMetrics(m_physicalScale));
+        m_moveActionControls, "减去截图区域", custom_outlined_icons::ScreenshotRegionReduce(),
+        actionButtonMetrics(m_physicalScale));
     m_subtractRegionButton->setObjectName(QStringLiteral("screenshotSubtractRegionButton"));
-    applyScreenshotShortcutTooltip(m_subtractRegionButton,
-                                   QStringLiteral("Subtract screenshot region"),
+    applyScreenshotShortcutTooltip(m_subtractRegionButton, QStringLiteral("减去截图区域"),
                                    QStringLiteral("subtract_screenshot_region"));
     layout->addWidget(m_subtractRegionButton);
     addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING);
     ScreenshotToolPaletteRadioEditorConfig regionTypeConfig;
     regionTypeConfig.objectName = QStringLiteral("screenshotMoveRegionTypeButtonGroup");
     regionTypeConfig.options = {
-        {0, QT_TR_NOOP("Rectangle region"), custom_outlined_icons::ScreenshotRegionRectangle()},
-        {1, QT_TR_NOOP("Polyline region"), custom_outlined_icons::ScreenshotRegionPolyline()},
-        {2, QT_TR_NOOP("Curve region"), custom_outlined_icons::ScreenshotRegionCurved()},
-        {3, QT_TR_NOOP("Freehand region"), custom_outlined_icons::ScreenshotRegionFreehand()},
+        {0, "矩形区域", custom_outlined_icons::ScreenshotRegionRectangle()},
+        {1, "折线区域", custom_outlined_icons::ScreenshotRegionPolyline()},
+        {2, "曲线区域", custom_outlined_icons::ScreenshotRegionCurved()},
+        {3, "自由绘制区域", custom_outlined_icons::ScreenshotRegionFreehand()},
     };
     regionTypeConfig.initialId = int(m_screenshotRegionType);
     regionTypeConfig.useButtonMetrics = true;
@@ -8539,8 +8453,8 @@ void ScreenshotToolPalette::createMoveActionFamily() {
     connect(m_subtractRegionButton, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotToolPalette::subtractScreenshotRegionRequested);
     m_layoutCompactionButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, QT_TR_NOOP("Compact layout"),
-        custom_outlined_icons::LayoutCompaction(), actionButtonMetrics(m_physicalScale));
+        m_moveActionControls, "紧凑布局", custom_outlined_icons::LayoutCompaction(),
+        actionButtonMetrics(m_physicalScale));
     m_layoutCompactionButton->setObjectName(QStringLiteral("screenshotLayoutCompactionButton"));
     layout->addWidget(m_layoutCompactionButton);
     addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
@@ -8550,8 +8464,8 @@ void ScreenshotToolPalette::createMoveActionFamily() {
     m_layoutSpacingEditor->setObjectName(QStringLiteral("screenshotLayoutSpacingEditor"));
     bindScreenshotToolPaletteNumericSlider(
         m_layoutSpacingEditor,
-        numericSliderConfig(QT_TR_NOOP("Layout spacing"), 0,
-                            ScreenshotLayoutCompaction::maximumSpacing, [this](int spacing) {
+        numericSliderConfig("布局间距", 0, ScreenshotLayoutCompaction::maximumSpacing,
+                            [this](int spacing) {
                                 auto options = m_layoutCompaction;
                                 options.spacing = spacing;
                                 setLayoutCompactionState(options, m_layoutCompactionAvailable,
@@ -8567,11 +8481,10 @@ void ScreenshotToolPalette::createMoveActionFamily() {
         m_backgroundOpacityPercent, QStringLiteral("100%"), actionButtonMetrics(m_physicalScale));
     m_backgroundOpacityEditor->setObjectName(
         QStringLiteral("screenshotSelectionBackgroundOpacityEditor"));
-    auto opacitySlider = numericSliderConfig(
-        QT_TR_NOOP("Selection background opacity"), 0, 100, [this](int percent) {
-            setSelectionBackgroundOpacityState(percent, m_backgroundOpacityAvailable);
-            emit selectionBackgroundOpacityChanged(percent);
-        });
+    auto opacitySlider = numericSliderConfig("选区背景不透明度", 0, 100, [this](int percent) {
+        setSelectionBackgroundOpacityState(percent, m_backgroundOpacityAvailable);
+        emit selectionBackgroundOpacityChanged(percent);
+    });
     opacitySlider.preview = [this](double value) {
         setSelectionBackgroundOpacityPreview(qRound(value));
         return true;
@@ -8585,7 +8498,7 @@ void ScreenshotToolPalette::createMoveActionFamily() {
         emit selectionBackgroundPreviewVisibleChanged(visible);
     };
     auto& blurSlider = opacitySlider.bottomRow.emplace();
-    blurSlider.label = QT_TR_NOOP("Background Blur");
+    blurSlider.label = "背景模糊";
     blurSlider.maximum = 100;
     blurSlider.objectName = QStringLiteral("screenshotSelectionBackgroundBlurSlider");
     blurSlider.readValue = [this] { return m_backgroundBlurPercent; };
@@ -8641,21 +8554,21 @@ void ScreenshotToolPalette::createMoveActionFamily() {
     addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING * 2);
 
     m_cursorButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, "Show cursor", custom_outlined_icons::RecordingCursor(),
+        m_moveActionControls, "显示光标", custom_outlined_icons::RecordingCursor(),
         actionButtonMetrics(m_physicalScale));
     m_cursorButton->setObjectName(QStringLiteral("screenshotCaptureCursorButton"));
     layout->addWidget(m_cursorButton);
     addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
     m_recaptureButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, "Recapture", custom_outlined_icons::RefreshCapture(),
+        m_moveActionControls, "重新截图", custom_outlined_icons::RefreshCapture(),
         actionButtonMetrics(m_physicalScale));
     m_recaptureButton->setObjectName(QStringLiteral("screenshotRecaptureButton"));
-    applyScreenshotShortcutTooltip(m_recaptureButton, QStringLiteral("Recapture"),
+    applyScreenshotShortcutTooltip(m_recaptureButton, QStringLiteral("重新截图"),
                                    QStringLiteral("recapture"));
     layout->addWidget(m_recaptureButton);
     addStyleToolbarSpacing(layout, STYLE_ITEM_SPACING);
     m_showQrCodeButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, "Show QR code", outlined_icons::Qrcode(),
+        m_moveActionControls, "显示二维码", outlined_icons::Qrcode(),
         actionButtonMetrics(m_physicalScale));
     m_showQrCodeButton->setObjectName(QStringLiteral("screenshotShowQrCodeButton"));
     layout->addWidget(m_showQrCodeButton);
@@ -8669,9 +8582,9 @@ void ScreenshotToolPalette::createMoveActionFamily() {
     ScreenshotToolPaletteRadioEditorConfig unitConfig;
     unitConfig.objectName = QStringLiteral("screenshotSelectionDisplayUnitButtonGroup");
     unitConfig.options = {
-        {int(ScreenshotSelectionDisplayUnit::PhysicalPixels),
-         QT_TR_NOOP("Physical pixel selection"), custom_outlined_icons::PhysicalPixels()},
-        {int(ScreenshotSelectionDisplayUnit::LogicalPixels), QT_TR_NOOP("Logical pixel selection"),
+        {int(ScreenshotSelectionDisplayUnit::PhysicalPixels), "物理像素选区",
+         custom_outlined_icons::PhysicalPixels()},
+        {int(ScreenshotSelectionDisplayUnit::LogicalPixels), "逻辑像素选区",
          custom_outlined_icons::LogicalPixels()},
     };
     unitConfig.initialId = int(m_selectionDisplayUnit);
@@ -8688,7 +8601,7 @@ void ScreenshotToolPalette::createMoveActionFamily() {
         emit selectionDisplayUnitChanged(unit);
     });
     auto* hideSelectionToolbarButton = createScreenshotToolPaletteStyleActionButton(
-        m_moveActionControls, "Hide selection toolbar", outlined_icons::EyeInvisible(),
+        m_moveActionControls, "隐藏选区工具栏", outlined_icons::EyeInvisible(),
         actionButtonMetrics(m_physicalScale));
     hideSelectionToolbarButton->setObjectName(
         QStringLiteral("screenshotHideSelectionToolbarButton"));
@@ -8731,17 +8644,17 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     m_scrollingVerticalButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls, "Vertical scrolling",
-        custom_outlined_icons::ScrollingVertical(), actionButtonMetrics(m_physicalScale));
+        m_scrollingRecognitionControls, "垂直滚动", custom_outlined_icons::ScrollingVertical(),
+        actionButtonMetrics(m_physicalScale));
     m_scrollingHorizontalButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls, "Horizontal scrolling",
-        custom_outlined_icons::ScrollingHorizontal(), actionButtonMetrics(m_physicalScale));
+        m_scrollingRecognitionControls, "水平滚动", custom_outlined_icons::ScrollingHorizontal(),
+        actionButtonMetrics(m_physicalScale));
     m_scrollingVerticalButton->setObjectName(QStringLiteral("screenshotScrollingVerticalButton"));
     m_scrollingHorizontalButton->setObjectName(
         QStringLiteral("screenshotScrollingHorizontalButton"));
     m_scrollingAutoScrollButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls, QT_TR_NOOP("Auto-scroll"),
-        custom_outlined_icons::AutoScroll(), actionButtonMetrics(m_physicalScale));
+        m_scrollingRecognitionControls, "自动滚动", custom_outlined_icons::AutoScroll(),
+        actionButtonMetrics(m_physicalScale));
     m_scrollingAutoScrollButton->setObjectName(
         QStringLiteral("screenshotScrollingAutoScrollButton"));
     layout->addWidget(m_scrollingAutoScrollButton);
@@ -8752,7 +8665,7 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     m_scrollingAutoScrollIntervalEditor->setObjectName(
         QStringLiteral("screenshotScrollingAutoScrollIntervalEditor"));
     auto intervalSlider = numericSliderConfig(
-        QT_TR_NOOP("Auto-scroll interval"), kScreenshotScrollingAutoScrollIntervalMinimum,
+        "自动滚动间隔", kScreenshotScrollingAutoScrollIntervalMinimum,
         kScreenshotScrollingAutoScrollIntervalMaximum, [this](int milliseconds) {
             setScrollingAutoScrollIntervalMs(milliseconds);
             emit scrollingAutoScrollIntervalMsChanged(m_scrollingAutoScrollIntervalMs);
@@ -8771,7 +8684,7 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
         return checkbox;
     };
     bindScreenshotToolPaletteNumericSlider(m_scrollingAutoScrollIntervalEditor, intervalSlider);
-    m_scrollingAutoScrollIntervalEditor->setValueSuffix(tr("ms", "Auto-scroll interval unit"));
+    m_scrollingAutoScrollIntervalEditor->setValueSuffix(QStringLiteral("ms"));
     configureScreenshotToolPaletteScrollingIntervalEditor(m_scrollingAutoScrollIntervalEditor,
                                                           actionButtonMetrics(m_physicalScale));
     layout->addWidget(m_scrollingAutoScrollIntervalEditor);
@@ -8809,12 +8722,10 @@ void ScreenshotToolPalette::createScrollingRecognitionActionFamily() {
     layout->addWidget(movementSeparator);
     addStyleToolbarSpacing(layout, STYLE_GROUP_SPACING * 2);
     m_scrollingMoveHorizontalButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls,
-        QT_TR_NOOP("Move selection horizontally (press and hold to drag)"),
+        m_scrollingRecognitionControls, "水平移动选区（按住并拖动）",
         custom_outlined_icons::MoveSelectionHorizontal(), actionButtonMetrics(m_physicalScale));
     m_scrollingMoveVerticalButton = createScreenshotToolPaletteStyleActionButton(
-        m_scrollingRecognitionControls,
-        QT_TR_NOOP("Move selection vertically (press and hold to drag)"),
+        m_scrollingRecognitionControls, "垂直移动选区（按住并拖动）",
         custom_outlined_icons::MoveSelectionVertical(), actionButtonMetrics(m_physicalScale));
     m_scrollingMoveHorizontalButton->setObjectName(
         QStringLiteral("screenshotScrollingMoveHorizontalButton"));
@@ -8872,10 +8783,9 @@ void ScreenshotToolPalette::updateActionCheckboxMetrics() {
     auto* checkbox = m_scrollingCaptureInterfaceCheckbox;
     if (!checkbox)
         return;
-    updateCheckbox(checkbox, tr("Capture interface"));
+    updateCheckbox(checkbox, QStringLiteral("捕获界面"));
     const QString description =
-        tr("When enabled, scrolling screenshots may include the screenshot toolbar and the "
-           "scrolling screenshot thumbnail preview");
+        QStringLiteral("启用后，滚动截图可能会捕获截图工具栏和滚动截图的缩略图预览");
     checkbox->setToolTip(description);
     checkbox->setAccessibleDescription(description);
 
@@ -8998,11 +8908,11 @@ void ScreenshotToolPalette::createStyleFamily(Tool tool) {
             styleButtonMetrics(m_physicalScale));
         auto* layout = static_cast<QBoxLayout*>(controls->layout());
         host.addGroupSeparator(layout);
-        auto* reset = createScreenshotToolPaletteActionButton(controls, "Reset",
+        auto* reset = createScreenshotToolPaletteActionButton(controls, "重置",
                                                               outlined_icons::Reload(), true, false,
                                                               styleButtonMetrics(m_physicalScale));
         reset->setObjectName(QStringLiteral("screenshotResetCanvasButton"));
-        applyDrawingShortcutTooltip(reset, QStringLiteral("Reset"));
+        applyDrawingShortcutTooltip(reset, QStringLiteral("重置"));
         layout->addWidget(reset);
         connect(reset, &adqt::widgets::AdButton::clicked, this,
                 &ScreenshotToolPalette::resetCanvasRequested);
@@ -9163,13 +9073,13 @@ void ScreenshotToolPalette::addRecordingControls(QBoxLayout* layout) {
         return;
     }
     if (m_recordStartButton == nullptr) {
-        m_recordStartButton = addActionButton("Start recording",
-                                              primaryIcon(custom_outlined_icons::RecordingStart()));
+        m_recordStartButton =
+            addActionButton("开始录制", primaryIcon(custom_outlined_icons::RecordingStart()));
         m_recordStopButton =
-            addActionButton("Stop recording", custom_outlined_icons::RecordingStop(), true);
-        m_recordPauseButton = addActionButton("Pause recording", outlined_icons::Pause());
-        m_recordResumeButton = addActionButton(
-            "Resume recording", primaryIcon(custom_outlined_icons::RecordingResume()));
+            addActionButton("停止录制", custom_outlined_icons::RecordingStop(), true);
+        m_recordPauseButton = addActionButton("暂停录制", outlined_icons::Pause());
+        m_recordResumeButton =
+            addActionButton("继续录制", primaryIcon(custom_outlined_icons::RecordingResume()));
         // Long-running start, stop, and copy operations report through
         // setRecordingSession(); use the isolated spinner surface like the
         // other toolbar busy indicators.
@@ -9181,25 +9091,25 @@ void ScreenshotToolPalette::addRecordingControls(QBoxLayout* layout) {
         m_recordDurationLabel = new QLabel(QStringLiteral("00:00:00"), m_mainPanel);
         m_recordDurationLabel->setObjectName(QStringLiteral("screenRecordingDuration"));
         m_recordDurationLabel->setAlignment(Qt::AlignCenter);
-        m_recordDurationLabel->setAccessibleName(tr("Recording duration"));
+        m_recordDurationLabel->setAccessibleName(QStringLiteral("录制时长"));
         m_recordDurationLabel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
         m_recordMicrophoneButton =
-            addActionButton("Record microphone", custom_outlined_icons::RecordingMicrophone());
-        m_recordSystemAudioButton = addActionButton("Record system audio", outlined_icons::Sound());
+            addActionButton("录制麦克风", custom_outlined_icons::RecordingMicrophone());
+        m_recordSystemAudioButton = addActionButton("录制系统音频", outlined_icons::Sound());
 
         m_recordOpenFolderButton =
-            addActionButton("Open recording folder", custom_outlined_icons::RecordingFolder());
-        m_recordCloseButton = addActionButton("Close recording", outlined_icons::Close(), true);
-        m_recordTrimButton = addActionButton("Trim video", custom_outlined_icons::RecordingTrim());
-        m_recordSaveButton = addActionButton("Save to file", custom_outlined_icons::Save());
+            addActionButton("打开录制文件夹", custom_outlined_icons::RecordingFolder());
+        m_recordCloseButton = addActionButton("关闭录制", outlined_icons::Close(), true);
+        m_recordTrimButton = addActionButton("裁剪视频", custom_outlined_icons::RecordingTrim());
+        m_recordSaveButton = addActionButton("保存到文件", custom_outlined_icons::Save());
         m_recordTrimButton->setObjectName(QStringLiteral("screenRecordingTrim"));
         m_recordSaveButton->setObjectName(QStringLiteral("screenRecordingSave"));
         connect(m_recordTrimButton, &adqt::widgets::AdButton::clicked, this,
                 [this] { invokeRecordingCommand(RecordingCommand::Trim); });
         connect(m_recordSaveButton, &adqt::widgets::AdButton::clicked, this,
                 [this] { invokeRecordingCommand(RecordingCommand::Save); });
-        m_recordCopyButton = addActionButton("Copy recording", outlined_icons::Copy());
+        m_recordCopyButton = addActionButton("复制录制内容", outlined_icons::Copy());
         m_recordCopyButton->setBusyIndicatorPresentation(
             adqt::widgets::AdButton::BusyIndicatorPresentation::IsolatedSurface);
 
@@ -9438,13 +9348,11 @@ void ScreenshotToolPalette::updateToolbarRowGeometry(bool styleToolbarVisible) {
 void ScreenshotToolPalette::setActiveToolButton(adqt::widgets::AdButton* activeButton) {
     m_activeToolButton = activeButton;
     adqt::widgets::AdButton* buttons[] = {
-        m_moveButton,         m_selectButton,      m_shapeButton,
-        m_speechBubbleButton, m_arrowButton,       m_distanceButton,
-        m_angleButton,        m_bracketButton,     m_lineButton,
-        m_brushButton,        m_highlighterButton, m_spotlightButton,
-        m_magnifierButton,    m_eraserButton,      m_filterButton,
-        m_watermarkButton,    m_textButton,        m_sequenceNumberButton,
-        m_qrButton,           m_scrollingScreenshotButton,
+        m_moveButton,      m_selectButton,         m_shapeButton,       m_speechBubbleButton,
+        m_arrowButton,     m_distanceButton,       m_angleButton,       m_bracketButton,
+        m_lineButton,      m_brushButton,          m_highlighterButton, m_spotlightButton,
+        m_magnifierButton, m_eraserButton,         m_filterButton,      m_watermarkButton,
+        m_textButton,      m_sequenceNumberButton, m_qrButton,          m_scrollingScreenshotButton,
     };
 
     for (adqt::widgets::AdButton* button : buttons) {
@@ -9715,17 +9623,17 @@ bool ScreenshotToolPalette::activateRecordingShortcut(const QString& id) {
 }
 
 void ScreenshotToolPalette::refreshRecordingShortcutTooltips() {
-    applyScreenRecordingShortcutTooltip(m_recordStopButton, QStringLiteral("Stop recording"),
+    applyScreenRecordingShortcutTooltip(m_recordStopButton, QStringLiteral("停止录制"),
                                         QStringLiteral("export"));
-    applyScreenRecordingShortcutTooltip(m_recordStartButton, QStringLiteral("Start recording"),
+    applyScreenRecordingShortcutTooltip(m_recordStartButton, QStringLiteral("开始录制"),
                                         QStringLiteral("toggle_recording"));
-    applyScreenRecordingShortcutTooltip(m_recordPauseButton, QStringLiteral("Pause recording"),
+    applyScreenRecordingShortcutTooltip(m_recordPauseButton, QStringLiteral("暂停录制"),
                                         QStringLiteral("toggle_recording"));
-    applyScreenRecordingShortcutTooltip(m_recordResumeButton, QStringLiteral("Resume recording"),
+    applyScreenRecordingShortcutTooltip(m_recordResumeButton, QStringLiteral("继续录制"),
                                         QStringLiteral("toggle_recording"));
-    applyScreenRecordingShortcutTooltip(m_recordCopyButton, QStringLiteral("Copy recording"),
+    applyScreenRecordingShortcutTooltip(m_recordCopyButton, QStringLiteral("复制录制内容"),
                                         QStringLiteral("copy_to_clipboard"));
-    applyScreenRecordingShortcutTooltip(m_recordCloseButton, QStringLiteral("Close recording"),
+    applyScreenRecordingShortcutTooltip(m_recordCloseButton, QStringLiteral("关闭录制"),
                                         QStringLiteral("end_recording"));
     if (m_options.showRecordingControls) {
         refreshActionToolGroups();
@@ -9812,12 +9720,12 @@ void ScreenshotToolPalette::updateRecordingControls() {
             m_recordMicrophoneGainPopover->setAudioEnabled(m_recordingMicrophoneEnabled);
             m_recordMicrophoneGainPopover->setAvailable(microphoneControlEnabled);
         }
-        m_recordMicrophoneButton->setToolTip(
-            animatedFormat ? tr("Animated recording formats do not contain audio")
-                           : tr("Record microphone"));
-        m_recordMicrophoneButton->setAccessibleName(tr("Record microphone"));
+        m_recordMicrophoneButton->setToolTip(animatedFormat
+                                                 ? QStringLiteral("动画录制格式不包含音频")
+                                                 : QStringLiteral("录制麦克风"));
+        m_recordMicrophoneButton->setAccessibleName(QStringLiteral("录制麦克风"));
         m_recordMicrophoneButton->setAccessibleDescription(
-            animatedFormat ? tr("Animated recording formats do not contain audio") : QString());
+            animatedFormat ? QStringLiteral("动画录制格式不包含音频") : QString());
     }
     if (m_recordSystemAudioButton != nullptr) {
         const bool systemAudioControlEnabled = !m_recordTrimPanel && !busy && !animatedFormat &&
@@ -9838,12 +9746,12 @@ void ScreenshotToolPalette::updateRecordingControls() {
             m_recordSystemAudioGainPopover->setAudioEnabled(m_recordingSystemAudioEnabled);
             m_recordSystemAudioGainPopover->setAvailable(systemAudioControlEnabled);
         }
-        m_recordSystemAudioButton->setToolTip(
-            animatedFormat ? tr("Animated recording formats do not contain audio")
-                           : tr("Record system audio"));
-        m_recordSystemAudioButton->setAccessibleName(tr("Record system audio"));
+        m_recordSystemAudioButton->setToolTip(animatedFormat
+                                                  ? QStringLiteral("动画录制格式不包含音频")
+                                                  : QStringLiteral("录制系统音频"));
+        m_recordSystemAudioButton->setAccessibleName(QStringLiteral("录制系统音频"));
         m_recordSystemAudioButton->setAccessibleDescription(
-            animatedFormat ? tr("Animated recording formats do not contain audio") : QString());
+            animatedFormat ? QStringLiteral("动画录制格式不包含音频") : QString());
     }
     if (m_recordCloseButton != nullptr) {
         // Close retires the recording UI while pending backend work finishes independently.
@@ -10086,5 +9994,3 @@ void ScreenshotToolPalette::closeRecordingAudioGainPopovers() {
     if (m_recordSystemAudioGainPopover)
         m_recordSystemAudioGainPopover->close();
 }
-
-

@@ -29,7 +29,7 @@ void flushEvents() {
 }
 
 settings::TranslatableText text(const char* source) {
-    return {"SettingsRuntimeSessionTests", source};
+    return {source};
 }
 
 enum class WriteMode {
@@ -55,10 +55,7 @@ class FakeSettingsBackend final : public settings::SettingsBackend {
     }
 
     QVector<settings::SettingsRuntimeOption>
-    dynamicSelectOptions(settings::SettingsSelectBinding binding) const override {
-        if (binding == settings::SettingsSelectBinding::Language) {
-            return {{QStringLiteral("en_US"), QStringLiteral("English")}};
-        }
+    dynamicSelectOptions(settings::SettingsSelectBinding) const override {
         return {};
     }
 
@@ -896,8 +893,7 @@ void conflictAndScopedErrorSnapshots() {
             "the delayed field must enter pending state");
     backend.setConfigurationError(QStringLiteral("new configuration failure"));
     flushEvents();
-    const settings::SettingsFieldState failed =
-        session.state(QStringLiteral("integer-value"));
+    const settings::SettingsFieldState failed = session.state(QStringLiteral("integer-value"));
     require(failed.dirty && !failed.busy && failed.phase == settings::SettingsWritePhase::Failed &&
                 failed.error == QStringLiteral("new configuration failure") &&
                 failed.draftValue == 7,
@@ -1055,8 +1051,8 @@ void toolbarLayoutsMaintainIndependentWriteState() {
                 !session.state(QStringLiteral("action-toolbar")).dirty,
             "completing one toolbar write must preserve the other accepted state");
 
-    const storage::ScreenshotToolbarLayout rejectedActionLayout{
-        {{QStringLiteral("record-screen")}}, {QStringLiteral("save-as-file")}};
+    const storage::ScreenshotToolbarLayout rejectedActionLayout{{{QStringLiteral("record-screen")}},
+                                                                {QStringLiteral("save-as-file")}};
     backend.setMode(QStringLiteral("action-toolbar"), WriteMode::Reject);
     require(!session.applyToolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools,
                                         rejectedActionLayout) &&

@@ -18,7 +18,7 @@ constexpr auto kHelperArgument = "--restart-helper";
 constexpr int kHandoffTimeoutMs = 30000;
 
 QString translated(const char* source) {
-    return QCoreApplication::translate("ApplicationRestart", source);
+    return QString::fromUtf8(source);
 }
 
 ApplicationRestartResult failure(const QString& error) {
@@ -56,7 +56,7 @@ class RestartHandoff final : public QObject {
         nonce = QUuid::createUuid().toString(QUuid::Id128).toLatin1();
         if (!server->listen(name)) {
             return failure(translated(
-                QT_TRANSLATE_NOOP("ApplicationRestart", "Could not create the restart handoff")));
+                "无法创建重启交接"));
         }
 
         const QStringList arguments{QString::fromLatin1(kHelperArgument), name,
@@ -65,8 +65,7 @@ class RestartHandoff final : public QObject {
         if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments,
                                      QCoreApplication::applicationDirPath(), &processId) ||
             processId <= 0) {
-            return failure(translated(QT_TRANSLATE_NOOP(
-                "ApplicationRestart", "Could not start the replacement application")));
+            return failure(translated("无法启动替代应用程序"));
         }
 
         QElapsedTimer timer;
@@ -88,16 +87,14 @@ class RestartHandoff final : public QObject {
             }
             candidate->disconnectFromServer();
         }
-        return failure(translated(QT_TRANSLATE_NOOP(
-            "ApplicationRestart", "The replacement application did not become ready")));
+        return failure(translated("替代应用程序未准备就绪"));
     }
 
     ApplicationRestartResult commit() {
         if (socket == nullptr || !writeLine(*socket, QByteArrayLiteral("commit")) ||
             readLine(*socket, 10000) != QByteArrayLiteral("committed")) {
             return failure(translated(
-                QT_TRANSLATE_NOOP("ApplicationRestart",
-                                  "The replacement application did not acknowledge the restart")));
+                "替代应用程序未确认重启"));
         }
         committed = true;
         return {true, {}};
@@ -125,9 +122,7 @@ class RestartHandoff final : public QObject {
 ApplicationRestartResult
 runApplicationRestartTransaction(const ApplicationRestartTransactionOperations& operations) {
     if (!operations.guard || !operations.guard()) {
-        return failure(translated(QT_TRANSLATE_NOOP(
-            "ApplicationRestart",
-            "Finish capturing, recording, exporting, or updating before restarting")));
+        return failure(translated("请完成截图、录制、导出或更新后再重启"));
     }
     const ApplicationRestartResult prepared = operations.prepare();
     if (!prepared.success) {
@@ -140,23 +135,18 @@ runApplicationRestartTransaction(const ApplicationRestartTransactionOperations& 
     };
     if (!operations.guard()) {
         cancel();
-        return failure(translated(QT_TRANSLATE_NOOP(
-            "ApplicationRestart",
-            "Finish capturing, recording, exporting, or updating before restarting")));
+        return failure(translated("请完成截图、录制、导出或更新后再重启"));
     }
     if (!operations.flush || !operations.flush()) {
         cancel();
         return failure(translated(
-            QT_TRANSLATE_NOOP("ApplicationRestart",
-                              "Your settings could not be saved. Please retry before restarting")));
+            "无法保存设置。请在重启前重试"));
     }
     // Flush can synchronously checkpoint live UI and dispatch application callbacks. Revalidate
     // the facts immediately before giving the prepared replacement authority to continue.
     if (!operations.guard()) {
         cancel();
-        return failure(translated(QT_TRANSLATE_NOOP(
-            "ApplicationRestart",
-            "Finish capturing, recording, exporting, or updating before restarting")));
+        return failure(translated("请完成截图、录制、导出或更新后再重启"));
     }
     const ApplicationRestartResult committed = operations.commit();
     if (!committed.success) {
@@ -177,7 +167,7 @@ ApplicationRestartCoordinator::restart(const std::function<bool()>& guard,
                                        const std::function<bool()>& flush) {
     if (m_pending) {
         return failure(translated(
-            QT_TRANSLATE_NOOP("ApplicationRestart", "Another restart operation is in progress")));
+            "另一个重启操作正在进行中"));
     }
     m_pending = true;
     auto handoff = std::make_unique<RestartHandoff>(m_application);

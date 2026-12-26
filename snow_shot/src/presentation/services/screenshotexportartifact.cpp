@@ -739,8 +739,7 @@ void ScreenshotExportArtifact::startRowSource() {
                     else
                         guarded->completeRowSource(std::move(rows), std::move(error));
                 }))
-            completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                              "Image source unavailable"));
+            completeRowSource({}, QStringLiteral("图像源不可用"));
         return;
     }
     if (!m_impl->source.m_rowSourceFactory) {
@@ -771,8 +770,7 @@ void ScreenshotExportArtifact::startRowSource() {
                                          cancellation.isCancellationRequested()
                                              ? ScreenshotExportFailureStage::Cancelled
                                              : ScreenshotExportFailureStage::Source,
-                                         QCoreApplication::translate("ScreenshotExportArtifact",
-                                                                     "Image source unavailable"));
+                                         QStringLiteral("图像源不可用"));
         },
         [guarded, rows](ScreenshotExportTaskResult result) mutable {
             if (!guarded.isNull()) {
@@ -785,8 +783,7 @@ void ScreenshotExportArtifact::startRowSource() {
             }
         });
     if (!job.isValid()) {
-        completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "The screenshot export queue is full"));
+        completeRowSource({}, QStringLiteral("截图导出队列已满"));
         return;
     }
     bool retained = false;
@@ -819,8 +816,7 @@ void ScreenshotExportArtifact::prepareScaledRowSource(ScreenshotImageRowSource s
         !screenshot_export_memory::addBytes(workingBytes, resize->scratchBytes) ||
         (*raster <= kMaximumScaledOutputCacheBytes &&
          !screenshot_export_memory::addBytes(workingBytes, *raster))) {
-        completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "Image source unavailable"));
+        completeRowSource({}, QStringLiteral("图像源不可用"));
         return;
     }
     // Factory dimensions are only known after acquisition. Admit the complete bounded resize
@@ -839,8 +835,7 @@ void ScreenshotExportArtifact::prepareScaledRowSource(ScreenshotImageRowSource s
                                          cancellation.isCancellationRequested()
                                              ? ScreenshotExportFailureStage::Cancelled
                                              : ScreenshotExportFailureStage::Source,
-                                         QCoreApplication::translate("ScreenshotExportArtifact",
-                                                                     "Image source unavailable"));
+                                         QStringLiteral("图像源不可用"));
         },
         [guarded, rows](ScreenshotExportTaskResult result) {
             if (guarded && !guarded->isCancelled())
@@ -850,8 +845,7 @@ void ScreenshotExportArtifact::prepareScaledRowSource(ScreenshotImageRowSource s
         },
         workingBytes);
     if (!job.isValid()) {
-        completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "The screenshot export queue is full"));
+        completeRowSource({}, QStringLiteral("截图导出队列已满"));
         return;
     }
     QMutexLocker lock(&m_impl->mutex);
@@ -878,8 +872,7 @@ void ScreenshotExportArtifact::startRowSourceFromImage(QImage image) {
                                          cancellation.isCancellationRequested()
                                              ? ScreenshotExportFailureStage::Cancelled
                                              : ScreenshotExportFailureStage::Source,
-                                         QCoreApplication::translate("ScreenshotExportArtifact",
-                                                                     "Image source unavailable"));
+                                         QStringLiteral("图像源不可用"));
         },
         [guarded, rows](ScreenshotExportTaskResult result) mutable {
             if (!guarded.isNull()) {
@@ -889,8 +882,7 @@ void ScreenshotExportArtifact::startRowSourceFromImage(QImage image) {
             }
         });
     if (!job.isValid()) {
-        completeRowSource({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "The screenshot export queue is full"));
+        completeRowSource({}, QStringLiteral("截图导出队列已满"));
         return;
     }
     bool retained = false;
@@ -945,9 +937,7 @@ void ScreenshotExportArtifact::startImage() {
                 const auto limit = guarded->m_impl->source.m_maximumImagePixels;
                 if (limit && qint64(rows.size.width()) * rows.size.height() > *limit) {
                     guarded->completeImage({{},
-                                            QCoreApplication::translate(
-                                                "ScreenshotSaveAsFileDialog",
-                                                "The image dimensions exceed the export limit")});
+                                            QStringLiteral("图像尺寸超出导出限制")});
                     return;
                 }
                 if (!rows.backingImage.isNull()) {
@@ -994,8 +984,7 @@ void ScreenshotExportArtifact::startImage() {
                 if (!job.isValid())
                     guarded->completeImage(
                         {{},
-                         QCoreApplication::translate("ScreenshotExportArtifact",
-                                                     "The screenshot export queue is full")});
+                         QStringLiteral("截图导出队列已满")});
                 else {
                     QMutexLocker lock(&guarded->m_impl->mutex);
                     if (guarded->m_impl->cancelled->load())
@@ -1056,8 +1045,7 @@ void ScreenshotExportArtifact::startImage() {
         m_impl->source.m_renderingBytes);
     if (!job.isValid()) {
         completeImage({{},
-                       QCoreApplication::translate("ScreenshotExportArtifact",
-                                                   "The screenshot export queue is full")});
+                       QStringLiteral("截图导出队列已满")});
         return;
     }
     bool retained = false;
@@ -1097,8 +1085,7 @@ void ScreenshotExportArtifact::prepareLoadedImage(QImage image) {
         workingBytes);
     if (!job.isValid()) {
         completeImage({{},
-                       QCoreApplication::translate("ScreenshotExportArtifact",
-                                                   "The screenshot export queue is full")});
+                       QStringLiteral("截图导出队列已满")});
         return;
     }
     QMutexLocker lock(&m_impl->mutex);
@@ -1268,8 +1255,7 @@ void ScreenshotExportArtifact::startPngFromRows(int compressionLevel,
             if (!accepted)
                 completePng(compressionLevel,
                             {{},
-                             QCoreApplication::translate("ScreenshotExportArtifact",
-                                                         "The screenshot export queue is full")});
+                             QStringLiteral("截图导出队列已满")});
             return;
         }
     }
@@ -1334,8 +1320,7 @@ void ScreenshotExportArtifact::startPngFromRows(int compressionLevel,
     if (!job.isValid()) {
         completePng(compressionLevel,
                     {{},
-                     QCoreApplication::translate("ScreenshotExportArtifact",
-                                                 "The screenshot export queue is full")});
+                     QStringLiteral("截图导出队列已满")});
         return;
     }
     bool retained = false;
@@ -1390,8 +1375,7 @@ void ScreenshotExportArtifact::completePng(int compressionLevel,
         if (!result.succeeded() || !clipboard || !clipboard->isValid()) {
             const auto error =
                 result.error.isEmpty()
-                    ? QCoreApplication::translate("ScreenshotExportArtifact",
-                                                  "The screenshot clipboard payload is invalid")
+                    ? QStringLiteral("截图剪贴板数据无效")
                     : result.error;
             for (auto& subscriber : clipboardSubscribers)
                 dispatchResult(cancelled, subscriber.receiver, std::move(subscriber.callback),
@@ -1449,10 +1433,7 @@ void ScreenshotExportArtifact::completePng(int compressionLevel,
                                                  ? ScreenshotExportTaskResult{}
                                                  : ScreenshotExportTaskResult::failure(
                                                        ScreenshotExportFailureStage::Clipboard,
-                                                       QCoreApplication::translate(
-                                                           "ScreenshotExportArtifact",
-                                                           "The screenshot clipboard payload is "
-                                                           "invalid"));
+                                                       QStringLiteral("截图剪贴板数据无效"));
                                   },
                                   complete,
                                   screenshot_export_memory::clipboardWorkingBytes(
@@ -1462,8 +1443,7 @@ void ScreenshotExportArtifact::completePng(int compressionLevel,
                     if (!job.isValid()) {
                         complete(ScreenshotExportTaskResult::failure(
                             ScreenshotExportFailureStage::Queue,
-                            QCoreApplication::translate("ScreenshotExportArtifact",
-                                                        "The screenshot export queue is full")));
+                            QStringLiteral("截图导出队列已满")));
                         continue;
                     }
                     bool retained = false;
@@ -1558,8 +1538,7 @@ bool ScreenshotExportArtifact::requestClipboard(QObject* receiver, ClipboardCall
             dispatchResult(cancelled, target, std::move(*completion),
                            ScreenshotExportClipboardResult{
                                {},
-                               QCoreApplication::translate("ScreenshotExportArtifact",
-                                                           "The screenshot export queue is full")});
+                               QStringLiteral("截图导出队列已满")});
         }
     });
 }
@@ -1601,9 +1580,7 @@ bool ScreenshotExportArtifact::prepareClipboard(QObject* receiver, QByteArray ca
                                                 cancellation.isCancellationRequested()
                                                     ? ScreenshotExportFailureStage::Cancelled
                                                     : ScreenshotExportFailureStage::Clipboard,
-                                                QCoreApplication::translate(
-                                                    "ScreenshotExportArtifact",
-                                                    "The screenshot clipboard payload is invalid"));
+                                                QStringLiteral("截图剪贴板数据无效"));
             },
             [cancelled, guardedReceiver, payload,
              completion](ScreenshotExportTaskResult result) mutable {
@@ -1618,8 +1595,7 @@ bool ScreenshotExportArtifact::prepareClipboard(QObject* receiver, QByteArray ca
             dispatchResult(cancelled, guardedReceiver, std::move(*completion),
                            ScreenshotExportClipboardResult{
                                {},
-                               QCoreApplication::translate("ScreenshotExportArtifact",
-                                                           "The screenshot export queue is full")});
+                               QStringLiteral("截图导出队列已满")});
             return;
         }
         bool retained = false;
@@ -1648,8 +1624,7 @@ bool ScreenshotExportArtifact::requestQuickSave(QObject* receiver,
             m_impl->cancelled, receiver, std::move(callback),
             ScreenshotExportTaskResult::failure(
                 ScreenshotExportFailureStage::File,
-                QCoreApplication::translate("ScreenshotExportArtifact",
-                                            "The image save directory is not configured")));
+                QStringLiteral("尚未配置图像保存目录")));
     }
     if (!requestedAt.isValid())
         requestedAt = QDateTime::currentDateTime();
@@ -1774,8 +1749,7 @@ bool ScreenshotExportArtifact::requestSaveToPath(QObject* receiver, QString path
             dispatchResult(deliveryCancelled, target, std::move(*completion),
                            ScreenshotExportTaskResult::failure(
                                ScreenshotExportFailureStage::Queue,
-                               QCoreApplication::translate("ScreenshotExportArtifact",
-                                                           "The screenshot export queue is full")));
+                               QStringLiteral("截图导出队列已满")));
             return;
         }
         bool retained = false;
@@ -1838,8 +1812,7 @@ bool ScreenshotExportArtifact::requestFileSource(ScreenshotImageFileFormat forma
                                          (*completion)(std::move(source), std::move(result.error));
                                      }))
                 (*completion)({},
-                              QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "The screenshot export queue is full"));
+                              QStringLiteral("截图导出队列已满"));
             return;
         }
         guarded->requestPreparedFile(std::move(rows), format, encoding, std::move(callback));
@@ -1944,8 +1917,7 @@ void ScreenshotExportArtifact::requestPreparedFile(ScreenshotImageRowSource rows
         // The broker has its own immutable rows; cancelling one command leaves other
         // subscribers and save destinations independent.
         if (!broker->requestFileSource(format, encoding, complete))
-            complete({}, QCoreApplication::translate("ScreenshotExportArtifact",
-                                                     "The screenshot export queue is full"));
+            complete({}, QStringLiteral("截图导出队列已满"));
         return;
     }
     auto prepared = std::make_shared<FileSource>();
@@ -2016,15 +1988,14 @@ void ScreenshotExportArtifact::requestPreparedFile(ScreenshotImageRowSource rows
             if (!error.isEmpty() || prepared->byteCount <= 0)
                 return ScreenshotExportTaskResult::failure(
                     ScreenshotExportFailureStage::File,
-                    error.isEmpty() ? QStringLiteral("The image could not be encoded") : error);
+                    error.isEmpty() ? QStringLiteral("无法编码图像") : error);
             return ScreenshotExportTaskResult{};
         },
         complete, workingBytes);
     if (!job.isValid()) {
         complete(ScreenshotExportTaskResult::failure(
             ScreenshotExportFailureStage::Queue,
-            QCoreApplication::translate("ScreenshotExportArtifact",
-                                        "The screenshot export queue is full")));
+            QStringLiteral("截图导出队列已满")));
         return;
     }
     QMutexLocker lock(&m_impl->mutex);
@@ -2064,8 +2035,7 @@ bool ScreenshotExportArtifact::requestClipboardFile(
                 prepared.payload =
                     ScreenshotClipboardService::withFile(std::move(*payload), result.savedPath);
                 if (!prepared.payload.isValid())
-                    prepared.error = QCoreApplication::translate(
-                        "ScreenshotExportArtifact", "The screenshot clipboard payload is invalid");
+                    prepared.error = QStringLiteral("截图剪贴板数据无效");
             } else
                 prepared.error = std::move(result.error);
             dispatchResult(cancelled, target, std::move(callback), std::move(prepared));
@@ -2139,8 +2109,7 @@ bool ScreenshotExportArtifact::requestClipboardFile(
                                    pending->source = std::move(source);
                                    pending->complete(std::move(error));
                                })) {
-            pending->complete(QCoreApplication::translate("ScreenshotExportArtifact",
-                                                          "The screenshot export queue is full"));
+            pending->complete(QStringLiteral("截图导出队列已满"));
         }
     }
     return true;
@@ -2292,8 +2261,7 @@ ScreenshotExportArtifact::FileSourceCallback ScreenshotExportArtifact::makeFileS
             dispatchResult(deliveryCancelled, target, std::move(*completion),
                            ScreenshotExportTaskResult::failure(
                                ScreenshotExportFailureStage::Queue,
-                               QCoreApplication::translate("ScreenshotExportArtifact",
-                                                           "The screenshot export queue is full")));
+                               QStringLiteral("截图导出队列已满")));
             return;
         }
         bool retained = false;

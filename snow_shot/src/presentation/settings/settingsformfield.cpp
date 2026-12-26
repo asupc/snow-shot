@@ -70,23 +70,23 @@ class VariableHelpContent final : public QWidget {
         layout->setContentsMargins(0, 4, 0, 4);
         layout->setSpacing(20);
         auto* capture = addVariableSection(layout);
-        capture->addItem(QStringLiteral("{YYYY-MM-DD}"), tr("Date and time"));
-        capture->addItem(QStringLiteral("{AN}"), tr("Application name"));
-        capture->addItem(QStringLiteral("{WN}"), tr("Window name"));
+        capture->addItem(QStringLiteral("{YYYY-MM-DD}"), QStringLiteral("日期和时间"));
+        capture->addItem(QStringLiteral("{AN}"), QStringLiteral("应用程序名称"));
+        capture->addItem(QStringLiteral("{WN}"), QStringLiteral("窗口名称"));
         capture->addItem(QStringLiteral("{SCREEN}"),
-                         tr("Source display (Display-1, Display-2, or Multi)"));
+                         QStringLiteral("来源显示器（Display-1、Display-2 或 Multi）"));
         if (directory) {
-            capture->setTitle(tr("Time and source"));
+            capture->setTitle(QStringLiteral("时间与来源"));
             auto* folders = addVariableSection(layout);
             folders->setColumn(2);
-            folders->setTitle(tr("System folders"));
-            folders->setExtra(tr("Path prefix only"));
-            folders->addItem(QStringLiteral("{HOME}"), tr("Home"));
-            folders->addItem(QStringLiteral("{DESKTOP}"), tr("Desktop"));
-            folders->addItem(QStringLiteral("{PICTURES}"), tr("Pictures"));
-            folders->addItem(QStringLiteral("{DOCUMENTS}"), tr("Documents"));
-            folders->addItem(QStringLiteral("{VIDEOS}"), tr("Videos"));
-            folders->addItem(QStringLiteral("{DOWNLOADS}"), tr("Downloads"));
+            folders->setTitle(QStringLiteral("系统目录"));
+            folders->setExtra(QStringLiteral("仅用于路径开头"));
+            folders->addItem(QStringLiteral("{HOME}"), QStringLiteral("主目录"));
+            folders->addItem(QStringLiteral("{DESKTOP}"), QStringLiteral("桌面"));
+            folders->addItem(QStringLiteral("{PICTURES}"), QStringLiteral("图片"));
+            folders->addItem(QStringLiteral("{DOCUMENTS}"), QStringLiteral("文档"));
+            folders->addItem(QStringLiteral("{VIDEOS}"), QStringLiteral("视频"));
+            folders->addItem(QStringLiteral("{DOWNLOADS}"), QStringLiteral("下载"));
             const int twoColumnWidth = folders->minimumSizeHint().width();
             folders->setResponsiveColumns({{0, 1}, {twoColumnWidth, 2}});
         }
@@ -120,9 +120,7 @@ struct SettingsFormField::Impl {
              (text->binding == SettingsTextBinding::ScreenshotManualFilenameFormat ||
               text->binding == SettingsTextBinding::ScreenshotAutoFilenameFormat ||
               text->binding == SettingsTextBinding::ScreenRecordingVideoFilenameFormat))) {
-            metadata.descriptionAction = {
-                "SettingsVariableHelp",
-                QT_TRANSLATE_NOOP("SettingsVariableHelp", "Variable description")};
+            metadata.descriptionAction = {"变量说明"};
         }
         options.allowClear = descriptor.kind == SettingsFieldKind::FilePath ||
                              descriptor.kind == SettingsFieldKind::DirectoryPath;
@@ -371,9 +369,8 @@ struct SettingsFormField::Impl {
     void retranslateVariableDescription() {
         if (!variableModal)
             return;
-        variableModal->setWindowTitle(
-            QCoreApplication::translate("SettingsVariableHelp", "Variable description"));
-        variableModal->setAcceptText(QCoreApplication::translate("SettingsVariableHelp", "OK"));
+        variableModal->setWindowTitle(QStringLiteral("变量说明"));
+        variableModal->setAcceptText(QStringLiteral("确定"));
         auto* scroll = new adqt::widgets::AdScrollArea;
         auto* body =
             new VariableHelpContent(scroll, std::holds_alternative<SettingsDirectoryPathDefinition>(

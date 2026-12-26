@@ -38,8 +38,7 @@ void publishImage(QObject* owner, Artifact image, const ScreenshotExportTasks& t
                                                            prepared, options.pdf, tasks.requestedAt)
                              : image->requestClipboard(owner, prepared);
     if (!started && report)
-        report(QCoreApplication::translate("ScreenshotExportArtifact",
-                                           "The screenshot export queue is full"));
+        report(QStringLiteral("截图导出队列已满"));
 }
 
 void saveEncodedExport(QObject* owner, ScreenshotEncodedExport file,
@@ -73,8 +72,7 @@ void saveEncodedExport(QObject* owner, ScreenshotEncodedExport file,
     if (!job.isValid())
         done(ScreenshotExportTaskResult::failure(
             ScreenshotExportFailureStage::Queue,
-            QCoreApplication::translate("ScreenshotExportArtifact",
-                                        "The screenshot export queue is full")));
+            QStringLiteral("截图导出队列已满")));
 }
 } // namespace
 
@@ -123,8 +121,7 @@ void ScreenshotExportTasks::run(QObject* owner, Artifact image,
                 return;
             if (guard && !result.succeeded() &&
                 result.failureStage != ScreenshotExportFailureStage::Cancelled && report)
-                report(QCoreApplication::translate("ScreenshotExportArtifact",
-                                                   "Automatic screenshot saving failed: %1")
+                report(QStringLiteral("自动保存截图失败：%1")
                            .arg(result.error));
         };
         // An image-and-file copy already produced the requested bytes.
@@ -135,8 +132,7 @@ void ScreenshotExportTasks::run(QObject* owner, Artifact image,
                                options.encoding, saved, options.pdf, requestedAt, false))
             saved(ScreenshotExportTaskResult::failure(
                 ScreenshotExportFailureStage::Queue,
-                QCoreApplication::translate("ScreenshotExportArtifact",
-                                            "The screenshot export queue is full")));
+                QStringLiteral("截图导出队列已满")));
     }
     const bool publish = guard && clipboardPublication &&
                          !ScreenshotClipboardService::publicationSuperseded(clipboardPublication);

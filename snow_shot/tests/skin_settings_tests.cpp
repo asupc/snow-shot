@@ -1,7 +1,6 @@
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/presentation/components/pathinput.h"
 #include "snow_shot/presentation/components/settingspagewidget.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/mainwindowskincontroller.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
@@ -83,10 +82,9 @@ class SkinStatusBackend final : public settings::SettingsBackend {
         case Status::Ready:
             return {};
         case Status::Loading:
-            return QCoreApplication::translate("MainWindowSkin", "Loading skin...");
+            return QStringLiteral("正在加载皮肤...");
         case Status::Error:
-            return QCoreApplication::translate("MainWindowSkin",
-                                               "The skin image could not be opened");
+            return QStringLiteral("无法打开皮肤图像");
         }
         return {};
     }
@@ -789,7 +787,6 @@ void skinCopyFitsAfterStatusLanguageThemeAndResize() {
             "General rows must retain the shared form field's wrapping sizing policy");
     const QSizePolicy generalSizePolicy = generalRow->sizePolicy();
 
-    auto& languages = presentation::LanguageManager::instance();
     auto& themes = presentation::styles::ThemeManager::instance();
     const auto initialTheme = themes.themeMode();
     const QString pathId = QStringLiteral("interface.skin.path");
@@ -810,20 +807,14 @@ void skinCopyFitsAfterStatusLanguageThemeAndResize() {
                                   QStringLiteral("interface.skin.opacity"),
                                   QStringLiteral("interface.skin.blur-level"),
                                   QStringLiteral("interface.skin.mask-opacity")};
-    for (const auto& language :
-         {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
+    {
         backend.setStatus(SkinStatusBackend::Status::Error);
-        require(languages.setLanguage(language), "load each real Skin translation catalog");
         drainEvents();
         requireCopyFits(page, registry, pathId,
                         session.filePathStatus(settings::SettingsFilePathBinding::SkinPath));
         const auto* pathField = registry.field(pathId);
-        require(pathField->definition->title.translated() ==
-                    (language == QStringLiteral("en_US")
-                         ? QStringLiteral("Main interface skin path")
-                     : language == QStringLiteral("zh_CN") ? QStringLiteral("主界面皮肤路径")
-                                                           : QStringLiteral("主介面皮膚路徑")),
-                "the layout checks must use the real English, Simplified and Traditional copy");
+        require(pathField->definition->title.translated() == QStringLiteral("主界面皮肤路径"),
+                "the layout checks must use the Simplified Chinese copy");
         for (const auto theme :
              {presentation::styles::ThemeMode::Light, presentation::styles::ThemeMode::Dark}) {
             backend.setStatus(SkinStatusBackend::Status::Error);
@@ -905,8 +896,6 @@ void skinCopyFitsAfterStatusLanguageThemeAndResize() {
             }
         }
     }
-    require(languages.setLanguage(QStringLiteral("en_US")),
-            "restore English after the layout check");
     themes.setThemeMode(initialTheme);
     require(QMetaObject::invokeMethod(pathInput, "editingFinished", Qt::DirectConnection),
             "finish the preserved Skin Path draft through the shared form field");
@@ -935,7 +924,6 @@ int main(int argc, char** argv) {
                              temporary.filePath(QStringLiteral("data")), 60000})
                 .success,
             "initialize isolated settings storage");
-    presentation::LanguageManager::instance().initialize();
     presentation::styles::ThemeManager::instance().initialize(application);
     emptySkinSettingsStayLazy(temporary.filePath(QStringLiteral("lazy.png")));
     zeroOpacitySkinSettingsRemainLazyAndValidateExplicitly(temporary);

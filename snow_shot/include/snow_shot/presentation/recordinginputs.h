@@ -12,15 +12,15 @@ struct RecordingFormatOption {
     const char* label;
 };
 inline constexpr std::array<RecordingFormatOption, 5> recordingExportFormats{{
-    {u"mp4", QT_TRANSLATE_NOOP("RecordingStatusPrompt", "MP4")},
-    {u"gif", QT_TRANSLATE_NOOP("RecordingStatusPrompt", "GIF")},
-    {u"apng", QT_TRANSLATE_NOOP("RecordingStatusPrompt", "APNG")},
-    {u"webp", QT_TRANSLATE_NOOP("RecordingStatusPrompt", "WebP")},
-    {u"m4a", QT_TRANSLATE_NOOP("RecordingStatusPrompt", "M4A")},
+    {u"mp4", "MP4"},
+    {u"gif", "GIF"},
+    {u"apng", "APNG"},
+    {u"webp", "WebP"},
+    {u"m4a", "M4A"},
 }};
 
 inline QString recordingFormatLabel(QStringView format) {
-    const char* label = QT_TRANSLATE_NOOP("RecordingStatusPrompt", "Choose at export");
+    const char* label = "导出时选择";
     if (format != chooseRecordingFormatAtExport) {
         label = recordingExportFormats.front().label;
         for (const auto& option : recordingExportFormats) {
@@ -28,7 +28,7 @@ inline QString recordingFormatLabel(QStringView format) {
                 label = option.label;
         }
     }
-    return QCoreApplication::translate("RecordingStatusPrompt", label);
+    return QString::fromUtf8(label);
 }
 
 enum class RecordingMedia { VideoWithAudio, AudioOnly, Animation };

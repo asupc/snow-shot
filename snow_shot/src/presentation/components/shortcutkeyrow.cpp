@@ -135,40 +135,38 @@ shortcutValidationMessage(const snow_shot::presentation::GlobalShortcutValidatio
         attemptedShortcut, shortcutPolicy(validationScope));
     if (validation.failureReason == GlobalShortcutFailureReason::AlreadyInUse) {
         return displayShortcut.isEmpty()
-                   ? QObject::tr("This shortcut is already assigned")
-                   : QObject::tr("%1 is already assigned").arg(displayShortcut);
+                   ? QStringLiteral("此快捷键已被占用")
+                   : QStringLiteral("%1 已被占用").arg(displayShortcut);
     }
     if (validationScope == ShortcutKeyRowConfig::ValidationScope::ScreenshotShortcut) {
         return displayShortcut.isEmpty()
-                   ? QObject::tr(
-                         "This key cannot be used as a screenshot shortcut, try another key")
-                   : QObject::tr("%1 cannot be used as a screenshot shortcut, try another key")
+                   ? QStringLiteral("此按键不能用作截图快捷键，请尝试其他按键")
+                   : QStringLiteral("%1 不能用作截图快捷键，请尝试其他按键")
                          .arg(displayShortcut);
     }
     if (validationScope == ShortcutKeyRowConfig::ValidationScope::DrawingShortcut) {
         return displayShortcut.isEmpty()
-                   ? QObject::tr(
-                         "This key cannot be used as an annotation shortcut, try another key")
-                   : QObject::tr("%1 cannot be used as an annotation shortcut, try another key")
+                   ? QStringLiteral("此按键不能用作标注快捷键，请尝试其他按键")
+                   : QStringLiteral("%1 不能用作标注快捷键，请尝试其他按键")
                          .arg(displayShortcut);
     }
     if (validationScope == ShortcutKeyRowConfig::ValidationScope::RecordingShortcut) {
         return displayShortcut.isEmpty()
-                   ? QObject::tr("This key cannot be used as a recording shortcut, try another key")
-                   : QObject::tr("%1 cannot be used as a recording shortcut, try another key")
+                   ? QStringLiteral("此按键不能用作屏幕录制快捷键，请尝试其他按键")
+                   : QStringLiteral("%1 不能用作屏幕录制快捷键，请尝试其他按键")
                          .arg(displayShortcut);
     }
 
     if (validation.failureReason ==
         snow_shot::presentation::GlobalShortcutFailureReason::UnsupportedPlatform) {
-        return QObject::tr("Global shortcuts are not supported on this platform");
+        return QStringLiteral("此平台不支持全局快捷键");
     }
 
     if (!displayShortcut.isEmpty()) {
-        return QObject::tr("%1 cannot be registered as a global shortcut, try another key")
+        return QStringLiteral("无法将 %1 注册为全局快捷键，请尝试其他按键")
             .arg(displayShortcut);
     }
-    return QObject::tr("This key cannot be registered as a global shortcut, try another key");
+    return QStringLiteral("无法将此按键注册为全局快捷键，请尝试其他按键");
 }
 
 class ShortcutConfigInfoButton final : public adqt::widgets::AdButton {
@@ -181,13 +179,13 @@ class ShortcutConfigInfoButton final : public adqt::widgets::AdButton {
         m_info->setObjectName(QStringLiteral("shortcutConfigValidationTooltipTrigger"));
         m_info->setProperty("inlineGap", m_infoGap);
         if (validationScope == ShortcutKeyRowConfig::ValidationScope::ScreenshotShortcut) {
-            m_info->setAccessibleName(QObject::tr("Invalid screenshot shortcut"));
+            m_info->setAccessibleName(QStringLiteral("无效的截图快捷键"));
         } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::DrawingShortcut) {
-            m_info->setAccessibleName(QObject::tr("Invalid annotation shortcut"));
+            m_info->setAccessibleName(QStringLiteral("无效的标注快捷键"));
         } else if (validationScope == ShortcutKeyRowConfig::ValidationScope::RecordingShortcut) {
-            m_info->setAccessibleName(QObject::tr("Invalid recording shortcut"));
+            m_info->setAccessibleName(QStringLiteral("无效的屏幕录制快捷键"));
         } else {
-            m_info->setAccessibleName(QObject::tr("Invalid global shortcut"));
+            m_info->setAccessibleName(QStringLiteral("无效的全局快捷键"));
         }
     }
 
@@ -395,7 +393,7 @@ class ShortcutKeyConfigContent final : public QWidget {
         m_keyListLayout->setSpacing(metric.margin);
         rootLayout->addLayout(m_keyListLayout);
 
-        m_addButton = new adqt::widgets::AdButton(QObject::tr("Add shortcut"), this);
+        m_addButton = new adqt::widgets::AdButton(QStringLiteral("添加快捷键"), this);
         m_addButton->setObjectName(QStringLiteral("shortcutConfigAddButton"));
         m_addButton->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Dashed);
         m_addButton->setAccentRole(adqt::widgets::AdButton::AccentRole::Primary);
@@ -482,7 +480,7 @@ class ShortcutKeyConfigContent final : public QWidget {
     }
 
     void retranslateUi() {
-        m_addButton->setText(QObject::tr("Add shortcut"));
+        m_addButton->setText(QStringLiteral("添加快捷键"));
         if (!m_validationMessage.isEmpty()) {
             updateValidationMessage();
         }
@@ -659,14 +657,14 @@ class ShortcutKeyConfigContent final : public QWidget {
                 if (hasValidationError) {
                     keyButton->setText(
                         m_rejectedShortcut.portableText.isEmpty()
-                            ? QObject::tr("Unsupported key")
+                            ? QStringLiteral("不支持的按键")
                             : snow_shot::shortcuts::formatShortcutDisplayText(
                                   m_rejectedShortcut, shortcutPolicy(m_validationScope)));
                     validationButton->setTooltipText(m_validationMessage);
                 } else {
                     keyButton->setText(
                         m_pendingShortcut.portableText.isEmpty()
-                            ? QObject::tr("Press a shortcut")
+                            ? QStringLiteral("请按下快捷键")
                             : snow_shot::shortcuts::formatShortcutDisplayText(
                                   m_pendingShortcut, shortcutPolicy(m_validationScope)));
                 }
@@ -873,7 +871,7 @@ class ShortcutKeyConfigContent final : public QWidget {
         m_validationMessage =
             title.isEmpty() ? shortcutValidationMessage(m_rejectedValidation, m_rejectedShortcut,
                                                         m_validationScope)
-                            : QObject::tr("%1 is assigned to %2")
+                            : QStringLiteral("%1 已被“%2”占用")
                                   .arg(snow_shot::shortcuts::formatShortcutDisplayText(
                                            m_rejectedShortcut, shortcutPolicy(m_validationScope)),
                                        title);
@@ -1104,15 +1102,15 @@ void ShortcutKeyRow::openShortcutConfigDialog() {
         if (!rowGuard)
             return;
         const auto title = rowGuard->m_titleLabel ? rowGuard->m_titleLabel->text() : QString();
-        modal->setWindowTitle(tr("Set shortcut for \"%1\"").arg(title));
+        modal->setWindowTitle(QStringLiteral("设置“%1”的快捷键").arg(title));
     };
     setDialogTitle();
     modal->setCentered(true);
     modal->setPreferredWidth(SHORTCUT_CONFIG_MODAL_WIDTH);
     modal->setCloseOnMaskClick(false);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
-    modal->setAcceptText(tr("OK"));
-    modal->setRejectText(tr("Cancel"));
+    modal->setAcceptText(QStringLiteral("确定"));
+    modal->setRejectText(QStringLiteral("取消"));
     modal->setStandardButtons(adqt::widgets::AdModal::StandardButton::Ok |
                               adqt::widgets::AdModal::StandardButton::Cancel);
     fields::Metadata metadata;
@@ -1135,8 +1133,8 @@ void ShortcutKeyRow::openShortcutConfigDialog() {
     binding.retranslate = [contentGuard, rowGuard, modal, setDialogTitle] {
         if (rowGuard) {
             setDialogTitle();
-            modal->setAcceptText(tr("OK"));
-            modal->setRejectText(tr("Cancel"));
+            modal->setAcceptText(QStringLiteral("确定"));
+            modal->setRejectText(QStringLiteral("取消"));
         }
         if (contentGuard) {
             contentGuard->retranslateUi();
@@ -1230,7 +1228,7 @@ void ShortcutKeyRow::syncRegistrationStatus() {
 
     if (m_shortcutButton != nullptr) {
         auto* const button = static_cast<ShortcutConfigurationButton*>(m_shortcutButton);
-        button->setText(shortcutText.isEmpty() ? tr("Not set") : shortcutText);
+        button->setText(shortcutText.isEmpty() ? QStringLiteral("未设置") : shortcutText);
         button->setRegistrationStatus(status);
         if (!m_showRegistrationStatus) {
             button->setAccentRole(adqt::widgets::AdButton::AccentRole::Neutral);
@@ -1241,19 +1239,19 @@ void ShortcutKeyRow::syncRegistrationStatus() {
     QString statusName;
     switch (status) {
     case snow_shot::presentation::GlobalShortcutStatus::Registered:
-        statusName = tr("Registered");
+        statusName = QStringLiteral("已注册");
         break;
     case snow_shot::presentation::GlobalShortcutStatus::PartiallyRegistered:
-        statusName = tr("Partially registered");
+        statusName = QStringLiteral("部分注册");
         break;
     case snow_shot::presentation::GlobalShortcutStatus::Failed:
-        statusName = tr("Registration failed");
+        statusName = QStringLiteral("注册失败");
         break;
     case snow_shot::presentation::GlobalShortcutStatus::Unset:
-        statusName = tr("Not set");
+        statusName = QStringLiteral("未设置");
         break;
     case snow_shot::presentation::GlobalShortcutStatus::Disabled:
-        statusName = tr("Temporarily disabled");
+        statusName = QStringLiteral("暂时禁用");
         break;
     }
 
@@ -1267,7 +1265,7 @@ void ShortcutKeyRow::syncRegistrationStatus() {
             trigger != nullptr) {
             trigger->setProperty("registrationStatus", static_cast<int>(status));
             trigger->setProperty("statusColor", statusColor);
-            trigger->setAccessibleName(tr("Global shortcut status: %1").arg(statusName));
+            trigger->setAccessibleName(QStringLiteral("全局快捷键状态：%1").arg(statusName));
             trigger->setTooltipText(showTooltip ? tooltipText : QString());
             syncRegistrationConflictActions(*trigger);
         }
@@ -1328,9 +1326,7 @@ void ShortcutKeyRow::syncRegistrationConflictActions(InfoTooltipIcon& trigger) {
 
 QString ShortcutKeyRow::registrationTooltipText(bool withLinks) const {
     if (m_registrationState.status == snow_shot::presentation::GlobalShortcutStatus::Disabled) {
-        return tr("This shortcut is temporarily disabled and released for use by other "
-                  "applications. It will be restored when global shortcuts are enabled and the "
-                  "focused window allows them");
+        return QStringLiteral("此快捷键已暂时禁用并解除注册，其他应用程序可以使用该组合键。启用全局快捷键且当前焦点窗口允许使用时，将恢复此快捷键");
     }
     if (m_registrationState.status == snow_shot::presentation::GlobalShortcutStatus::Registered ||
         m_registrationState.status == snow_shot::presentation::GlobalShortcutStatus::Unset) {
@@ -1360,29 +1356,29 @@ QString ShortcutKeyRow::registrationTooltipText(bool withLinks) const {
                                       ? m_conflictTitle(*binding.conflictingAction)
                                       : QString();
             if (title.isEmpty())
-                reason = tr("Already used by another application or action");
+                reason = QStringLiteral("已被其他应用程序或操作使用");
             else
-                line = QObject::tr("%1 is assigned to %2").arg(displayShortcut, title);
+                line = QStringLiteral("%1 已被“%2”占用").arg(displayShortcut, title);
             break;
         }
         case snow_shot::presentation::GlobalShortcutFailureReason::InvalidShortcut:
-            reason = tr("Not supported as a global shortcut");
+            reason = QStringLiteral("不支持作为全局快捷键");
             break;
         case snow_shot::presentation::GlobalShortcutFailureReason::UnsupportedPlatform:
-            reason = tr("Global shortcuts are not supported on this platform");
+            reason = QStringLiteral("此平台不支持全局快捷键");
             break;
         case snow_shot::presentation::GlobalShortcutFailureReason::SystemError:
             reason = binding.nativeErrorCode == 0
-                         ? tr("The system rejected this shortcut")
-                         : tr("The system rejected this shortcut (error %1)")
+                         ? QStringLiteral("系统拒绝了此快捷键")
+                         : QStringLiteral("系统拒绝了此快捷键（错误 %1）")
                                .arg(binding.nativeErrorCode);
             break;
         case snow_shot::presentation::GlobalShortcutFailureReason::None:
-            reason = tr("Registration did not complete");
+            reason = QStringLiteral("注册未完成");
             break;
         }
         if (line.isEmpty())
-            line = tr("%1: %2").arg(displayShortcut, reason);
+            line = QStringLiteral("%1：%2").arg(displayShortcut, reason);
         if (withLinks) {
             line = line.toHtmlEscaped();
             if (binding.conflictingAction && m_conflictTitle &&
@@ -1403,10 +1399,10 @@ QString ShortcutKeyRow::registrationTooltipText(bool withLinks) const {
         failedShortcuts.join(withLinks ? QStringLiteral("<br>") : QStringLiteral("\n"));
     if (m_registrationState.status ==
         snow_shot::presentation::GlobalShortcutStatus::PartiallyRegistered) {
-        return format(tr("Some shortcuts are unavailable\nAvailable: %1\nUnavailable: %2"))
+        return format(QStringLiteral("部分快捷键不可用\n可用：%1\n不可用：%2"))
             .arg(registeredShortcuts.join(QStringLiteral(", ")), unavailable);
     }
 
-    return format(tr("No configured shortcut is available\n%1\nChange the shortcut and try again"))
+    return format(QStringLiteral("没有可用的已配置快捷键\n%1\n请更改快捷键后重试"))
         .arg(unavailable);
 }

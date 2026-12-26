@@ -147,7 +147,7 @@ class RecordingToolbarEdgeControl final : public QAbstractButton {
   private:
     void retranslate() {
         const QString text =
-            QCoreApplication::translate("ScreenRecordingToolbarWindow", "Show recording toolbar");
+            QStringLiteral("显示屏幕录制工具栏");
         setToolTip(text);
         setAccessibleName(text);
     }

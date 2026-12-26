@@ -333,7 +333,6 @@ class ScreenshotToolPaletteStyleControls final {
     void refreshToolbarMetrics(const ScreenshotToolPaletteButtonMetrics& metrics);
     void refreshThemeIcons(const ScreenshotToolPaletteButtonMetrics& metrics);
     void retranslateWatermarkTemplateUi();
-    void retranslateTextEmphasisUi();
     void retranslateMagnifierUi();
 
 #if defined(SNOW_SHOT_TEST_HOOKS)

@@ -383,7 +383,7 @@ void MainWindow::showAppPermissions(const QString& permissionId) {
 #ifdef Q_OS_MACOS
     adqt::widgets::AdMessage::Request request;
     request.key = QStringLiteral("main-app-permission-required");
-    request.content = tr("Grant the required permission to continue");
+    request.content = QStringLiteral("请授予所需权限以继续");
     adqt::widgets::AdMessageService::warning(std::move(request), this);
 #endif
 }

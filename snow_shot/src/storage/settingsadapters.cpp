@@ -346,14 +346,6 @@ bool InterfaceSettings::setThemeMode(const QString& mode) const {
     return cache().setValue(QStringLiteral("interface/theme_mode"), mode);
 }
 
-QString InterfaceSettings::language() const {
-    return cache().value(QStringLiteral("interface/language")).toString();
-}
-
-bool InterfaceSettings::setLanguage(const QString& language) const {
-    return cache().setValue(QStringLiteral("interface/language"), language);
-}
-
 QString InterfaceSettings::skinPath() const {
     return cache().value(QStringLiteral("interface/skin_path")).toString();
 }

@@ -1,6 +1,5 @@
 #include "snow_shot/presentation/components/settingspagewidget.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
@@ -15,7 +14,6 @@
 #include <QEvent>
 #include <QJsonArray>
 #include <QTemporaryDir>
-#include <QTranslator>
 
 #include <cstdlib>
 #include <iostream>
@@ -32,21 +30,6 @@ void require(bool condition, const char* message) {
         std::exit(EXIT_FAILURE);
     }
 }
-
-class PresetTranslator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QString::fromLatin1(context) == QStringLiteral("SettingsCatalog") &&
-            QString::fromUtf8(source) == QStringLiteral("Stroke color preset %1")) {
-            return QStringLiteral("Localized stroke preset %1");
-        }
-        if (QString::fromLatin1(context) == QStringLiteral("SettingsCatalog") &&
-            QString::fromUtf8(source) == QStringLiteral("Highlight color preset %1")) {
-            return QStringLiteral("Localized highlight preset %1");
-        }
-        return {};
-    }
-};
 
 void settingsColorsMatchPersistedRgba(QApplication& application) {
     snow_shot::presentation::GlobalShortcutManager shortcuts;
@@ -248,19 +231,12 @@ void settingsColorPalettesCommitOnPopupClose(QApplication& application) {
                 "settings picker buttons react to external palette changes");
         if (binding == settings::SettingsColorPaletteBinding::StrokeColors ||
             binding == settings::SettingsColorPaletteBinding::HighlightColors) {
-            PresetTranslator translator;
-            application.installTranslator(&translator);
-            QEvent languageChange(QEvent::LanguageChange);
-            application.sendEvent(page.get(), &languageChange);
-            application.processEvents();
             const QString expectedLabel =
                 binding == settings::SettingsColorPaletteBinding::HighlightColors
-                    ? QStringLiteral("Localized highlight preset 1")
-                    : QStringLiteral("Localized stroke preset 1");
+                    ? QStringLiteral("高亮颜色预设 1")
+                    : QStringLiteral("描边颜色预设 1");
             require(pickers.at(0)->accessibleName() == expectedLabel,
-                    "preset slot accessible names retranslate on language changes");
-            application.removeTranslator(&translator);
-            application.sendEvent(page.get(), &languageChange);
+                    "preset slot accessible names use catalog labels");
         }
         QObject::disconnect(connection);
     }
@@ -400,7 +376,6 @@ int main(int argc, char** argv) {
     auto& appStorage = storage::ApplicationStorage::instance();
     require(appStorage.initialize({temporary.path(), temporary.path(), 60000}).success,
             "initialize settings storage");
-    snow_shot::presentation::LanguageManager::instance().initialize();
     styles::ThemeManager::instance().initialize(application);
     settingsColorsMatchPersistedRgba(application);
     if (!application.arguments().contains(QStringLiteral("--color-presets-only")))

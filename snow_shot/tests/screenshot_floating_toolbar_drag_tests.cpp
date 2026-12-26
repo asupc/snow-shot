@@ -908,8 +908,8 @@ bool physicalDragAcrossHardwareMonitorsKeepsPhysicalGeometryStable(
         failures.push_back("shape style controls should exist after activating the shape tool");
     } else {
         const int rowTop = shapeControls->rect().top();
-        if (shapeColorTriggerTop(QStringLiteral("Stroke color")) != rowTop ||
-            shapeColorTriggerTop(QStringLiteral("Fill color")) != rowTop) {
+        if (shapeColorTriggerTop(QStringLiteral("描边颜色")) != rowTop ||
+            shapeColorTriggerTop(QStringLiteral("填充颜色")) != rowTop) {
             failures.push_back(
                 "shape color editor triggers should stay aligned after activating Shape");
         }
@@ -1860,8 +1860,8 @@ void screenshotActionLayoutReloadIsWindowScopedAndFitsThePreset() {
         for (const adqt::widgets::AdButton* button :
              screenshotToolbar.palette()->findChildren<adqt::widgets::AdButton*>()) {
             hasCancel =
-                hasCancel || button->accessibleName() == QStringLiteral("Cancel screenshot");
-            hasCopy = hasCopy || button->accessibleName() == QStringLiteral("Copy to clipboard");
+                hasCancel || button->accessibleName() == QStringLiteral("取消截图");
+            hasCopy = hasCopy || button->accessibleName() == QStringLiteral("复制到剪贴板");
         }
         require(hasCancel && hasCopy,
                 "an all-hidden screenshot action layout should retain reusable result sources");
@@ -2290,7 +2290,7 @@ void floatingToolbarInputsAcquireKeyboardFocus() {
             for (auto* candidate : palette->findChildren<QLineEdit*>()) {
                 if (candidate->isVisible() &&
                     candidate->accessibleName() ==
-                        QStringLiteral("Sequence number (scroll to adjust)")) {
+                        QStringLiteral("序号（滚动调整）")) {
                     input = candidate;
                     break;
                 }
@@ -2988,7 +2988,7 @@ int main(int argc, char* argv[]) {
                 if (clickButton) {
                     adqt::widgets::AdButton* cancel = nullptr;
                     for (auto* button : palette->findChildren<adqt::widgets::AdButton*>()) {
-                        if (button->accessibleName() == QStringLiteral("Cancel screenshot"))
+                        if (button->accessibleName() == QStringLiteral("取消截图"))
                             cancel = button;
                     }
                     require(cancel != nullptr, "cancel button must exist");

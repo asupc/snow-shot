@@ -43,11 +43,11 @@ void animationSelectDefaultsPersistsAndResets(const QString& configurationPath) 
         "selection animation must be a select with a Soft default and screenshot interface reset");
     const auto& select = std::get<settings::SettingsSelectDefinition>(field->definition->payload);
     require(select.options.size() == 3 && select.options[0].value == 72 &&
-                select.options[0].label.translated() == QStringLiteral("Fast") &&
+                select.options[0].label.translated() == QStringLiteral("快速") &&
                 select.options[1].value == 32 &&
-                select.options[1].label.translated() == QStringLiteral("Soft") &&
+                select.options[1].label.translated() == QStringLiteral("柔和") &&
                 select.options[2].value == 0 &&
-                select.options[2].label.translated() == QStringLiteral("Off"),
+                select.options[2].label.translated() == QStringLiteral("关闭"),
             "the select must offer Fast, Soft and Off in order with values 72, 32 and 0");
 
     const storage::ScreenshotUiSettings stored;

@@ -148,9 +148,7 @@ bool ScreenshotAirDropService::shareImage(QObject* receiver, QWidget* owner, QIm
             }
             if (prepared->error.isEmpty())
                 prepared->error = result.error;
-            finish(request, {Status::Failed, QCoreApplication::translate(
-                                                 "ScreenshotAirDropService",
-                                                 "The image could not be prepared for AirDrop: %1")
+            finish(request, {Status::Failed, QStringLiteral("无法准备要隔空投送的图像：%1")
                                                  .arg(prepared->error)});
             return;
         }
@@ -177,8 +175,7 @@ bool ScreenshotAirDropService::shareImage(QObject* receiver, QWidget* owner, QIm
             m_backend(request->owner, prepared->path, completed, request->cancelNative);
         else
             completed({Status::Unavailable,
-                       QCoreApplication::translate("ScreenshotAirDropService",
-                                                   "AirDrop is unavailable on this Mac")});
+                       QStringLiteral("此 Mac 上无法使用隔空投送")});
     };
     const qint64 workingBytes = qint64(snapshot.width()) * snapshot.height() * 8 + 16 * 1024 * 1024;
     request->preparation = ScreenshotExportCoordinator::shared().submit(
@@ -254,8 +251,7 @@ bool ScreenshotAirDropService::shareImage(QObject* receiver, QWidget* owner, QIm
             [completedPreparation] {
                 completedPreparation(ScreenshotExportTaskResult::failure(
                     ScreenshotExportFailureStage::Queue,
-                    QCoreApplication::translate("ScreenshotController",
-                                                "The screenshot export queue is full")));
+                    QStringLiteral("截图导出队列已满")));
             },
             Qt::QueuedConnection);
     return true;

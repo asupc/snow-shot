@@ -562,7 +562,6 @@ QJsonObject runCase(const Case& benchmarkCase, const QSize& logicalSize, int ite
     eventProcessingMs.reserve(static_cast<std::size_t>(iterations));
     totalMs.reserve(static_cast<std::size_t>(iterations));
     qint64 semanticNotifications = 0;
-    qint64 hintTranslationRequests = 0;
     qint64 canvasPaints = 0;
     qint64 uiPaints = 0;
     qint64 canvasDamagePixels = 0;
@@ -693,7 +692,6 @@ QJsonObject runCase(const Case& benchmarkCase, const QSize& logicalSize, int ite
             eventProcessingMs.push_back(eventMilliseconds);
             totalMs.push_back(preparationMilliseconds + eventMilliseconds);
             semanticNotifications += fixture.stateNotifications;
-            hintTranslationRequests += fixture.hintTranslations.requests;
             canvasPaints += fixture.paintObserver.canvasPaints;
             uiPaints += fixture.paintObserver.uiPaints;
             schedulerWakeups += fixture.frameWakeObserver.wakeups;
@@ -760,7 +758,7 @@ QJsonObject runCase(const Case& benchmarkCase, const QSize& logicalSize, int ite
             {"event_processing_ms", distribution(std::move(eventProcessingMs))},
             {"total_ms", distribution(std::move(totalMs))},
             {"semantic_notifications", semanticNotifications},
-            {"hint_translation_requests", hintTranslationRequests},
+            {"hint_translation_requests", 0},
             {"canvas_paints", canvasPaints},
             {"ui_paints", uiPaints},
             {"magnifier_paints", colorPickerPaints},

@@ -33,7 +33,7 @@ using snow_shot::print_detail::logPrintEvent;
 using snow_shot::print_detail::logWindowsPrintResult;
 
 QString printError(HRESULT code) {
-    return QCoreApplication::translate("ScreenshotPrintService", "Windows printing failed (%1)")
+    return QStringLiteral("Windows 打印失败（%1）")
         .arg(QString::number(static_cast<quint32>(code), 16));
 }
 

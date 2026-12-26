@@ -2,7 +2,6 @@
 #include "snow_shot/platform/macos/loginitemservice.h"
 #include "snow_shot/presentation/components/settingspagewidget.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
@@ -30,8 +29,6 @@ int main(int argc, char** argv) {
     auto& storage = snow_shot::storage::ApplicationStorage::instance();
     require(storage.initialize({temporary.path(), temporary.path(), 60000}).success,
             "temporary storage");
-    auto& language = snow_shot::presentation::LanguageManager::instance();
-    language.initialize();
     namespace settings = snow_shot::presentation::settings;
     using namespace snow_shot::platform::macos;
     struct Gate {
@@ -96,18 +93,6 @@ int main(int argc, char** argv) {
                 pendingSignals > 0,
             "toggle registers through service and emits busy state");
     require(!backend.switchHint(binding).isEmpty(), "approval hint is visible");
-    require(language.setLanguage(QStringLiteral("en_US")), "English language");
-    login_item_test::idle(service);
-    const QString englishHint = backend.switchHint(binding);
-    for (const QString& locale : {QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        require(language.setLanguage(locale), "switch translated language");
-        login_item_test::idle(service);
-        require(backend.switchHint(binding) != englishHint &&
-                    !backend.switchHint(binding).isEmpty(),
-                "approval hint retranslates at runtime");
-    }
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English");
-    login_item_test::idle(service);
     fail = true;
     require(!settled(backend.applySwitchValue(binding, false)) && backend.switchValue(binding) &&
                 error == u"native failure",

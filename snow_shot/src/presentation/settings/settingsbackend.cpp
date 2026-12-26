@@ -10,7 +10,6 @@
 #include "snow_shot/platform/macos/loginitemservice.h"
 #include <QGuiApplication>
 #endif
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/mainwindowskincontroller.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/presentation/styles/thememanager.h"
@@ -246,15 +245,6 @@ BuiltInSettingsBackend::BuiltInSettingsBackend(
                 });
     observeAppearanceChanges();
 
-    auto& languageManager = LanguageManager::instance();
-    connect(&languageManager, &LanguageManager::languageChanged, this,
-            [this](const QString&, const QLocale&) {
-                refreshPlatformSettings();
-                emit synchronized();
-            });
-    connect(&languageManager, &LanguageManager::languageChangeFailed, this,
-            [this](const QString&) { emit synchronized(); });
-
     connect(&m_shortcutManager, &GlobalShortcutManager::stateChanged, this,
             [this](GlobalShortcutAction action, const GlobalShortcutRegistrationState& state) {
                 emit shortcutStateChanged(action, state);
@@ -363,8 +353,6 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
         return storage::InterfaceSettings().toolbarSkinPosition();
     case SettingsSelectBinding::TrayMenuSkinPosition:
         return storage::InterfaceSettings().trayMenuSkinPosition();
-    case SettingsSelectBinding::Language:
-        return LanguageManager::instance().languagePreference();
     case SettingsSelectBinding::ScreenshotApiMode:
         return storage::ScreenshotSettings().apiMode();
     case SettingsSelectBinding::SmartSelection:
@@ -393,17 +381,8 @@ QVariant BuiltInSettingsBackend::selectValue(SettingsSelectBinding binding) cons
 }
 
 QVector<SettingsRuntimeOption>
-BuiltInSettingsBackend::dynamicSelectOptions(SettingsSelectBinding binding) const {
-    QVector<SettingsRuntimeOption> result;
-    if (binding != SettingsSelectBinding::Language) {
-        return result;
-    }
-    const QList<LanguageCatalog> languages = LanguageManager::instance().availableLanguages();
-    result.reserve(languages.size());
-    for (const LanguageCatalog& language : languages) {
-        result.push_back({language.localeName, language.nativeName});
-    }
-    return result;
+BuiltInSettingsBackend::dynamicSelectOptions(SettingsSelectBinding) const {
+    return {};
 }
 
 bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
@@ -422,8 +401,6 @@ bool BuiltInSettingsBackend::applySelectValue(SettingsSelectBinding binding,
         styles::ThemeManager::instance().setThemeMode(requested);
         return styles::ThemeManager::instance().themeMode() == requested;
     }
-    case SettingsSelectBinding::Language:
-        return LanguageManager::instance().setLanguage(value.toString());
     case SettingsSelectBinding::ScreenshotApiMode:
         return storage::ScreenshotSettings().setApiMode(value.toString());
     case SettingsSelectBinding::SmartSelection: {
@@ -1118,15 +1095,12 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
             try {
                 result = future.get();
             } catch (...) {
-                result.error = QCoreApplication::translate(
-                    "DiagnosticsService", "The diagnostics writer stopped unexpectedly");
+                result.error = QStringLiteral("诊断日志写入线程意外停止");
             }
             if (!result.success) {
                 m_exportLogsBusy = false;
                 emit synchronized();
-                emit operationMessage(QCoreApplication::translate(
-                                          "DiagnosticsService", result.error.toUtf8().constData()),
-                                      false);
+                emit operationMessage(result.error, false);
                 emit actionFinished(binding, false, result.error);
                 return;
             }
@@ -1139,9 +1113,7 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
                     const bool published = committed.succeeded() && !committed.superseded;
                     const QString error =
                         committed.superseded
-                            ? QCoreApplication::translate(
-                                  "SettingsBackend",
-                                  "Another clipboard operation replaced the log export")
+                            ? QStringLiteral("其他剪贴板操作取代了日志导出")
                             : committed.errorString();
                     if (published)
                         diagnostics::DiagnosticsService::instance().protectSnapshot(path);
@@ -1157,11 +1129,11 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
                 diagnostics::DiagnosticsService::instance().discardSnapshot(result.path);
                 emit synchronized();
                 emit operationMessage(
-                    QCoreApplication::translate("SettingsBackend", "The clipboard is unavailable"),
+                    QStringLiteral("剪贴板不可用"),
                     false);
                 emit actionFinished(
                     binding, false,
-                    QCoreApplication::translate("SettingsBackend", "The clipboard is unavailable"));
+                    QStringLiteral("剪贴板不可用"));
             }
         });
         poll->start();
@@ -1223,7 +1195,7 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
             m_configurationBusy = false;
             emit synchronized();
             const QString error =
-                QCoreApplication::translate("SettingsBackend", "The clipboard is unavailable");
+                QStringLiteral("剪贴板不可用");
             emit operationMessage(error, false);
             emit actionFinished(binding, false, error);
         }
@@ -1259,8 +1231,7 @@ bool BuiltInSettingsBackend::triggerAction(SettingsActionBinding binding, const 
             if (!accepted || !result.success) {
                 finish(false,
                        result.error.isEmpty()
-                           ? QCoreApplication::translate("SettingsBackend",
-                                                         "The configuration could not be imported")
+                           ? QStringLiteral("无法导入配置")
                            : result.error);
                 return;
             }
@@ -1288,16 +1259,12 @@ bool BuiltInSettingsBackend::importConfigurationSnapshot(
     const auto values =
         storage::ConfigurationSchema::migrateLegacyValues(inputValues, schemaVersion);
     const QString enabledKey = QStringLiteral("system/auto_start_at_boot");
-    const QString languageKey = QStringLiteral("interface/language");
     const auto importedValue = [&](const QString& key) {
         const auto fallback = configuration.defaultValue(key);
         const auto normalized =
             storage::ConfigurationSchema::normalize(key, values.value(key, fallback));
         return normalized.valid ? normalized.value : fallback;
     };
-    const QString requestedLanguage = importedValue(languageKey).toString();
-    const bool languageAvailable =
-        LanguageManager::instance().isLanguageAvailable(requestedLanguage);
     const auto previous = configuration.snapshot();
     const auto requestedEnabled = app::distribution::isStoreManaged() ? previous.value(enabledKey)
                                                                       : importedValue(enabledKey);
@@ -1307,28 +1274,19 @@ bool BuiltInSettingsBackend::importConfigurationSnapshot(
     staged.insert(enabledKey, previous.value(enabledKey));
     auto suppliedKeys = explicitlyImported ? *explicitlyImported
                                            : QSet<QString>(values.keyBegin(), values.keyEnd());
-    if (!languageAvailable) {
-        staged.insert(languageKey, previous.value(languageKey));
-        suppliedKeys.remove(languageKey);
-    }
     if (!configuration.applySnapshot(staged, schemaVersion, &suppliedKeys))
         return false;
-    bool accepted = languageAvailable;
+    bool accepted = true;
     std::shared_future<platform::macos::LoginItemResult> loginCompletion;
     if (!app::distribution::isStoreManaged() && previous.value(enabledKey) != requestedEnabled) {
-        accepted = applyStartupSettings(requestedEnabled.toBool(), false) && accepted;
+        accepted = applyStartupSettings(requestedEnabled.toBool(), false);
 #ifdef Q_OS_MACOS
         if (accepted)
             loginCompletion = m_loginItems->completionFuture();
 #endif
     }
     if (completion) {
-        const QString error =
-            languageAvailable ? QString()
-                              : QCoreApplication::translate(
-                                    "SettingsBackend", "Language %1 is unavailable on this device")
-                                    .arg(requestedLanguage);
-        *completion = importCompletion(this, {accepted, error}, std::move(loginCompletion));
+        *completion = importCompletion(this, {accepted, QString()}, std::move(loginCompletion));
     }
     emit synchronized();
     return accepted;
@@ -1447,8 +1405,6 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
                           "global_shortcuts/toggle_disable_on_focused_fullscreen_window"});
     case SettingsSectionReset::GeneralSettings:
         return resetKeys({"interface/theme_mode", "interface/theme_primary_color"});
-    case SettingsSectionReset::Language:
-        return resetKeys({"interface/language"});
     case SettingsSectionReset::ScreenshotSettings:
         return storage::ApplicationStorage::instance().requestSmartSelectionMode(
                    smartSelectionModeFromId(
@@ -1584,7 +1540,7 @@ SettingsResetResult BuiltInSettingsBackend::resetSectionWithResults(SettingsSect
 #endif
         if (!result)
             emit operationMessage(
-                QCoreApplication::translate("SettingsBackend", "Could not update the login item"),
+                QStringLiteral("无法更新启动项"),
                 false);
         emit synchronized();
         return resetResult;

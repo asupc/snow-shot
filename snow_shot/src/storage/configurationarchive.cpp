@@ -37,7 +37,7 @@ const QStringList& configArchiveLocalDirectoryKeys() {
 }
 
 QString configArchiveTranslate(const char* source) {
-    return QCoreApplication::translate("snow_shot::storage::ConfigurationArchive", source);
+    return QString::fromUtf8(source);
 }
 
 QByteArray configArchiveEntryBytes(void* reader, qint64 declaredSize, qint64 limit, bool* ok) {
@@ -96,8 +96,7 @@ QJsonObject configArchiveJsonObject(const QByteArray& payload, bool* ok) {
 QString ConfigurationArchive::write(const QString& archivePath,
                                     const QMap<QString, QJsonValue>& values, int schemaVersion) {
     const QString failure =
-        configArchiveTranslate(QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
-                                                 "The configuration archive could not be created"));
+        configArchiveTranslate("无法创建配置压缩包");
     const QFileInfo target(archivePath);
     if (archivePath.isEmpty() || target.fileName().isEmpty() ||
         !QDir().mkpath(target.absolutePath())) {
@@ -173,8 +172,7 @@ QString ConfigurationArchive::write(const QString& archivePath,
 ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archivePath) {
     ConfigurationArchiveReadResult result;
     const QString invalidArchive =
-        configArchiveTranslate(QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
-                                                 "The file is not a valid configuration archive"));
+        configArchiveTranslate("该文件不是有效的配置压缩包");
     const auto fail = [&result](const QString& error) {
         result.error = error;
         return result;
@@ -253,8 +251,7 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
     if (manifest.value(QStringLiteral("format")).toString() !=
         QLatin1String("snow-shot-configuration")) {
         return fail(configArchiveTranslate(
-            QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
-                              "The file is not a Snow Shot configuration archive")));
+            "该文件不是 Snow Shot 配置压缩包"));
     }
     int formatVersion = 0;
     if (!ConfigurationSchema::parseIntegerVersion(manifest.value(QStringLiteral("format_version")),
@@ -262,9 +259,7 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
         return fail(invalidArchive);
     }
     if (formatVersion > kConfigArchiveFormatVersion) {
-        return fail(configArchiveTranslate(QT_TRANSLATE_NOOP(
-            "snow_shot::storage::ConfigurationArchive",
-            "The configuration archive was created by a newer version of Snow Shot")));
+        return fail(configArchiveTranslate("该配置压缩包由更新版本的 Snow Shot 创建"));
     }
     if (formatVersion != kConfigArchiveFormatVersion) {
         return fail(invalidArchive);
@@ -275,9 +270,7 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
         return fail(invalidArchive);
     }
     if (schemaVersion > ConfigurationSchema::currentVersion()) {
-        return fail(configArchiveTranslate(QT_TRANSLATE_NOOP(
-            "snow_shot::storage::ConfigurationArchive",
-            "The configuration archive was created by a newer version of Snow Shot")));
+        return fail(configArchiveTranslate("该配置压缩包由更新版本的 Snow Shot 创建"));
     }
     result.schemaVersion = schemaVersion;
 
@@ -312,8 +305,7 @@ ConfigurationArchiveReadResult ConfigurationArchive::read(const QString& archive
     }
     if (result.values.isEmpty()) {
         return fail(configArchiveTranslate(
-            QT_TRANSLATE_NOOP("snow_shot::storage::ConfigurationArchive",
-                              "The configuration archive contains no compatible settings")));
+            "该配置压缩包不包含兼容的设置"));
     }
     return result;
 }

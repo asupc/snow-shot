@@ -105,10 +105,10 @@ class SaveContent final : public ImageExportEditor {
         m_directory->browseButton()->setObjectName(QStringLiteral("saveDirectoryBrowseButton"));
         m_directory->setText(m_state.directory);
         directoryLayout->addWidget(m_directory);
-        addField("Save path", directory, "directory");
+        addField("保存路径", directory, "directory");
         connect(m_directory, &DirectoryPathInput::browseRequested, this, [this] {
             const QString path = QFileDialog::getExistingDirectory(
-                window(), tr("Select save directory"), m_directory->text());
+                window(), QStringLiteral("选择保存目录"), m_directory->text());
             if (!path.isEmpty())
                 m_directory->setText(path);
         });
@@ -122,7 +122,7 @@ class SaveContent final : public ImageExportEditor {
         m_filename->setObjectName(QStringLiteral("saveFilenameInput"));
         m_filename->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         m_filename->setText(m_state.filename);
-        addField("File name", m_filename, "filename");
+        addField("文件名", m_filename, "filename");
         connect(m_directory, &DirectoryPathInput::textChanged, this, [this](const QString& value) {
             m_state.directory = value;
             validateFields();
@@ -228,12 +228,12 @@ class SaveContent final : public ImageExportEditor {
             confirm->setObjectName(QStringLiteral("saveOverwriteModal"));
             confirm->setOwnerWindow(window());
             confirm->setRenderContainer(window());
-            confirm->setWindowTitle(tr("Replace file"));
+            confirm->setWindowTitle(QStringLiteral("替换文件"));
             confirm->setText(
-                tr("Replace the existing file \"%1\"?").arg(QFileInfo(path).fileName()));
+                QStringLiteral("是否替换现有文件“%1”？").arg(QFileInfo(path).fileName()));
             confirm->setProperty("filename", QFileInfo(path).fileName());
-            confirm->setAcceptText(tr("Replace"));
-            confirm->setRejectText(tr("Cancel"));
+            confirm->setAcceptText(QStringLiteral("替换"));
+            confirm->setRejectText(QStringLiteral("取消"));
             confirm->setClosePolicy(AdModal::ClosePolicy::Manual);
             connect(confirm, &AdModal::closeRequested, confirm,
                     [this, confirm](AdModal::CloseReason reason) {
@@ -316,7 +316,7 @@ class SaveContent final : public ImageExportEditor {
             !badPath && error == imageError && QFileInfo::exists(m_state.outputPath());
         m_form->field(QStringLiteral("filename"))
             ->setWarningMessages(existingFile
-                                     ? QStringList{tr("A file with this name already exists")}
+                                     ? QStringList{QStringLiteral("已存在同名文件")}
                                      : QStringList{});
         m_width->setStatus(imageError.isEmpty() ? AdInputNumber::Status::None
                                                 : AdInputNumber::Status::Error);
@@ -326,12 +326,12 @@ class SaveContent final : public ImageExportEditor {
                                             error.isEmpty());
     }
     void retranslate() {
-        m_modal->setWindowTitle(tr("Save as file"));
-        m_modal->setAcceptText(tr("Save"));
-        m_modal->setRejectText(tr("Cancel"));
-        m_directory->setBrowseButtonText(tr("Select save directory"));
-        m_directory->lineEdit()->setAccessibleName(tr("Save path"));
-        m_filename->setAccessibleName(tr("File name"));
+        m_modal->setWindowTitle(QStringLiteral("保存为文件"));
+        m_modal->setAcceptText(QStringLiteral("保存"));
+        m_modal->setRejectText(QStringLiteral("取消"));
+        m_directory->setBrowseButtonText(QStringLiteral("选择保存目录"));
+        m_directory->lineEdit()->setAccessibleName(QStringLiteral("保存路径"));
+        m_filename->setAccessibleName(QStringLiteral("文件名"));
         retranslateControls();
         rebuildShortcuts();
         updateControls();
@@ -342,33 +342,33 @@ class SaveContent final : public ImageExportEditor {
         if (m_menu) {
             const auto actions = m_menu->actions();
             if (actions.size() == 2) {
-                actions[0]->setText(tr("Edit"));
-                actions[1]->setText(tr("Delete"));
+                actions[0]->setText(QStringLiteral("编辑"));
+                actions[1]->setText(QStringLiteral("删除"));
             }
         }
         if (m_overwrite) {
-            m_overwrite->setWindowTitle(tr("Replace file"));
-            m_overwrite->setText(tr("Replace the existing file \"%1\"?")
+            m_overwrite->setWindowTitle(QStringLiteral("替换文件"));
+            m_overwrite->setText(QStringLiteral("是否替换现有文件“%1”？")
                                      .arg(m_overwrite->property("filename").toString()));
-            m_overwrite->setAcceptText(tr("Replace"));
-            m_overwrite->setRejectText(tr("Cancel"));
+            m_overwrite->setAcceptText(QStringLiteral("替换"));
+            m_overwrite->setRejectText(QStringLiteral("取消"));
         }
         if (m_editor) {
             m_editor->setWindowTitle(m_editor->property("editingShortcut").toBool()
-                                         ? tr("Edit save path")
-                                         : tr("Add save path"));
-            m_editor->setAcceptText(tr("OK"));
-            m_editor->setRejectText(tr("Cancel"));
+                                         ? QStringLiteral("编辑保存路径")
+                                         : QStringLiteral("添加保存路径"));
+            m_editor->setAcceptText(QStringLiteral("确定"));
+            m_editor->setRejectText(QStringLiteral("取消"));
             auto* form = qobject_cast<AdForm*>(m_editor->contentWidget());
             if (form) {
-                form->field(QStringLiteral("name"))->setLabel(tr("Name"));
-                form->field(QStringLiteral("path"))->setLabel(tr("Path"));
+                form->field(QStringLiteral("name"))->setLabel(QStringLiteral("名称"));
+                form->field(QStringLiteral("path"))->setLabel(QStringLiteral("路径"));
                 form->findChild<AdLineEdit*>(QStringLiteral("savePathNameInput"))
-                    ->setAccessibleName(tr("Name"));
+                    ->setAccessibleName(QStringLiteral("名称"));
                 form->findChild<AdLineEdit*>(QStringLiteral("savePathValueInput"))
-                    ->setAccessibleName(tr("Path"));
+                    ->setAccessibleName(QStringLiteral("路径"));
                 form->findChild<DirectoryPathInput*>(QStringLiteral("savePathValuePathInput"))
-                    ->setBrowseButtonText(tr("Select save directory"));
+                    ->setBrowseButtonText(QStringLiteral("选择保存目录"));
                 if (form->property("validationAttempted").toBool())
                     static_cast<void>(
                         validateShortcut(form, m_editor->property("shortcutIndex").toInt()));
@@ -407,7 +407,7 @@ class SaveContent final : public ImageExportEditor {
                 expand->setSizeClass(AdButton::SizeClass::Small);
                 expand->setIconRef(icons::More());
                 expand->setFixedSize(24, 24);
-                expand->setToolTip(tr("Edit or delete save path"));
+                expand->setToolTip(QStringLiteral("编辑或删除保存路径"));
                 expand->setAccessibleName(expand->toolTip());
                 group->addControl(expand);
                 new snow_shot::presentation::ActionPopupMenu(
@@ -417,12 +417,12 @@ class SaveContent final : public ImageExportEditor {
             }
             addShortcutWidget(group);
         };
-        add(tr("App directory"),
+        add(QStringLiteral("应用目录"),
             snow_shot::storage::expandScreenshotExportDirectory(
                 snow_shot::storage::ScreenshotSettings().imageSaveDirectory(), m_timestamp,
                 m_exportContext),
             -2);
-        add(tr("Desktop"), QStandardPaths::writableLocation(QStandardPaths::DesktopLocation), -1);
+        add(QStringLiteral("桌面"), QStandardPaths::writableLocation(QStandardPaths::DesktopLocation), -1);
         for (int index = 0; index < m_shortcuts.size(); ++index)
             add(m_shortcuts.at(index).name, m_shortcuts.at(index).path, index);
         auto* button = new AdButton(m_shortcutsHost);
@@ -430,7 +430,7 @@ class SaveContent final : public ImageExportEditor {
         button->setSizeClass(AdButton::SizeClass::Small);
         button->setIconRef(icons::Plus());
         button->setFixedSize(24, 24);
-        button->setToolTip(tr("Add save path"));
+        button->setToolTip(QStringLiteral("添加保存路径"));
         button->setAccessibleName(button->toolTip());
         connect(button, &QAbstractButton::clicked, this, [this] { shortcutDialog(-1); });
         addShortcutWidget(button);
@@ -444,8 +444,8 @@ class SaveContent final : public ImageExportEditor {
         m_menu = menu;
         menu->setObjectName(QStringLiteral("savePathMenu"));
         menu->setTriggerWidget(trigger);
-        auto* edit = menu->addItem(tr("Edit"), icons::Edit());
-        auto* remove = menu->addItem(tr("Delete"), icons::IconDelete());
+        auto* edit = menu->addItem(QStringLiteral("编辑"), icons::Edit());
+        auto* remove = menu->addItem(QStringLiteral("删除"), icons::IconDelete());
         menu->setActionDanger(remove);
         connect(edit, &QAction::triggered, this, [this, index] { shortcutDialog(index); });
         connect(remove, &QAction::triggered, this, [this, index] {
@@ -454,7 +454,7 @@ class SaveContent final : public ImageExportEditor {
             if (snow_shot::storage::ScreenshotSettings().setSavePathShortcuts(shortcuts))
                 rebuildShortcuts();
             else
-                showError(tr("The save path settings could not be saved"));
+                showError(QStringLiteral("无法存储保存路径配置"));
         });
         return menu;
     }
@@ -467,13 +467,13 @@ class SaveContent final : public ImageExportEditor {
         modal->setOwnerWindow(window());
         modal->setRenderContainer(window());
         modal->setMode(AdModal::Mode::Overlay);
-        modal->setWindowTitle(index < 0 ? tr("Add save path") : tr("Edit save path"));
+        modal->setWindowTitle(index < 0 ? QStringLiteral("添加保存路径") : QStringLiteral("编辑保存路径"));
         modal->setPreferredWidth(400);
         modal->setCentered(true);
         modal->setCloseOnMaskClick(false);
         modal->setClosePolicy(AdModal::ClosePolicy::Manual);
-        modal->setAcceptText(tr("OK"));
-        modal->setRejectText(tr("Cancel"));
+        modal->setAcceptText(QStringLiteral("确定"));
+        modal->setRejectText(QStringLiteral("取消"));
         auto* form = new AdForm;
         configureForm(form);
         form->setRequiredMark(AdForm::RequiredMark::Visible);
@@ -486,7 +486,7 @@ class SaveContent final : public ImageExportEditor {
         path->browseButton()->setObjectName(QStringLiteral("savePathValueBrowseButton"));
         connect(path, &DirectoryPathInput::browseRequested, path, [this, path] {
             const QString directory = QFileDialog::getExistingDirectory(
-                window(), tr("Select save directory"), path->text());
+                window(), QStringLiteral("选择保存目录"), path->text());
             if (!directory.isEmpty())
                 path->setText(directory);
         });
@@ -494,8 +494,8 @@ class SaveContent final : public ImageExportEditor {
             name->setText(m_shortcuts.at(index).name);
             path->setText(m_shortcuts.at(index).path);
         }
-        auto* nameItem = form->addField(tr("Name"), name, QStringLiteral("name"));
-        auto* pathItem = form->addField(tr("Path"), path, QStringLiteral("path"));
+        auto* nameItem = form->addField(QStringLiteral("名称"), name, QStringLiteral("name"));
+        auto* pathItem = form->addField(QStringLiteral("路径"), path, QStringLiteral("path"));
         for (auto* item : {nameItem, pathItem})
             item->setRequired(true);
         modal->setContentWidget(form);
@@ -521,7 +521,7 @@ class SaveContent final : public ImageExportEditor {
                         shortcuts[index] = shortcut;
                     if (!snow_shot::storage::ScreenshotSettings().setSavePathShortcuts(shortcuts)) {
                         pathItem->setErrorMessages(
-                            {tr("The save path settings could not be saved")});
+                            {QStringLiteral("无法存储保存路径配置")});
                         return;
                     }
                     rebuildShortcuts();
@@ -537,13 +537,13 @@ class SaveContent final : public ImageExportEditor {
             form->findChild<AdLineEdit*>(QStringLiteral("savePathValueInput"))->text().trimmed();
         QString nameError;
         if (name.isEmpty())
-            nameError = tr("Please enter a name");
+            nameError = QStringLiteral("请输入名称");
         for (int other = 0; other < m_shortcuts.size(); ++other)
             if (other != index &&
                 m_shortcuts.at(other).name.compare(name, Qt::CaseInsensitive) == 0)
-                nameError = tr("A save path with this name already exists");
+                nameError = QStringLiteral("已存在同名的保存路径");
         const QString pathError = path.isEmpty() || !QDir::isAbsolutePath(path)
-                                      ? tr("Please enter an absolute directory path")
+                                      ? QStringLiteral("请输入绝对目录路径")
                                       : QString();
         form->field(QStringLiteral("name"))
             ->setErrorMessages(nameError.isEmpty() ? QStringList{} : QStringList{nameError});
@@ -625,7 +625,7 @@ class SaveContent final : public ImageExportEditor {
                 if (closed())
                     return;
                 if (!result.succeeded()) {
-                    exportFailed(tr("The screenshot could not be saved: %1").arg(result.error));
+                    exportFailed(QStringLiteral("无法保存截图：%1").arg(result.error));
                     return;
                 }
                 static_cast<void>(
@@ -656,7 +656,7 @@ class SaveContent final : public ImageExportEditor {
             },
             encoded ? 0 : plan->workingBytes);
         if (!m_saveJob.isValid())
-            exportFailed(tr("The screenshot export queue is full"));
+            exportFailed(QStringLiteral("截图导出队列已满"));
     }
 
     AdModal* m_modal;
@@ -686,26 +686,26 @@ class SaveContent final : public ImageExportEditor {
 
 // Labels translated indirectly by the reusable form builder.
 [[maybe_unused]] constexpr const char* labels[] = {
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Save path"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "File name"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "PDF"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Image format"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Width"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Height"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Quality"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Compression level"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Low"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "Medium"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "High"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "0%"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "100%"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "PNG"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "JPEG"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "BMP"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "WebP"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "JPEG XL"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "AVIF"),
-    QT_TRANSLATE_NOOP("ScreenshotSaveAsFileDialog", "TIFF"),
+    "保存路径",
+    "文件名",
+    "PDF",
+    "图像格式",
+    "宽度",
+    "高度",
+    "质量",
+    "压缩级别",
+    "低",
+    "中",
+    "高",
+    "0%",
+    "100%",
+    "PNG",
+    "JPEG",
+    "BMP",
+    "WebP",
+    "JPEG XL",
+    "AVIF",
+    "TIFF",
 };
 } // namespace
 
@@ -760,8 +760,7 @@ int ScreenshotSaveDialogState::maximumDimension() const {
 }
 QString ScreenshotSaveDialogState::validationError() const {
     if (directory.trimmed().isEmpty() || !QDir::isAbsolutePath(directory.trimmed()))
-        return QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                           "Please enter an absolute directory path");
+        return QStringLiteral("请输入绝对目录路径");
     static const QRegularExpression invalid(QStringLiteral("[<>:\"/\\\\|?*\\x00-\\x1f]"));
     static const QRegularExpression reserved(
         QStringLiteral("^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\.|$)"),
@@ -770,8 +769,7 @@ QString ScreenshotSaveDialogState::validationError() const {
     if (name.isEmpty() || invalid.match(name).hasMatch() || reserved.match(name).hasMatch() ||
         name == QStringLiteral(".") || name == QStringLiteral("..") ||
         name.endsWith(QLatin1Char('.')))
-        return QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                           "Please enter a valid file name");
+        return QStringLiteral("请输入有效的文件名");
     return imageValidationError();
 }
 QString ScreenshotSaveDialogState::imageValidationError() const {

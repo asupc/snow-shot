@@ -308,8 +308,7 @@ QImage readRegionRows(const ScreenshotImageRowSource& rows, QRect region,
                      : rows.readRows(first, count, stride, strip.bits(), strip.sizeInBytes()));
         if (!read || !result.consume(first, count, stride, pixels)) {
             if (error)
-                *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                                     "The screenshot pixels could not be read");
+                *error = QStringLiteral("无法读取截图像素");
             return {};
         }
     }
@@ -485,8 +484,7 @@ MappedRaster::~MappedRaster() {
 std::shared_ptr<MappedRaster> MappedRaster::create(QSize size, QString* error) {
     if (size.isEmpty() || size.width() > std::numeric_limits<int>::max() / 4 ||
         qint64(size.width()) * size.height() > kMaximumRasterBytes / 4) {
-        *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                             "The image dimensions exceed the export limit");
+        *error = QStringLiteral("图像尺寸超出导出限制");
         return {};
     }
     const qint64 bytes = qint64(size.width()) * size.height() * 4;
@@ -498,8 +496,7 @@ std::shared_ptr<MappedRaster> MappedRaster::create(QSize size, QString* error) {
     const QStorageInfo storage(raster->m_directory.path());
     if (storage.isValid() && storage.bytesAvailable() >= 0 && storage.bytesAvailable() < bytes) {
         *error =
-            QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                        "There is not enough temporary disk space for this export");
+            QStringLiteral("临时磁盘空间不足，无法导出");
         return {};
     }
     raster->size = size;
@@ -578,8 +575,7 @@ Source prepare(const ScreenshotImageRowSource& rows,
                 const int count = qMin(batch, rows.size.height() - first);
                 if (!hasBacking && !rows.readRows(first, count, scratch.bytesPerLine(),
                                                   scratch.bits(), scratch.sizeInBytes())) {
-                    *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                                         "The screenshot pixels could not be read");
+                    *error = QStringLiteral("无法读取截图像素");
                     return {};
                 }
                 classifyAlpha(
@@ -620,8 +616,7 @@ Source prepare(const ScreenshotImageRowSource& rows,
     QImage preview = snowCanvasAllocateImage(size, QImage::Format_RGBA8888);
     if (preview.isNull() || !rows.readRows(0, size.height(), preview.bytesPerLine(), preview.bits(),
                                            preview.sizeInBytes())) {
-        *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                             "The screenshot pixels could not be read");
+        *error = QStringLiteral("无法读取截图像素");
         return {};
     }
     if (!rows.isKnownOpaque)
@@ -670,8 +665,7 @@ std::shared_ptr<PreparedPixels> preparePixels(const Source& source, QSize size,
         return {};
     if (!snow_shot::image_codec::supportsExportRows(static_cast<std::uint32_t>(size.width()),
                                                     static_cast<std::uint32_t>(size.height()))) {
-        *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                             "The image dimensions exceed the export limit");
+        *error = QStringLiteral("图像尺寸超出导出限制");
         return {};
     }
     auto result = std::make_shared<PreparedPixels>();
@@ -687,8 +681,7 @@ std::shared_ptr<PreparedPixels> preparePixels(const Source& source, QSize size,
     if (bytes <= kMaximumPreparedPixelCacheBytes) {
         const auto working = snow_shot::image_codec::resizeWorkingBytes(input.size, size);
         if (!working) {
-            *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                                 "The image dimensions exceed the export limit");
+            *error = QStringLiteral("图像尺寸超出导出限制");
             return {};
         }
         std::shared_ptr<void> owner;
@@ -726,8 +719,7 @@ std::shared_ptr<PreparedPixels> preparePixels(const Source& source, QSize size,
         return {};
     const auto resources = snow_shot::image_codec::resizeResources(input.size, size);
     if (!resources) {
-        *error = QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                             "The image dimensions exceed the export limit");
+        *error = QStringLiteral("图像尺寸超出导出限制");
         return {};
     }
     std::shared_ptr<void> owner;

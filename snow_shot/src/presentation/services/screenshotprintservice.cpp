@@ -295,8 +295,7 @@ void ScreenshotPrintService::startBackend(const std::shared_ptr<Request>& reques
                 if (result.status == Status::Unavailable) {
                     result.status = Status::Failed;
                     if (result.error.isEmpty())
-                        result.error = QCoreApplication::translate(
-                            "ScreenshotPrintService", "The native print interface is unavailable");
+                        result.error = QStringLiteral("系统打印接口不可用");
                 }
                 active->completed = true;
                 const auto activity = std::move(active->activity);
@@ -317,8 +316,7 @@ void ScreenshotPrintService::startBackend(const std::shared_ptr<Request>& reques
     const auto& backend = legacy ? m_legacy : m_primary;
     if (request->image.isNull()) {
         finished({Status::Failed,
-                  QCoreApplication::translate("ScreenshotPrintService",
-                                              "The image could not be prepared for printing")});
+                  QStringLiteral("无法准备要打印的图像")});
     } else if (backend) {
         logPrintEvent("print.backend_started", request->fields());
         request->backendPhase = Request::BackendPhase::Starting;

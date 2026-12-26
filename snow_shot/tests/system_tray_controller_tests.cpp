@@ -1,4 +1,3 @@
-#include "snow_shot/presentation/languagemanager.h"
 #include "image_orientation_fixture.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
@@ -734,9 +733,6 @@ int main(int argc, char* argv[]) {
     require(storageDirectory.isValid(), "temporary storage directory should be available");
     static_cast<void>(snow_shot::storage::ApplicationStorage::instance().initialize(
         {storageDirectory.path(), storageDirectory.path(), 8000}));
-    auto& languageManager = snow_shot::presentation::LanguageManager::instance();
-    require(languageManager.setLanguage(QStringLiteral("en_US")),
-            "English should be available from the English catalog");
     snow_shot::presentation::SystemTrayController controller;
 
     const auto finish = [&](int result) {

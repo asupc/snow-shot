@@ -227,15 +227,15 @@ QWidget* RecordingAudioGainPopover::createContent() {
 
 void RecordingAudioGainPopover::refreshText() {
     if (m_slider) {
-        m_slider->setAccessibleName(m_source == Source::Microphone ? tr("Microphone gain")
-                                                                   : tr("System audio gain"));
+        m_slider->setAccessibleName(m_source == Source::Microphone ? QStringLiteral("麦克风增益")
+                                                                   : QStringLiteral("系统音频增益"));
         m_slider->setAccessibleDescription(
-            tr("Adjust gain from -24 to +24 dB. The track shows the processed audio level"));
+            QStringLiteral("将增益调节至 -24 到 +24 dB。滑轨显示处理后的音频电平"));
         m_slider->setTooltipFormatter([](double value) {
             const int gain = qRound(value);
             const QString amount =
                 gain > 0 ? QStringLiteral("+%1").arg(gain) : QString::number(gain);
-            return tr("%1 dB").arg(amount);
+            return QStringLiteral("%1 dB").arg(amount);
         });
     }
 }

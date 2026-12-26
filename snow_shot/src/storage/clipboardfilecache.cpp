@@ -18,8 +18,7 @@ ClipboardFileCache::ExportDirectory::ExportDirectory(const QString& pathTemplate
     m_lock = std::make_unique<QLockFile>(m_directory.filePath(QStringLiteral(".lock")));
     m_lock->setStaleLockTime(0);
     if (!m_lock->tryLock(0)) {
-        m_error = QCoreApplication::translate("ScreenshotController",
-                                              "The clipboard export directory could not be locked");
+        m_error = QStringLiteral("无法锁定剪贴板导出目录");
     }
 }
 
@@ -59,8 +58,7 @@ std::unique_ptr<ClipboardFileCache::ExportDirectory>
 ClipboardFileCache::createDirectory(QString* error, QDateTime now) {
     if (m_root.isEmpty()) {
         if (error)
-            *error = QCoreApplication::translate("StorageDirectoryChange",
-                                                 "The storage directory path is empty");
+            *error = QStringLiteral("存储目录路径为空");
         return {};
     }
     // If creating the cache root fails, QTemporaryDir supplies the filesystem error below.

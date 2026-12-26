@@ -43,20 +43,6 @@ struct ScreenshotToolPaletteButtonMetrics {
     const QWidget* scope = nullptr;
 };
 
-struct ScreenshotToolPaletteTranslationText {
-    ScreenshotToolPaletteTranslationText() = default;
-    ScreenshotToolPaletteTranslationText(const char* sourceText);
-    ScreenshotToolPaletteTranslationText(const QString& sourceText);
-
-    [[nodiscard]] QString translated() const;
-    [[nodiscard]] ScreenshotToolPaletteTranslationText arg(const QString& value) const;
-    [[nodiscard]] ScreenshotToolPaletteTranslationText
-    arg(double value, int fieldWidth = 0, char format = 'g', int precision = 6) const;
-
-    QString source;
-    QStringList arguments;
-};
-
 struct ScreenshotToolPaletteSliderEditor {
     QLabel* icon = nullptr;
     adqt::widgets::AdSlider* slider = nullptr;
@@ -96,7 +82,7 @@ struct ScreenshotToolPaletteSelectEditorConfig {
 
 struct ScreenshotToolPaletteRadioOption {
     int id = -1;
-    ScreenshotToolPaletteTranslationText tooltip;
+    QString tooltip;
     adqt::icons::IconRef iconRef;
 };
 
@@ -119,7 +105,7 @@ screenshotToolPaletteRadioOptions(const adqt::widgets::AdRadioButtonGroup* group
 
 struct ScreenshotToolPaletteOptionPopoverOption {
     int value = -1;
-    ScreenshotToolPaletteTranslationText tooltip;
+    QString tooltip;
     adqt::icons::IconRef iconRef;
 };
 
@@ -212,7 +198,6 @@ class StrokeWidthPreviewButton final : public StylePreviewButton {
     void commitControlScale(const adqt::widgets::AdControlScaleContext& context) override;
 
   protected:
-    void changeEvent(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 
   private:
@@ -388,7 +373,6 @@ struct ScreenshotToolPaletteNumericSliderRowConfig {
 };
 
 struct ScreenshotToolPaletteNumericSliderConfig : ScreenshotToolPaletteNumericSliderRowConfig {
-    const char* labelContext = nullptr;
     bool keyboardEnabled = false;
     QPointer<QWidget> additionalEscapeWindow;
     std::optional<ScreenshotToolPaletteNumericSliderRowConfig> bottomRow;
@@ -405,24 +389,7 @@ void cancelScreenshotToolPaletteNumericSliders(QWidget* scope);
 
 void configureScreenshotToolPaletteTooltip(QWidget* trigger, const char* source);
 
-void configureScreenshotToolPaletteTooltip(QWidget* trigger,
-                                           const ScreenshotToolPaletteTranslationText& text);
-
-void setScreenshotToolPaletteTooltipSource(QWidget* widget, const char* source);
-
-void setScreenshotToolPaletteAccessibleNameSource(QWidget* widget, const char* source);
-
-void setScreenshotToolPalettePlaceholderSource(QWidget* widget, const char* source);
-
-void setScreenshotToolPaletteItemTranslationSource(QStandardItem* item, const char* source);
-
-void setScreenshotToolPaletteItemTranslationSource(QStandardItem* item, const char* source,
-                                                   const char* context);
-
-void setScreenshotToolPaletteItemTranslationSource(
-    QStandardItem* item, const ScreenshotToolPaletteTranslationText& text);
-
-void retranslateScreenshotToolPalette(QWidget* root);
+void configureScreenshotToolPaletteTooltip(QWidget* trigger, const QString& text);
 
 void configureScreenshotToolPaletteBaseButton(adqt::widgets::AdButton* button, const char* tooltip,
                                               const ScreenshotToolPaletteButtonMetrics& metrics);

@@ -85,8 +85,7 @@ struct ScreenshotBatchFileExport::Output {
                                      const ScreenshotExportCancellation& cancel) {
         if (baseName.isEmpty() || baseName.contains(u'/') || baseName.contains(u'\\'))
             return fileFailure(
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot filename format is invalid"),
+                QStringLiteral("截图文件名格式无效"),
                 cancel);
         if (copy) {
             QString error;
@@ -172,8 +171,7 @@ struct ScreenshotBatchFileExport::Output {
             result.savedPath = targets.first();
             return result;
         }
-        return fileFailure(QCoreApplication::translate("ScreenshotExportArtifact",
-                                                       "No available output filename was found"),
+        return fileFailure(QStringLiteral("未找到可用的输出文件名"),
                            cancel);
     }
 };

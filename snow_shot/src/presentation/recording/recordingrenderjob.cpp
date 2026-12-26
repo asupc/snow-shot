@@ -23,7 +23,7 @@
 
 namespace {
 QString renderText(const char* source) {
-    return QCoreApplication::translate("RecordingRenderDialog", source);
+    return QString::fromUtf8(source);
 }
 QString nativeError() {
     const char* error = snow_recording_last_error_message();
@@ -205,8 +205,7 @@ struct RecordingRenderJob::Impl {
         if (!upgrade && !sourceLease) {
             // Without exclusive ownership at handoff the name may already refer to
             // another export. Never render or discard through that unverified path.
-            setError({}, QT_TRANSLATE_NOOP("RecordingRenderDialog",
-                                           "This file is in use by another export"));
+            setError({}, "另一个导出任务正在使用此文件");
             ensureModal();
             retain();
             return;
@@ -328,8 +327,7 @@ struct RecordingRenderJob::Impl {
                     releasing.reset();
                     setError(cleanup.error,
                              upgrade ? RecordingRenderDialog::sourceChangedMessage()
-                                     : QT_TRANSLATE_NOOP("RecordingRenderDialog",
-                                                         "Unable to discard the source recording"));
+                                     : "无法丢弃原始录制文件");
                     retain();
                     return;
                 }
@@ -365,7 +363,7 @@ struct RecordingRenderJob::Impl {
             }
             if (!task) {
                 setError(result.error,
-                         QT_TRANSLATE_NOOP("RecordingRenderDialog", "Unable to start rendering"));
+                         "无法开始渲染");
                 retain();
                 return;
             }
@@ -378,8 +376,7 @@ struct RecordingRenderJob::Impl {
         snapshot.version = SNOW_RECORDING_RENDER_PROGRESS_VERSION;
         snapshot.struct_size = sizeof(snapshot);
         if (snow_recording_render_task_poll(task, &snapshot) != SNOW_RECORDING_RESULT_OK) {
-            setError(nativeError(), QT_TRANSLATE_NOOP("RecordingRenderDialog",
-                                                      "Unable to read rendering progress"));
+            setError(nativeError(), "无法读取渲染进度");
             requestCancellation();
             disposeTask();
             notify();
@@ -407,7 +404,7 @@ struct RecordingRenderJob::Impl {
                 snow_recording_render_task_source_changed(task)
                     ? RecordingRenderDialog::sourceChangedMessage()
                 : upgrade ? RecordingRenderDialog::presetExportFailedMessage()
-                          : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering failed");
+                          : "渲染失败";
             setError(nativeString([this](char* buffer, size_t capacity) {
                          return snow_recording_render_task_error(task, buffer, capacity);
                      }),

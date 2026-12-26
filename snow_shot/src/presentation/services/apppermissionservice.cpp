@@ -8,7 +8,7 @@
 namespace snow_shot::presentation {
 namespace {
 QString permissionText(const char* text) {
-    return QCoreApplication::translate("AppPermissions", text);
+    return QString::fromUtf8(text);
 }
 } // namespace
 QString appPermissionId(AppPermission permission) {
@@ -28,13 +28,13 @@ QString appPermissionName(AppPermission permission) {
     switch (permission) {
     case AppPermission::ScreenRecording:
         return permissionText(
-            QT_TRANSLATE_NOOP("AppPermissions", "Screen & System Audio Recording"));
+            "屏幕与系统音频录制");
     case AppPermission::Accessibility:
-        return permissionText(QT_TRANSLATE_NOOP("AppPermissions", "Accessibility"));
+        return permissionText("辅助功能");
     case AppPermission::InputMonitoring:
-        return permissionText(QT_TRANSLATE_NOOP("AppPermissions", "Input Monitoring"));
+        return permissionText("输入监控");
     case AppPermission::Microphone:
-        return permissionText(QT_TRANSLATE_NOOP("AppPermissions", "Microphone"));
+        return permissionText("麦克风");
     }
     return {};
 }

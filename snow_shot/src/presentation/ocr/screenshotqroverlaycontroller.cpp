@@ -75,11 +75,11 @@ void ScreenshotQrOverlayController::activate(ScreenshotActiveTool tool) {
     }
     const QRect selection = m_context.selection.pixelSelection();
     if (selection.width() < 1 || selection.height() < 1) {
-        showStatus(tr("Select an area to recognize"), false);
+        showStatus(QStringLiteral("选择要识别的区域"), false);
         return;
     }
     if (m_context.qrRecognition == nullptr) {
-        showStatus(tr("Barcode recognition service is unavailable"), true);
+        showStatus(QStringLiteral("条码识别服务不可用"), true);
         return;
     }
 
@@ -140,7 +140,7 @@ void ScreenshotQrOverlayController::activate(ScreenshotActiveTool tool) {
 
     QImage image = composeScreenshotSourceSelection(m_context.displaySession, selection);
     if (image.isNull()) {
-        showStatus(tr("Unable to read the selected screenshot"), true);
+        showStatus(QStringLiteral("无法读取所选屏幕截图"), true);
         if (current())
             restorePreviousToolAfterFailure();
         return;
@@ -152,7 +152,7 @@ void ScreenshotQrOverlayController::activate(ScreenshotActiveTool tool) {
 void ScreenshotQrOverlayController::startQrRecognition(const QString& key, QImage image,
                                                  quint64 activation) {
     if (!m_context.captureState.presentationSuppressed) {
-        m_messages->loading(QString::fromLatin1(kRecognitionMessageKey), tr("Recognizing barcode"),
+        m_messages->loading(QString::fromLatin1(kRecognitionMessageKey), QStringLiteral("正在识别条码"),
                             {}, m_recognitionWindow.get());
     }
     auto completed = std::make_shared<bool>(false);
@@ -174,7 +174,7 @@ void ScreenshotQrOverlayController::startQrRecognition(const QString& key, QImag
                 return;
             }
             if (result.contents.isEmpty()) {
-                self->showStatus(tr("No barcode was recognized"), false);
+                self->showStatus(QStringLiteral("未识别到条码"), false);
                 self->restorePreviousToolAfterFailure();
                 return;
             }
@@ -189,7 +189,7 @@ void ScreenshotQrOverlayController::startQrRecognition(const QString& key, QImag
         m_requestToken = token;
         if (token == 0) {
             m_messages->destroy(QString::fromLatin1(kRecognitionMessageKey));
-            showStatus(tr("Barcode recognition failed"), true);
+            showStatus(QStringLiteral("条码识别失败"), true);
             restorePreviousToolAfterFailure();
         }
     }
@@ -207,7 +207,7 @@ void ScreenshotQrOverlayController::handleQrLinkActivated(const QUrl& url) {
         return;
     }
     if (!QDesktopServices::openUrl(url)) {
-        showStatus(tr("Unable to open the recognized link"), true);
+        showStatus(QStringLiteral("无法打开识别出的链接"), true);
         return;
     }
     QTimer::singleShot(0, this, [this]() {
@@ -303,13 +303,13 @@ bool ScreenshotQrOverlayController::ensureRecognitionWindow() {
             m_context.geometry.displayForCanvasRect(m_context.displaySession, QRectF(selection));
     }
     if (display == nullptr) {
-        showStatus(tr("Unable to read the selected screenshot"), true);
+        showStatus(QStringLiteral("无法读取所选屏幕截图"), true);
         return false;
     }
 
     ScreenshotOverlayWindow* overlay = m_context.displaySession.overlayForDisplay(display);
     if (overlay == nullptr) {
-        showStatus(tr("Unable to read the selected screenshot"), true);
+        showStatus(QStringLiteral("无法读取所选屏幕截图"), true);
         return false;
     }
     QScreen* screen =
@@ -318,7 +318,7 @@ bool ScreenshotQrOverlayController::ensureRecognitionWindow() {
         screen = overlay->screen();
     }
     if (screen == nullptr) {
-        showStatus(tr("Unable to read the selected screenshot"), true);
+        showStatus(QStringLiteral("无法读取所选屏幕截图"), true);
         return false;
     }
 
@@ -342,7 +342,7 @@ bool ScreenshotQrOverlayController::ensureRecognitionWindow() {
     if (!self || activation != m_activationId)
         return false;
     if (!presented) {
-        showStatus(tr("Unable to read the selected screenshot"), true);
+        showStatus(QStringLiteral("无法读取所选屏幕截图"), true);
         return false;
     }
 

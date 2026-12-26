@@ -156,12 +156,12 @@ class ScreenshotQrPopover final : public QWidget {
                 this, [this] { applyTheme(); });
     }
     void retranslate() {
-        setAccessibleName(ScreenshotQrController::tr("QR code"));
-        text->setAccessibleName(ScreenshotQrController::tr("QR code text"));
-        copy->setText(ScreenshotQrController::tr("Copy text"));
-        open->setText(ScreenshotQrController::tr("Open link"));
+        setAccessibleName(QStringLiteral("二维码"));
+        text->setAccessibleName(QStringLiteral("二维码文本"));
+        copy->setText(QStringLiteral("复制文本"));
+        open->setText(QStringLiteral("打开链接"));
         if (status->isVisible())
-            status->setText(ScreenshotQrController::tr("Unable to open the recognized link"));
+            status->setText(QStringLiteral("无法打开识别出的链接"));
     }
     void applyTheme() {
         const auto theme = adqt::theme::ThemeManager::instance().resolveTheme(this);
@@ -245,7 +245,7 @@ class ScreenshotQrPopover final : public QWidget {
 #endif
     }
     void showOpenError() {
-        status->setText(ScreenshotQrController::tr("Unable to open the recognized link"));
+        status->setText(QStringLiteral("无法打开识别出的链接"));
         status->show();
         place(lastAnchor, lastAvailable);
     }
@@ -379,7 +379,7 @@ void ScreenshotQrController::recognize(Snapshot snapshot) {
                 if (generation != m_generation)
                     return;
                 if (image->isNull() || !m_recognition) {
-                    finish(generation, {}, {{}, tr("QR code recognition failed"), {}});
+                    finish(generation, {}, {{}, QStringLiteral("二维码识别失败"), {}});
                     return;
                 }
                 const QSize pixels = image->size();
@@ -395,7 +395,7 @@ void ScreenshotQrController::recognize(Snapshot snapshot) {
                 if (!*completed && generation == m_generation) {
                     m_request = token;
                     if (!token)
-                        finish(generation, {}, {{}, tr("QR code recognition failed"), {}});
+                        finish(generation, {}, {{}, QStringLiteral("二维码识别失败"), {}});
                 }
             }));
     worker->start();
@@ -409,7 +409,7 @@ void ScreenshotQrController::finish(quint64 generation, QSize pixels,
     m_busy = false;
     m_cancelled.reset();
     if (!result.error.isEmpty() || pixels.isEmpty()) {
-        m_error = tr("QR code recognition failed");
+        m_error = QStringLiteral("二维码识别失败");
         qWarning("Automatic QR recognition failed");
     } else {
         QTransform toCanvas;
@@ -522,7 +522,7 @@ void ScreenshotQrController::refreshMarkers() {
         for (auto canvas : m_canvases) {
             for (qsizetype index = 0; index < m_detections.size(); ++index) {
                 auto* marker = new ScreenshotQrMarker(canvas, index);
-                marker->setAccessibleName(tr("QR code %1").arg(index + 1));
+                marker->setAccessibleName(QStringLiteral("二维码 %1").arg(index + 1));
                 connect(marker, &QAbstractButton::clicked, this,
                         [this, marker] { showPopover(marker, true); });
                 m_markers.append(marker);
@@ -653,7 +653,7 @@ bool ScreenshotQrController::eventFilter(QObject* watched, QEvent* event) {
         else if (event->type() == QEvent::LanguageChange) {
             m_popover->retranslate();
             if (!m_error.isEmpty()) {
-                m_error = tr("QR code recognition failed");
+                m_error = QStringLiteral("二维码识别失败");
                 emit stateChanged();
             }
         }
@@ -672,7 +672,7 @@ bool ScreenshotQrController::eventFilter(QObject* watched, QEvent* event) {
         } else if (event->type() == QEvent::Leave || event->type() == QEvent::HoverLeave) {
             scheduleDismiss();
         } else if (event->type() == QEvent::LanguageChange) {
-            marker->setAccessibleName(tr("QR code %1").arg(marker->detection + 1));
+            marker->setAccessibleName(QStringLiteral("二维码 %1").arg(marker->detection + 1));
         }
         break;
     }
@@ -695,7 +695,7 @@ bool ScreenshotQrController::eventFilter(QObject* watched, QEvent* event) {
     if (widget && event->type() == QEvent::LanguageChange && !m_error.isEmpty()) {
         for (auto canvas : m_canvases)
             if (canvas == widget) {
-                m_error = tr("QR code recognition failed");
+                m_error = QStringLiteral("二维码识别失败");
                 emit stateChanged();
                 break;
             }

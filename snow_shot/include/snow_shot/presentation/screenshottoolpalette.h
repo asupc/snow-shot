@@ -686,7 +686,6 @@ class ScreenshotToolPalette final : public QWidget,
     void setBrushFilterStrokeWidth(double width);
     void setBrushEraserStrokeWidth(double width);
     bool event(QEvent* event) override;
-    void changeEvent(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void hideEvent(QHideEvent* event) override;
@@ -827,7 +826,6 @@ class ScreenshotToolPalette final : public QWidget,
     void initializeStyleLayoutProfiles();
     void applyCumulativeStyleLayoutMetrics(QWidget* scope);
     void updatePanelMetrics(QFrame* panel);
-    void retranslateUi();
 
     struct SpacingItem {
         QSpacerItem* item = nullptr;

@@ -2,7 +2,6 @@
 #include "snow_shot/app/applicationcontroller.h"
 #include "snow_shot/app/applicationrestart.h"
 #include "snow_shot/app/singleinstancecoordinator.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/components/icons/snowshoticons.h"
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/platform/windows/autostartregistration.h"
@@ -460,8 +459,8 @@ int main(int argc, char* argv[]) {
     adqt::widgets::AdModal::setDefaultWindowCaptionIcon(adqt::icons::makeIcon(
         snow_shot::presentation::icons::custom::app::ApplicationTitleBarIcon()));
 #endif
+    adqt::locale::LocaleManager::instance().setLocale(QLocale(QStringLiteral("zh_CN")));
     adqt::locale::LocaleManager::instance().applyTo(app);
-    snow_shot::presentation::LanguageManager::instance().initialize();
     snow_shot::presentation::styles::ThemeManager::instance().initialize(app);
     adqt::widgets::AdTooltip::installApplicationTooltips();
 

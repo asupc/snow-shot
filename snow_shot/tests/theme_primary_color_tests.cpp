@@ -1,5 +1,4 @@
 #include "snow_shot/presentation/globalshortcutmanager.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingscatalog.h"
 #include "snow_shot/presentation/styles/thememanager.h"
@@ -126,7 +125,6 @@ int main(int argc, char** argv) try {
     require(appStorage.initialize({executable, temporary.path(), 60000}).success,
             "initialize theme storage");
     const auto storageLifetime = qScopeGuard([&appStorage] { appStorage.shutdown(); });
-    snow_shot::presentation::LanguageManager::instance().initialize();
     const storage::InterfaceSettings preferences;
     require(preferences.themePrimaryColor() == QColor("#FF5C38"), "default primary is shutter orange");
     const QColor saved("#722ed1");

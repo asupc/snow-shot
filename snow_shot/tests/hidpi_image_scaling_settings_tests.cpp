@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "snow_shot/presentation/directcaptureworkflow.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsformfield.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
@@ -42,9 +41,9 @@ void catalogAndPersistence(const QString& path) {
     const auto* item =
         catalog.item({QStringLiteral("screenshots"), QStringLiteral("screenshot-settings"),
                       QStringLiteral("screenshot.hidpi-image-scaling")});
-    require(section && item && item->title.translated() == QStringLiteral("HiDPI image scaling"),
+    require(section && item && item->title.translated() == QStringLiteral("HiDPI 图像缩放"),
             "HiDPI image scaling must be listed in screenshot settings");
-    require(item->description.translated().contains(QStringLiteral("blur")),
+    require(item->description.translated().contains(QStringLiteral("模糊")),
             "the HiDPI description must warn about image blur");
     const auto quickSelection =
         std::ranges::find(section->items, QStringLiteral("screenshot.quick-selection-modification"),
@@ -58,18 +57,18 @@ void catalogAndPersistence(const QString& path) {
     require(select.binding == binding && select.options.size() == 12 &&
                 item->configurationKey == QStringLiteral("screenshot/hidpi_image_scaling"),
             "HiDPI scaling must expose twelve persisted Select choices");
-    const QStringList labels = {QStringLiteral("Disabled"),
-                                QStringLiteral("Auto"),
-                                QStringLiteral("Scale down to 80% (125%)"),
-                                QStringLiteral("Scale down to 66.7% (150%)"),
-                                QStringLiteral("Scale down to 57.1% (175%)"),
-                                QStringLiteral("Scale down to 50% (200%)"),
-                                QStringLiteral("Scale down to 44.4% (225%)"),
-                                QStringLiteral("Scale down to 40% (250%)"),
-                                QStringLiteral("Scale down to 36.4% (275%)"),
-                                QStringLiteral("Scale down to 33.3% (300%)"),
-                                QStringLiteral("Scale down to 30.8% (325%)"),
-                                QStringLiteral("Scale down to 28.6% (350%)")};
+    const QStringList labels = {QStringLiteral("禁用"),
+                                QStringLiteral("自动"),
+                                QStringLiteral("缩小至 80% (125%)"),
+                                QStringLiteral("缩小至 66.7% (150%)"),
+                                QStringLiteral("缩小至 57.1% (175%)"),
+                                QStringLiteral("缩小至 50% (200%)"),
+                                QStringLiteral("缩小至 44.4% (225%)"),
+                                QStringLiteral("缩小至 40% (250%)"),
+                                QStringLiteral("缩小至 36.4% (275%)"),
+                                QStringLiteral("缩小至 33.3% (300%)"),
+                                QStringLiteral("缩小至 30.8% (325%)"),
+                                QStringLiteral("缩小至 28.6% (350%)")};
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
     const storage::ScreenshotSettings screenshot;
@@ -125,15 +124,12 @@ void hiDpiScalingWarning() {
     require(label && label->wordWrap(), "HiDPI scaling must have a wrapping description");
     owner.show();
 
-    auto& languages = snow_shot::presentation::LanguageManager::instance();
     auto& theme = snow_shot::presentation::styles::ThemeManager::instance();
     using snow_shot::presentation::styles::ThemeMode;
-    for (const auto& locale : {QStringLiteral("zh_CN"), QStringLiteral("zh_TW"),
-                               QStringLiteral("ru"), QStringLiteral("en_US")}) {
-        require(languages.setLanguage(locale), "load the HiDPI description language");
+    {
         QCoreApplication::processEvents();
         const auto text = descriptor->definition->description.translated();
-        const auto split = text.indexOf(locale.startsWith(u"zh") ? u'\u3002' : u'.') + 1;
+        const auto split = text.indexOf(u'\u3002') + 1;
         require(split > 0 && split < text.size() && field->editor()->toolTip() == text &&
                     field->editor()->accessibleDescription() == text,
                 "both HiDPI sentences must remain plain text outside the label");

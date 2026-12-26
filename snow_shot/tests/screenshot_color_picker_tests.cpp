@@ -15,7 +15,6 @@
 #include <QGuiApplication>
 #include <QTemporaryDir>
 #include <QWindow>
-#include <QTranslator>
 
 #ifdef Q_OS_MACOS
 #import <AppKit/AppKit.h>
@@ -41,18 +40,6 @@ void sampleRed(ScreenshotColorPickerWindow& picker) {
     picker.updatePicker(QPoint(8, 8), QPointF(8, 8), false);
     require(picker.hasCurrentColor(), "picker must sample the capture image");
 }
-
-class PickerUnitTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) == "ScreenshotSelectionToolbarWidget" && QByteArray(source) == "px")
-            return QStringLiteral("pixels-translated");
-        return {};
-    }
-};
 
 void cursorPatchSamplingIsReversibleAndDoesNotModifyTheDesktop() {
     ScreenshotColorPickerWindow picker;
@@ -158,7 +145,7 @@ void guideColorSimilarityPreservesOpacity() {
             "missing samples and transparent guide colors must never be inverted");
 }
 
-void positionTextTracksFontAndLanguage() {
+void positionTextTracksFont() {
     ScreenshotColorPickerWindow picker;
     sampleRed(picker);
     const QString original = picker.currentPositionText();
@@ -168,15 +155,6 @@ void positionTextTracksFontAndLanguage() {
     picker.setFont(wide);
     require(picker.currentPositionText() == original,
             "font changes must preserve single-line coordinate values");
-    PickerUnitTranslator translator;
-    require(QApplication::installTranslator(&translator), "picker translator must install");
-    QApplication::processEvents();
-    require(picker.currentPositionText().simplified() == original,
-            "language changes must not add coordinate units to the magnifier");
-    QApplication::removeTranslator(&translator);
-    QApplication::processEvents();
-    require(picker.currentPositionText().simplified() == original,
-            "removing a translator must preserve the unit-free magnifier text");
 }
 
 void coordinateModePersistsAndRefreshesWithoutResampling() {
@@ -608,7 +586,7 @@ int main(int argc, char** argv) {
     panelTracksThemeWhileThePreviewTracksThePointer();
     centerGuideUsesThePickerSample();
     guideColorSimilarityPreservesOpacity();
-    positionTextTracksFontAndLanguage();
+    positionTextTracksFont();
     selectionUnitPersistsAndCoordinatesDoNotResample();
     coordinateModePersistsAndRefreshesWithoutResampling();
     formatPersistsAcrossCapturesAndRestarts();

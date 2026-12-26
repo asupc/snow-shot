@@ -1,7 +1,6 @@
 #include "snow_shot/presentation/screenshotselectionresizeworkflow.h"
 #include "snow_shot/presentation/screenshotselectionresizemodalcontent.h"
 #include "snow_shot/presentation/screenshotselectionsettingsstore.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/windowshortcutmanager.h"
 #include "physical_key_test_support.h"
 
@@ -289,12 +288,9 @@ void confirmedPresetCreationPersistsBeforeResizeCloses(
             "canceling resize should not roll back a separately confirmed preset creation");
 }
 
-void presetCreateModalRetranslatesInPlace(ScreenshotSelectionResizeWorkflow& workflow,
-                                          ScreenshotSelectionSettingsStore& settingsStore) {
-    auto& languageManager = snow_shot::presentation::LanguageManager::instance();
+void presetCreateModalUsesChineseCopy(ScreenshotSelectionResizeWorkflow& workflow,
+                                     ScreenshotSelectionSettingsStore& settingsStore) {
     settingsStore.clear();
-    require(languageManager.setLanguage(QStringLiteral("en_US")),
-            "English should be active before opening the preset modal");
 
     QWidget owner;
     owner.resize(900, 700);
@@ -332,12 +328,10 @@ void presetCreateModalRetranslatesInPlace(ScreenshotSelectionResizeWorkflow& wor
     nameInput->setText(QStringLiteral("Keep this text"));
     const QPointer<adqt::widgets::AdModal> modalGuard(createModal);
 
-    require(languageManager.setLanguage(QStringLiteral("zh_CN")),
-            "Simplified Chinese should load while the preset modal is open");
     flushEvents();
 
     require(modalGuard != nullptr && modalGuard.data() == createModal,
-            "language switching should keep the existing preset modal instance");
+            "the preset modal remains alive while open");
     require(createModal->windowTitle() == QStringLiteral("\u6dfb\u52a0\u9884\u8bbe") &&
                 createModal->acceptButton() != nullptr &&
                 createModal->acceptButton()->text() == QStringLiteral("\u6dfb\u52a0") &&
@@ -351,8 +345,6 @@ void presetCreateModalRetranslatesInPlace(ScreenshotSelectionResizeWorkflow& wor
     flushEvents();
     resizeModal->reject();
     flushEvents();
-    require(languageManager.setLanguage(QStringLiteral("en_US")),
-            "English should be restorable after the retranslation test");
     settingsStore.clear();
 }
 } // namespace
@@ -400,8 +392,8 @@ void borderTypeKeepsIndependentValues() {
             "legacy modal defaults to Shadow");
     auto* dx = form->field(QStringLiteral("effectOffsetX"));
     auto* dy = form->field(QStringLiteral("effectOffsetY"));
-    require(dx && dy && dx->label() == QStringLiteral("Shadow X-axis offset") &&
-                dy->label() == QStringLiteral("Shadow Y-axis offset"),
+    require(dx && dy && dx->label() == QStringLiteral("阴影 X 轴偏移") &&
+                dy->label() == QStringLiteral("阴影 Y 轴偏移"),
             "shadow offsets have axis-specific labels");
     for (auto* item : {dx, dy}) {
         auto* input = item->findChild<adqt::widgets::AdInputNumber*>();
@@ -419,8 +411,8 @@ void borderTypeKeepsIndependentValues() {
                 selected.borderWidth == 0 && selected.borderColor == QColor(Qt::white) &&
                 selected.shadowWidth == 8 && selected.shadowOffset == QPoint(-64, 37) &&
                 selected.borderOffset.isNull() &&
-                dx->label() == QStringLiteral("Border X-axis offset") &&
-                dy->label() == QStringLiteral("Border Y-axis offset"),
+                dx->label() == QStringLiteral("边框 X 轴偏移") &&
+                dy->label() == QStringLiteral("边框 Y 轴偏移"),
             "first Border selection is disabled white and preserves shadow settings");
     form->setValues({{QStringLiteral("effectWidth"), 5},
                      {QStringLiteral("effectOffsetX"), 64},
@@ -437,7 +429,7 @@ void borderTypeKeepsIndependentValues() {
             "border width is remembered");
     bool found = false;
     for (const auto* item : form->items())
-        found |= item->label() == QStringLiteral("Border width");
+        found |= item->label() == QStringLiteral("边框宽度");
     require(found, "active effect labels describe borders");
     content.show();
     content.adjustSize();
@@ -445,21 +437,16 @@ void borderTypeKeepsIndependentValues() {
     if (const auto path = qEnvironmentVariable("SNOW_TEST_SELECTION_BORDER_PREVIEW");
         !path.isEmpty())
         require(content.grab().save(path), "border dialog preview must save");
-    auto& languages = snow_shot::presentation::LanguageManager::instance();
-    require(languages.setLanguage(QStringLiteral("zh_CN")),
-            "border controls support language changes");
     QEvent translatedEvent(QEvent::LanguageChange);
     QCoreApplication::sendEvent(&content, &translatedEvent);
     found = false;
     for (const auto* item : form->items())
         found |= item->label() == QStringLiteral("\u8fb9\u6846\u5bbd\u5ea6");
     require(found && type->currentValue() == QStringLiteral("border") &&
-                dx->label() != QStringLiteral("Border X-axis offset") &&
-                dy->label() != QStringLiteral("Border Y-axis offset") &&
+                dx->label() == QStringLiteral("边框 X 轴偏移") &&
+                dy->label() == QStringLiteral("边框 Y 轴偏移") &&
                 dx->findChild<adqt::widgets::AdInputNumber*>()->accessibleName() == dx->label(),
             "border labels and accessible names translate without changing the selected type");
-    require(languages.setLanguage(QStringLiteral("en_US")),
-            "restore English after border translation test");
 
     QEvent languageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(&content, &languageChange);
@@ -570,7 +557,7 @@ int main(int argc, char* argv[]) {
     resizingDoesNotReplacePreviousScreenshotSelection(workflow, settingsStore);
     unavailablePreviousGeometryIsDisabled(workflow, settingsStore);
     confirmedPresetCreationPersistsBeforeResizeCloses(workflow, settingsStore);
-    presetCreateModalRetranslatesInPlace(workflow, settingsStore);
+    presetCreateModalUsesChineseCopy(workflow, settingsStore);
 
     settingsStore.clear();
     return 0;

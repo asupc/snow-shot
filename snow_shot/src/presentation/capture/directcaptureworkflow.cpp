@@ -10,8 +10,7 @@
 namespace snow_shot::presentation {
 namespace {
 QString queueError() {
-    return QCoreApplication::translate("DirectCaptureController",
-                                       "The capture operation could not be queued");
+    return QStringLiteral("无法将捕获操作加入队列");
 }
 
 storage::ScreenshotExportContext windowNamesForExport(const DirectCaptureRequest& request) {
@@ -70,8 +69,7 @@ void DirectCaptureWorkflow::startNext() {
             if (!frame.failure.silent()) {
                 self->report(
                     frame.failure.detail.isEmpty()
-                        ? QCoreApplication::translate("DirectCaptureController",
-                                                      "The capture returned an invalid image")
+                        ? QStringLiteral("捕获返回了无效图像")
                         : frame.failure.detail);
             }
             if (self)

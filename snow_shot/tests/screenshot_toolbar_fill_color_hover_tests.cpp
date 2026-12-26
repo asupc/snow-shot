@@ -140,7 +140,7 @@ adqt::widgets::AdButton* popoverButton(adqt::widgets::AdPopover* popover, const 
 adqt::widgets::AdColorPicker* fillColorPicker(ScreenshotToolbarWindow& toolbar) {
     for (adqt::widgets::AdColorPicker* picker :
          toolbar.findChildren<adqt::widgets::AdColorPicker*>()) {
-        if (picker != nullptr && picker->accessibleName() == QStringLiteral("Fill color")) {
+        if (picker != nullptr && picker->accessibleName() == QStringLiteral("填充颜色")) {
             return picker;
         }
     }
@@ -410,7 +410,7 @@ void hoveringFillColorTriggerShowsPicker() {
         toolbar.findChild<QLineEdit*>(QStringLiteral("screenshotWatermarkTextEdit"));
     require(watermarkText != nullptr && watermarkText->isVisible(),
             "watermark text editor should be visible");
-    adqt::widgets::AdButton* rectangleButton = toolbarButton(toolbar, QStringLiteral("Shape"));
+    adqt::widgets::AdButton* rectangleButton = toolbarButton(toolbar, QStringLiteral("形状"));
     require(rectangleButton != nullptr, "shape tool should be present");
     const QRect rectangleButtonRect(rectangleButton->mapTo(&toolbar, QPoint()),
                                     rectangleButton->size());
@@ -487,7 +487,7 @@ void hoveringFillColorTriggerShowsPicker() {
     waitFor(50);
     adqt::widgets::AdSelect* fontSelect = nullptr;
     for (adqt::widgets::AdSelect* select : toolbar.findChildren<adqt::widgets::AdSelect*>()) {
-        if (select != nullptr && select->accessibleName() == QStringLiteral("Text font family")) {
+        if (select != nullptr && select->accessibleName() == QStringLiteral("文本字体")) {
             fontSelect = select;
             break;
         }
@@ -623,7 +623,7 @@ void hoveringFillColorTriggerShowsPicker() {
     clickSystemMouseAt(lineOption->mapToGlobal(lineOption->rect().center()));
     waitFor(50);
     require(commands.lineToolRequests == lineToolRequestsBeforeSelection + 1 &&
-                arrowLineButton->accessibleName() == QStringLiteral("Line") &&
+                arrowLineButton->accessibleName() == QStringLiteral("直线") &&
                 arrowLineButton->property("screenshotToolbarItemId").toString() ==
                     QStringLiteral("line"),
             "selecting Line should activate it and replace the shared toolbar trigger");
@@ -655,7 +655,7 @@ void hoveringFillColorTriggerShowsPicker() {
     clickSystemMouseAt(arrowOption->mapToGlobal(arrowOption->rect().center()));
     waitFor(50);
     require(commands.arrowToolRequests == arrowToolRequestsBeforeSelection + 1 &&
-                arrowLineButton->accessibleName() == QStringLiteral("Arrow"),
+                arrowLineButton->accessibleName() == QStringLiteral("箭头"),
             "selecting Arrow should restore it as the shared toolbar trigger");
     moveSystemMouseTo(outsidePosition);
 

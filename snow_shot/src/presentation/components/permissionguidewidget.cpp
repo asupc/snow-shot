@@ -17,7 +17,7 @@
 namespace snow_shot::presentation {
 namespace {
 QString guideText(const char* text) {
-    return QCoreApplication::translate("PermissionGuide", text);
+    return QString::fromUtf8(text);
 }
 bool validBundle(const QUrl& url) {
     const QFileInfo info(url.toLocalFile());
@@ -199,47 +199,37 @@ void PermissionGuideWidget::retranslate() {
     const bool bundled = validBundle(m_application.bundleUrl);
     QString instruction;
     if (m_status == AppPermissionStatus::Restricted) {
-        instruction = guideText(QT_TRANSLATE_NOOP(
-            "PermissionGuide", "This permission is restricted by your Mac's administrator"));
+        instruction = guideText("此权限受到 Mac 管理员的限制");
     } else if (microphone && m_status == AppPermissionStatus::Error) {
-        instruction = guideText(QT_TRANSLATE_NOOP(
-            "PermissionGuide",
-            "Microphone access is unavailable. Open the installed application and try again"));
+        instruction = guideText("麦克风访问不可用。请打开已安装的应用后重试");
     } else if (microphone && m_status == AppPermissionStatus::NotDetermined) {
-        instruction = guideText(QT_TRANSLATE_NOOP(
-            "PermissionGuide", "Request microphone access, then allow it in the macOS prompt"));
+        instruction = guideText("请求麦克风权限，然后在 macOS 提示中选择允许");
     } else if (microphone) {
         instruction =
-            guideText(QT_TRANSLATE_NOOP("PermissionGuide",
-                                        "Turn on microphone access for ‘%1’ in System Settings"))
+            guideText("在系统设置中开启“%1”的麦克风权限")
                 .arg(m_application.name);
     } else if (!bundled) {
-        instruction = guideText(QT_TRANSLATE_NOOP(
-            "PermissionGuide", "Open the installed application to add it to the permissions list"));
+        instruction = guideText("请打开已安装的应用，以将其添加到权限列表");
     } else if (m_fallback) {
-        instruction = guideText(QT_TRANSLATE_NOOP("PermissionGuide",
-                                                  "Drag ‘%1’ into the permissions list in System "
-                                                  "Settings. If it is already listed, turn it on"))
+        instruction = guideText("将“%1”拖到系统设置的权限列表中；若已在列表中，请开启权限")
                           .arg(m_application.name);
     } else {
-        instruction = guideText(QT_TRANSLATE_NOOP("PermissionGuide",
-                                                  "Drag ‘%1’ into the permissions list above. If "
-                                                  "it is already listed, turn it on"))
+        instruction = guideText("将“%1”拖到上方的权限列表中；若已在列表中，请开启权限")
                           .arg(m_application.name);
     }
-    setWindowTitle(guideText(QT_TRANSLATE_NOOP("PermissionGuide", "Permission setup")));
+    setWindowTitle(guideText("权限设置"));
     m_instruction->setText(instruction);
-    m_close->setAccessibleName(guideText(QT_TRANSLATE_NOOP("PermissionGuide", "Close guidance")));
+    m_close->setAccessibleName(guideText("关闭引导"));
     m_close->setToolTip(m_close->accessibleName());
     m_row->setVisible(!microphone && bundled && m_status != AppPermissionStatus::Restricted);
     m_row->setAccessibleName(
-        guideText(QT_TRANSLATE_NOOP("PermissionGuide", "Drag %1 to System Settings"))
+        guideText("将 %1 拖到系统设置")
             .arg(m_application.name));
     m_row->setAccessibleDescription(instruction);
     m_row->setToolTip(m_row->accessibleName());
     m_request->setText(guideText(m_pending
-                                     ? QT_TRANSLATE_NOOP("PermissionGuide", "Requesting…")
-                                     : QT_TRANSLATE_NOOP("PermissionGuide", "Request access")));
+                                     ? "正在请求…"
+                                     : "请求权限"));
     m_request->setVisible(microphone && m_status == AppPermissionStatus::NotDetermined);
     m_request->setEnabled(!m_pending);
     layout()->invalidate();

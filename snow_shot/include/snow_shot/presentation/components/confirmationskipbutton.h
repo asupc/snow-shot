@@ -40,7 +40,7 @@ class ConfirmationSkipButton final : public adqt::widgets::AdButton {
 
   private:
     void retranslateUi() {
-        setText(QCoreApplication::translate("ConfirmationSkipButton", "Don't ask again"));
+        setText(QStringLiteral("不再询问"));
     }
 };
 

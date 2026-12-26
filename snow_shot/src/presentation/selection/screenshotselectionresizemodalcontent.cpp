@@ -313,23 +313,20 @@ void ScreenshotSelectionResizeModalContent::updateEffectLabels() {
         control->setAccessibleDescription(label);
     };
     setLabel(m_effectWidthItem, m_effectWidthInput,
-             border ? tr("Border width") : tr("Shadow width"));
+             border ? QStringLiteral("边框宽度") : QStringLiteral("阴影宽度"));
     setLabel(m_effectColorItem, m_effectColorPicker,
-             border ? tr("Border color") : tr("Shadow color"));
+             border ? QStringLiteral("边框颜色") : QStringLiteral("阴影颜色"));
     setLabel(m_effectOffsetXItem, m_effectOffsetXInput,
-             border ? tr("Border X-axis offset") : tr("Shadow X-axis offset"));
+             border ? QStringLiteral("边框 X 轴偏移") : QStringLiteral("阴影 X 轴偏移"));
     setLabel(m_effectOffsetYItem, m_effectOffsetYInput,
-             border ? tr("Border Y-axis offset") : tr("Shadow Y-axis offset"));
-    m_borderTypeItem->setLabel(tr("Border type"));
-    m_borderTypeControl->setAccessibleName(tr("Border type"));
-    m_borderTypeControl->setOptionLabel(0, tr("Shadow"));
-    m_borderTypeControl->setOptionLabel(1, tr("Border"));
+             border ? QStringLiteral("边框 Y 轴偏移") : QStringLiteral("阴影 Y 轴偏移"));
+    m_borderTypeItem->setLabel(QStringLiteral("边框类型"));
+    m_borderTypeControl->setAccessibleName(QStringLiteral("边框类型"));
+    m_borderTypeControl->setOptionLabel(0, QStringLiteral("阴影"));
+    m_borderTypeControl->setOptionLabel(1, QStringLiteral("边框"));
 }
 
 void ScreenshotSelectionResizeModalContent::retranslateUi() {
-    const auto translate = [](const char* source) {
-        return QCoreApplication::translate("ScreenshotSelectionResizeModalContent", source);
-    };
 
     if (m_normalForm != nullptr) {
         for (adqt::widgets::AdFormItem* item : m_normalForm->items()) {
@@ -338,43 +335,42 @@ void ScreenshotSelectionResizeModalContent::retranslateUi() {
             }
             const QString source = item->property(kTranslationSourceProperty).toString();
             if (!source.isEmpty()) {
-                const QByteArray sourceUtf8 = source.toUtf8();
-                item->setLabel(translate(sourceUtf8.constData()));
+                item->setLabel(source);
             }
         }
     }
 
     if (m_quickSet != nullptr) {
-        m_quickSet->setPlaceholder(translate("Quick set"));
+        m_quickSet->setPlaceholder(QStringLiteral("快速设置"));
     }
     if (m_lockAspectRatioButton != nullptr) {
-        const QString translated = translate("Lock aspect ratio");
+        const QString translated = QStringLiteral("锁定宽高比");
         m_lockAspectRatioButton->setToolTip(translated);
         m_lockAspectRatioButton->setAccessibleName(translated);
     }
     if (auto* addButton =
             findChild<adqt::widgets::AdButton*>(QStringLiteral("selectionPresetAddButton"))) {
-        addButton->setText(translate("Add"));
-        const QString translated = translate("Add preset");
+        addButton->setText(QStringLiteral("添加"));
+        const QString translated = QStringLiteral("添加预设");
         addButton->setToolTip(translated);
         addButton->setAccessibleName(translated);
     }
 
     if (m_createPresetModal != nullptr) {
-        m_createPresetModal->setWindowTitle(translate("Add preset"));
-        m_createPresetModal->setAcceptText(translate("Add"));
-        m_createPresetModal->setRejectText(translate("Cancel"));
+        m_createPresetModal->setWindowTitle(QStringLiteral("添加预设"));
+        m_createPresetModal->setAcceptText(QStringLiteral("添加"));
+        m_createPresetModal->setRejectText(QStringLiteral("取消"));
     }
     if (m_createPresetNameItem != nullptr) {
-        m_createPresetNameItem->setLabel(translate("Preset name"));
-        m_createPresetNameItem->setRequiredMessage(translate("Please enter a preset name"));
+        m_createPresetNameItem->setLabel(QStringLiteral("预设名称"));
+        m_createPresetNameItem->setRequiredMessage(QStringLiteral("请输入预设名称"));
     }
     if (m_deletePresetModal != nullptr) {
-        m_deletePresetModal->setWindowTitle(translate("Delete preset"));
-        m_deletePresetModal->setText(translate("Delete preset \"%1\"? This action cannot be undone")
+        m_deletePresetModal->setWindowTitle(QStringLiteral("删除预设"));
+        m_deletePresetModal->setText(QStringLiteral("删除预设“%1”？此操作无法撤销")
                                          .arg(m_deletePresetName));
-        m_deletePresetModal->setAcceptText(translate("Delete"));
-        m_deletePresetModal->setRejectText(translate("Cancel"));
+        m_deletePresetModal->setAcceptText(QStringLiteral("删除"));
+        m_deletePresetModal->setRejectText(QStringLiteral("取消"));
     }
     updateEffectLabels();
     updateQuickSetOptions();
@@ -430,21 +426,21 @@ QWidget* ScreenshotSelectionResizeModalContent::createNormalPage() {
     m_quickSet->setMode(adqt::widgets::AdSelect::Mode::Single);
     m_quickSet->setControlSize(adqt::widgets::AdSelect::ControlSize::Middle);
     m_quickSet->setVariant(adqt::widgets::AdSelect::Variant::Outlined);
-    m_quickSet->setPlaceholder(tr("Quick set"));
+    m_quickSet->setPlaceholder(QStringLiteral("快速设置"));
     m_quickSet->setFixedWidth(240);
-    addNormalField(tr("Quick set"), m_quickSet, QString::fromLatin1(kFieldQuickSet), true);
+    addNormalField(QStringLiteral("快速设置"), m_quickSet, QString::fromLatin1(kFieldQuickSet), true);
     connect(m_quickSet, &adqt::widgets::AdSelect::selected, this,
             [this](const QVariant& value, const QString&) { handleQuickSetValue(value); });
     m_quickSet->setPopupExtraContentFactory([this](QWidget* parent) {
-        auto* addButton = new adqt::widgets::AdButton(tr("Add"), parent);
+        auto* addButton = new adqt::widgets::AdButton(QStringLiteral("添加"), parent);
         addButton->setObjectName(QStringLiteral("selectionPresetAddButton"));
         addButton->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
         addButton->setAccentRole(adqt::widgets::AdButton::AccentRole::Primary);
         addButton->setIconRef(outlined_icons::Plus());
         addButton->setIconPosition(adqt::widgets::AdButton::IconPosition::Leading);
         addButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        addButton->setToolTip(tr("Add preset"));
-        addButton->setAccessibleName(tr("Add preset"));
+        addButton->setToolTip(QStringLiteral("添加预设"));
+        addButton->setAccessibleName(QStringLiteral("添加预设"));
         connect(addButton, &QAbstractButton::clicked, this, [this]() {
             if (m_quickSet != nullptr) {
                 m_quickSet->hidePopup();
@@ -468,15 +464,15 @@ QWidget* ScreenshotSelectionResizeModalContent::createNormalPage() {
     m_xInput = createIntegerInput(m_selectionBounds.left(), m_selectionBounds.right());
     m_yInput = createIntegerInput(m_selectionBounds.top(), m_selectionBounds.bottom());
     adqt::widgets::AdFormItem* xItem =
-        addNormalField(tr("X coordinate"), m_xInput, QString::fromLatin1(kFieldX));
+        addNormalField(QStringLiteral("X 坐标"), m_xInput, QString::fromLatin1(kFieldX));
     addNormalSpacer(kNormalFormColumnGap);
     adqt::widgets::AdFormItem* yItem =
-        addNormalField(tr("Y coordinate"), m_yInput, QString::fromLatin1(kFieldY));
+        addNormalField(QStringLiteral("Y 坐标"), m_yInput, QString::fromLatin1(kFieldY));
 
     m_widthInput = createIntegerInput(1, m_selectionBounds.width());
     m_heightInput = createIntegerInput(1, m_selectionBounds.height());
     adqt::widgets::AdFormItem* widthItem =
-        addNormalField(m_canvasUsesPoints ? tr("Width (points)") : tr("Width"), m_widthInput,
+        addNormalField(m_canvasUsesPoints ? QStringLiteral("宽度（点）") : QStringLiteral("宽度"), m_widthInput,
                        QString::fromLatin1(kFieldWidth));
     widthItem->setFixedWidth(kDimensionFieldWidth);
 
@@ -488,8 +484,8 @@ QWidget* ScreenshotSelectionResizeModalContent::createNormalPage() {
 
     m_lockAspectRatioButton = new AspectRatioLockButton(aspectRatioLockControl);
     m_lockAspectRatioButton->setObjectName(QStringLiteral("selectionAspectRatioLockButton"));
-    m_lockAspectRatioButton->setToolTip(tr("Lock aspect ratio"));
-    m_lockAspectRatioButton->setAccessibleName(tr("Lock aspect ratio"));
+    m_lockAspectRatioButton->setToolTip(QStringLiteral("锁定宽高比"));
+    m_lockAspectRatioButton->setAccessibleName(QStringLiteral("锁定宽高比"));
     aspectRatioLockLayout->addWidget(m_lockAspectRatioButton);
 
     auto* aspectRatioLockItem = m_normalForm->addField(QString(), aspectRatioLockControl);
@@ -498,21 +494,21 @@ QWidget* ScreenshotSelectionResizeModalContent::createNormalPage() {
     aspectRatioLockItem->setFixedWidth(kAspectRatioLockButtonSize);
 
     adqt::widgets::AdFormItem* heightItem =
-        addNormalField(m_canvasUsesPoints ? tr("Height (points)") : tr("Height"), m_heightInput,
+        addNormalField(m_canvasUsesPoints ? QStringLiteral("高度（点）") : QStringLiteral("高度"), m_heightInput,
                        QString::fromLatin1(kFieldHeight));
     heightItem->setFixedWidth(kDimensionFieldWidth);
 
     m_radiusInput = createIntegerInput(0, kScreenshotSelectionCornerRadiusMax);
-    addNormalField(tr("Corner radius"), m_radiusInput, QString::fromLatin1(kFieldRadius));
+    addNormalField(QStringLiteral("圆角半径"), m_radiusInput, QString::fromLatin1(kFieldRadius));
     addNormalSpacer(kModalContentWidth - kNormalFormColumnWidth);
 
     m_borderTypeControl = new adqt::widgets::AdSegmented(page);
     m_borderTypeControl->setObjectName(QStringLiteral("selectionBorderType"));
     m_borderTypeControl->setDistribution(adqt::widgets::AdSegmented::Distribution::Fill);
-    m_borderTypeControl->addOption(tr("Shadow"), QStringLiteral("shadow"));
-    m_borderTypeControl->addOption(tr("Border"), QStringLiteral("border"));
+    m_borderTypeControl->addOption(QStringLiteral("阴影"), QStringLiteral("shadow"));
+    m_borderTypeControl->addOption(QStringLiteral("边框"), QStringLiteral("border"));
     m_borderTypeItem =
-        addNormalField(tr("Border type"), m_borderTypeControl, QStringLiteral("borderType"));
+        addNormalField(QStringLiteral("边框类型"), m_borderTypeControl, QStringLiteral("borderType"));
     addNormalSpacer(kModalContentWidth - kNormalFormColumnWidth);
 
     m_effectWidthInput = createIntegerInput(0, kScreenshotSelectionShadowWidthMax);
@@ -523,19 +519,19 @@ QWidget* ScreenshotSelectionResizeModalContent::createNormalPage() {
     m_effectColorPicker->setAlphaChannelEnabled(false);
     m_effectColorPicker->setTriggerTextVisible(true);
     m_effectColorPicker->setFixedWidth(kColorPickerWidth);
-    m_effectWidthItem = addNormalField(tr("Shadow width"), m_effectWidthInput,
+    m_effectWidthItem = addNormalField(QStringLiteral("阴影宽度"), m_effectWidthInput,
                                        QString::fromLatin1(kFieldEffectWidth));
     addNormalSpacer(kNormalFormColumnGap);
-    m_effectColorItem = addNormalField(tr("Shadow color"), m_effectColorPicker,
+    m_effectColorItem = addNormalField(QStringLiteral("阴影颜色"), m_effectColorPicker,
                                        QString::fromLatin1(kFieldEffectColor));
     m_effectOffsetXInput =
         createIntegerInput(-kScreenshotSelectionOffsetMax, kScreenshotSelectionOffsetMax);
     m_effectOffsetYInput =
         createIntegerInput(-kScreenshotSelectionOffsetMax, kScreenshotSelectionOffsetMax);
-    m_effectOffsetXItem = addNormalField(tr("Shadow X-axis offset"), m_effectOffsetXInput,
+    m_effectOffsetXItem = addNormalField(QStringLiteral("阴影 X 轴偏移"), m_effectOffsetXInput,
                                          QString::fromLatin1(kFieldEffectOffsetX));
     addNormalSpacer(kNormalFormColumnGap);
-    m_effectOffsetYItem = addNormalField(tr("Shadow Y-axis offset"), m_effectOffsetYInput,
+    m_effectOffsetYItem = addNormalField(QStringLiteral("阴影 Y 轴偏移"), m_effectOffsetYInput,
                                          QString::fromLatin1(kFieldEffectOffsetY));
     connect(m_borderTypeControl, &adqt::widgets::AdSegmented::currentValueChanged, this,
             [this](const QVariant& value) {
@@ -645,20 +641,20 @@ ScreenshotSelectionResizeModalContent::addNormalField(const QString& label, QWid
     adqt::widgets::AdFormItem* item = m_normalForm->addField(label, control, fieldName);
     const char* source = nullptr;
     if (fieldName == QString::fromLatin1(kFieldQuickSet)) {
-        source = "Quick set";
+        source = "快速设置";
     } else if (fieldName == QString::fromLatin1(kFieldX)) {
-        source = "X coordinate";
+        source = "X 坐标";
     } else if (fieldName == QString::fromLatin1(kFieldY)) {
-        source = "Y coordinate";
+        source = "Y 坐标";
     } else if (fieldName == QString::fromLatin1(kFieldWidth)) {
-        source = "Width";
+        source = "宽度";
     } else if (fieldName == QString::fromLatin1(kFieldHeight)) {
-        source = "Height";
+        source = "高度";
     } else if (fieldName == QString::fromLatin1(kFieldRadius)) {
-        source = "Corner radius";
+        source = "圆角半径";
     }
     if (source != nullptr) {
-        item->setProperty(kTranslationSourceProperty, QString::fromLatin1(source));
+        item->setProperty(kTranslationSourceProperty, QString::fromUtf8(source));
     }
     item->setItemLayout(adqt::widgets::AdFormItem::ItemLayout::Vertical);
     // Keep all seven rows and the confirmation buttons visible on shorter displays.
@@ -755,13 +751,13 @@ void ScreenshotSelectionResizeModalContent::updateQuickSetOptions() {
     }
 
     QVector<adqt::widgets::AdSelect::Option> options;
-    options.push_back(option(QString::fromLatin1(kQuickSetCurrent), tr("Current selection"), false,
-                             tr("Selection")));
-    options.push_back(option(QString::fromLatin1(kQuickSetPrevious), tr("Previous selection"),
-                             !m_hasPreviousParams, tr("Selection")));
+    options.push_back(option(QString::fromLatin1(kQuickSetCurrent), QStringLiteral("当前选区"), false,
+                             QStringLiteral("选区")));
+    options.push_back(option(QString::fromLatin1(kQuickSetPrevious), QStringLiteral("上一个选区"),
+                             !m_hasPreviousParams, QStringLiteral("选区")));
     for (int i = 0; i < m_presets.size(); ++i) {
         options.push_back(option(QString::fromLatin1(kQuickSetPresetPrefix) + QString::number(i),
-                                 m_presets.at(i).name, false, tr("Preset")));
+                                 m_presets.at(i).name, false, QStringLiteral("预设")));
     }
 
     m_quickSet->setOptions(options);
@@ -806,7 +802,7 @@ void ScreenshotSelectionResizeModalContent::openCreatePresetModal() {
 
     const ScreenshotSelectionParams params = paramsFromFields();
     const QString defaultName =
-        tr("%1 x %2").arg(params.selection.width()).arg(params.selection.height());
+        QStringLiteral("%1 x %2").arg(params.selection.width()).arg(params.selection.height());
 
     auto* form = new adqt::widgets::AdForm();
     form->setObjectName(QStringLiteral("selectionPresetCreateForm"));
@@ -825,15 +821,15 @@ void ScreenshotSelectionResizeModalContent::openCreatePresetModal() {
     nameInput->setMaxLength(80);
     nameInput->setText(defaultName);
     auto* nameItem =
-        form->addField(tr("Preset name"), nameInput, QString::fromLatin1(kFieldPresetName));
+        form->addField(QStringLiteral("预设名称"), nameInput, QString::fromLatin1(kFieldPresetName));
     nameItem->setItemLayout(adqt::widgets::AdFormItem::ItemLayout::Vertical);
     nameItem->setRequired(true);
-    nameItem->setRequiredMessage(tr("Please enter a preset name"));
+    nameItem->setRequiredMessage(QStringLiteral("请输入预设名称"));
     nameItem->setFormValidator([](const QVariant& value, adqt::widgets::AdFormItem*) {
         adqt::widgets::AdFormItem::ValidationResult result;
         if (value.toString().trimmed().isEmpty()) {
             result.status = adqt::widgets::AdFormItem::ValidateStatus::Error;
-            result.errors.push_back(tr("Please enter a preset name"));
+            result.errors.push_back(QStringLiteral("请输入预设名称"));
         }
         return result;
     });
@@ -841,11 +837,11 @@ void ScreenshotSelectionResizeModalContent::openCreatePresetModal() {
     auto* modal = snow_shot::presentation::modal_window::create(
         this, modalOwnerWindow(), {.windowModality = Qt::ApplicationModal});
     modal->setObjectName(QStringLiteral("selectionPresetCreateModal"));
-    modal->setWindowTitle(tr("Add preset"));
+    modal->setWindowTitle(QStringLiteral("添加预设"));
     modal->setPreferredWidth(400);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
-    modal->setAcceptText(tr("Add"));
-    modal->setRejectText(tr("Cancel"));
+    modal->setAcceptText(QStringLiteral("添加"));
+    modal->setRejectText(QStringLiteral("取消"));
     modal->setStandardButtons(adqt::widgets::AdModal::StandardButton::Ok |
                               adqt::widgets::AdModal::StandardButton::Cancel);
     modal->setContentWidget(form);
@@ -896,13 +892,13 @@ void ScreenshotSelectionResizeModalContent::openDeletePresetModal(const QString&
     auto* modal = snow_shot::presentation::modal_window::createConfirmation(
         this, modalOwnerWindow(), {.windowModality = Qt::ApplicationModal});
     modal->setObjectName(QStringLiteral("selectionPresetDeleteModal"));
-    modal->setWindowTitle(tr("Delete preset"));
+    modal->setWindowTitle(QStringLiteral("删除预设"));
     modal->setPreferredWidth(400);
     modal->setClosePolicy(adqt::widgets::AdModal::ClosePolicy::Manual);
 
-    modal->setText(tr("Delete preset \"%1\"? This action cannot be undone").arg(presetName));
-    modal->setAcceptText(tr("Delete"));
-    modal->setRejectText(tr("Cancel"));
+    modal->setText(QStringLiteral("删除预设“%1”？此操作无法撤销").arg(presetName));
+    modal->setAcceptText(QStringLiteral("删除"));
+    modal->setRejectText(QStringLiteral("取消"));
     modal->setAcceptAccentRole(adqt::widgets::AdButton::AccentRole::Danger);
 
     m_deletePresetModal = modal;

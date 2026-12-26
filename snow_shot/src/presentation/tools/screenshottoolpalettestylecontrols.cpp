@@ -261,11 +261,11 @@ constexpr char kRoleSerialNumericType[] = "serial-numeric-type";
 constexpr char kRoleFilterMode[] = "filter-mode";
 constexpr char kRoleEraserMode[] = "eraser-mode";
 [[maybe_unused]] constexpr const char* kEraserTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush eraser width %1 (%2px)"),
+    "画笔橡皮擦宽度 %1（%2 像素）",
 };
 [[maybe_unused]] constexpr const char* kBrushTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Regular brush"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Pressure-sensitive brush"),
+    "普通画笔",
+    "压感画笔",
 };
 constexpr char kRoleFilterType[] = "filter-type";
 constexpr char kRoleFilterRegions[] = "filter-regions";
@@ -312,25 +312,6 @@ constexpr char kSignatureWatermarkTemplate[] = "select:watermark-template";
 constexpr char kSignatureAngle[] = "numeric:angle";
 constexpr char kSignatureGap[] = "numeric:gap";
 
-[[maybe_unused]] constexpr const char* kDistanceTranslationSources[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distance annotation"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distance stroke color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distance stroke color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distance stroke width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Actual distance value"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Decimal places"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Integers"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "1 decimal place"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "2 decimal places"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "3 decimal places"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Endpoint style"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "cm"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "mm"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "m"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "km"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "px"),
-};
-
 constexpr char kRoleDistanceColor[] = "distance-color";
 constexpr char kRoleDistanceValue[] = "distance-value";
 constexpr char kRoleDistanceUnit[] = "distance-unit";
@@ -353,19 +334,6 @@ constexpr char kSignatureMagnifierSharp[] = "toggle:magnifier-sharp";
 constexpr char kSignatureMagnifierFactor[] = "numeric:magnifier-factor";
 constexpr char kSignatureMagnifierConnection[] = "radio:magnifier-connection";
 constexpr char kSignatureMagnifierSourceOutline[] = "toggle:magnifier-source-outline";
-[[maybe_unused]] constexpr const char* kMagnifierTranslationSources[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier shape"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier stroke color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier stroke color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier stroke width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Connection type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "None"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Leader line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Gradient"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Source region outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Leader line arrowhead"),
-};
 constexpr char kRoleAngleColor[] = "angle-color";
 constexpr char kRoleSymbolType[] = "symbol-type";
 constexpr char kSignatureSymbolType[] = "radio:symbol-type";
@@ -385,27 +353,6 @@ constexpr quint32 angleProperty(SnowCanvasAngleStyleProperty property) {
 constexpr quint32 bracketProperty(SnowCanvasBracketStyleProperty property) {
     return static_cast<quint32>(property);
 }
-
-[[maybe_unused]] constexpr const char* kAngleTranslationSources[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol annotation"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Bracket"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Check Mark"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Cross"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol stroke color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol stroke color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol stroke width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle annotation"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle stroke color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle stroke color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle stroke width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "360° angle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "180° angle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle unit"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Degrees"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Radians"),
-};
 
 class DistanceValueTextPolicy final : public adqt::widgets::AdInputNumberTextPolicy {
   public:
@@ -474,7 +421,7 @@ QVector<QByteArray> styleEditorRoles(ScreenshotToolPalette::Tool tool) {
 }
 
 QString watermarkTemplateText(const char* source) {
-    return QCoreApplication::translate("ScreenshotToolPalette", source);
+    return QString::fromUtf8(source);
 }
 
 QString watermarkFieldTooltip(const QString& label, const QString& summary) {
@@ -665,165 +612,140 @@ void finalizeRawEditorRoot(QWidget* root) {
 }
 
 [[maybe_unused]] constexpr const char* kStyleControlTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Ellipse"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Diamond"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Thought bubble"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Stroke color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Stroke color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Stroke width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Fill color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Fill color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Fill color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Straight line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Curved line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight outline width"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight outline width %1px"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight outline color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow width %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text font size %1 (%2px)"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text font family"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Font family"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Default"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mixed"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text alignment"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow outline color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow outline color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text outline color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text outline color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text background color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text background color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text background color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark text"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark font family"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Template"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "No templates yet"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Add"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Add template"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Template name"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Template value"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Template %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Please enter a template name"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Please enter a template value"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette",
-                      "{text} represents the current watermark text; timestamp formats such as "
-                      "{YYYY-MM-DD_HH-mm-ss} are supported"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Cancel"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Delete"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Delete template"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette",
-                      "Delete template \"%1\"? This action cannot be undone"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number font size %1px"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number font family"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number background color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number background color transparent"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number background color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mask color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mask color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush mosaic width %1 (%2px)"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Dashed stroke"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Dotted stroke"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid stroke"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Architect"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Artist"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Cartoonist"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Crosshatched fill"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Hatched fill"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "No fill"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Pick color from canvas"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight width %1 (%2px)"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Dashed arrow line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Dotted arrow line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid arrow line"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align text left"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align text center"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Align text right"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Crosshatched text background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Hatched text background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid text background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark font size %1 (%2px)"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark angle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Crosshatched sequence number background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Hatched sequence number background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid sequence number background"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "%1 (unavailable)"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Opacity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Adjust opacity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Gaussian blur"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Grayscale"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Inversion"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Emboss"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brightness"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Smart erase"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill color"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid fill color %1"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Mosaic intensity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Adjust mosaic intensity"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle mosaic"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Rectangle highlight"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number (scroll to adjust)"),
+    "矩形",
+    "椭圆",
+    "菱形",
+    "思考气泡",
+    "描边颜色",
+    "描边颜色 %1",
+    "描边宽度 %1",
+    "填充颜色",
+    "填充颜色 %1",
+    "填充颜色透明",
+    "直线",
+    "曲线",
+    "高亮颜色",
+    "高亮颜色 %1",
+    "高亮描边宽度",
+    "高亮描边宽度 %1 像素",
+    "高亮描边颜色 %1",
+    "画笔高亮颜色",
+    "画笔高亮颜色 %1",
+    "箭头颜色",
+    "箭头颜色 %1",
+    "箭头宽度 %1",
+    "文本颜色",
+    "文本颜色 %1",
+    "文本字号 %1（%2 像素）",
+    "文本字体",
+    "字体",
+    "默认",
+    "混合",
+    "文本对齐",
+    "箭头描边颜色透明",
+    "箭头描边颜色 %1",
+    "文本描边颜色透明",
+    "文本描边颜色 %1",
+    "文本背景颜色",
+    "文本背景颜色透明",
+    "文本背景颜色 %1",
+    "水印颜色",
+    "水印颜色 %1",
+    "水印文本",
+    "水印字体",
+    "模板",
+    "暂无模板",
+    "添加",
+    "添加模板",
+    "模板名称",
+    "模板值",
+    "模板 %1",
+    "请输入模板名称",
+    "请输入模板值",
+    "{text} 表示当前水印文本；支持 {YYYY-MM-DD_HH-mm-ss} 等时间戳格式",
+    "取消",
+    "删除",
+    "删除模板",
+    "删除模板“%1”？此操作无法撤销",
+    "序号颜色",
+    "序号颜色 %1",
+    "序号字号 %1 像素",
+    "序号字体",
+    "序号背景颜色",
+    "序号背景颜色透明",
+    "序号背景颜色 %1",
+    "遮罩颜色",
+    "遮罩颜色 %1",
+    "画笔马赛克宽度 %1（%2 像素）",
+    "虚线描边",
+    "点线描边",
+    "实线描边",
+    "建筑师",
+    "艺术家",
+    "漫画家",
+    "交叉线填充",
+    "线条填充",
+    "纯色填充",
+    "无填充",
+    "从画布拾取颜色",
+    "画笔高亮宽度 %1（%2 像素）",
+    "虚线箭头",
+    "点线箭头",
+    "实线箭头",
+    "起始箭头",
+    "末端箭头",
+    "文本左对齐",
+    "文本居中对齐",
+    "文本右对齐",
+    "交叉线文本背景",
+    "线条文本背景",
+    "纯色文本背景",
+    "水印字号 %1（%2 像素）",
+    "水印角度",
+    "交叉线序号背景",
+    "线条序号背景",
+    "纯色序号背景",
+    "%1（不可用）",
+    "不透明度",
+    "调整不透明度",
+    "马赛克类型",
+    "马赛克",
+    "高斯模糊",
+    "灰度",
+    "反相",
+    "浮雕",
+    "亮度",
+    "智能擦除",
+    "填充颜色",
+    "填充颜色 %1",
+    "马赛克强度",
+    "调整马赛克强度",
+    "画笔马赛克",
+    "矩形马赛克",
+    "画笔高亮",
+    "矩形高亮",
+    "序号（滚动调整）",
 };
 
 [[maybe_unused]] constexpr const char* kArrowShaftTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow shaft type"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Plain shaft"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Tapered shaft"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette",
-                      "Tapered shafts support standard, triangle, triangle outline, and indented "
-                      "triangle arrowheads"),
+    "箭杆类型",
+    "普通箭杆",
+    "渐宽箭杆",
+    "渐宽箭杆支持标准、三角形、空心三角形和内凹三角形箭头",
 };
 
 [[maybe_unused]] constexpr const char* kStartArrowheadOptionTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead none"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead standard"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead bar"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead dot"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead circle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead circle outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead triangle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead triangle outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead diamond"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead diamond outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead crowfoot one"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead crowfoot many"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead crowfoot one or many"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Start arrowhead indented triangle"),
+    "起始箭头 无",         "起始箭头 标准",       "起始箭头 横杠",   "起始箭头 圆点",
+    "起始箭头 圆形",       "起始箭头 空心圆",     "起始箭头 三角形", "起始箭头 空心三角形",
+    "起始箭头 菱形",       "起始箭头 空心菱形",   "起始箭头 鸟爪单", "起始箭头 鸟爪多",
+    "起始箭头 鸟爪一或多", "起始箭头 内凹三角形",
 };
 
 [[maybe_unused]] constexpr const char* kEndArrowheadOptionTranslations[] = {
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead none"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead standard"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead bar"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead dot"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead circle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead circle outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead triangle"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead triangle outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead diamond"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead diamond outline"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead crowfoot one"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead crowfoot many"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead crowfoot one or many"),
-    QT_TRANSLATE_NOOP("ScreenshotToolPalette", "End arrowhead indented triangle"),
+    "末端箭头 无",         "末端箭头 标准",       "末端箭头 横杠",   "末端箭头 圆点",
+    "末端箭头 圆形",       "末端箭头 空心圆",     "末端箭头 三角形", "末端箭头 空心三角形",
+    "末端箭头 菱形",       "末端箭头 空心菱形",   "末端箭头 鸟爪单", "末端箭头 鸟爪多",
+    "末端箭头 鸟爪一或多", "末端箭头 内凹三角形",
 };
 
 int defaultCornerRadius() {
@@ -889,21 +811,20 @@ adqt::icons::IconRef textAlignmentIcon(SnowCanvasTextHorizontalAlign alignment) 
 
 ScreenshotToolPaletteIconOptionEditorConfig textAlignmentEditorConfig() {
     ScreenshotToolPaletteIconOptionEditorConfig config;
-    config.accessibleName = QStringLiteral("Text alignment");
-    config.triggerTooltip = QStringLiteral("Text alignment");
+    config.accessibleName = QStringLiteral("文本对齐");
+    config.triggerTooltip = QStringLiteral("文本对齐");
     config.minimizeTitleWidth = true;
     config.observePopup = true;
     const struct AlignmentOption {
         SnowCanvasTextHorizontalAlign value;
         const char* tooltip;
     } options[] = {
-        {SnowCanvasTextHorizontalAlign::Left, "Align text left"},
-        {SnowCanvasTextHorizontalAlign::Center, "Align text center"},
-        {SnowCanvasTextHorizontalAlign::Right, "Align text right"},
+        {SnowCanvasTextHorizontalAlign::Left, "文本左对齐"},
+        {SnowCanvasTextHorizontalAlign::Center, "文本居中对齐"},
+        {SnowCanvasTextHorizontalAlign::Right, "文本右对齐"},
     };
     for (const AlignmentOption& option : options) {
-        config.options.push_back({static_cast<int>(option.value),
-                                  ScreenshotToolPaletteTranslationText(option.tooltip),
+        config.options.push_back({static_cast<int>(option.value), QString::fromUtf8(option.tooltip),
                                   textAlignmentIcon(option.value)});
     }
     return config;
@@ -958,16 +879,13 @@ adqt::icons::IconRef arrowheadIcon(SnowCanvasArrowhead arrowhead, bool start) {
                  : custom_outlined_icons::ArrowheadNone();
 }
 
-const char* arrowheadOptionTooltipSource(bool start, SnowCanvasArrowhead arrowhead) {
+QString arrowheadOptionTooltipSource(bool start, SnowCanvasArrowhead arrowhead) {
     const auto* options =
         start ? kStartArrowheadOptionTranslations : kEndArrowheadOptionTranslations;
     const int index = static_cast<int>(arrowhead);
     const int optionCount = start ? static_cast<int>(std::size(kStartArrowheadOptionTranslations))
                                   : static_cast<int>(std::size(kEndArrowheadOptionTranslations));
-    if (index >= 0 && index < optionCount) {
-        return options[index];
-    }
-    return options[0];
+    return QString::fromUtf8((index >= 0 && index < optionCount) ? options[index] : options[0]);
 }
 } // namespace
 
@@ -1818,13 +1736,13 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
     shapeConfig.objectName = spotlight ? QStringLiteral("screenshotSpotlightShapeButtonGroup")
                                        : QStringLiteral("screenshotShapeButtonGroup");
     shapeConfig.options = {
-        {0, QStringLiteral("Rectangle"), custom_outlined_icons::ShapeRectangle()},
-        {1, QStringLiteral("Ellipse"), custom_outlined_icons::ShapeEllipse()},
-        {2, QStringLiteral("Diamond"), custom_outlined_icons::ShapeDiamond()},
+        {0, QStringLiteral("矩形"), custom_outlined_icons::ShapeRectangle()},
+        {1, QStringLiteral("椭圆"), custom_outlined_icons::ShapeEllipse()},
+        {2, QStringLiteral("菱形"), custom_outlined_icons::ShapeDiamond()},
     };
     if (speechBubble) {
         shapeConfig.options.push_back(
-            {3, QStringLiteral("Thought bubble"), custom_outlined_icons::ShapeThoughtBubble()});
+            {3, QStringLiteral("思考气泡"), custom_outlined_icons::ShapeThoughtBubble()});
     }
     const char* signature = speechBubble ? kSignatureBubbleShapeKind : kSignatureShapeKind;
     shapeConfig.initialId = 0;
@@ -1904,7 +1822,7 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
     }
 
     ScreenshotToolPaletteStrokeEditorConfig strokeConfig;
-    strokeConfig.accessibleName = QStringLiteral("Stroke color");
+    strokeConfig.accessibleName = QStringLiteral("描边颜色");
     strokeConfig.popupObjectName = QStringLiteral("screenshotStrokeOptions");
     strokeConfig.styleRowObjectName = QStringLiteral("screenshotStrokeStyles");
     strokeConfig.renderingStylesEnabled = styleTool == ScreenshotToolPalette::Tool::Shape ||
@@ -1918,14 +1836,12 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
     strokeConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     strokeConfig.colorTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Stroke color %1").arg(color.name());
+        return QString::fromUtf8("描边颜色 %1").arg(color.name());
     };
     strokeConfig.styleTooltip = [](SnowCanvasStrokeStyle style) {
-        return style == SnowCanvasStrokeStyle::Dashed
-                   ? ScreenshotToolPaletteTranslationText("Dashed stroke")
-               : style == SnowCanvasStrokeStyle::Dotted
-                   ? ScreenshotToolPaletteTranslationText("Dotted stroke")
-                   : ScreenshotToolPaletteTranslationText("Solid stroke");
+        return style == SnowCanvasStrokeStyle::Dashed   ? QString::fromUtf8("虚线描边")
+               : style == SnowCanvasStrokeStyle::Dotted ? QString::fromUtf8("点线描边")
+                                                        : QString::fromUtf8("实线描边");
     };
     if (auto reused = takeReusableEditor(kRoleOutlineStroke, kSignatureStroke, layout, controls)) {
         m_shapeStrokeEditor.reset(
@@ -1949,13 +1865,11 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
     }
 
     ScreenshotToolPaletteNumericPresetEditorConfig strokeWidthConfig;
-    strokeWidthConfig.slider =
-        numericSlider(NumericProperty::ShapeWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Stroke width"), 1, 72);
+    strokeWidthConfig.slider = numericSlider(NumericProperty::ShapeWidth, "描边宽度", 1, 72);
     strokeWidthConfig.values = style_presets::strokePresetWidths();
     strokeWidthConfig.strokePreview = true;
     strokeWidthConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Stroke width %1").arg(value, 0, 'g', 2);
+        return QString::fromUtf8("描边宽度 %1").arg(value, 0, 'g', 2);
     };
     if (auto reused =
             takeReusableEditor(kRoleOutlineWidth, kSignatureStrokeWidth, layout, controls)) {
@@ -1982,9 +1896,8 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
         brushModeConfig.cycleWithAnnotationShortcut = true;
         brushModeConfig.objectName = QStringLiteral("screenshotBrushModeButtonGroup");
         brushModeConfig.options = {
-            {0, QStringLiteral("Regular brush"), custom_outlined_icons::BrushRegular()},
-            {1, QStringLiteral("Pressure-sensitive brush"),
-             custom_outlined_icons::BrushPressureSensitive()},
+            {0, QStringLiteral("普通画笔"), custom_outlined_icons::BrushRegular()},
+            {1, QStringLiteral("压感画笔"), custom_outlined_icons::BrushPressureSensitive()},
         };
         brushModeConfig.initialId = 0;
         QWidget* brushControls =
@@ -2021,8 +1934,8 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
         lineTypeConfig.cycleWithAnnotationShortcut = true;
         lineTypeConfig.objectName = QStringLiteral("screenshotLineTypeButtonGroup");
         lineTypeConfig.options = {
-            {0, QStringLiteral("Straight line"), custom_outlined_icons::LineTypeStraight()},
-            {1, QStringLiteral("Curved line"), custom_outlined_icons::LineTypeCurved()},
+            {0, QStringLiteral("直线"), custom_outlined_icons::LineTypeStraight()},
+            {1, QStringLiteral("曲线"), custom_outlined_icons::LineTypeCurved()},
         };
         lineTypeConfig.initialId = 1;
         QWidget* lineTypeControlsContainer =
@@ -2054,24 +1967,20 @@ ScreenshotToolPaletteShapeFamilyResult ScreenshotToolPaletteStyleControls::build
     }
 
     ScreenshotToolPaletteFillEditorConfig fillConfig;
-    fillConfig.accessibleName = QStringLiteral("Fill color");
+    fillConfig.accessibleName = QStringLiteral("填充颜色");
     fillConfig.popupObjectName = QStringLiteral("screenshotFillOptions");
     fillConfig.presetRowObjectName = QStringLiteral("screenshotFillColorPresets");
     fillConfig.colorValues = buildingStyle.fillColorValues();
     fillConfig.presetSource = snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Fill;
     fillConfig.colorTooltip = [](const QColor& color) {
-        return color.alpha() == 0
-                   ? ScreenshotToolPaletteTranslationText("Fill color transparent")
-                   : ScreenshotToolPaletteTranslationText("Fill color %1").arg(color.name());
+        return color.alpha() == 0 ? QString::fromUtf8("填充颜色透明")
+                                  : QString::fromUtf8("填充颜色 %1").arg(color.name());
     };
     fillConfig.styleTooltip = [](SnowCanvasFillStyle style) {
-        return style == SnowCanvasFillStyle::Border
-                   ? ScreenshotToolPaletteTranslationText("No fill")
-               : style == SnowCanvasFillStyle::CrossLine
-                   ? ScreenshotToolPaletteTranslationText("Crosshatched fill")
-               : style == SnowCanvasFillStyle::Line
-                   ? ScreenshotToolPaletteTranslationText("Hatched fill")
-                   : ScreenshotToolPaletteTranslationText("Solid fill");
+        return style == SnowCanvasFillStyle::Border      ? QString::fromUtf8("无填充")
+               : style == SnowCanvasFillStyle::CrossLine ? QString::fromUtf8("交叉线填充")
+               : style == SnowCanvasFillStyle::Line      ? QString::fromUtf8("线条填充")
+                                                         : QString::fromUtf8("纯色填充");
     };
     if (auto reused = takeReusableEditor(kRoleShapeFill, kSignatureShapeFill, layout, controls)) {
         m_shapeFillEditor.reset(static_cast<ScreenshotToolPaletteFillEditor*>(reused.release()));
@@ -2121,8 +2030,7 @@ void ScreenshotToolPaletteStyleControls::buildCornerRadiusEditor(
     m_cornerRadiusEditor->setObjectName(QStringLiteral("screenshotSelectionCornerRadiusButton"));
     bindScreenshotToolPaletteNumericSlider(
         m_cornerRadiusEditor,
-        numericSlider(NumericProperty::ShapeRadius,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Corner radius"), 0, 83, 1,
+        numericSlider(NumericProperty::ShapeRadius, "圆角半径", 0, 83, 1,
                       [this](double value) { setCornerRadius(qRound(value)); }));
     QObject::connect(m_cornerRadiusEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls),
@@ -2141,7 +2049,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
     auto* layout = static_cast<QHBoxLayout*>(controls->layout());
 
     ScreenshotToolPaletteStrokeEditorConfig arrowStrokeConfig;
-    arrowStrokeConfig.accessibleName = QStringLiteral("Arrow color");
+    arrowStrokeConfig.accessibleName = QStringLiteral("箭头颜色");
     arrowStrokeConfig.renderingStylesEnabled = true;
     arrowStrokeConfig.initialRenderingStyle = m_state.m_arrowStyle.strokeRenderingStyle;
     arrowStrokeConfig.setRenderingStyle = [this](SnowCanvasStrokeRenderingStyle style) {
@@ -2151,14 +2059,12 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
     arrowStrokeConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     arrowStrokeConfig.colorTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Arrow color %1").arg(color.name());
+        return QString::fromUtf8("箭头颜色 %1").arg(color.name());
     };
     arrowStrokeConfig.styleTooltip = [](SnowCanvasStrokeStyle style) {
-        return style == SnowCanvasStrokeStyle::Dashed
-                   ? ScreenshotToolPaletteTranslationText("Dashed arrow line")
-               : style == SnowCanvasStrokeStyle::Dotted
-                   ? ScreenshotToolPaletteTranslationText("Dotted arrow line")
-                   : ScreenshotToolPaletteTranslationText("Solid arrow line");
+        return style == SnowCanvasStrokeStyle::Dashed   ? QString::fromUtf8("虚线箭头")
+               : style == SnowCanvasStrokeStyle::Dotted ? QString::fromUtf8("点线箭头")
+                                                        : QString::fromUtf8("实线箭头");
     };
     if (auto reused = takeReusableEditor(kRoleOutlineStroke, kSignatureStroke, layout, controls)) {
         m_arrowStrokeEditor.reset(
@@ -2184,12 +2090,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
 
     ScreenshotToolPaletteNumericPresetEditorConfig arrowStrokeWidthConfig;
     arrowStrokeWidthConfig.slider =
-        numericSlider(NumericProperty::ArrowWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow stroke width"), 1, 72);
+        numericSlider(NumericProperty::ArrowWidth, "箭头描边宽度", 1, 72);
     arrowStrokeWidthConfig.values = style_presets::strokePresetWidths();
     arrowStrokeWidthConfig.strokePreview = true;
     arrowStrokeWidthConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Arrow width %1").arg(value, 0, 'g', 2);
+        return QString::fromUtf8("箭头宽度 %1").arg(value, 0, 'g', 2);
     };
     if (auto reused =
             takeReusableEditor(kRoleOutlineWidth, kSignatureStrokeWidth, layout, controls)) {
@@ -2216,9 +2121,9 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
     arrowTypeConfig.cycleWithAnnotationShortcut = true;
     arrowTypeConfig.objectName = QStringLiteral("screenshotArrowTypeButtonGroup");
     arrowTypeConfig.options = {
-        {0, QStringLiteral("Straight arrow"), arrowTypeIcon(SnowCanvasArrowType::Straight)},
-        {1, QStringLiteral("Curved arrow"), arrowTypeIcon(SnowCanvasArrowType::Curve)},
-        {2, QStringLiteral("Elbow arrow"), arrowTypeIcon(SnowCanvasArrowType::Elbow)},
+        {0, QStringLiteral("直线箭头"), arrowTypeIcon(SnowCanvasArrowType::Straight)},
+        {1, QStringLiteral("曲线箭头"), arrowTypeIcon(SnowCanvasArrowType::Curve)},
+        {2, QStringLiteral("折线箭头"), arrowTypeIcon(SnowCanvasArrowType::Elbow)},
     };
     arrowTypeConfig.initialId = 0;
     QWidget* arrowTypeControlsContainer =
@@ -2251,20 +2156,16 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
     arrowOutlineConfig.popupObjectName = QStringLiteral("screenshotArrowOutlineWidthOptions");
     arrowOutlineConfig.widthRowObjectName = QStringLiteral("screenshotArrowOutlineWidthPresets");
     arrowOutlineConfig.colorRowObjectName = QStringLiteral("screenshotArrowOutlineColorPresets");
-    arrowOutlineConfig.accessibleName =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow outline width");
-    arrowOutlineConfig.widthPresetTooltip =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrow outline width %1px");
+    arrowOutlineConfig.accessibleName = "箭头描边宽度";
+    arrowOutlineConfig.widthPresetTooltip = "箭头描边宽度 %1 像素";
     arrowOutlineConfig.widthValues = style_presets::strokePresetWidths();
     arrowOutlineConfig.colorValues = style_presets::textFillColors();
     arrowOutlineConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Fill;
     arrowOutlineConfig.observePopup = true;
     arrowOutlineConfig.colorTooltip = [](const QColor& color) {
-        return color.alpha() == 0
-                   ? ScreenshotToolPaletteTranslationText("Arrow outline color transparent")
-                   : ScreenshotToolPaletteTranslationText("Arrow outline color %1")
-                         .arg(color.name());
+        return color.alpha() == 0 ? QString::fromUtf8("箭头描边颜色透明")
+                                  : QString::fromUtf8("箭头描边颜色 %1").arg(color.name());
     };
     if (auto reused =
             takeReusableEditor(kRoleArrowOutline, kSignatureArrowOutline, layout, controls)) {
@@ -2303,10 +2204,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
     m_arrowRatioEditor->setProperty("screenshotStyleEditorRole", kRoleArrowRatio);
     m_arrowRatioEditor->setProperty("screenshotStyleEditorSignature", kSignatureArrowRatio);
     bindScreenshotToolPaletteNumericSlider(
-        m_arrowRatioEditor,
-        numericSlider(NumericProperty::ArrowScale,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrowhead scale"), 0.5, 3.0, 0.1,
-                      [this](double value) { setArrowRatio(value); }));
+        m_arrowRatioEditor, numericSlider(NumericProperty::ArrowScale, "箭头端点比例", 0.5, 3.0,
+                                          0.1, [this](double value) { setArrowRatio(value); }));
     QObject::connect(m_arrowRatioEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setArrowRatio(1.0); });
 
@@ -2362,16 +2261,15 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
         return editor;
     };
     m_startArrowheadEditor =
-        addArrowheadEditor(true, kRoleStartArrowhead, QStringLiteral("Start arrowhead"));
+        addArrowheadEditor(true, kRoleStartArrowhead, QStringLiteral("起始箭头"));
     ScreenshotToolPaletteIconOptionEditorConfig shaftConfig;
-    shaftConfig.accessibleName = QStringLiteral("Arrow shaft type");
+    shaftConfig.accessibleName = QStringLiteral("箭杆类型");
     shaftConfig.triggerTooltip =
-        QStringLiteral("Tapered shafts support standard, triangle, triangle outline, and indented "
-                       "triangle arrowheads");
+        QStringLiteral("渐宽箭杆支持标准、三角形、空心三角形和内凹三角形箭头");
     shaftConfig.gridColumnCount = 2;
     shaftConfig.options = {
-        {0, QStringLiteral("Plain shaft"), custom_outlined_icons::ArrowShaftPlain()},
-        {1, QStringLiteral("Tapered shaft"), custom_outlined_icons::ArrowShaftTapered()},
+        {0, QStringLiteral("普通箭杆"), custom_outlined_icons::ArrowShaftPlain()},
+        {1, QStringLiteral("渐宽箭杆"), custom_outlined_icons::ArrowShaftTapered()},
     };
     auto reusedShaft = takeReusableEditor(kRoleArrowShaft, kSignatureArrowShaft, layout, controls);
     const auto changeShaft = [this](int value) {
@@ -2388,8 +2286,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildArrowFamily(
                                   changeShaft, editorServices(), metrics);
     }
     registerEditor(m_arrowShaftEditor.get());
-    m_endArrowheadEditor =
-        addArrowheadEditor(false, kRoleEndArrowhead, QStringLiteral("End arrowhead"));
+    m_endArrowheadEditor = addArrowheadEditor(false, kRoleEndArrowhead, QStringLiteral("末端箭头"));
     tagEditor(m_startArrowheadEditor.get(), kRoleStartArrowhead, kSignatureArrowhead);
     tagEditor(m_arrowShaftEditor.get(), kRoleArrowShaft, kSignatureArrowShaft);
     tagEditor(m_endArrowheadEditor.get(), kRoleEndArrowhead, kSignatureArrowhead);
@@ -2532,11 +2429,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         config.objectName = QStringLiteral("screenshotMagnifierShapeButtonGroup");
         config.cycleWithAnnotationShortcut = true;
         config.options = {
-            {static_cast<int>(SnowCanvasRectangleShape::Rectangle), "Rectangle",
+            {static_cast<int>(SnowCanvasRectangleShape::Rectangle), "矩形",
              custom_outlined_icons::ShapeRectangle()},
-            {static_cast<int>(SnowCanvasRectangleShape::Ellipse), "Ellipse",
+            {static_cast<int>(SnowCanvasRectangleShape::Ellipse), "椭圆",
              custom_outlined_icons::ShapeEllipse()},
-            {static_cast<int>(SnowCanvasRectangleShape::Diamond), "Diamond",
+            {static_cast<int>(SnowCanvasRectangleShape::Diamond), "菱形",
              custom_outlined_icons::ShapeDiamond()},
         };
         auto editor = createScreenshotToolPaletteRadioEditor(controls, config, metrics);
@@ -2547,9 +2444,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         m_magnifierShapeGroup = shapes->findChild<adqt::widgets::AdRadioButtonGroup*>();
     }
     tagWidget(shapes, kRoleMagnifierShape, kSignatureShapeKind);
-    configureScreenshotToolPaletteTooltip(shapes, "Magnifier shape");
-    setScreenshotToolPaletteAccessibleNameSource(shapes, "Magnifier shape");
-    shapes->setAccessibleName(ScreenshotToolPaletteTranslationText("Magnifier shape").translated());
+    configureScreenshotToolPaletteTooltip(shapes, "放大镜形状");
+    shapes->setAccessibleName(QString::fromUtf8("放大镜形状"));
     QObject::disconnect(m_magnifierShapeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                         nullptr, nullptr);
     QObject::connect(m_magnifierShapeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
@@ -2566,14 +2462,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         host.addGroupSeparator(layout);
 
     ScreenshotToolPaletteColorEditorConfig colorConfig;
-    colorConfig.accessibleName = QStringLiteral("Magnifier stroke color");
+    colorConfig.accessibleName = QStringLiteral("放大镜描边颜色");
     colorConfig.pickerObjectName = QStringLiteral("screenshotMagnifierColorPicker");
     colorConfig.triggerObjectName = QStringLiteral("screenshotMagnifierColorTrigger");
     colorConfig.presetValues = style_presets::strokeColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     colorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Magnifier stroke color %1").arg(color.name());
+        return QString::fromUtf8("放大镜描边颜色 %1").arg(color.name());
     };
     const auto setColor = [this](const QColor& color) {
         if (color.isValid())
@@ -2598,15 +2494,12 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         host.addGroupSeparator(layout);
 
     ScreenshotToolPaletteNumericPresetEditorConfig widthConfig;
-    widthConfig.slider =
-        numericSlider(NumericProperty::MagnifierWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnifier stroke width"), 1, 72);
+    widthConfig.slider = numericSlider(NumericProperty::MagnifierWidth, "放大镜描边宽度", 1, 72);
     widthConfig.summaryObjectName = QStringLiteral("screenshotMagnifierStrokeWidthButton");
     widthConfig.values = style_presets::strokePresetWidths();
     widthConfig.strokePreview = true;
     widthConfig.presetTooltip = [](int, double width) {
-        return ScreenshotToolPaletteTranslationText("Magnifier stroke width %1")
-            .arg(width, 0, 'g', 2);
+        return QString::fromUtf8("放大镜描边宽度 %1").arg(width, 0, 'g', 2);
     };
     const auto cycleWidth = [this]() {
         const auto widths = style_presets::strokePresetWidths();
@@ -2661,12 +2554,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
                          });
         return button;
     };
-    m_magnifierSharpToggle = addToggle(
-        kRoleMagnifierSharp, kSignatureMagnifierSharp,
-        QStringLiteral("screenshotMagnifierSharpButton"),
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sharp magnification"),
-        custom_outlined_icons::MagnifierSharp(), SnowCanvasMagnifierStylePropertySharpMagnification,
-        &SnowCanvasMagnifierStyle::sharpMagnification);
+    m_magnifierSharpToggle = addToggle(kRoleMagnifierSharp, kSignatureMagnifierSharp,
+                                       QStringLiteral("screenshotMagnifierSharpButton"), "锐利放大",
+                                       custom_outlined_icons::MagnifierSharp(),
+                                       SnowCanvasMagnifierStylePropertySharpMagnification,
+                                       &SnowCanvasMagnifierStyle::sharpMagnification);
 
     m_magnifierFactorEditor = dynamic_cast<IconNumericValuePreviewButton*>(
         takeReusableWidget(kRoleMagnifierFactor, kSignatureMagnifierFactor, layout, controls));
@@ -2683,9 +2575,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
                         nullptr);
     bindScreenshotToolPaletteNumericSlider(
         m_magnifierFactorEditor,
-        numericSlider(NumericProperty::MagnifierFactor,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Magnification factor"), 1, 10,
-                      0.1, [this](double value) { setMagnifierFactor(value); }));
+        numericSlider(NumericProperty::MagnifierFactor, "放大倍数", 1, 10, 0.1,
+                      [this](double value) { setMagnifierFactor(value); }));
     QObject::connect(m_magnifierFactorEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setMagnifierFactor(2.0); });
 
@@ -2695,11 +2586,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         ScreenshotToolPaletteRadioEditorConfig config;
         config.objectName = QStringLiteral("screenshotMagnifierConnectionButtonGroup");
         config.options = {
-            {static_cast<int>(SnowCanvasMagnifierConnectionType::None), "None",
+            {static_cast<int>(SnowCanvasMagnifierConnectionType::None), "无",
              custom_outlined_icons::MagnifierConnectionNone()},
-            {static_cast<int>(SnowCanvasMagnifierConnectionType::LeaderLine), "Leader line",
+            {static_cast<int>(SnowCanvasMagnifierConnectionType::LeaderLine), "引导线",
              custom_outlined_icons::ShowLeaderLine()},
-            {static_cast<int>(SnowCanvasMagnifierConnectionType::Gradient), "Gradient",
+            {static_cast<int>(SnowCanvasMagnifierConnectionType::Gradient), "渐变",
              custom_outlined_icons::MagnifierGradient()},
         };
         auto editor = createScreenshotToolPaletteRadioEditor(controls, config, metrics);
@@ -2710,16 +2601,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
         m_magnifierConnectionGroup = connections->findChild<adqt::widgets::AdRadioButtonGroup*>();
     }
     tagWidget(connections, kRoleMagnifierConnection, kSignatureMagnifierConnection);
-    configureScreenshotToolPaletteTooltip(connections, "Connection type");
-    setScreenshotToolPaletteAccessibleNameSource(connections, "Connection type");
-    connections->setAccessibleName(
-        ScreenshotToolPaletteTranslationText("Connection type").translated());
+    configureScreenshotToolPaletteTooltip(connections, "连接类型");
+    connections->setAccessibleName(QString::fromUtf8("连接类型"));
     for (auto* radio : m_magnifierConnectionGroup->buttons()) {
-        const char* source = m_magnifierConnectionGroup->id(radio) == 0   ? "None"
-                             : m_magnifierConnectionGroup->id(radio) == 1 ? "Leader line"
-                                                                          : "Gradient";
-        setScreenshotToolPaletteAccessibleNameSource(radio, source);
-        radio->setAccessibleName(ScreenshotToolPaletteTranslationText(source).translated());
+        const char* source = m_magnifierConnectionGroup->id(radio) == 0   ? "无"
+                             : m_magnifierConnectionGroup->id(radio) == 1 ? "引导线"
+                                                                          : "渐变";
+        radio->setAccessibleName(QString::fromUtf8(source));
     }
     QObject::disconnect(m_magnifierConnectionGroup,
                         &adqt::widgets::AdRadioButtonGroup::checkedIdChanged, nullptr, nullptr);
@@ -2737,7 +2625,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
 
     m_magnifierSourceOutlineToggle = addToggle(
         kRoleMagnifierSourceOutline, kSignatureMagnifierSourceOutline,
-        QStringLiteral("screenshotMagnifierSourceOutlineButton"), "Source region outline",
+        QStringLiteral("screenshotMagnifierSourceOutlineButton"), "源区域轮廓",
         custom_outlined_icons::SourceRegionOutline(), SnowCanvasMagnifierStylePropertySourceOutline,
         &SnowCanvasMagnifierStyle::sourceOutline);
 
@@ -2759,15 +2647,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
                         nullptr);
     bindScreenshotToolPaletteNumericSlider(
         m_magnifierArrowRatioEditor,
-        numericSlider(NumericProperty::MagnifierArrowScale,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arrowhead scale"), 0.5, 3.0, 0.1,
+        numericSlider(NumericProperty::MagnifierArrowScale, "箭头端点比例", 0.5, 3.0, 0.1,
                       [this](double value) { setMagnifierArrowRatio(value); }));
     QObject::connect(m_magnifierArrowRatioEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setMagnifierArrowRatio(1.0); });
 
     ScreenshotToolPaletteIconOptionEditorConfig leaderConfig;
-    leaderConfig.accessibleName = QStringLiteral("Leader line arrowhead");
-    leaderConfig.triggerTooltip = QStringLiteral("Leader line arrowhead");
+    leaderConfig.accessibleName = QStringLiteral("引导线箭头样式");
+    leaderConfig.triggerTooltip = QStringLiteral("引导线箭头样式");
     leaderConfig.gridColumnCount = 4;
     const QVector<SnowCanvasArrowhead> arrowheads{
         SnowCanvasArrowhead::None,
@@ -2830,8 +2717,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildMagnifierFamily(
                         nullptr);
     bindScreenshotToolPaletteNumericSlider(
         m_magnifierCornerRadiusEditor,
-        numericSlider(NumericProperty::MagnifierRadius,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Corner radius"), 0, 83, 1,
+        numericSlider(NumericProperty::MagnifierRadius, "圆角半径", 0, 83, 1,
                       [this](double value) { setMagnifierCornerRadius(qRound(value)); }));
     QObject::connect(m_magnifierCornerRadiusEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls),
@@ -2887,11 +2773,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildBracketFamily(
         config.objectName = QStringLiteral("screenshotSymbolTypeButtonGroup");
         config.cycleWithAnnotationShortcut = true;
         config.options = {
-            {static_cast<int>(SnowCanvasSymbolType::Bracket), QStringLiteral("Bracket"),
+            {static_cast<int>(SnowCanvasSymbolType::Bracket), QStringLiteral("大括号"),
              custom_outlined_icons::BracketAnnotation()},
-            {static_cast<int>(SnowCanvasSymbolType::CheckMark), QStringLiteral("Check Mark"),
+            {static_cast<int>(SnowCanvasSymbolType::CheckMark), QStringLiteral("对勾"),
              custom_outlined_icons::ToolCheckMark()},
-            {static_cast<int>(SnowCanvasSymbolType::Cross), QStringLiteral("Cross"),
+            {static_cast<int>(SnowCanvasSymbolType::Cross), QStringLiteral("叉号"),
              custom_outlined_icons::ToolCrossMark()},
         };
         auto editor = createScreenshotToolPaletteRadioEditor(controls, config, metrics);
@@ -2904,8 +2790,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildBracketFamily(
     } else {
         m_symbolTypeGroup = selector->findChild<adqt::widgets::AdRadioButtonGroup*>();
     }
-    setScreenshotToolPaletteAccessibleNameSource(selector, "Symbol type");
-    selector->setAccessibleName(ScreenshotToolPaletteTranslationText("Symbol type").translated());
+    selector->setAccessibleName(QString::fromUtf8("符号类型"));
     QObject::disconnect(m_symbolTypeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                         nullptr, nullptr);
     QObject::connect(m_symbolTypeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
@@ -2922,13 +2807,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildBracketFamily(
         host.addGroupSeparator(layout);
 
     ScreenshotToolPaletteColorEditorConfig colorConfig;
-    colorConfig.accessibleName = QStringLiteral("Symbol stroke color");
+    colorConfig.accessibleName = QStringLiteral("符号描边颜色");
     colorConfig.pickerObjectName = QStringLiteral("screenshotBracketColorPicker");
     colorConfig.presetValues = style_presets::strokeColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     colorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Symbol stroke color %1").arg(color.name());
+        return QString::fromUtf8("符号描边颜色 %1").arg(color.name());
     };
     const auto setColor = [this](const QColor& color) {
         if (!color.isValid())
@@ -2953,13 +2838,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildBracketFamily(
     if (host.addGroupSeparator)
         host.addGroupSeparator(layout);
     ScreenshotToolPaletteNumericPresetEditorConfig widthConfig;
-    widthConfig.slider =
-        numericSlider(NumericProperty::BracketWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol stroke width"), 1, 72);
+    widthConfig.slider = numericSlider(NumericProperty::BracketWidth, "符号描边宽度", 1, 72);
     widthConfig.values = style_presets::strokePresetWidths();
     widthConfig.strokePreview = true;
     widthConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Symbol stroke width %1").arg(value, 0, 'g', 2);
+        return QString::fromUtf8("符号描边宽度 %1").arg(value, 0, 'g', 2);
     };
     const auto cycleWidth = [this]() {
         const auto values = style_presets::strokePresetWidths();
@@ -2992,11 +2875,10 @@ QWidget* ScreenshotToolPaletteStyleControls::buildBracketFamily(
             separator->setObjectName(QStringLiteral("screenshotSymbolSizeSeparator"));
     }
     auto sizeConfig = snow_shot::presentation::screenshotToolPaletteSizePresetEditorConfig(
-        QStringLiteral("screenshotSymbolSize"),
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol width %1 (%2px)"));
-    sizeConfig.slider = numericSlider(
-        NumericProperty::SymbolWidth, QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Symbol width"),
-        snow_canvas_style_limits::minimumSymbolWidth, kFontSizeSliderMaximum);
+        QStringLiteral("screenshotSymbolSize"), "符号宽度 %1（%2 像素）");
+    sizeConfig.slider =
+        numericSlider(NumericProperty::SymbolWidth, "符号宽度",
+                      snow_canvas_style_limits::minimumSymbolWidth, kFontSizeSliderMaximum);
     const auto setSize = [this](double value) { setSymbolWidth(value); };
     const auto cycleSize = [this] {
         const auto& values = style_presets::fontSizes();
@@ -3036,13 +2918,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
     };
 
     ScreenshotToolPaletteColorEditorConfig colorConfig;
-    colorConfig.accessibleName = QStringLiteral("Angle stroke color");
+    colorConfig.accessibleName = QStringLiteral("角度线条颜色");
     colorConfig.pickerObjectName = QStringLiteral("screenshotAngleColorPicker");
     colorConfig.presetValues = style_presets::strokeColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     colorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Angle stroke color %1").arg(color.name());
+        return QString::fromUtf8("角度线条颜色 %1").arg(color.name());
     };
     const auto setColor = [this](const QColor& color) {
         if (!color.isValid())
@@ -3066,13 +2948,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
     if (host.addGroupSeparator)
         host.addGroupSeparator(layout);
     ScreenshotToolPaletteNumericPresetEditorConfig widthConfig;
-    widthConfig.slider =
-        numericSlider(NumericProperty::AngleWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Angle stroke width"), 1, 72);
+    widthConfig.slider = numericSlider(NumericProperty::AngleWidth, "角度线条宽度", 1, 72);
     widthConfig.values = style_presets::strokePresetWidths();
     widthConfig.strokePreview = true;
     widthConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Angle stroke width %1").arg(value, 0, 'g', 2);
+        return QString::fromUtf8("角度线条宽度 %1").arg(value, 0, 'g', 2);
     };
     const auto cycleWidth = [this]() {
         const auto values = style_presets::strokePresetWidths();
@@ -3108,9 +2988,9 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
         config.cycleWithAnnotationShortcut = true;
         config.useButtonMetrics = true;
         config.options = {
-            {static_cast<int>(SnowCanvasAngleType::Directed), "360° angle",
+            {static_cast<int>(SnowCanvasAngleType::Directed), "360° 角",
              custom_outlined_icons::AngleType360()},
-            {static_cast<int>(SnowCanvasAngleType::Interior), "180° angle",
+            {static_cast<int>(SnowCanvasAngleType::Interior), "180° 角",
              custom_outlined_icons::AngleType180()},
         };
         auto editor = createScreenshotToolPaletteRadioEditor(controls, config, metrics);
@@ -3121,9 +3001,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
         m_angleTypeGroup = types->findChild<adqt::widgets::AdRadioButtonGroup*>();
     }
     tagWidget(types, kRoleAngleType, kSignatureAngleType);
-    configureScreenshotToolPaletteTooltip(types, "Angle type");
-    setScreenshotToolPaletteAccessibleNameSource(types, "Angle type");
-    types->setAccessibleName(ScreenshotToolPaletteTranslationText("Angle type").translated());
+    configureScreenshotToolPaletteTooltip(types, "角度类型");
+    types->setAccessibleName(QString::fromUtf8("角度类型"));
     QObject::disconnect(m_angleTypeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                         nullptr, nullptr);
     QObject::connect(m_angleTypeGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
@@ -3144,9 +3023,9 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
         config.objectName = QStringLiteral("screenshotAngleUnitButtonGroup");
         config.useButtonMetrics = true;
         config.options = {
-            {static_cast<int>(SnowCanvasAngleUnit::Degrees), "Degrees",
+            {static_cast<int>(SnowCanvasAngleUnit::Degrees), "度",
              custom_outlined_icons::AngleUnitDegrees()},
-            {static_cast<int>(SnowCanvasAngleUnit::Radians), "Radians",
+            {static_cast<int>(SnowCanvasAngleUnit::Radians), "弧度",
              custom_outlined_icons::AngleUnitRadians()},
         };
         auto editor = createScreenshotToolPaletteRadioEditor(controls, config, metrics);
@@ -3157,9 +3036,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
         m_angleUnitGroup = units->findChild<adqt::widgets::AdRadioButtonGroup*>();
     }
     tagWidget(units, kRoleAngleUnit, kSignatureAngleUnit);
-    configureScreenshotToolPaletteTooltip(units, "Angle unit");
-    setScreenshotToolPaletteAccessibleNameSource(units, "Angle unit");
-    units->setAccessibleName(ScreenshotToolPaletteTranslationText("Angle unit").translated());
+    configureScreenshotToolPaletteTooltip(units, "角度单位");
+    units->setAccessibleName(QString::fromUtf8("角度单位"));
     QObject::disconnect(m_angleUnitGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                         nullptr, nullptr);
     QObject::connect(m_angleUnitGroup, &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
@@ -3178,17 +3056,16 @@ QWidget* ScreenshotToolPaletteStyleControls::buildAngleFamily(
     if (m_angleDecimalsEditor.select == nullptr) {
         ScreenshotToolPaletteSelectEditorConfig config;
         config.objectName = QStringLiteral("screenshotAngleDecimalsSelect");
-        config.accessibleName = QStringLiteral("Decimal places");
-        config.tooltip = QStringLiteral("Decimal places");
+        config.accessibleName = QStringLiteral("小数位数");
+        config.tooltip = QStringLiteral("小数位数");
         config.baseWidth = 128;
         m_angleDecimalsEditor = createScreenshotToolPaletteSelectEditor(controls, config, metrics);
         auto* model = new QStandardItemModel(m_angleDecimalsEditor.select);
-        const char* labels[] = {"Integers", "1 decimal place", "2 decimal places",
-                                "3 decimal places"};
+        const char* labels[] = {"整数", "1 位小数", "2 位小数", "3 位小数"};
         for (int i = 0; i < 4; ++i) {
             auto* item = new QStandardItem;
             item->setData(i, adqt::widgets::AdSelect::DefaultValueRole);
-            setScreenshotToolPaletteItemTranslationSource(item, labels[i]);
+            item->setData(QString::fromUtf8(labels[i]), adqt::widgets::AdSelect::DefaultLabelRole);
             model->appendRow(item);
         }
         m_angleDecimalsEditor.select->setModel(model);
@@ -3232,13 +3109,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildDistanceFamily(
     };
 
     ScreenshotToolPaletteColorEditorConfig colorConfig;
-    colorConfig.accessibleName = QStringLiteral("Distance stroke color");
+    colorConfig.accessibleName = QStringLiteral("距离描边颜色");
     colorConfig.pickerObjectName = QStringLiteral("screenshotDistanceColorPicker");
     colorConfig.presetValues = style_presets::strokeColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     colorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Distance stroke color %1").arg(color.name());
+        return QString::fromUtf8("距离描边颜色 %1").arg(color.name());
     };
     const auto setColor = [this](const QColor& color) {
         if (!color.isValid())
@@ -3263,14 +3140,11 @@ QWidget* ScreenshotToolPaletteStyleControls::buildDistanceFamily(
     if (host.addGroupSeparator)
         host.addGroupSeparator(layout);
     ScreenshotToolPaletteNumericPresetEditorConfig widthConfig;
-    widthConfig.slider =
-        numericSlider(NumericProperty::DistanceWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Distance stroke width"), 1, 72);
+    widthConfig.slider = numericSlider(NumericProperty::DistanceWidth, "距离描边宽度", 1, 72);
     widthConfig.values = style_presets::strokePresetWidths();
     widthConfig.strokePreview = true;
     widthConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Distance stroke width %1")
-            .arg(value, 0, 'g', 2);
+        return QString::fromUtf8("距离描边宽度 %1").arg(value, 0, 'g', 2);
     };
     const auto cycleWidth = [this]() {
         const auto values = style_presets::strokePresetWidths();
@@ -3317,10 +3191,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildDistanceFamily(
     m_distanceValueInput->setControlSize(adqt::widgets::AdInputNumber::ControlSize::Small);
     m_distanceValueInput->setStepButtonLayout(
         adqt::widgets::AdInputNumber::StepButtonLayout::Compact);
-    configureScreenshotToolPaletteTooltip(m_distanceValueInput, "Actual distance value");
-    setScreenshotToolPaletteAccessibleNameSource(m_distanceValueInput, "Actual distance value");
-    m_distanceValueInput->setAccessibleName(
-        ScreenshotToolPaletteTranslationText("Actual distance value").translated());
+    configureScreenshotToolPaletteTooltip(m_distanceValueInput, "实际距离值");
+    m_distanceValueInput->setAccessibleName(QString::fromUtf8("实际距离值"));
     tagWidget(m_distanceValueInput, kRoleDistanceValue, kSignatureDistanceValue);
     QObject::disconnect(m_distanceValueInput, &adqt::widgets::AdInputNumber::exactValueChanged,
                         nullptr, nullptr);
@@ -3353,18 +3225,17 @@ QWidget* ScreenshotToolPaletteStyleControls::buildDistanceFamily(
     if (m_distanceDecimalsEditor.select == nullptr) {
         ScreenshotToolPaletteSelectEditorConfig config;
         config.objectName = QStringLiteral("screenshotDistanceDecimalsSelect");
-        config.accessibleName = QStringLiteral("Decimal places");
-        config.tooltip = QStringLiteral("Decimal places");
+        config.accessibleName = QStringLiteral("小数位数");
+        config.tooltip = QStringLiteral("小数位数");
         config.baseWidth = 128;
         m_distanceDecimalsEditor =
             createScreenshotToolPaletteSelectEditor(controls, config, metrics);
         auto* model = new QStandardItemModel(m_distanceDecimalsEditor.select);
-        const char* labels[] = {"Integers", "1 decimal place", "2 decimal places",
-                                "3 decimal places"};
+        const char* labels[] = {"整数", "1 位小数", "2 位小数", "3 位小数"};
         for (int i = 0; i < 4; ++i) {
             auto* item = new QStandardItem;
             item->setData(i, adqt::widgets::AdSelect::DefaultValueRole);
-            setScreenshotToolPaletteItemTranslationSource(item, labels[i]);
+            item->setData(QString::fromUtf8(labels[i]), adqt::widgets::AdSelect::DefaultLabelRole);
             model->appendRow(item);
         }
         m_distanceDecimalsEditor.select->setModel(model);
@@ -3401,16 +3272,15 @@ QWidget* ScreenshotToolPaletteStyleControls::buildDistanceFamily(
     tagWidget(m_distanceScaleEditor, kRoleDistanceScale, kSignatureArrowRatio);
     QObject::disconnect(m_distanceScaleEditor, &adqt::widgets::AdButton::clicked, nullptr, nullptr);
     const auto scaleSlider =
-        numericSlider(NumericProperty::DistanceScale,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Endpoint scale"), 0.5, 3.0, 0.1,
+        numericSlider(NumericProperty::DistanceScale, "端点比例", 0.5, 3.0, 0.1,
                       [this](double value) { setDistanceEndpointScale(value); });
     bindScreenshotToolPaletteNumericSlider(m_distanceScaleEditor, scaleSlider);
     QObject::connect(m_distanceScaleEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setDistanceEndpointScale(1.0); });
 
     ScreenshotToolPaletteIconOptionEditorConfig endpointConfig;
-    endpointConfig.accessibleName = QStringLiteral("Endpoint style");
-    endpointConfig.triggerTooltip = QStringLiteral("Endpoint style");
+    endpointConfig.accessibleName = QStringLiteral("端点样式");
+    endpointConfig.triggerTooltip = QStringLiteral("端点样式");
     endpointConfig.gridColumnCount = 4;
     const QVector<SnowCanvasArrowhead> arrowheads{
         SnowCanvasArrowhead::None,
@@ -3492,9 +3362,9 @@ QWidget* ScreenshotToolPaletteStyleControls::buildHighlightFamily(
                         host);
     auto* layout = static_cast<QHBoxLayout*>(controls->layout());
     const QVector<ScreenshotToolPaletteStyleModeSelectorOption> modes{
-        {static_cast<int>(Tool::BrushHighlight), QStringLiteral("Brush highlight"),
+        {static_cast<int>(Tool::BrushHighlight), QStringLiteral("画笔高亮"),
          outlined_icons::Highlight()},
-        {static_cast<int>(Tool::RectangleHighlight), QStringLiteral("Rectangle highlight"),
+        {static_cast<int>(Tool::RectangleHighlight), QStringLiteral("矩形高亮"),
          custom_outlined_icons::ShapeRectangle()},
     };
     QWidget* selector =
@@ -3515,14 +3385,12 @@ QWidget* ScreenshotToolPaletteStyleControls::buildHighlightFamily(
     auto& colorEditor = brush ? m_brushHighlightColorEditor : m_highlightColorEditor;
     ScreenshotToolPaletteColorEditorConfig colorConfig;
     colorConfig.accessibleName =
-        brush ? QStringLiteral("Brush highlight color") : QStringLiteral("Highlight color");
+        brush ? QStringLiteral("画笔高亮颜色") : QStringLiteral("高亮颜色");
     colorConfig.presetValues = style_presets::highlightColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Highlight;
     colorConfig.presetTooltip = [brush](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText(brush ? "Brush highlight color %1"
-                                                          : "Highlight color %1")
-            .arg(color.name());
+        return QString::fromUtf8(brush ? "画笔高亮颜色 %1" : "高亮颜色 %1").arg(color.name());
     };
     const auto setHighlightColor = [this, brush](const QColor& color) {
         if (brush)
@@ -3552,16 +3420,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildHighlightFamily(
         QStringLiteral("screenshotHighlightStrokeWidthPresets");
     highlightStrokeConfig.colorRowObjectName =
         QStringLiteral("screenshotHighlightStrokeColorPresets");
-    highlightStrokeConfig.accessibleName =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight outline width");
-    highlightStrokeConfig.widthPresetTooltip =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Highlight outline width %1px");
+    highlightStrokeConfig.accessibleName = "高亮描边宽度";
+    highlightStrokeConfig.widthPresetTooltip = "高亮描边宽度 %1 像素";
     highlightStrokeConfig.widthValues = m_state.m_highlightStyle.strokeWidthValues();
     highlightStrokeConfig.colorValues = m_state.m_highlightStyle.strokeColorValues();
     highlightStrokeConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     highlightStrokeConfig.colorTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Highlight outline color %1").arg(color.name());
+        return QString::fromUtf8("高亮描边颜色 %1").arg(color.name());
     };
     const auto setWidth = [this, brush](double width) {
         if (!brush)
@@ -3590,10 +3456,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildHighlightFamily(
     if (host.addGroupSeparator)
         host.addGroupSeparator(layout);
     auto widthConfig = snow_shot::presentation::screenshotToolPaletteSizePresetEditorConfig(
-        QString(), "Brush highlight width %1 (%2px)");
-    widthConfig.slider =
-        numericSlider(NumericProperty::BrushHighlightWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush highlight width"), 1, 72);
+        QString(), "画笔高亮宽度 %1（%2 像素）");
+    widthConfig.slider = numericSlider(NumericProperty::BrushHighlightWidth, "画笔高亮宽度", 1, 72);
     buildBrushWidthEditor(
         m_brushHighlightStrokeWidthEditor, controls, widthConfig,
         m_state.m_brushHighlightStyle.strokeWidth, brush, {},
@@ -3626,14 +3490,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSpotlightFamily(
     updateSpotlightShapeControls();
 
     ScreenshotToolPaletteColorEditorConfig spotlightColorConfig;
-    spotlightColorConfig.accessibleName = QStringLiteral("Mask color");
+    spotlightColorConfig.accessibleName = QStringLiteral("遮罩颜色");
     spotlightColorConfig.pickerObjectName = QStringLiteral("screenshotSpotlightColorPicker");
     spotlightColorConfig.triggerObjectName = QStringLiteral("screenshotSpotlightColorTrigger");
     spotlightColorConfig.presetValues = style_presets::textColors();
     spotlightColorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     spotlightColorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Mask color %1").arg(color.name());
+        return QString::fromUtf8("遮罩颜色 %1").arg(color.name());
     };
     if (auto reused = takeReusableEditor(kRoleMaskColor, kSignatureMaskColor, layout, controls)) {
         m_spotlightColorEditor.reset(
@@ -3656,8 +3520,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSpotlightFamily(
     ScreenshotToolPaletteSliderEditorConfig opacityConfig;
     opacityConfig.iconObjectName = QStringLiteral("screenshotSpotlightOpacityIcon");
     opacityConfig.sliderObjectName = QStringLiteral("screenshotSpotlightOpacitySlider");
-    opacityConfig.accessibleName = QStringLiteral("Opacity");
-    opacityConfig.sliderTooltip = QStringLiteral("Adjust opacity");
+    opacityConfig.accessibleName = QStringLiteral("不透明度");
+    opacityConfig.sliderTooltip = QStringLiteral("调整不透明度");
     opacityConfig.iconRef = custom_outlined_icons::Opacity();
     opacityConfig.initialValue =
         qRound(std::clamp(m_state.spotlightConfig.opacity, 0.0, 1.0) * 100.0);
@@ -3717,13 +3581,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
     const SnowCanvasTextStyle& style = m_state.m_textStyle.textStyle();
 
     ScreenshotToolPaletteColorEditorConfig textColorConfig;
-    textColorConfig.accessibleName = QStringLiteral("Text color");
+    textColorConfig.accessibleName = QStringLiteral("文本颜色");
     textColorConfig.presetValues = m_state.m_textStyle.colorValues();
     textColorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     textColorConfig.observePopup = true;
     textColorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Text color %1").arg(color.name());
+        return QString::fromUtf8("文本颜色 %1").arg(color.name());
     };
     if (auto reused =
             takeReusableEditor(kRoleForegroundColor, kSignatureForegroundColor, layout, controls)) {
@@ -3743,14 +3607,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
         host.addGroupSeparator(layout);
     }
     ScreenshotToolPaletteFontEditorConfig textFontConfig;
-    textFontConfig.accessibleName = QStringLiteral("Text font family");
-    textFontConfig.slider = numericSlider(
-        NumericProperty::TextFontSize, QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text font size"),
-        snow_canvas_style_limits::minimumFontSize, kFontSizeSliderMaximum);
+    textFontConfig.accessibleName = QStringLiteral("文本字体");
+    textFontConfig.slider =
+        numericSlider(NumericProperty::TextFontSize, "文本字体大小",
+                      snow_canvas_style_limits::minimumFontSize, kFontSizeSliderMaximum);
     textFontConfig.sizeValues = m_state.m_textStyle.fontSizeValues();
     textFontConfig.observePopup = true;
     textFontConfig.presetTooltip = [](int index, double value) {
-        return style_presets::sizePresetTooltip("Text font size %1 (%2px)", index, value);
+        return style_presets::sizePresetTooltip("文本字号 %1（%2 像素）", index, value);
     };
     if (auto reused = takeReusableEditor(kRoleTextFont, kSignatureTextFont, layout, controls)) {
         m_textFontEditor.reset(static_cast<ScreenshotToolPaletteFontEditor*>(reused.release()));
@@ -3810,20 +3674,16 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
     textStrokeConfig.popupObjectName = QStringLiteral("screenshotTextStrokeWidthOptions");
     textStrokeConfig.widthRowObjectName = QStringLiteral("screenshotTextStrokeWidthPresets");
     textStrokeConfig.colorRowObjectName = QStringLiteral("screenshotTextStrokeColorPresets");
-    textStrokeConfig.accessibleName =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text outline width");
-    textStrokeConfig.widthPresetTooltip =
-        QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text outline width %1px");
+    textStrokeConfig.accessibleName = "文本描边宽度";
+    textStrokeConfig.widthPresetTooltip = "文本描边宽度 %1 像素";
     textStrokeConfig.widthValues = style_presets::strokePresetWidths();
     textStrokeConfig.colorValues = m_state.m_textStyle.fillColorValues();
     textStrokeConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Fill;
     textStrokeConfig.observePopup = true;
     textStrokeConfig.colorTooltip = [](const QColor& color) {
-        return color.alpha() == 0
-                   ? ScreenshotToolPaletteTranslationText("Text outline color transparent")
-                   : ScreenshotToolPaletteTranslationText("Text outline color %1")
-                         .arg(color.name());
+        return color.alpha() == 0 ? QString::fromUtf8("文本描边颜色透明")
+                                  : QString::fromUtf8("文本描边颜色 %1").arg(color.name());
     };
     if (auto reused = takeReusableEditor(kRoleTextStroke, kSignatureTextStroke, layout, controls)) {
         m_textStrokeEditor.reset(
@@ -3843,7 +3703,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
     addToolbarSpacing(layout, kTextStrokeColorTrailingSpacing, metrics);
 
     ScreenshotToolPaletteFillEditorConfig textFillConfig;
-    textFillConfig.accessibleName = QStringLiteral("Text background color");
+    textFillConfig.accessibleName = QStringLiteral("文本背景颜色");
     textFillConfig.popupObjectName = QStringLiteral("screenshotTextFillOptions");
     textFillConfig.presetRowObjectName = QStringLiteral("screenshotTextFillColorPresets");
     textFillConfig.colorValues = m_state.m_textStyle.fillColorValues();
@@ -3851,19 +3711,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Fill;
     textFillConfig.observePopup = true;
     textFillConfig.colorTooltip = [](const QColor& color) {
-        return color.alpha() == 0
-                   ? ScreenshotToolPaletteTranslationText("Text background color transparent")
-                   : ScreenshotToolPaletteTranslationText("Text background color %1")
-                         .arg(color.name());
+        return color.alpha() == 0 ? QString::fromUtf8("文本背景颜色透明")
+                                  : QString::fromUtf8("文本背景颜色 %1").arg(color.name());
     };
     textFillConfig.styleTooltip = [](SnowCanvasFillStyle style) {
-        return style == SnowCanvasFillStyle::Border
-                   ? ScreenshotToolPaletteTranslationText("No fill")
-               : style == SnowCanvasFillStyle::CrossLine
-                   ? ScreenshotToolPaletteTranslationText("Crosshatched text background")
-               : style == SnowCanvasFillStyle::Line
-                   ? ScreenshotToolPaletteTranslationText("Hatched text background")
-                   : ScreenshotToolPaletteTranslationText("Solid text background");
+        return style == SnowCanvasFillStyle::Border      ? QString::fromUtf8("无填充")
+               : style == SnowCanvasFillStyle::CrossLine ? QString::fromUtf8("交叉线文本背景")
+               : style == SnowCanvasFillStyle::Line      ? QString::fromUtf8("线条文本背景")
+                                                         : QString::fromUtf8("纯色文本背景");
     };
     if (auto reused = takeReusableEditor(kRoleTextFill, kSignatureTextFill, layout, controls)) {
         m_textFillEditor.reset(static_cast<ScreenshotToolPaletteFillEditor*>(reused.release()));
@@ -3899,9 +3754,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildTextFamily(
     m_textCornerRadiusEditor->setProperty("screenshotStyleEditorRole", kRoleCornerRadius);
     m_textCornerRadiusEditor->setProperty("screenshotStyleEditorSignature", kSignatureCornerRadius);
     const auto radiusSlider =
-        numericSlider(NumericProperty::TextRadius,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text background corner radius"),
-                      0, 83, 1, [this](double value) { setTextCornerRadius(qRound(value)); });
+        numericSlider(NumericProperty::TextRadius, "文本背景圆角半径", 0, 83, 1,
+                      [this](double value) { setTextCornerRadius(qRound(value)); });
     bindScreenshotToolPaletteNumericSlider(m_textCornerRadiusEditor, radiusSlider);
     QObject::connect(m_textCornerRadiusEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls),
@@ -3924,7 +3778,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
     auto* layout = static_cast<QHBoxLayout*>(controls->layout());
 
     ScreenshotToolPaletteColorEditorConfig sequenceNumberColorConfig;
-    sequenceNumberColorConfig.accessibleName = QStringLiteral("Sequence number color");
+    sequenceNumberColorConfig.accessibleName = QStringLiteral("序号颜色");
     sequenceNumberColorConfig.presetValues = m_state.m_textStyle.colorValues();
     sequenceNumberColorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
@@ -3933,7 +3787,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
         setSequenceNumberStrokeRenderingStyle(style);
     };
     sequenceNumberColorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Sequence number color %1").arg(color.name());
+        return QString::fromUtf8("序号颜色 %1").arg(color.name());
     };
     if (auto reused =
             takeReusableEditor(kRoleForegroundColor, kSignatureForegroundColor, layout, controls)) {
@@ -3962,23 +3816,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
     sequenceNumberTypeConfig.objectName = QStringLiteral("screenshotSerialNumberTypeButtonGroup");
     sequenceNumberTypeConfig.options = {
         {static_cast<int>(SnowCanvasSerialNumberType::OutlinedCircle),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Outlined circle")),
-         custom_outlined_icons::SequenceNumberOutlinedCircle()},
-        {static_cast<int>(SnowCanvasSerialNumberType::SolidCircle),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid circle")),
+         QString::fromUtf8("轮廓圆形"), custom_outlined_icons::SequenceNumberOutlinedCircle()},
+        {static_cast<int>(SnowCanvasSerialNumberType::SolidCircle), QString::fromUtf8("实心圆形"),
          custom_outlined_icons::SequenceNumberSolidCircle()},
         {static_cast<int>(SnowCanvasSerialNumberType::OutlinedSquare),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Outlined square")),
-         custom_outlined_icons::SequenceNumberOutlinedSquare()},
-        {static_cast<int>(SnowCanvasSerialNumberType::SolidSquare),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Solid square")),
+         QString::fromUtf8("轮廓方形"), custom_outlined_icons::SequenceNumberOutlinedSquare()},
+        {static_cast<int>(SnowCanvasSerialNumberType::SolidSquare), QString::fromUtf8("实心方形"),
          custom_outlined_icons::SequenceNumberSolidSquare()},
-        {static_cast<int>(SnowCanvasSerialNumberType::Circle),
-         ScreenshotToolPaletteTranslationText(QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Circle")),
+        {static_cast<int>(SnowCanvasSerialNumberType::Circle), QString::fromUtf8("圆形"),
          custom_outlined_icons::SequenceNumberCircle()},
     };
     sequenceNumberTypeConfig.initialId = static_cast<int>(m_state.m_sequenceNumberStyle.type);
@@ -4001,8 +3846,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
     m_sequenceNumberTypeControlsContainer->setProperty("screenshotStyleEditorSignature",
                                                        kSignatureSerialType);
     configureScreenshotToolPaletteTooltip(m_sequenceNumberTypeControlsContainer,
-                                          ScreenshotToolPaletteTranslationText(QT_TRANSLATE_NOOP(
-                                              "ScreenshotToolPalette", "Sequence number type")));
+                                          QString::fromUtf8("序号类型"));
     QObject::connect(m_sequenceNumberTypeButtonGroup,
                      &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                      controlCallbackContext(controls), [this](int id) {
@@ -4021,25 +3865,17 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
         QStringLiteral("screenshotSerialNumberNumericTypeButtonGroup");
     sequenceNumberNumericTypeConfig.options = {
         {static_cast<int>(SnowCanvasSerialNumberNumericType::Arabic),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Arabic numerals")),
-         custom_outlined_icons::SequenceNumberNumericArabic()},
-        {static_cast<int>(SnowCanvasSerialNumberNumericType::Roman),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Roman numerals")),
+         QString::fromUtf8("阿拉伯数字"), custom_outlined_icons::SequenceNumberNumericArabic()},
+        {static_cast<int>(SnowCanvasSerialNumberNumericType::Roman), QString::fromUtf8("罗马数字"),
          custom_outlined_icons::SequenceNumberNumericRoman()},
         {static_cast<int>(SnowCanvasSerialNumberNumericType::LowercaseLetters),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Lowercase letters")),
+         QString::fromUtf8("小写字母"),
          custom_outlined_icons::SequenceNumberNumericLowercaseLetters()},
         {static_cast<int>(SnowCanvasSerialNumberNumericType::UppercaseLetters),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Uppercase letters")),
+         QString::fromUtf8("大写字母"),
          custom_outlined_icons::SequenceNumberNumericUppercaseLetters()},
         {static_cast<int>(SnowCanvasSerialNumberNumericType::Chinese),
-         ScreenshotToolPaletteTranslationText(
-             QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Chinese numerals")),
-         custom_outlined_icons::SequenceNumberNumericChinese()},
+         QString::fromUtf8("中文数字"), custom_outlined_icons::SequenceNumberNumericChinese()},
     };
     sequenceNumberNumericTypeConfig.initialId =
         static_cast<int>(m_state.m_sequenceNumberStyle.numericType);
@@ -4063,10 +3899,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
                                                               kRoleSerialNumericType);
     m_sequenceNumberNumericTypeControlsContainer->setProperty("screenshotStyleEditorSignature",
                                                               kSignatureSerialNumericType);
-    configureScreenshotToolPaletteTooltip(
-        m_sequenceNumberNumericTypeControlsContainer,
-        ScreenshotToolPaletteTranslationText(
-            QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number numeric type")));
+    configureScreenshotToolPaletteTooltip(m_sequenceNumberNumericTypeControlsContainer,
+                                          QString::fromUtf8("序号数字类型"));
     QObject::connect(m_sequenceNumberNumericTypeButtonGroup,
                      &adqt::widgets::AdRadioButtonGroup::checkedIdChanged,
                      controlCallbackContext(controls), [this](int id) {
@@ -4089,16 +3923,10 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
             QRegularExpression(QStringLiteral("[0-9]*")), m_sequenceNumberEditor));
         layout->addWidget(m_sequenceNumberEditor);
     }
-    configureScreenshotToolPaletteTooltip(
-        m_sequenceNumberEditor,
-        ScreenshotToolPaletteTranslationText("Sequence number (scroll to adjust)"));
-    setScreenshotToolPaletteAccessibleNameSource(m_sequenceNumberEditor,
-                                                 "Sequence number (scroll to adjust)");
-    m_sequenceNumberEditor->setAccessibleName(
-        QCoreApplication::translate("ScreenshotToolPalette", "Sequence number (scroll to adjust)"));
-    setScreenshotToolPalettePlaceholderSource(m_sequenceNumberEditor, "Mixed");
-    m_sequenceNumberEditor->setPlaceholderText(
-        QCoreApplication::translate("ScreenshotToolPalette", "Mixed"));
+    configureScreenshotToolPaletteTooltip(m_sequenceNumberEditor,
+                                          QString::fromUtf8("序号（滚动调整）"));
+    m_sequenceNumberEditor->setAccessibleName(QStringLiteral("序号（滚动调整）"));
+    m_sequenceNumberEditor->setPlaceholderText(QStringLiteral("混合"));
     m_sequenceNumberEditor->setControlSize(adqt::widgets::AdLineEdit::ControlSize::Small);
     m_sequenceNumberEditor->setFocusPolicy(Qt::ClickFocus);
     m_sequenceNumberEditor->setVariant(adqt::widgets::AdLineEdit::Variant::Underlined);
@@ -4125,16 +3953,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
     addToolbarSpacing(layout, kSequenceNumberTrailingSpacing, metrics);
 
     ScreenshotToolPaletteFontEditorConfig sequenceNumberFontConfig;
-    sequenceNumberFontConfig.accessibleName = QStringLiteral("Sequence number font family");
+    sequenceNumberFontConfig.accessibleName = QStringLiteral("序号字体");
     sequenceNumberFontConfig.slider =
-        numericSlider(NumericProperty::SequenceFontSize,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Sequence number font size"),
+        numericSlider(NumericProperty::SequenceFontSize, "序号字体大小",
                       snow_canvas_style_limits::minimumFontSize, kFontSizeSliderMaximum);
     sequenceNumberFontConfig.sizeValues = m_state.m_textStyle.fontSizeValues();
     sequenceNumberFontConfig.observePopup = true;
     sequenceNumberFontConfig.presetTooltip = [](int, double value) {
-        return ScreenshotToolPaletteTranslationText("Sequence number font size %1px")
-            .arg(value, 0, 'g', 3);
+        return QString::fromUtf8("序号字号 %1 像素").arg(value, 0, 'g', 3);
     };
     if (auto reused = takeReusableEditor(kRoleTextFont, kSignatureTextFont, layout, controls)) {
         m_sequenceNumberFontEditor.reset(
@@ -4160,7 +3986,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
         host.addGroupSeparator(layout);
     }
     ScreenshotToolPaletteFillEditorConfig sequenceNumberFillConfig;
-    sequenceNumberFillConfig.accessibleName = QStringLiteral("Sequence number background color");
+    sequenceNumberFillConfig.accessibleName = QStringLiteral("序号背景颜色");
     sequenceNumberFillConfig.popupObjectName = QStringLiteral("screenshotSerialNumberFillOptions");
     sequenceNumberFillConfig.presetRowObjectName =
         QStringLiteral("screenshotSerialNumberFillColorPresets");
@@ -4169,20 +3995,14 @@ QWidget* ScreenshotToolPaletteStyleControls::buildSequenceNumberFamily(
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Fill;
     sequenceNumberFillConfig.observePopup = true;
     sequenceNumberFillConfig.colorTooltip = [](const QColor& color) {
-        return color.alpha() == 0
-                   ? ScreenshotToolPaletteTranslationText(
-                         "Sequence number background color transparent")
-                   : ScreenshotToolPaletteTranslationText("Sequence number background color %1")
-                         .arg(color.name());
+        return color.alpha() == 0 ? QString::fromUtf8("序号背景颜色透明")
+                                  : QString::fromUtf8("序号背景颜色 %1").arg(color.name());
     };
     sequenceNumberFillConfig.styleTooltip = [](SnowCanvasFillStyle style) {
-        return style == SnowCanvasFillStyle::Border
-                   ? ScreenshotToolPaletteTranslationText("No fill")
-               : style == SnowCanvasFillStyle::CrossLine
-                   ? ScreenshotToolPaletteTranslationText("Crosshatched sequence number background")
-               : style == SnowCanvasFillStyle::Line
-                   ? ScreenshotToolPaletteTranslationText("Hatched sequence number background")
-                   : ScreenshotToolPaletteTranslationText("Solid sequence number background");
+        return style == SnowCanvasFillStyle::Border      ? QString::fromUtf8("无填充")
+               : style == SnowCanvasFillStyle::CrossLine ? QString::fromUtf8("交叉线序号背景")
+               : style == SnowCanvasFillStyle::Line      ? QString::fromUtf8("线条序号背景")
+                                                         : QString::fromUtf8("纯色序号背景");
     };
     if (auto reused = takeReusableEditor(kRoleTextFill, kSignatureTextFill, layout, controls)) {
         m_sequenceNumberFillEditor.reset(
@@ -4251,7 +4071,7 @@ QWidget* ScreenshotToolPaletteStyleControls::createWatermarkTextPopoverContent(Q
     editor->setObjectName(QStringLiteral("screenshotWatermarkMultilineTextEdit"));
     editor->setMinimumVisibleRows(3);
     editor->setFixedWidth(kWatermarkEditorWidth);
-    const QString label = watermarkTemplateText("Watermark text");
+    const QString label = watermarkTemplateText("水印文本");
     editor->setAccessibleName(label);
     editor->setPlaceholderText(label);
     const QString text =
@@ -4299,7 +4119,7 @@ void ScreenshotToolPaletteStyleControls::updateWatermarkTextSummary() {
     m_watermarkTextEdit->setText(summary);
     m_watermarkTextEdit->setCursorPosition(0);
     m_watermarkTextEdit->setToolTip(
-        watermarkFieldTooltip(watermarkTemplateText("Watermark text"), summary));
+        watermarkFieldTooltip(watermarkTemplateText("水印文本"), summary));
 }
 
 void ScreenshotToolPaletteStyleControls::finishWatermarkTextDraft(bool commit) {
@@ -4349,7 +4169,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     const SnowCanvasWatermarkConfig& config = m_state.m_watermarkConfig;
 
     ScreenshotToolPaletteColorEditorConfig watermarkColorConfig;
-    watermarkColorConfig.accessibleName = QStringLiteral("Watermark color");
+    watermarkColorConfig.accessibleName = QStringLiteral("水印颜色");
     watermarkColorConfig.pickerObjectName = QStringLiteral("screenshotWatermarkColorPicker");
     watermarkColorConfig.triggerObjectName = QStringLiteral("screenshotWatermarkColorTrigger");
     watermarkColorConfig.presetValues = m_state.m_textStyle.colorValues();
@@ -4357,7 +4177,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     watermarkColorConfig.observePopup = true;
     watermarkColorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Watermark color %1").arg(color.name());
+        return QString::fromUtf8("水印颜色 %1").arg(color.name());
     };
     const auto previewWatermarkColor = [this](const QColor& color) {
         if (m_state.m_watermarkConfig.color == color && !m_watermarkColorPreviewPending) {
@@ -4400,10 +4220,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     m_watermarkTextEdit->setProperty("screenshotStyleEditorRoot", true);
     m_watermarkTextEdit->setProperty("screenshotStyleEditorRole", kRoleWatermarkText);
     m_watermarkTextEdit->setProperty("screenshotStyleEditorSignature", kSignatureWatermarkText);
-    setScreenshotToolPalettePlaceholderSource(m_watermarkTextEdit, "Watermark text");
-    setScreenshotToolPaletteAccessibleNameSource(m_watermarkTextEdit, "Watermark text");
-    const QString watermarkTextLabel =
-        QCoreApplication::translate("ScreenshotToolPalette", "Watermark text");
+    const QString watermarkTextLabel = QStringLiteral("水印文本");
     m_watermarkTextEdit->setPlaceholderText(watermarkTextLabel);
     m_watermarkTextEdit->setAccessibleName(watermarkTextLabel);
     m_watermarkTextEdit->setControlSize(adqt::widgets::AdLineEdit::ControlSize::Small);
@@ -4415,17 +4232,15 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     buildWatermarkTextPopover(controls);
 
     ScreenshotToolPaletteFontEditorConfig watermarkFontConfig;
-    watermarkFontConfig.accessibleName = QStringLiteral("Watermark font family");
-    watermarkFontConfig.slider =
-        numericSlider(NumericProperty::WatermarkFontSize,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark font size"),
-                      kMinWatermarkFontSize, kFontSizeSliderMaximum);
+    watermarkFontConfig.accessibleName = QStringLiteral("水印字体");
+    watermarkFontConfig.slider = numericSlider(NumericProperty::WatermarkFontSize, "水印字体大小",
+                                               kMinWatermarkFontSize, kFontSizeSliderMaximum);
     watermarkFontConfig.summaryObjectName =
         QStringLiteral("screenshotWatermarkFontSizeSummaryButton");
     watermarkFontConfig.sizeValues = style_presets::watermarkFontSizes();
     watermarkFontConfig.observePopup = true;
     watermarkFontConfig.presetTooltip = [](int index, double value) {
-        return style_presets::sizePresetTooltip("Watermark font size %1 (%2px)", index, value);
+        return style_presets::sizePresetTooltip("水印字号 %1（%2 像素）", index, value);
     };
     if (auto reused =
             takeReusableEditor(kRoleWatermarkFont, kSignatureWatermarkFont, layout, controls)) {
@@ -4522,9 +4337,9 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
                 addButton->setIconRef(outlined_icons::Plus());
                 addButton->setIconPosition(adqt::widgets::AdButton::IconPosition::Leading);
                 addButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-                addButton->setText(watermarkTemplateText("Add"));
-                addButton->setToolTip(watermarkTemplateText("Add template"));
-                addButton->setAccessibleName(watermarkTemplateText("Add template"));
+                addButton->setText(watermarkTemplateText("添加"));
+                addButton->setToolTip(watermarkTemplateText("添加模板"));
+                addButton->setAccessibleName(watermarkTemplateText("添加模板"));
                 m_watermarkTemplateAddButton = addButton;
                 QObject::connect(addButton, &QAbstractButton::clicked, context, [this]() {
                     if (m_watermarkTemplateSelect != nullptr) {
@@ -4559,9 +4374,6 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     m_watermarkTemplateSelect->setComponentTokens(selectTokens);
     stampScreenshotToolbarReferenceWidth(m_watermarkTemplateSelect,
                                          kScreenshotToolPaletteSelectWidth);
-    setScreenshotToolPalettePlaceholderSource(m_watermarkTemplateSelect, "Template");
-    setScreenshotToolPaletteTooltipSource(m_watermarkTemplateSelect, "Template");
-    setScreenshotToolPaletteAccessibleNameSource(m_watermarkTemplateSelect, "Template");
     QObject::connect(
         m_watermarkTemplateSelect, &adqt::widgets::AdSelect::popupOpening,
         m_watermarkTemplateCallbackContext, [this, context = m_watermarkTemplateCallbackContext]() {
@@ -4653,8 +4465,7 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     m_watermarkAngleEditor->setProperty("screenshotStyleEditorSignature", kSignatureAngle);
     bindScreenshotToolPaletteNumericSlider(
         m_watermarkAngleEditor,
-        numericSlider(NumericProperty::WatermarkAngle,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark angle"), -90, 90, 1,
+        numericSlider(NumericProperty::WatermarkAngle, "水印角度", -90, 90, 1,
                       [this](double value) { setWatermarkAngle(value); }));
     QObject::connect(m_watermarkAngleEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setWatermarkAngle(30.0); });
@@ -4672,10 +4483,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     m_watermarkGapEditor->setProperty("screenshotStyleEditorRole", kRoleGap);
     m_watermarkGapEditor->setProperty("screenshotStyleEditorSignature", kSignatureGap);
     bindScreenshotToolPaletteNumericSlider(
-        m_watermarkGapEditor,
-        numericSlider(NumericProperty::WatermarkSpacing,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Watermark spacing"), 10, 200, 1,
-                      [this](double value) { setWatermarkGap(value); }));
+        m_watermarkGapEditor, numericSlider(NumericProperty::WatermarkSpacing, "水印间距", 10, 200,
+                                            1, [this](double value) { setWatermarkGap(value); }));
     QObject::connect(m_watermarkGapEditor, &adqt::widgets::AdButton::clicked,
                      controlCallbackContext(controls), [this]() { setWatermarkGap(56.0); });
 
@@ -4686,8 +4495,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildWatermarkFamily(
     ScreenshotToolPaletteSliderEditorConfig opacityConfig;
     opacityConfig.iconObjectName = QStringLiteral("screenshotWatermarkOpacityIcon");
     opacityConfig.sliderObjectName = QStringLiteral("screenshotWatermarkOpacitySlider");
-    opacityConfig.accessibleName = QStringLiteral("Opacity");
-    opacityConfig.sliderTooltip = QStringLiteral("Adjust opacity");
+    opacityConfig.accessibleName = QStringLiteral("不透明度");
+    opacityConfig.sliderTooltip = QStringLiteral("调整不透明度");
     opacityConfig.iconRef = custom_outlined_icons::Opacity();
     opacityConfig.initialValue = qRound(std::clamp(config.opacity, 0.0, 1.0) * 100.0);
     opacityConfig.baseIconSize = metrics.iconSize;
@@ -4739,13 +4548,13 @@ QWidget* ScreenshotToolPaletteStyleControls::buildEraserFamily(
                                         host);
     auto* layout = static_cast<QHBoxLayout*>(controls->layout());
     const QVector<ScreenshotToolPaletteStyleModeSelectorOption> modes{
-        {static_cast<int>(Tool::Eraser), QStringLiteral("Element eraser"),
+        {static_cast<int>(Tool::Eraser), QStringLiteral("元素橡皮擦"),
          custom_outlined_icons::ToolEraser()},
-        {static_cast<int>(Tool::RectangleEraser), QStringLiteral("Rectangle eraser"),
+        {static_cast<int>(Tool::RectangleEraser), QStringLiteral("矩形橡皮擦"),
          custom_outlined_icons::EraserTypeRectangle()},
-        {static_cast<int>(Tool::BrushEraser), QStringLiteral("Brush eraser"),
+        {static_cast<int>(Tool::BrushEraser), QStringLiteral("画笔橡皮擦"),
          custom_outlined_icons::EraserTypeBrush()},
-        {static_cast<int>(Tool::SmartEraser), QStringLiteral("Smart erase"),
+        {static_cast<int>(Tool::SmartEraser), QStringLiteral("智能擦除"),
          custom_outlined_icons::EraserTypeSmart()},
     };
     QWidget* selector = takeReusableWidget(kRoleEraserMode, kSignatureEraserMode, layout, controls);
@@ -4762,10 +4571,8 @@ QWidget* ScreenshotToolPaletteStyleControls::buildEraserFamily(
     if (host.addGroupSeparator)
         host.addGroupSeparator(layout);
     auto config = snow_shot::presentation::screenshotToolPaletteSizePresetEditorConfig(
-        QStringLiteral("screenshotBrushEraserStrokeWidthSummary"), "Brush eraser width %1 (%2px)");
-    config.slider =
-        numericSlider(NumericProperty::BrushEraserWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush eraser width"), 1, 72);
+        QStringLiteral("screenshotBrushEraserStrokeWidthSummary"), "画笔橡皮擦宽度 %1（%2 像素）");
+    config.slider = numericSlider(NumericProperty::BrushEraserWidth, "画笔橡皮擦宽度", 1, 72);
     config.presetObjectName = [](double width) {
         return QStringLiteral("screenshotBrushEraserStrokeWidth%1").arg(qRound(width));
     };
@@ -4799,11 +4606,11 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
     auto* layout = static_cast<QHBoxLayout*>(result.controls->layout());
 
     const QVector<ScreenshotToolPaletteStyleModeSelectorOption> modes{
-        {static_cast<int>(Tool::BrushFilter), QStringLiteral("Brush mosaic"),
+        {static_cast<int>(Tool::BrushFilter), QStringLiteral("画笔马赛克"),
          outlined_icons::Highlight()},
-        {static_cast<int>(Tool::RectangleFilter), QStringLiteral("Rectangle mosaic"),
+        {static_cast<int>(Tool::RectangleFilter), QStringLiteral("矩形马赛克"),
          custom_outlined_icons::ShapeRectangle()},
-        {static_cast<int>(Tool::AutoFilter), QStringLiteral("Auto mosaic"),
+        {static_cast<int>(Tool::AutoFilter), QStringLiteral("自动马赛克"),
          custom_outlined_icons::MagicWand()},
     };
     QWidget* modeSelector =
@@ -4826,9 +4633,9 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
 
     ScreenshotToolPaletteSelectEditorConfig typeSelectConfig;
     typeSelectConfig.objectName = prefix + QStringLiteral("TypeSelect");
-    typeSelectConfig.accessibleName = QStringLiteral("Mosaic type");
-    typeSelectConfig.tooltip = QStringLiteral("Mosaic type");
-    typeSelectConfig.placeholder = QStringLiteral("Mosaic type");
+    typeSelectConfig.accessibleName = QStringLiteral("马赛克类型");
+    typeSelectConfig.tooltip = QStringLiteral("马赛克类型");
+    typeSelectConfig.placeholder = QStringLiteral("马赛克类型");
     result.typeSelect = dynamic_cast<adqt::widgets::AdSelect*>(
         takeReusableWidget(kRoleFilterType, typeSignature, layout, result.controls));
     if (result.typeSelect == nullptr) {
@@ -4837,24 +4644,24 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
         result.typeSelect = typeSelectEditor.select;
         auto* typeModel = new QStandardItemModel(result.typeSelect);
         const auto appendFilterType = [typeModel](const char* source, const QVariant& value) {
-            const ScreenshotToolPaletteTranslationText text(source);
-            auto* item = new QStandardItem(text.translated());
-            setScreenshotToolPaletteItemTranslationSource(item, text);
+            const QString label = QString::fromUtf8(source);
+            auto* item = new QStandardItem(label);
+            item->setData(label, adqt::widgets::AdSelect::DefaultLabelRole);
             item->setData(value, adqt::widgets::AdSelect::DefaultValueRole);
             typeModel->appendRow(item);
         };
         const auto appendEffect = [&](const char* source, SnowCanvasFilterType type) {
             appendFilterType(source, static_cast<int>(type));
         };
-        appendEffect("Mosaic", SnowCanvasFilterType::Mosaic);
-        appendEffect("Gaussian blur", SnowCanvasFilterType::GaussianBlur);
+        appendEffect("马赛克", SnowCanvasFilterType::Mosaic);
+        appendEffect("高斯模糊", SnowCanvasFilterType::GaussianBlur);
         if (!automatic)
-            appendEffect("Smart erase", SnowCanvasFilterType::SmartErase);
-        appendFilterType("Solid fill", kSolidFillMosaicValue);
-        appendEffect("Grayscale", SnowCanvasFilterType::Grayscale);
-        appendEffect("Inversion", SnowCanvasFilterType::Inversion);
-        appendEffect("Emboss", SnowCanvasFilterType::Emboss);
-        appendEffect("Brightness", SnowCanvasFilterType::Brightness);
+            appendEffect("智能擦除", SnowCanvasFilterType::SmartErase);
+        appendFilterType("纯色填充", kSolidFillMosaicValue);
+        appendEffect("灰度", SnowCanvasFilterType::Grayscale);
+        appendEffect("反相", SnowCanvasFilterType::Inversion);
+        appendEffect("浮雕", SnowCanvasFilterType::Emboss);
+        appendEffect("亮度", SnowCanvasFilterType::Brightness);
         result.typeSelect->setModel(typeModel);
         layout->addWidget(result.typeSelect);
     } else {
@@ -4874,10 +4681,9 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
     ScreenshotToolPaletteNumericPresetEditorConfig brushFilterWidthConfig =
         snow_shot::presentation::screenshotToolPaletteSizePresetEditorConfig(
             QStringLiteral("screenshotPenFilterStrokeWidthSummary"),
-            "Brush mosaic width %1 (%2px)");
+            "画笔马赛克宽度 %1（%2 像素）");
     brushFilterWidthConfig.slider =
-        numericSlider(NumericProperty::BrushFilterWidth,
-                      QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Brush mosaic width"), 1, 72);
+        numericSlider(NumericProperty::BrushFilterWidth, "画笔马赛克宽度", 1, 72);
     brushFilterWidthConfig.presetObjectName = [](double value) {
         return QStringLiteral("screenshotPenFilterStrokeWidth%1").arg(qRound(value));
     };
@@ -4890,8 +4696,8 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
     ScreenshotToolPaletteSliderEditorConfig intensityConfig;
     intensityConfig.iconObjectName = prefix + QStringLiteral("IntensityIcon");
     intensityConfig.sliderObjectName = prefix + QStringLiteral("IntensitySlider");
-    intensityConfig.accessibleName = QStringLiteral("Mosaic intensity");
-    intensityConfig.sliderTooltip = QStringLiteral("Adjust mosaic intensity");
+    intensityConfig.accessibleName = QStringLiteral("马赛克强度");
+    intensityConfig.sliderTooltip = QStringLiteral("调整马赛克强度");
     intensityConfig.iconRef = custom_outlined_icons::Blur();
     intensityConfig.initialValue = 50;
     intensityConfig.baseIconSize = kCompactSliderIconSize;
@@ -4918,14 +4724,14 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
         configureScreenshotToolPaletteSliderEditor(intensityEditor, metrics);
     }
     ScreenshotToolPaletteColorEditorConfig colorConfig;
-    colorConfig.accessibleName = QStringLiteral("Solid fill color");
+    colorConfig.accessibleName = QStringLiteral("填充颜色");
     colorConfig.pickerObjectName = prefix + QStringLiteral("ColorPicker");
     colorConfig.triggerObjectName = prefix + QStringLiteral("ColorTrigger");
     colorConfig.presetValues = style_presets::strokeColors();
     colorConfig.presetSource =
         snow_shot::presentation::ScreenshotToolPaletteColorPresetSource::Stroke;
     colorConfig.presetTooltip = [](const QColor& color) {
-        return ScreenshotToolPaletteTranslationText("Solid fill color %1").arg(color.name());
+        return QString::fromUtf8("填充颜色 %1").arg(color.name());
     };
     if (auto reused = takeReusableEditor(kRoleFilterColor, kSignatureForegroundColor, layout,
                                          result.controls)) {
@@ -4970,25 +4776,19 @@ ScreenshotToolPaletteFilterFamilyResult ScreenshotToolPaletteStyleControls::buil
     if (!result.fillRegionsSelect) {
         ScreenshotToolPaletteSelectEditorConfig regionsConfig;
         regionsConfig.objectName = QStringLiteral("screenshotFillRegionsSelect");
-        regionsConfig.placeholder = QStringLiteral("Fill regions");
-        regionsConfig.accessibleName = QStringLiteral("Fill regions");
-        regionsConfig.tooltip = QStringLiteral("Fill regions");
+        regionsConfig.placeholder = QStringLiteral("填充区域");
+        regionsConfig.accessibleName = QStringLiteral("填充区域");
+        regionsConfig.tooltip = QStringLiteral("填充区域");
         result.fillRegionsSelect =
             createScreenshotToolPaletteSelectEditor(result.controls, regionsConfig, metrics).select;
         auto* model = new QStandardItemModel(result.fillRegionsSelect);
         const char* keys[] = {"text", "text_in_box", "image",     "avatar",
                               "icon", "message_box", "text_block"};
-        const char* labels[] = {QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text in box"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Image"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Avatar"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Icon"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Message box"),
-                                QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Text block")};
+        const char* labels[] = {"文本", "框内文本", "图像", "头像", "图标", "消息框", "文本块"};
         for (int i = 0; i < 7; ++i) {
-            const ScreenshotToolPaletteTranslationText text(labels[i]);
-            auto* item = new QStandardItem(text.translated());
-            setScreenshotToolPaletteItemTranslationSource(item, text);
+            const QString label = QString::fromUtf8(labels[i]);
+            auto* item = new QStandardItem(label);
+            item->setData(label, adqt::widgets::AdSelect::DefaultLabelRole);
             item->setData(QString::fromLatin1(keys[i]), adqt::widgets::AdSelect::DefaultValueRole);
             model->appendRow(item);
         }
@@ -6839,11 +6639,10 @@ void ScreenshotToolPaletteStyleControls::refreshToolbarMetrics(
     configureScreenshotToolPaletteIconNumericValueButton(m_magnifierArrowRatioEditor, metrics);
     configureScreenshotToolPaletteCornerRadiusEditor(m_magnifierCornerRadiusEditor, metrics);
     if (m_magnifierSharpToggle != nullptr)
-        configureScreenshotToolPaletteStyleButton(m_magnifierSharpToggle, "Sharp magnification",
-                                                  metrics);
+        configureScreenshotToolPaletteStyleButton(m_magnifierSharpToggle, "锐利放大", metrics);
     if (m_magnifierSourceOutlineToggle != nullptr)
-        configureScreenshotToolPaletteStyleButton(m_magnifierSourceOutlineToggle,
-                                                  "Source region outline", metrics);
+        configureScreenshotToolPaletteStyleButton(m_magnifierSourceOutlineToggle, "源区域轮廓",
+                                                  metrics);
     configureScreenshotToolPaletteCornerRadiusEditor(m_textCornerRadiusEditor, metrics);
     if (applies(m_sequenceNumberEditor)) {
         m_sequenceNumberEditor->setFixedSize(
@@ -7420,20 +7219,11 @@ void ScreenshotToolPaletteStyleControls::setTextEmphasis(quint32 property, bool 
     });
 }
 
-void ScreenshotToolPaletteStyleControls::retranslateTextEmphasisUi() {
-    if (m_textEmphasisEditor != nullptr)
-        m_textEmphasisEditor->retranslate();
-    if (m_watermarkEmphasisEditor != nullptr)
-        m_watermarkEmphasisEditor->retranslate();
-}
-
 void ScreenshotToolPaletteStyleControls::retranslateMagnifierUi() {
     for (auto* button : {m_magnifierSharpToggle.data(), m_magnifierSourceOutlineToggle.data()}) {
         if (button)
             button->setAccessibleDescription(
-                button->property("mixed").toBool()
-                    ? ScreenshotToolPaletteTranslationText("Mixed").translated()
-                    : QString());
+                button->property("mixed").toBool() ? QString::fromUtf8("混合") : QString());
     }
 }
 
@@ -7546,7 +7336,7 @@ void ScreenshotToolPaletteStyleControls::syncWatermarkTemplateEditorValue(
         return;
     }
     const QString summary = encodeWatermarkToolbarText(templateValue);
-    const QString tooltip = watermarkFieldTooltip(watermarkTemplateText("Template"), summary);
+    const QString tooltip = watermarkFieldTooltip(watermarkTemplateText("模板"), summary);
     const QSignalBlocker blocker(m_watermarkTemplateSelect);
     m_watermarkTemplateSelect->setCurrentValue(summary);
     m_watermarkTemplateSelect->setSearchText(summary);
@@ -7598,7 +7388,7 @@ void ScreenshotToolPaletteStyleControls::refreshWatermarkTemplateOptions() {
         adqt::widgets::AdSelect::Option option;
         option.value = QStringLiteral("watermark-template:") + QString::number(index);
         option.label = watermarkTemplate.name;
-        option.group = watermarkTemplateText("Template");
+        option.group = watermarkTemplateText("模板");
         option.metadata.insert(QStringLiteral("__selectedText"),
                                encodeWatermarkToolbarText(watermarkTemplate.value));
         options.push_back(option);
@@ -7609,7 +7399,7 @@ void ScreenshotToolPaletteStyleControls::refreshWatermarkTemplateOptions() {
     m_watermarkTemplateSelect->setOptions(options);
     syncWatermarkTemplateEditorValue(currentValue);
     if (m_watermarkTemplateEmptyLabel != nullptr) {
-        m_watermarkTemplateEmptyLabel->setText(watermarkTemplateText("No templates yet"));
+        m_watermarkTemplateEmptyLabel->setText(watermarkTemplateText("暂无模板"));
     }
 }
 
@@ -7635,17 +7425,17 @@ void ScreenshotToolPaletteStyleControls::openCreateWatermarkTemplateModal() {
     nameInput->setObjectName(QStringLiteral("screenshotWatermarkTemplateNameInput"));
     nameInput->setAllowClear(true);
     nameInput->setMaxLength(80);
-    nameInput->setText(watermarkTemplateText("Template %1").arg(m_watermarkTemplates.size() + 1));
-    auto* nameItem = form->addField(watermarkTemplateText("Template name"), nameInput,
+    nameInput->setText(watermarkTemplateText("模板 %1").arg(m_watermarkTemplates.size() + 1));
+    auto* nameItem = form->addField(watermarkTemplateText("模板名称"), nameInput,
                                     QStringLiteral("templateName"));
     nameItem->setItemLayout(adqt::widgets::AdFormItem::ItemLayout::Vertical);
     nameItem->setRequired(true);
-    nameItem->setRequiredMessage(watermarkTemplateText("Please enter a template name"));
+    nameItem->setRequiredMessage(watermarkTemplateText("请输入模板名称"));
     nameItem->setFormValidator([](const QVariant& value, adqt::widgets::AdFormItem*) {
         adqt::widgets::AdFormItem::ValidationResult result;
         if (value.toString().trimmed().isEmpty()) {
             result.status = adqt::widgets::AdFormItem::ValidateStatus::Error;
-            result.errors.push_back(watermarkTemplateText("Please enter a template name"));
+            result.errors.push_back(watermarkTemplateText("请输入模板名称"));
         }
         return result;
     });
@@ -7655,16 +7445,16 @@ void ScreenshotToolPaletteStyleControls::openCreateWatermarkTemplateModal() {
     valueInput->setAllowClear(true);
     valueInput->setMinimumVisibleRows(3);
     valueInput->setPlainText(QStringLiteral("{text}"));
-    auto* valueItem = form->addField(watermarkTemplateText("Template value"), valueInput,
+    auto* valueItem = form->addField(watermarkTemplateText("模板值"), valueInput,
                                      QStringLiteral("templateValue"));
     valueItem->setItemLayout(adqt::widgets::AdFormItem::ItemLayout::Vertical);
     valueItem->setRequired(true);
-    valueItem->setRequiredMessage(watermarkTemplateText("Please enter a template value"));
+    valueItem->setRequiredMessage(watermarkTemplateText("请输入模板值"));
     valueItem->setFormValidator([](const QVariant& value, adqt::widgets::AdFormItem*) {
         adqt::widgets::AdFormItem::ValidationResult result;
         if (value.toString().trimmed().isEmpty()) {
             result.status = adqt::widgets::AdFormItem::ValidateStatus::Error;
-            result.errors.push_back(watermarkTemplateText("Please enter a template value"));
+            result.errors.push_back(watermarkTemplateText("请输入模板值"));
         }
         return result;
     });
@@ -7826,23 +7616,23 @@ bool ScreenshotToolPaletteStyleControls::deleteWatermarkTemplate(
 void ScreenshotToolPaletteStyleControls::retranslateWatermarkTemplateUi() {
     updateWatermarkTextSummary();
     if (m_watermarkTextEditor != nullptr) {
-        const QString label = watermarkTemplateText("Watermark text");
+        const QString label = watermarkTemplateText("水印文本");
         m_watermarkTextEditor->setAccessibleName(label);
         m_watermarkTextEditor->setPlaceholderText(label);
     }
     if (m_watermarkTemplateSelect != nullptr) {
-        const QString label = watermarkTemplateText("Template");
+        const QString label = watermarkTemplateText("模板");
         m_watermarkTemplateSelect->setPlaceholder(label);
         m_watermarkTemplateSelect->setAccessibleName(label);
         refreshWatermarkTemplateOptions();
     }
     if (m_watermarkTemplateEmptyLabel != nullptr) {
-        m_watermarkTemplateEmptyLabel->setText(watermarkTemplateText("No templates yet"));
+        m_watermarkTemplateEmptyLabel->setText(watermarkTemplateText("暂无模板"));
     }
     if (m_watermarkTemplateAddButton != nullptr) {
-        m_watermarkTemplateAddButton->setText(watermarkTemplateText("Add"));
-        m_watermarkTemplateAddButton->setToolTip(watermarkTemplateText("Add template"));
-        m_watermarkTemplateAddButton->setAccessibleName(watermarkTemplateText("Add template"));
+        m_watermarkTemplateAddButton->setText(watermarkTemplateText("添加"));
+        m_watermarkTemplateAddButton->setToolTip(watermarkTemplateText("添加模板"));
+        m_watermarkTemplateAddButton->setAccessibleName(watermarkTemplateText("添加模板"));
     }
     QListView* templateView = m_watermarkTemplateView;
     QWidget* templatePopup = templateView != nullptr ? templateView->window() : nullptr;
@@ -7850,32 +7640,32 @@ void ScreenshotToolPaletteStyleControls::retranslateWatermarkTemplateUi() {
         const auto addButtons = templatePopup->findChildren<adqt::widgets::AdButton*>(
             QStringLiteral("screenshotWatermarkTemplateAddButton"));
         for (adqt::widgets::AdButton* addButton : addButtons) {
-            addButton->setText(watermarkTemplateText("Add"));
-            addButton->setToolTip(watermarkTemplateText("Add template"));
-            addButton->setAccessibleName(watermarkTemplateText("Add template"));
+            addButton->setText(watermarkTemplateText("添加"));
+            addButton->setToolTip(watermarkTemplateText("添加模板"));
+            addButton->setAccessibleName(watermarkTemplateText("添加模板"));
             if (addButton->isVisible()) {
                 m_watermarkTemplateAddButton = addButton;
             }
         }
     }
     if (m_createWatermarkTemplateModal != nullptr) {
-        m_createWatermarkTemplateModal->setWindowTitle(watermarkTemplateText("Add template"));
-        m_createWatermarkTemplateModal->setAcceptText(watermarkTemplateText("Add"));
-        m_createWatermarkTemplateModal->setRejectText(watermarkTemplateText("Cancel"));
+        m_createWatermarkTemplateModal->setWindowTitle(watermarkTemplateText("添加模板"));
+        m_createWatermarkTemplateModal->setAcceptText(watermarkTemplateText("添加"));
+        m_createWatermarkTemplateModal->setRejectText(watermarkTemplateText("取消"));
     }
     if (m_createWatermarkTemplateNameItem != nullptr) {
-        m_createWatermarkTemplateNameItem->setLabel(watermarkTemplateText("Template name"));
+        m_createWatermarkTemplateNameItem->setLabel(watermarkTemplateText("模板名称"));
         m_createWatermarkTemplateNameItem->setRequiredMessage(
-            watermarkTemplateText("Please enter a template name"));
+            watermarkTemplateText("请输入模板名称"));
         if (m_createWatermarkTemplateNameItem->validateStatus() ==
             adqt::widgets::AdFormItem::ValidateStatus::Error) {
             m_createWatermarkTemplateNameItem->validate();
         }
     }
     if (m_createWatermarkTemplateValueItem != nullptr) {
-        m_createWatermarkTemplateValueItem->setLabel(watermarkTemplateText("Template value"));
+        m_createWatermarkTemplateValueItem->setLabel(watermarkTemplateText("模板值"));
         m_createWatermarkTemplateValueItem->setRequiredMessage(
-            watermarkTemplateText("Please enter a template value"));
+            watermarkTemplateText("请输入模板值"));
         if (m_createWatermarkTemplateValueItem->validateStatus() ==
             adqt::widgets::AdFormItem::ValidateStatus::Error) {
             m_createWatermarkTemplateValueItem->validate();
@@ -7883,16 +7673,15 @@ void ScreenshotToolPaletteStyleControls::retranslateWatermarkTemplateUi() {
     }
     if (m_createWatermarkTemplateAlert != nullptr) {
         m_createWatermarkTemplateAlert->setText(watermarkTemplateText(
-            "{text} represents the current watermark text; timestamp formats such as "
-            "{YYYY-MM-DD_HH-mm-ss} are supported"));
+            "{text} 表示当前水印文本；支持 {YYYY-MM-DD_HH-mm-ss} 等时间戳格式"));
     }
     if (m_deleteWatermarkTemplateModal != nullptr) {
-        m_deleteWatermarkTemplateModal->setWindowTitle(watermarkTemplateText("Delete template"));
+        m_deleteWatermarkTemplateModal->setWindowTitle(watermarkTemplateText("删除模板"));
         m_deleteWatermarkTemplateModal->setText(
-            watermarkTemplateText("Delete template \"%1\"? This action cannot be undone")
+            watermarkTemplateText("删除模板“%1”？此操作无法撤销")
                 .arg(m_deleteWatermarkTemplateName));
-        m_deleteWatermarkTemplateModal->setAcceptText(watermarkTemplateText("Delete"));
-        m_deleteWatermarkTemplateModal->setRejectText(watermarkTemplateText("Cancel"));
+        m_deleteWatermarkTemplateModal->setAcceptText(watermarkTemplateText("删除"));
+        m_deleteWatermarkTemplateModal->setRejectText(watermarkTemplateText("取消"));
     }
 }
 

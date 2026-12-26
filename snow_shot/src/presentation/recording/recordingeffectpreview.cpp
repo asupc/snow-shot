@@ -90,9 +90,9 @@ class RecordingStatusPrompt final : public QWidget {
     void refresh() {
         m_text = snow_shot::presentation::recordingFormatLabel(m_format);
         setAccessibleName(
-            tr("Format: %1; %2; %3")
-                .arg(m_text, m_microphone ? tr("Microphone enabled") : tr("Microphone disabled"),
-                     m_systemAudio ? tr("System audio enabled") : tr("System audio disabled")));
+            QStringLiteral("格式：%1；%2；%3")
+                .arg(m_text, m_microphone ? QStringLiteral("麦克风已开启") : QStringLiteral("麦克风已关闭"),
+                     m_systemAudio ? QStringLiteral("系统音频已开启") : QStringLiteral("系统音频已关闭")));
         updateLayout();
         update();
     }

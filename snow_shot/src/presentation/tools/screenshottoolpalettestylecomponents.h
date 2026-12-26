@@ -59,7 +59,7 @@ enum class ScreenshotToolPaletteColorPresetSource { Fixed, Stroke, Fill, Highlig
 
 class ScreenshotToolPaletteColorPresets final {
   public:
-    using Tooltip = std::function<ScreenshotToolPaletteTranslationText(const QColor&)>;
+    using Tooltip = std::function<QString(const QColor&)>;
     ~ScreenshotToolPaletteColorPresets();
     void build(QBoxLayout* layout, QWidget* parent, QObject* receiver,
                const QVector<QColor>& colors, const Tooltip& tooltip, const QColor& initialColor,
@@ -162,7 +162,7 @@ struct ScreenshotToolPaletteColorEditorConfig {
     QVector<QColor> presetValues;
     ScreenshotToolPaletteColorPresetSource presetSource =
         ScreenshotToolPaletteColorPresetSource::Fixed;
-    std::function<ScreenshotToolPaletteTranslationText(const QColor& color)> presetTooltip;
+    std::function<QString(const QColor& color)> presetTooltip;
     bool alphaEnabled = true;
     bool observePopup = false;
     std::function<void(SnowCanvasStrokeRenderingStyle)> setRenderingStyle;
@@ -216,8 +216,8 @@ struct ScreenshotToolPaletteStrokeEditorConfig {
     QVector<QColor> colorValues;
     ScreenshotToolPaletteColorPresetSource presetSource =
         ScreenshotToolPaletteColorPresetSource::Fixed;
-    std::function<ScreenshotToolPaletteTranslationText(const QColor& color)> colorTooltip;
-    std::function<ScreenshotToolPaletteTranslationText(SnowCanvasStrokeStyle style)> styleTooltip;
+    std::function<QString(const QColor& color)> colorTooltip;
+    std::function<QString(SnowCanvasStrokeStyle style)> styleTooltip;
     bool renderingStylesEnabled = false;
     SnowCanvasStrokeRenderingStyle initialRenderingStyle =
         SnowCanvasStrokeRenderingStyle::Architect;
@@ -277,8 +277,8 @@ struct ScreenshotToolPaletteFillEditorConfig {
     QVector<QColor> colorValues;
     ScreenshotToolPaletteColorPresetSource presetSource =
         ScreenshotToolPaletteColorPresetSource::Fixed;
-    std::function<ScreenshotToolPaletteTranslationText(const QColor& color)> colorTooltip;
-    std::function<ScreenshotToolPaletteTranslationText(SnowCanvasFillStyle style)> styleTooltip;
+    std::function<QString(const QColor& color)> colorTooltip;
+    std::function<QString(SnowCanvasFillStyle style)> styleTooltip;
     bool observePopup = false;
 };
 
@@ -325,7 +325,7 @@ struct ScreenshotToolPaletteNumericPresetEditorConfig {
     QString summaryObjectName;
     QString suffix;
     QVector<double> values;
-    std::function<ScreenshotToolPaletteTranslationText(int index, double value)> presetTooltip;
+    std::function<QString(int index, double value)> presetTooltip;
     std::function<QString(double value)> presetObjectName;
     std::function<adqt::icons::IconRef(int index)> presetIcon;
     bool strokePreview = false;
@@ -377,7 +377,7 @@ struct ScreenshotToolPaletteWidthColorEditorConfig {
     QVector<QColor> colorValues;
     ScreenshotToolPaletteColorPresetSource presetSource =
         ScreenshotToolPaletteColorPresetSource::Fixed;
-    std::function<ScreenshotToolPaletteTranslationText(const QColor& color)> colorTooltip;
+    std::function<QString(const QColor& color)> colorTooltip;
     bool observePopup = false;
 };
 
@@ -431,7 +431,7 @@ struct ScreenshotToolPaletteFontEditorConfig {
 
     QString summaryObjectName;
     QVector<double> sizeValues;
-    std::function<ScreenshotToolPaletteTranslationText(int index, double value)> presetTooltip;
+    std::function<QString(int index, double value)> presetTooltip;
     bool observePopup = false;
 };
 
@@ -473,7 +473,7 @@ class ScreenshotToolPaletteFontEditor final : public ScreenshotToolPaletteStyleE
 
 struct ScreenshotToolPaletteIconOption {
     int value = 0;
-    ScreenshotToolPaletteTranslationText tooltip;
+    QString tooltip;
     adqt::icons::IconRef icon;
 };
 

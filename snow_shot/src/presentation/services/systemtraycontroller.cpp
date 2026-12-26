@@ -8,7 +8,6 @@
 #include "snow_shot/presentation/mainwindowskincontroller.h"
 #include "snow_shot/storage/applicationstorage.h"
 
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingscatalog.h"
 
 #include "snow_shot/presentation/components/icons/snowshoticons.h"
@@ -449,8 +448,6 @@ class SystemTrayController::Impl {
         QObject::connect(trayIcon, &QSystemTrayIcon::messageClicked, &q,
                          [this]() { activateMessage(lastBalloonKind, lastBalloonFilePath); });
 #endif
-        QObject::connect(&LanguageManager::instance(), &LanguageManager::languageChanged, &q,
-                         [this](const QString&, const QLocale&) { retranslateUi(); });
         QObject::connect(&shortcuts::ShortcutDisplayService::instance(),
                          &shortcuts::ShortcutDisplayService::displayChanged, &q,
                          [this]() { retranslateUi(); });
@@ -701,7 +698,7 @@ void SystemTrayController::hide() {
 }
 
 void SystemTrayController::showCaptureMessage(const QString& message, bool warning) {
-    m_impl->showBalloon(tr("Capture"), message,
+    m_impl->showBalloon(QStringLiteral("捕获"), message,
                         warning ? QSystemTrayIcon::Warning : QSystemTrayIcon::Critical,
                         BalloonKind::Capture);
 }
@@ -714,7 +711,7 @@ void SystemTrayController::showRecordingExportMessage(const QString& path) {
     if (path.isEmpty())
         return;
     const QString absolutePath = QFileInfo(path).absoluteFilePath();
-    m_impl->showBalloon(tr("Video export completed"), QDir::toNativeSeparators(absolutePath),
+    m_impl->showBalloon(QStringLiteral("视频导出完成"), QDir::toNativeSeparators(absolutePath),
                         QSystemTrayIcon::Information, BalloonKind::RecordingExport, absolutePath);
 }
 

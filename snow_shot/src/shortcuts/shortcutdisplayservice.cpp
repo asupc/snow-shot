@@ -269,7 +269,7 @@ QString ShortcutDisplayService::text(const ShortcutBinding& binding, ShortcutPol
     const ShortcutIdentity identity = effectiveIdentity(canonical, policy);
     if (identity.key == Qt::Key_unknown) {
         if (purpose == Purpose::Settings)
-            return QCoreApplication::translate("ShortcutDisplayService", "%1 (unavailable)")
+            return QStringLiteral("%1（不可用）")
                 .arg(canonical.portableText);
         return {};
     }
@@ -277,7 +277,7 @@ QString ShortcutDisplayService::text(const ShortcutBinding& binding, ShortcutPol
     if (policy == ShortcutPolicy::Application && identity.physicalKey &&
         keyboard::keyForCode(*identity.physicalKey) == Qt::Key_Return) {
         return modifierText(identity.modifiers) +
-               QCoreApplication::translate("ShortcutDisplayService", "Enter");
+               QStringLiteral("Enter");
     }
     if (canonical.portableText == QStringLiteral("Shift")) {
         return modifierText(Qt::ShiftModifier);
@@ -318,7 +318,7 @@ QString ShortcutDisplayService::text(const ShortcutBinding& binding, ShortcutPol
     }
 #endif
     if (position == Qt::Key_Return || position == Qt::Key_Enter) {
-        key = QCoreApplication::translate("ShortcutDisplayService", "Enter");
+        key = QStringLiteral("Enter");
         if (keypad)
             key.prepend(QStringLiteral("Num+"));
     } else if (key.isEmpty()) {

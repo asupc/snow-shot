@@ -85,11 +85,10 @@ const QVector<double>& watermarkFontSizes() {
     return values;
 }
 
-ScreenshotToolPaletteTranslationText sizePresetTooltip(const char* pattern, int index,
-                                                       double value) {
-    return ScreenshotToolPaletteTranslationText(pattern)
+QString sizePresetTooltip(const char* pattern, int index, double value) {
+    return QString::fromUtf8(pattern)
         .arg(sizePresetLabels().value(index))
-        .arg(value, 0, 'g', 3);
+        .arg(QString::number(value, 'g', 3));
 }
 
 } // namespace snow_shot::presentation::style_presets

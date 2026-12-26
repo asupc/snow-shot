@@ -8,7 +8,7 @@
 namespace snow_shot::platform::macos {
 namespace {
 QString text(const char* source) {
-    return QCoreApplication::translate("LoginItemService", source);
+    return QString::fromUtf8(source);
 }
 } // namespace
 LoginItemService::LoginItemService(LoginItemOperations operations, QObject* parent)
@@ -38,17 +38,14 @@ QString LoginItemService::hint() const {
     if (!m_snapshot.error.isEmpty())
         return m_snapshot.error;
     if (m_snapshot.status == LoginItemStatus::ApprovalRequired)
-        return text(QT_TRANSLATE_NOOP(
-            "LoginItemService",
-            "Approval required. Allow Snow Shot in System Settings > General > Login Items"));
+        return text("需要批准。请在“系统设置 > 通用 > 登录项”中允许 Snow Shot");
     return {};
 }
 LoginItemResult LoginItemService::setEnabled(bool enabled, Completion completion) {
     Q_ASSERT(QThread::currentThread() == thread());
     if (m_pending) {
         LoginItemResult result{
-            false, text(QT_TRANSLATE_NOOP("LoginItemService",
-                                          "A launch-at-login change is already in progress"))};
+            false, text("正在更改登录时启动设置")};
         return result;
     }
     auto promise = std::make_shared<std::promise<LoginItemResult>>();
@@ -101,9 +98,7 @@ void LoginItemService::start() {
             const bool available = outcome->snapshot.status != LoginItemStatus::Unavailable;
             if (outcome->result.success && (!available || enabled != outcome->snapshot.requested()))
                 outcome->result = {
-                    false, text(QT_TRANSLATE_NOOP("LoginItemService",
-                                                  "macOS did not apply the launch-at-login change. "
-                                                  "Check Login Items in System Settings"))};
+                    false, text("macOS 未应用登录时启动更改。请检查“系统设置”中的“登录项”")};
             outcome->savePreference = available;
         });
     connect(worker, &QThread::finished, worker, &QObject::deleteLater);
@@ -122,9 +117,7 @@ void LoginItemService::start() {
                         if (!outcome->result.error.isEmpty())
                             outcome->result.error += QLatin1Char('\n');
                         outcome->result.success = false;
-                        outcome->result.error += text(QT_TRANSLATE_NOOP(
-                            "LoginItemService", "Could not save the launch-at-login preference. "
-                                                "The displayed macOS status is still current"));
+                        outcome->result.error += text("无法保存登录时启动偏好设置。显示的 macOS 状态仍为当前状态");
                     }
                 }
                 m_running = false;

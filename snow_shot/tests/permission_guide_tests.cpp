@@ -12,7 +12,6 @@
 #include <QPointer>
 #include <QTemporaryDir>
 #include <QStyleHints>
-#include <QTranslator>
 #include <cstdlib>
 #include <iostream>
 
@@ -211,7 +210,7 @@ void lifecycle(const PermissionGuideApplication& app) {
     require(widget->isVisible(),
             "irrelevant native panels do not prevent bounded geometry fallback");
     auto* label = widget->findChild<QLabel*>(QStringLiteral("permissionGuideInstruction"));
-    require(label->text().contains(QStringLiteral("in System Settings")),
+    require(label->text().contains(QStringLiteral("拖到系统设置的权限列表中")),
             "fallback uses accurate wording");
     native->value.statuses[3] = S::NotDetermined;
     service.refresh();
@@ -293,20 +292,21 @@ void payloadAndCopy(const PermissionGuideApplication& app) {
     widget.setPermission(P::Microphone, S::Denied, false, false);
     require(!widget.createDragMimeData(), "microphone is never draggable");
     auto* instruction = widget.findChild<QLabel*>(QStringLiteral("permissionGuideInstruction"));
-    require(instruction->text().contains(QStringLiteral("Turn on microphone")),
+    require(instruction->text().contains(QStringLiteral("在系统设置中开启")) &&
+                instruction->text().contains(app.name),
             "denied microphone guidance");
     widget.setPermission(P::Microphone, S::Error, false, false);
-    require(instruction->text().contains(QStringLiteral("unavailable")),
+    require(instruction->text().contains(QStringLiteral("麦克风访问不可用")),
             "missing microphone metadata guidance");
     widget.setPermission(P::Accessibility, S::Restricted, false, false);
     require(!widget.createDragMimeData() &&
-                instruction->text().contains(QStringLiteral("administrator")),
+                instruction->text().contains(QStringLiteral("管理员")),
             "restricted access cannot be fixed by dragging");
     PermissionGuideWidget unbundled({QStringLiteral("Snow Shot"), {}, {}});
     require(!unbundled.createDragMimeData(), "unbundled executable cannot be dragged");
     require(unbundled.findChild<QLabel*>(QStringLiteral("permissionGuideInstruction"))
                 ->text()
-                .contains(QStringLiteral("installed application")),
+                .contains(QStringLiteral("已安装的应用")),
             "unbundled executable explains remedy");
     widget.setPermission(P::Accessibility, S::Missing, false, false);
     require(widget.heightForGuideWidth(350) >= widget.heightForGuideWidth(500),
@@ -364,23 +364,12 @@ void translationsAndAppearance(const PermissionGuideApplication& app) {
     widget.resize(479, widget.heightForGuideWidth(479));
     widget.show();
     const auto* label = widget.findChild<QLabel*>(QStringLiteral("permissionGuideInstruction"));
-    const QString english = label->text();
-    for (const auto& locale : {QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        QTranslator translator;
-        require(translator.load(QStringLiteral(":/i18n/snow_shot_%1.qm").arg(locale)),
-                "load complete guide catalog");
-        QApplication::installTranslator(&translator);
-        flush();
-        require(label->text() != english && label->text().contains(app.name),
-                "visible guide retranslates and preserves app name");
-        widget.resize(479, widget.heightForGuideWidth(479));
-        flush();
-        require(label->height() >= label->heightForWidth(label->width()),
-                "translated guidance is not clipped");
-        QApplication::removeTranslator(&translator);
-        flush();
-        require(label->text() == english, "language change restores English");
-    }
+    require(label != nullptr && label->text().contains(app.name),
+            "guide instruction preserves app name");
+    widget.resize(479, widget.heightForGuideWidth(479));
+    flush();
+    require(label->height() >= label->heightForWidth(label->width()),
+            "guidance is not clipped");
     widget.setColorScheme(Qt::ColorScheme::Dark);
     flush();
     require(widget.grab().toImage().pixelColor(20, 5).lightness() < 128,
@@ -395,24 +384,14 @@ void render(const PermissionGuideApplication& app) {
         QGuiApplication::styleHints()->setColorScheme(scheme);
         const QString appearance =
             scheme == Qt::ColorScheme::Dark ? QStringLiteral("dark") : QStringLiteral("light");
-        for (const auto& locale :
-             {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-            QTranslator translator;
-            if (locale != QStringLiteral("en_US")) {
-                require(translator.load(QStringLiteral(":/i18n/snow_shot_%1.qm").arg(locale)),
-                        "load translations");
-                QApplication::installTranslator(&translator);
-            }
-            PermissionGuideWidget widget(app);
-            widget.setColorScheme(scheme);
-            widget.resize(479, widget.heightForGuideWidth(479));
-            widget.show();
-            flush();
-            require(widget.grab().save(
-                        QStringLiteral("build/permission-guide-%1-%2.png").arg(locale, appearance)),
-                    "save render");
-            QApplication::removeTranslator(&translator);
-        }
+        PermissionGuideWidget widget(app);
+        widget.setColorScheme(scheme);
+        widget.resize(479, widget.heightForGuideWidth(479));
+        widget.show();
+        flush();
+        require(widget.grab().save(
+                    QStringLiteral("build/permission-guide-zh_CN-%1.png").arg(appearance)),
+                "save render");
     }
     QGuiApplication::styleHints()->unsetColorScheme();
 }

@@ -45,7 +45,6 @@
 #include <QLayout>
 #include <QHBoxLayout>
 #include <QTemporaryDir>
-#include <QTranslator>
 #include <QWindow>
 
 #include <algorithm>
@@ -106,52 +105,8 @@ class WindowBlockObserver final : public QObject {
 };
 
 settings::TranslatableText text(const char* source) {
-    return {"StorageStatusWidgetTests", source};
+    return {source};
 }
-
-class ToolbarEditorTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-
-    QString translate(const char* context, const char* sourceText, const char*,
-                      int) const override {
-        const QString translationContext = QString::fromLatin1(context);
-        const QString source = QString::fromUtf8(sourceText);
-        if (translationContext == QStringLiteral("RecordingToolbarEditorSettingsWidget"))
-            return QStringLiteral("Translated: ") + source;
-        if (translationContext == QStringLiteral("DrawingToolbarEditorSettingsWidget")) {
-            if (source == QStringLiteral("Select elements")) {
-                return QStringLiteral("Translated select elements");
-            }
-            if (source == QStringLiteral("Separator component")) {
-                return QStringLiteral("Translated separator");
-            }
-            if (source == QStringLiteral("Shape")) {
-                return QStringLiteral("Translated drawing shape");
-            }
-            if (source == QStringLiteral("Annotation toolbar preview")) {
-                return QStringLiteral("Translated drawing preview");
-            }
-        }
-        if (translationContext == QStringLiteral("ScreenshotToolbarEditorSettingsWidget")) {
-            if (source == QStringLiteral("Cancel screenshot")) {
-                return QStringLiteral("Translated cancel screenshot");
-            }
-            if (source == QStringLiteral("Copy to clipboard")) {
-                return QStringLiteral("Translated copy to clipboard");
-            }
-            if (source == QStringLiteral("Barcode recognition")) {
-                return QStringLiteral("Translated barcode recognition");
-            }
-            if (source == QStringLiteral("Screenshot toolbar preview")) {
-                return QStringLiteral("Translated screenshot preview");
-            }
-        }
-        return {};
-    }
-};
 
 class FakeSettingsBackend final : public settings::SettingsBackend {
   public:
@@ -363,7 +318,7 @@ void widgetUsesDescriptionsTitleAndThemeSpacing() {
 
     QLabel* title = descriptions->findChild<QLabel*>(QStringLiteral("adDescriptionsTitle"));
     require(title != nullptr, "the overall title must be rendered by the descriptions component");
-    require(title->text() == QStringLiteral("App storage usage"),
+    require(title->text() == QStringLiteral("应用存储用量"),
             "the descriptions title must say App storage usage");
     QAbstractButton* refresh =
         widget.findChild<QAbstractButton*>(QStringLiteral("settings-storage-status-refresh"));
@@ -384,7 +339,7 @@ void widgetUsesDescriptionsTitleAndThemeSpacing() {
     QLabel* totalLabel = nullptr;
     const QList<QLabel*> labels = descriptions->findChildren<QLabel*>();
     for (QLabel* label : labels) {
-        if (label->text() == QStringLiteral("Total app storage")) {
+        if (label->text() == QStringLiteral("应用总存储")) {
             totalLabel = label;
             break;
         }
@@ -428,8 +383,8 @@ void widgetRendersAppUsageBreakdown() {
     require(other->text() == QStringLiteral("1.00 MiB"), "other usage must be formatted");
     require(location->text() == QStringLiteral("C:/storage-status-widget-tests"),
             "storage location must be rendered");
-    require(mode->text() == QStringLiteral("Application data"), "storage mode must be rendered");
-    require(error->text() == QStringLiteral("None"), "a clean status must show no error");
+    require(mode->text() == QStringLiteral("应用数据"), "storage mode must be rendered");
+    require(error->text() == QStringLiteral("无"), "a clean status must show no error");
 }
 
 void widgetShowsScanningStateAndForwardsRefresh() {
@@ -459,7 +414,7 @@ void widgetShowsScanningStateAndForwardsRefresh() {
     scanning.appUsage.scanning = true;
     backend.publish(std::move(scanning));
     flushEvents();
-    require(total->text() == QStringLiteral("Scanning…"),
+    require(total->text() == QStringLiteral("正在扫描…"),
             "a scanning status must replace the total usage");
     require(!refresh->isEnabled(), "the refresh button must be disabled while scanning");
 
@@ -470,7 +425,7 @@ void widgetShowsScanningStateAndForwardsRefresh() {
     flushEvents();
     require(!refresh->isEnabled(),
             "the refresh button must be disabled while a cache clear is running");
-    require(total->text() != QStringLiteral("Scanning…"),
+    require(total->text() != QStringLiteral("正在扫描…"),
             "a settled status must restore the total usage");
 }
 
@@ -511,20 +466,15 @@ void toolbarEditorsUseSeparateDefinitionsAndRetranslate() {
     require(barcode->property("screenshotToolbarMainButton").toBool(),
             "the default screenshot preview exposes Barcode as its recognition action");
 
-    ToolbarEditorTranslator translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "the toolbar editor test translator must install");
     QEvent drawingLanguageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(drawingEditor.get(), &drawingLanguageChange);
     QEvent screenshotLanguageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(screenshotEditor.get(), &screenshotLanguageChange);
-    require(shape->accessibleName() == QStringLiteral("Translated drawing shape") &&
-                barcode->accessibleName() == QStringLiteral("Translated barcode recognition") &&
-                drawingPreview->accessibleName() == QStringLiteral("Translated drawing preview") &&
-                screenshotPreview->accessibleName() ==
-                    QStringLiteral("Translated screenshot preview"),
+    require(shape->accessibleName() == QStringLiteral("图形") &&
+                barcode->accessibleName() == QStringLiteral("条码识别") &&
+                drawingPreview->accessibleName() == QStringLiteral("标注工具栏预览") &&
+                screenshotPreview->accessibleName() == QStringLiteral("截图工具栏预览"),
             "LanguageChange must refresh labels and accessibility text in both toolbar editors");
-    QCoreApplication::removeTranslator(&translator);
 }
 
 void drawingToolbarSeparatorCanMoveAndHideByDrop() {
@@ -558,10 +508,10 @@ void drawingToolbarSeparatorCanMoveAndHideByDrop() {
         editor->findChild<QWidget*>(QStringLiteral("settings-drawing-toolbar-hidden-zone"));
     require(separator != nullptr && selectSeparator != nullptr && select != nullptr &&
                 undo != nullptr && redo != nullptr && surface != nullptr && hidden != nullptr &&
-                separator->accessibleName() == QStringLiteral("Separator component") &&
-                selectSeparator->accessibleName() == QStringLiteral("Separator component") &&
+                separator->accessibleName() == QStringLiteral("分隔组件") &&
+                selectSeparator->accessibleName() == QStringLiteral("分隔组件") &&
                 selectSeparator->text() == separator->text() &&
-                select->accessibleName() == QStringLiteral("Select elements"),
+                select->accessibleName() == QStringLiteral("选择元素"),
             "drawing editor must expose Select, both separators and both history actions");
 
     const auto drop = [](QWidget* target, const QString& itemId, const QPoint& point) {
@@ -590,16 +540,12 @@ void drawingToolbarSeparatorCanMoveAndHideByDrop() {
         require(backend.toolbarLayout(kind).positions.constFirst() == QStringList{id},
                 "restoring Select and its separator must preserve the drop position");
     }
-    ToolbarEditorTranslator translator;
-    QCoreApplication::installTranslator(&translator);
     QEvent languageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(editor.get(), &languageChange);
-    require(select->accessibleName() == QStringLiteral("Translated select elements") &&
-                selectSeparator->accessibleName() == QStringLiteral("Translated separator") &&
-                separator->accessibleName() == QStringLiteral("Translated separator"),
+    require(select->accessibleName() == QStringLiteral("选择元素") &&
+                selectSeparator->accessibleName() == QStringLiteral("分隔组件") &&
+                separator->accessibleName() == QStringLiteral("分隔组件"),
             "Select and both separator labels must refresh on LanguageChange");
-    QCoreApplication::removeTranslator(&translator);
-    QCoreApplication::sendEvent(editor.get(), &languageChange);
     require(drop(surface, QStringLiteral("separator"), QPoint(1, surface->height() - 1)),
             "separator drop into the toolbar must be accepted");
     flushEvents();
@@ -717,19 +663,16 @@ void screenshotToolbarResultToolsCanMoveAndHideByDrop() {
                             }),
                 "result actions must stack while separators keep their own positions");
     }
-    ToolbarEditorTranslator translator;
-    require(QCoreApplication::installTranslator(&translator), "install result tool translations");
     QEvent languageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(editor.get(), &languageChange);
-    for (const auto& item : {std::pair{"separator", "Translated separator"},
-                             std::pair{"cancel", "Translated cancel screenshot"},
-                             std::pair{"copy", "Translated copy to clipboard"}}) {
+    for (const auto& item : {std::pair{QStringLiteral("separator"), QStringLiteral("分隔组件")},
+                             std::pair{QStringLiteral("cancel"), QStringLiteral("取消截图")},
+                             std::pair{QStringLiteral("copy"), QStringLiteral("复制到剪贴板")}}) {
         auto* button = editor->findChild<QAbstractButton*>(
-            QStringLiteral("settings-screenshot-toolbar-item-%1").arg(QLatin1String(item.first)));
-        require(button && button->accessibleName() == QLatin1String(item.second),
+            QStringLiteral("settings-screenshot-toolbar-item-%1").arg(item.first));
+        require(button && button->accessibleName() == item.second,
                 "result tool labels must refresh on LanguageChange");
     }
-    QCoreApplication::removeTranslator(&translator);
     require(settingsStore.setLayout(kind, original), "restore the screenshot action layout");
 }
 
@@ -756,11 +699,10 @@ void recordingToolbarToolsCanMoveStackHideAndReset() {
         editor->findChild<QWidget*>(QStringLiteral("settings-recording-toolbar-hidden-zone"));
     auto* guidance =
         editor->findChild<QLabel*>(QStringLiteral("settings-recording-toolbar-instruction"));
-    require(
-        surface != nullptr && hidden != nullptr && guidance != nullptr &&
-            surface->accessibleName() == QStringLiteral("Recording toolbar preview") &&
-            guidance->text().contains(QStringLiteral("Recording duration and separator component")),
-        "recording editor must explain its two standalone controls");
+    require(surface != nullptr && hidden != nullptr && guidance != nullptr &&
+                surface->accessibleName() == QStringLiteral("录制工具栏预览") &&
+                guidance->text().contains(QStringLiteral("录制时长和分隔组件各自占据独立位置")),
+            "recording editor must explain its two standalone controls");
     const auto buttonFor = [&editor](const QString& id) {
         auto* button = editor->findChild<QAbstractButton*>(
             QStringLiteral("settings-recording-toolbar-item-%1").arg(id));
@@ -840,20 +782,14 @@ void recordingToolbarToolsCanMoveStackHideAndReset() {
             !positionFor(QStringLiteral("start-stop")).contains(QStringLiteral("pause-resume")) &&
             !positionFor(QStringLiteral("microphone")).contains(QStringLiteral("system-audio")),
         "normalization splits stacks around duration and separator before rendering");
-    ToolbarEditorTranslator translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "install recording editor translations");
     QEvent languageChange(QEvent::LanguageChange);
     QCoreApplication::sendEvent(editor.get(), &languageChange);
     require(buttonFor(QStringLiteral("start-stop"))->accessibleName() ==
-                    QStringLiteral("Translated: Start / stop recording") &&
-                buttonFor(QStringLiteral("copy"))->toolTip() ==
-                    QStringLiteral("Translated: Copy recording") &&
-                surface->accessibleName() ==
-                    QStringLiteral("Translated: Recording toolbar preview") &&
-                guidance->text().startsWith(QStringLiteral("Translated: ")),
-            "recording editor action labels, preview and guidance retranslate on LanguageChange");
-    QCoreApplication::removeTranslator(&translator);
+                    QStringLiteral("开始 / 停止录制") &&
+                buttonFor(QStringLiteral("copy"))->toolTip() == QStringLiteral("复制录制内容") &&
+                surface->accessibleName() == QStringLiteral("录制工具栏预览") &&
+                guidance->text().contains(QStringLiteral("录制时长和分隔组件各自占据独立位置")),
+            "recording editor action labels, preview and guidance refresh on LanguageChange");
     const auto screenshot =
         backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::ActionTools);
     const auto drawing = backend.toolbarLayout(storage::ScreenshotToolbarLayoutKind::DrawingTools);
@@ -872,19 +808,6 @@ void recordingToolbarToolsCanMoveStackHideAndReset() {
         "recording category reset restores its preview and preserves unrelated toolbar layouts");
     require(settingsStore.setLayout(kind, original), "restore recording toolbar layout");
 }
-
-class LogExportTranslator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) == "SettingsCatalog") {
-            if (QByteArray(source) == "Export logs")
-                return QStringLiteral("Translated export logs");
-            if (QByteArray(source) == "Copy")
-                return QStringLiteral("Translated copy");
-        }
-        return {};
-    }
-};
 
 void diagnosticsStateAndExportRow() {
     const auto registry = storageStatusRegistry();
@@ -924,7 +847,7 @@ void diagnosticsStateAndExportRow() {
     require(!page.findChild<adqt::widgets::AdButton*>(
                 QStringLiteral("settings-control-storage-clear-thumbnails")),
             "retired thumbnail cache cleanup stays absent from the settings page");
-    require(copy && clear && copy->text() == QStringLiteral("Copy") && !copy->isEnabled() &&
+    require(copy && clear && copy->text() == QStringLiteral("复制") && !copy->isEnabled() &&
                 copy->busy(),
             "standard export row has a Copy button and blocks repeat activation during export");
     require(copy->mapTo(&page, QPoint()).y() < clear->mapTo(&page, QPoint()).y() &&
@@ -943,18 +866,12 @@ void diagnosticsStateAndExportRow() {
     const auto notifications = page.findChildren<adqt::widgets::AdMessageHandle*>();
     require(std::any_of(notifications.cbegin(), notifications.cend(),
                         [](const auto* message) {
-                            return message->content() ==
-                                   QStringLiteral("Logs archive copied to the clipboard");
+                            return message->content() == QStringLiteral("日志压缩包已复制到剪贴板");
                         }),
             "async completion uses the standard success notification");
-    LogExportTranslator translator;
-    require(QCoreApplication::installTranslator(&translator), "export translator installs");
-    QEvent language(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(&page, &language);
-    require(copy->text() == QStringLiteral("Translated copy") &&
-                copy->accessibleName() == QStringLiteral("Translated export logs"),
-            "export action label and accessible name retranslate on language changes");
-    QCoreApplication::removeTranslator(&translator);
+    require(copy->text() == QStringLiteral("复制") &&
+                copy->accessibleName() == QStringLiteral("导出日志"),
+            "export action label and accessible name use Chinese copy");
 }
 void copyPublishesStableFileAndPreservesClipboardOnFailure() {
     QTemporaryDir directory;
@@ -1034,16 +951,6 @@ void copyPublishesStableFileAndPreservesClipboardOnFailure() {
     QApplication::clipboard()->clear();
 }
 
-class StorageDirectoryTranslator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* sourceText, const char*,
-                      int) const override {
-        if (QString::fromLatin1(context) == QStringLiteral("StorageStatusSettingsWidget"))
-            return QStringLiteral("Translated: ") + QString::fromUtf8(sourceText);
-        return {};
-    }
-};
-
 void restoreDefaultDirectory() {
 #ifdef Q_OS_WIN
     using namespace adqt::widgets;
@@ -1078,8 +985,7 @@ void restoreDefaultDirectory() {
     auto* path = body->findChild<AdLineEdit*>(QStringLiteral("storage-directory-input"));
     auto* migrate = body->findChild<AdSwitch*>(QStringLiteral("storage-directory-migrate"));
     require(restore && restore->isVisible() && restore->isEnabled() &&
-                restore->text() == u"Restore default directory" &&
-                field->labelAccessoryWidget() == restore,
+                restore->text() == u"恢复默认目录" && field->labelAccessoryWidget() == restore,
             "custom storage offers a restore action next to the path label");
     FieldEvents events;
     observeField(*body, "directory", events);
@@ -1188,7 +1094,7 @@ void directoryDialogLifecycle() {
                 path->fieldGroup()->controlCount() == 2 &&
                 path->fieldGroup()->controlAt(1) == path->browseButton() &&
                 path->browseButton()->text().isEmpty() &&
-                path->browseButtonText() == QStringLiteral("Choose storage directory") &&
+                path->browseButtonText() == QStringLiteral("选择存储目录") &&
                 directoryItem->itemLayout() == AdFormItem::ItemLayout::Vertical &&
                 migrateItem->itemLayout() == AdFormItem::ItemLayout::Vertical &&
                 directoryItem->controlWidget() == path &&
@@ -1281,19 +1187,17 @@ void directoryDialogLifecycle() {
     require(progress && progress->text().contains(QStringLiteral("3/5")) && progress->isVisible(),
             "real progress replaces form");
     require(!field->isVisible(), "form hidden while migrating");
-    StorageDirectoryTranslator translator;
-    QCoreApplication::installTranslator(&translator);
     QEvent language(QEvent::LanguageChange);
     QCoreApplication::sendEvent(&widget, &language);
-    require(progress->text() == QStringLiteral("Translated: Migrating other data — 3/5") &&
-                choose->text() == QStringLiteral("Translated: Choose directory") &&
-                modal->windowTitle() == QStringLiteral("Translated: Storage directory") &&
-                restore->text() == QStringLiteral("Translated: Restore default directory") &&
+    require(progress->text() == QStringLiteral("正在迁移其他数据 — 3/5") &&
+                choose->text() == QStringLiteral("选择目录") &&
+                modal->windowTitle() == QStringLiteral("存储目录") &&
+                restore->text() == QStringLiteral("恢复默认目录") &&
                 restore->accessibleName() == restore->text() &&
-                directoryItem->label() == QStringLiteral("Translated: Storage directory") &&
-                migrateItem->label() == QStringLiteral("Translated: Migrate existing data") &&
-                path->browseButtonText() == QStringLiteral("Translated: Choose storage directory"),
-            "language changes update setting, modal, and live progress");
+                directoryItem->label() == QStringLiteral("存储目录") &&
+                migrateItem->label() == QStringLiteral("迁移现有数据") &&
+                path->browseButtonText() == QStringLiteral("选择存储目录"),
+            "language changes keep setting, modal, and live progress Chinese copy");
     require(directoryEvents.edits == 2 && migrateEvents.edits == 0 &&
                 directoryEvents.commits == 0 && migrateEvents.commits == 0,
             "storage retranslation produces no shared edits or commits during migration");
@@ -1330,9 +1234,8 @@ void directoryDialogLifecycle() {
             "successful storage confirmation commits each changed field exactly once");
     require(!lifetime || !lifetime->isOpen(), "success dismisses modal automatically");
     require(notification && notification->type() == AdMessage::Type::Success &&
-                notification->content() == QStringLiteral("Translated: Storage migration complete"),
-            "completion uses translated Message notification");
-    QCoreApplication::removeTranslator(&translator);
+                notification->content() == QStringLiteral("存储迁移完成"),
+            "completion uses Chinese Message notification");
     choose->click();
     flushEvents();
     modal = widget.findChild<AdModal*>(QStringLiteral("settings-storage-directory-modal"));

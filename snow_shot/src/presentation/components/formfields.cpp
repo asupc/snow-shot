@@ -684,11 +684,11 @@ bool FormField::eventFilter(QObject* watched, QEvent* event) {
 }
 
 QString unregisterActionText() {
-    return QObject::tr("Unbind");
+    return QStringLiteral("解除绑定");
 }
 
 QString unregisterFailureText() {
-    return QObject::tr("Could not remove this binding");
+    return QStringLiteral("无法解除此绑定");
 }
 
 void configureForm(AdForm* form) {

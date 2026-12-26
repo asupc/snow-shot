@@ -198,8 +198,7 @@ class LocalCrashCollector final : public CrashCollector {
         m_contexts.clear();
         m_database = crashpad::CrashReportDatabase::Initialize(nativePath(m_directory));
         if (!m_database || !m_database->GetSettings()->SetUploadsEnabled(false)) {
-            *error = QString::fromUtf8(QT_TRANSLATE_NOOP(
-                "DiagnosticsService", "The local crash database could not be initialized"));
+            *error = QString::fromUtf8("无法初始化本地崩溃数据库");
             return false;
         }
         if (!capture)
@@ -208,9 +207,7 @@ class LocalCrashCollector final : public CrashCollector {
             !snow_diag_start(handler.toUtf8().constData(), m_directory.toUtf8().constData(),
                              session.toUtf8().constData(), SNOW_DIAGNOSTICS_VERSION,
                              SNOW_DIAGNOSTICS_REVISION)) {
-            *error = QString::fromUtf8(QT_TRANSLATE_NOOP(
-                "DiagnosticsService",
-                "The crash collector could not be started. Check the application installation"));
+            *error = QString::fromUtf8("无法启动崩溃收集程序。请检查应用安装");
             return false;
         }
         m_pipe = QString::fromUtf8(snow_diag_pipe());
@@ -219,8 +216,7 @@ class LocalCrashCollector final : public CrashCollector {
         Q_UNUSED(directory);
         Q_UNUSED(handler);
         Q_UNUSED(session);
-        *error = QString::fromUtf8(QT_TRANSLATE_NOOP(
-            "DiagnosticsService", "Crash capture is unavailable on this platform"));
+        *error = QString::fromUtf8("此平台不支持崩溃捕获");
         return false;
 #endif
     }

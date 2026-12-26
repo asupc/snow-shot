@@ -76,7 +76,7 @@ class ApplicationController::Impl {
                     [this]() { return restartAllowed(); },
                     []() { return storage::ApplicationStorage::instance().flushNow().success; });
                 if (!result.success) {
-                    systemTray.showWarningMessage(ApplicationController::tr("Restart failed"),
+                    systemTray.showWarningMessage(QStringLiteral("重启失败"),
                                                   result.error);
                 }
             });
@@ -129,14 +129,12 @@ class ApplicationController::Impl {
         applicationStorage.setDirectoryChangeHooks(
             [this] {
                 if (!inspectAdmission(ApplicationOperation::Relocation).allowed())
-                    return storage::StorageResult::failure(ApplicationController::tr(
-                        "Finish capturing, recording, or exporting before changing storage"));
+                    return storage::StorageResult::failure(QStringLiteral("请先完成截图、录制或导出，再更改存储目录"));
                 auto pause = std::make_unique<DirectoryPause>();
                 acquireApplicationPause(pause->resources, *migrationInput);
                 if (!inspectAdmission(ApplicationOperation::Relocation, OwnedPause::Relocation)
                          .allowed())
-                    return storage::StorageResult::failure(ApplicationController::tr(
-                        "Finish capturing, recording, or exporting before changing storage"));
+                    return storage::StorageResult::failure(QStringLiteral("请先完成截图、录制或导出，再更改存储目录"));
                 migrationPause = std::move(pause);
                 return storage::StorageResult::ok();
             },

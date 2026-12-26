@@ -30,7 +30,7 @@
 
 namespace {
 QString captureFailedMessage() {
-    return QCoreApplication::translate("ScreenshotController", "The screen could not be captured");
+    return QStringLiteral("无法捕获屏幕");
 }
 } // namespace
 
@@ -178,8 +178,7 @@ void ScreenshotCaptureWorkflow::handleInitialSmartSelectionResolved(quint64 sess
 
 void ScreenshotCaptureWorkflow::failCaptureForDisplayChange() {
     ++m_layoutRevision;
-    failCapture(QCoreApplication::translate("ScreenshotController",
-                                            "The display configuration changed during capture"));
+    failCapture(QStringLiteral("截图期间显示器配置发生了变化"));
 }
 
 void ScreenshotCaptureWorkflow::failCapture(const QString& message) {

@@ -4,7 +4,6 @@
 #include "snow_shot/presentation/components/toolbareditorsettingswidget.h"
 #include "snow_shot/presentation/globalshortcutmanager.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsbackend.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 #include "snow_shot/presentation/settings/settingsformfield.h"
@@ -56,7 +55,6 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QtTest/QTest>
-#include <QTranslator>
 
 #include <algorithm>
 #include <cstdlib>
@@ -434,10 +432,7 @@ void settingsRowsHaveOnlySectionSpacing(const settings::SettingsRegistry& regist
         drainEvents();
         verifyRows();
     }
-    auto& languageManager = snow_shot::presentation::LanguageManager::instance();
-    for (const QString& language :
-         {QStringLiteral("zh_CN"), QStringLiteral("zh_TW"), QStringLiteral("en_US")}) {
-        require(languageManager.setLanguage(language), "change the settings row language");
+    {
         drainEvents();
         page.reveal({page.pageId(), {}, {}});
         drainEvents();
@@ -454,22 +449,9 @@ class CountingStyle final : public QProxyStyle {
     }
 };
 
-class TestTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        return qstrcmp(context, "SettingsCatalog") == 0
-                   ? QStringLiteral("Translated: ") + QString::fromUtf8(source)
-                   : QString();
-    }
-};
-
 void variableDescriptionLinks(const settings::SettingsRegistry& registry,
                               settings::SettingsRuntimeSession& session) {
     using adqt::widgets::AdDescriptions;
-    auto& language = snow_shot::presentation::LanguageManager::instance();
     QWidget owner;
     auto* layout = new QVBoxLayout(&owner);
     owner.resize(880, 760);
@@ -522,7 +504,7 @@ void variableDescriptionLinks(const settings::SettingsRegistry& registry,
         auto* description =
             field->viewWidget()->findChild<QLabel*>(QStringLiteral("formFieldDescription"));
         require(description && description->wordWrap() &&
-                    description->text().endsWith(QStringLiteral("Variable description</a>")) &&
+                    description->text().endsWith(QStringLiteral("变量说明</a>")) &&
                     description->textInteractionFlags().testFlag(Qt::LinksAccessibleByKeyboard) &&
                     !field->editor()->accessibleDescription().contains(QStringLiteral("<a")),
                 "help must follow the description and remain accessible without exposing markup");
@@ -553,23 +535,23 @@ void variableDescriptionLinks(const settings::SettingsRegistry& registry,
         };
         require(entries(groups.first()) ==
                     QMap<QString, QString>{
-                        {QStringLiteral("{YYYY-MM-DD}"), QStringLiteral("Date and time")},
-                        {QStringLiteral("{AN}"), QStringLiteral("Application name")},
-                        {QStringLiteral("{WN}"), QStringLiteral("Window name")},
+                        {QStringLiteral("{YYYY-MM-DD}"), QStringLiteral("日期和时间")},
+                        {QStringLiteral("{AN}"), QStringLiteral("应用程序名称")},
+                        {QStringLiteral("{WN}"), QStringLiteral("窗口名称")},
                         {QStringLiteral("{SCREEN}"),
-                         QStringLiteral("Source display (Display-1, Display-2, or Multi)")}},
+                         QStringLiteral("来源显示器（Display-1、Display-2 或 Multi）")}},
                 "each capture variable must be paired with its meaning");
         if (directory) {
             auto* folders = groups.last();
             require(entries(folders) ==
                             QMap<QString, QString>{
-                                {QStringLiteral("{HOME}"), QStringLiteral("Home")},
-                                {QStringLiteral("{DESKTOP}"), QStringLiteral("Desktop")},
-                                {QStringLiteral("{PICTURES}"), QStringLiteral("Pictures")},
-                                {QStringLiteral("{DOCUMENTS}"), QStringLiteral("Documents")},
-                                {QStringLiteral("{VIDEOS}"), QStringLiteral("Videos")},
-                                {QStringLiteral("{DOWNLOADS}"), QStringLiteral("Downloads")}} &&
-                        folders->extra() == QStringLiteral("Path prefix only") &&
+                                {QStringLiteral("{HOME}"), QStringLiteral("主目录")},
+                                {QStringLiteral("{DESKTOP}"), QStringLiteral("桌面")},
+                                {QStringLiteral("{PICTURES}"), QStringLiteral("图片")},
+                                {QStringLiteral("{DOCUMENTS}"), QStringLiteral("文档")},
+                                {QStringLiteral("{VIDEOS}"), QStringLiteral("视频")},
+                                {QStringLiteral("{DOWNLOADS}"), QStringLiteral("下载")}} &&
+                        folders->extra() == QStringLiteral("仅用于路径开头") &&
                         folders->effectiveColumn() == 2,
                     "the system folders group must identify all six path prefixes");
             modal->setPreferredWidth(400);
@@ -592,27 +574,17 @@ void variableDescriptionLinks(const settings::SettingsRegistry& registry,
             owner.resize(originalSize);
             drainEvents();
         }
-        require(language.setLanguage(field == fields.constFirst() ? QStringLiteral("zh_CN")
-                                                                  : QStringLiteral("zh_TW")),
-                "switch open help to Chinese");
         drainEvents();
-        const auto translated = modal->contentWidget()->findChildren<AdDescriptions*>();
-        const QString title =
-            QCoreApplication::translate("SettingsVariableHelp", "Variable description");
-        const QString dateAndTime =
-            QCoreApplication::translate("SettingsVariableHelp", "Date and time");
-        require(
-            title != QStringLiteral("Variable description") && modal->windowTitle() == title &&
-                description->text().contains(title) && translated.size() == groups.size() &&
-                dateAndTime != QStringLiteral("Date and time") &&
-                entries(translated.first()).value(QStringLiteral("{YYYY-MM-DD}")) == dateAndTime,
-            "open help must translate its title, link and meanings while keeping literal tokens");
+        require(modal->windowTitle() == QStringLiteral("变量说明") &&
+                    description->text().contains(QStringLiteral("变量说明")) &&
+                    entries(groups.first()).value(QStringLiteral("{YYYY-MM-DD}")) ==
+                        QStringLiteral("日期和时间"),
+                "open help presents its title, link and meanings while keeping literal tokens");
         const QString snapshot = qEnvironmentVariable("SNOW_VARIABLE_HELP_SNAPSHOT");
         if (field == fields.constFirst() && !snapshot.isEmpty()) {
             auto* panel = owner.findChild<QWidget*>(QStringLiteral("ad-modal-panel"));
             require(panel && panel->grab().save(snapshot), "help modal snapshot must save");
         }
-        require(language.setLanguage(QStringLiteral("en_US")), "restore the settings language");
         drainEvents();
         modal->acceptButton()->click();
         drainEvents();
@@ -673,9 +645,6 @@ void deferredStateAndKeyboard(const settings::SettingsRegistry& registry,
     const bool original = session.state(fieldId).draftValue.toBool();
     require(session.submitDraft(fieldId, !original), "update a deferred field");
     drainEvents();
-    TestTranslator translator;
-    QCoreApplication::installTranslator(&translator);
-    drainEvents();
     auto* shell = page.findChild<QWidget*>(
         QStringLiteral("settings-section-list-screenshots-drawing-settings"));
     require(shell != nullptr && shell->focusPolicy() == Qt::TabFocus,
@@ -687,14 +656,14 @@ void deferredStateAndKeyboard(const settings::SettingsRegistry& registry,
     require(toggle != nullptr && toggle->isChecked() == !original,
             "materialization reads the latest session state");
     require(toggle->accessibleName() == field->definition->title.translated() &&
-                toggle->accessibleName().startsWith(QStringLiteral("Translated: ")),
-            "deferred controls use the current language");
+                !toggle->accessibleName().isEmpty(),
+            "deferred controls use catalog labels");
     require(shell->isAncestorOf(QApplication::focusWidget()),
             "tabbing into a shell transfers focus to a real control");
-    QCoreApplication::removeTranslator(&translator);
+    page.retranslateUi();
     drainEvents();
     require(toggle->accessibleName() == field->definition->title.translated(),
-            "loaded controls still retranslate after a language change");
+            "loaded controls keep their catalog labels after refresh");
     require(session.submitDraft(fieldId, original), "restore the deferred value");
 }
 
@@ -801,11 +770,11 @@ void cursorScenarioSelection(const settings::SettingsRegistry& registry,
     auto* select = page.findChild<adqt::widgets::AdSelect*>(
         settings::generatedObjectName(QStringLiteral("settings-control"), id));
     require(select && select->currentValues().isEmpty() &&
-                select->placeholder() == QStringLiteral("Select scenarios"),
+                select->placeholder() == QStringLiteral("选择场景"),
             "cursor default must show an empty scenario dropdown");
     const auto options = select->options();
-    const QStringList labels{QStringLiteral("Normal screenshot"), QStringLiteral("Current monitor"),
-                             QStringLiteral("Focused window")};
+    const QStringList labels{QStringLiteral("普通截图"), QStringLiteral("当前显示器"),
+                             QStringLiteral("焦点窗口")};
     const QStringList ids{QStringLiteral("normal_screenshot"), QStringLiteral("current_monitor"),
                           QStringLiteral("focused_window")};
     const storage::ScreenshotType types[]{storage::ScreenshotType::Normal,
@@ -856,9 +825,9 @@ void shutterSoundSelection(const settings::SettingsRegistry& registry,
             "only focused-window and current-display capture should default to audible");
     const auto options = select->options();
     require(options.size() == 2 && options[0].value == direct &&
-                options[0].label == QStringLiteral("Focused window and current display") &&
+                options[0].label == QStringLiteral("焦点窗口和当前显示器") &&
                 options[1].value == normal &&
-                options[1].label == QStringLiteral("Normal screenshot"),
+                options[1].label == QStringLiteral("普通截图"),
             "the shutter sound menu must offer the two capture targets in order");
     auto& storage = snow_shot::storage::ApplicationStorage::instance();
     const auto selectAndCheck = [&](const QVariantList& targets) {
@@ -914,24 +883,12 @@ void multiSettingsSelectsSearch(const settings::SettingsRegistry& registry,
         if (field.id == QStringLiteral("screenshot.shutter-sound-notification")) {
             select->setCurrentValues({});
             require(select->currentValues().isEmpty() &&
-                        select->placeholder() == QStringLiteral("Select scenarios"),
+                        select->placeholder() == QStringLiteral("选择场景"),
                     "empty shutter sound selection displays its scenario placeholder");
-            auto& languages = snow_shot::presentation::LanguageManager::instance();
-            const QMap<QString, QString> placeholders{
-                {QStringLiteral("zh_CN"), QStringLiteral("选择场景")},
-                {QStringLiteral("zh_TW"), QStringLiteral("選擇場景")},
-            };
-            for (auto it = placeholders.cbegin(); it != placeholders.cend(); ++it) {
-                require(languages.setLanguage(it.key()), "load the scenario placeholder language");
-                drainEvents();
-                require(select->placeholder() == it.value() && select->currentValues().isEmpty(),
-                        "language changes update the placeholder while preserving empty selection");
-            }
-            require(languages.setLanguage(QStringLiteral("en_US")),
-                    "restore English scenario placeholder");
             drainEvents();
-            require(select->placeholder() == QStringLiteral("Select scenarios"),
-                    "restoring English updates the existing placeholder");
+            require(select->placeholder() == QStringLiteral("选择场景") &&
+                        select->currentValues().isEmpty(),
+                    "Chinese scenario placeholder is shown while selection is empty");
             select->setCurrentValues(selected);
         }
         select->setSearchText(QStringLiteral("no-matching-setting-option-1937"));
@@ -945,39 +902,6 @@ void multiSettingsSelectsSearch(const settings::SettingsRegistry& registry,
     require(count > 0, "exercise the shared multi-select settings control");
 }
 
-void reorganizedSettingsPreserveIndependentState(const settings::SettingsRegistry& registry,
-                                                 settings::SettingsRuntimeSession& session) {
-    SettingsPageWidget general(registry, QStringLiteral("general"), session);
-    general.resize(880, 760);
-    general.show();
-    drainEvents();
-    auto* language = general.findChild<adqt::widgets::AdSelect*>(
-        QStringLiteral("settings-control-interface-language"));
-    require(language != nullptr, "General exposes the application language selector");
-    language->setCurrentValue(QStringLiteral("zh_TW"));
-    drainEvents();
-    require(session.selectValue(settings::SettingsSelectBinding::Language).toString() ==
-                QStringLiteral("zh_TW"),
-            "General language edits persist");
-    require(session.reset(settings::SettingsSectionReset::GeneralSettings) &&
-                session.selectValue(settings::SettingsSelectBinding::Language).toString() ==
-                    QStringLiteral("zh_TW"),
-            "resetting appearance preserves the language chosen in General");
-    require(
-        session.applySelectValue(settings::SettingsSelectBinding::Theme, QStringLiteral("dark")) &&
-            session.reset(settings::SettingsSectionReset::Language) &&
-            session.selectValue(settings::SettingsSelectBinding::Theme).toString() ==
-                QStringLiteral("dark") &&
-            session.selectValue(settings::SettingsSelectBinding::Language).toString() ==
-                snow_shot::storage::ConfigurationSchema::defaultValue(
-                    QStringLiteral("interface/language"))
-                    .toString(),
-        "resetting language preserves appearance and restores the language default");
-    require(session.applySelectValue(settings::SettingsSelectBinding::Language,
-                                     QStringLiteral("en_US")) &&
-                session.reset(settings::SettingsSectionReset::GeneralSettings),
-            "restore language and appearance for subsequent checks");
-}
 
 void fullscreenDisablingSettings(const settings::SettingsRegistry& registry,
                                  settings::SettingsRuntimeSession& session) {
@@ -1017,27 +941,22 @@ void fullscreenDisablingSettings(const settings::SettingsRegistry& registry,
     drainEvents();
     require(filter->currentValue() == QStringLiteral("game_windows") && filter->isEnabled(),
             "reset refreshes the selected game filter while leaving it editable");
-    auto& filterLanguage = snow_shot::presentation::LanguageManager::instance();
-    for (const QString& locale :
-         {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        require(filterLanguage.setLanguage(locale), "switch fullscreen filter settings language");
+    {
         drainEvents();
         const auto options = filter->options();
-        const QString title = QCoreApplication::translate("SettingsCatalog", "Window filter type");
+        const QString title = QStringLiteral("窗口筛选类型");
         bool hasTitle = false;
         for (const auto* label : shortcuts.findChildren<QLabel*>())
             hasTitle = hasTitle || label->text() == title;
         require(
             hasTitle && options.size() == 2 &&
                 options.at(0).label ==
-                    QCoreApplication::translate("SettingsCatalog", "All windows") &&
+                    QStringLiteral("所有窗口") &&
                 options.at(1).label ==
-                    QCoreApplication::translate("SettingsCatalog", "Game windows") &&
+                    QStringLiteral("游戏窗口") &&
                 filter->currentValue() == QStringLiteral("game_windows"),
             "language changes retranslate filter titles and options without changing its value");
     }
-    require(filterLanguage.setLanguage(QStringLiteral("en_US")),
-            "restore English fullscreen filter settings");
     drainEvents();
 }
 
@@ -1073,7 +992,7 @@ void skinControlsCommitAndRetranslate(const settings::SettingsRegistry& registry
     auto* mode = page.findChild<adqt::widgets::AdSelect*>(
         QStringLiteral("settings-control-interface-skin-display-mode"));
     require(path != nullptr && mode != nullptr && path->isEnabled() && mode->isEnabled() &&
-                path->allowClear() && path->browseButtonText() == QStringLiteral("Browse"),
+                path->allowClear() && path->browseButtonText() == QStringLiteral("浏览"),
             "revealing Skin must create an editable path with browse/clear and a display mode");
     path->setText(QStringLiteral("  /skins/settings-preview.webp  "));
     require(QMetaObject::invokeMethod(path, "editingFinished", Qt::DirectConnection),
@@ -1136,21 +1055,18 @@ void skinControlsCommitAndRetranslate(const settings::SettingsRegistry& registry
                 session.sliderValue(settings::SettingsSliderBinding::SkinBlurLevel) == 37 &&
                 session.sliderValue(settings::SettingsSliderBinding::SkinMaskOpacity) == 37,
             "skin slider values must commit through the runtime session");
-    TestTranslator translator;
-    QCoreApplication::installTranslator(&translator);
+    page.retranslateUi();
     drainEvents();
     require(
-        path->lineEdit()->accessibleName() ==
-                QStringLiteral("Translated: Main interface skin path") &&
-            mode->accessibleName() == QStringLiteral("Translated: Skin display mode") &&
-            path->browseButtonText() == QStringLiteral("Translated: Browse") &&
-            path->lineEdit()->accessibleDescription().startsWith(QStringLiteral("Translated: ")),
-        "skin controls and descriptions must retranslate after LanguageChange");
-    QCoreApplication::removeTranslator(&translator);
-    drainEvents();
-    require(path->lineEdit()->accessibleName() == QStringLiteral("Main interface skin path") &&
+        path->lineEdit()->accessibleName() == QStringLiteral("主界面皮肤路径") &&
+            mode->accessibleName() == QStringLiteral("皮肤显示模式") &&
+            path->browseButtonText() == QStringLiteral("浏览") &&
+            path->lineEdit()->accessibleDescription().startsWith(
+                QStringLiteral("输入或浏览选择用于主界面的")),
+        "skin controls and descriptions refresh from catalog labels");
+    require(path->lineEdit()->accessibleName() == QStringLiteral("主界面皮肤路径") &&
                 session.reset(settings::SettingsSectionReset::Skin),
-            "skin controls must restore English and the independent Skin defaults");
+            "skin controls keep catalog labels and reset to the independent Skin defaults");
 }
 void inputSettingsPanelsNavigate(const settings::SettingsRegistry& registry,
                                  settings::SettingsRuntimeSession& session) {
@@ -1181,7 +1097,6 @@ void relatedSettingsLayoutAndKeyboard(const settings::SettingsRegistry& registry
     using snow_shot::presentation::styles::ThemeMode;
     auto& theme = snow_shot::presentation::styles::ThemeManager::instance();
     const auto originalMode = theme.themeMode();
-    auto& language = snow_shot::presentation::LanguageManager::instance();
     SettingsPageWidget page(registry, QStringLiteral("screenshots"), session);
     page.resize(880, 760);
     page.show();
@@ -1201,9 +1116,7 @@ void relatedSettingsLayoutAndKeyboard(const settings::SettingsRegistry& registry
     }
     for (const auto mode : {ThemeMode::Light, ThemeMode::Dark}) {
         theme.setThemeMode(mode);
-        for (const QString& locale :
-             {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-            require(language.setLanguage(locale), "translate the related settings panel");
+        {
             for (const int width : {440, 880}) {
                 page.resize(width, 760);
                 page.reveal({page.pageId(), {}, {}});
@@ -1245,9 +1158,10 @@ void relatedSettingsLayoutAndKeyboard(const settings::SettingsRegistry& registry
                 if (!snapshots.isEmpty()) {
                     require(QDir().mkpath(snapshots),
                             "create the related settings snapshot folder");
-                    const QString name = QStringLiteral("related-%1-%2-%3.png")
-                                             .arg(mode == ThemeMode::Dark ? u"dark" : u"light")
-                                             .arg(locale)
+                    const QString name = QStringLiteral("related-%1-%2.png")
+                                             .arg(mode == ThemeMode::Dark
+                                                      ? QStringLiteral("dark")
+                                                      : QStringLiteral("light"))
                                              .arg(width);
                     require(page.grab().save(QDir(snapshots).filePath(name)),
                             "save the related settings preview");
@@ -1277,7 +1191,6 @@ void relatedSettingsLayoutAndKeyboard(const settings::SettingsRegistry& registry
         QApplication::sendEvent(button, &tab);
     }
     theme.setThemeMode(originalMode);
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English after panel checks");
     drainEvents();
 }
 
@@ -1297,20 +1210,14 @@ void screenshotActionToolbarSettings(const settings::SettingsRegistry& registry,
     auto* header = page.findChild<SectionHeaderWidget*>(settings::generatedObjectName(
         QStringLiteral("settings-section"), QStringLiteral("%1-%2").arg(page.pageId(), sectionId)));
     require(header != nullptr, "screenshot action toolbar has a separate category header");
-    auto& language = snow_shot::presentation::LanguageManager::instance();
-    for (const QString& locale :
-         {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        require(language.setLanguage(locale), "switch screenshot toolbar settings language");
+    {
         drainEvents();
-        const QString title = locale == u"en_US"   ? QStringLiteral("Action toolbar")
-                              : locale == u"zh_CN" ? QString::fromUtf8("操作工具栏")
-                                                   : QString::fromUtf8("操作工具列");
+        const QString title = QString::fromUtf8("操作工具栏");
         bool hasTitle = false;
         for (auto* label : header->findChildren<QLabel*>())
             hasTitle = hasTitle || label->text() == title;
         require(hasTitle, "screenshot Action Toolbar retranslates in every supported language");
     }
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English screenshot settings");
     drainEvents();
 }
 
@@ -1333,20 +1240,14 @@ void recordingActionToolbarSettings(const settings::SettingsRegistry& registry,
     auto* header = page.findChild<SectionHeaderWidget*>(settings::generatedObjectName(
         QStringLiteral("settings-section"), QStringLiteral("%1-%2").arg(page.pageId(), sectionId)));
     require(header != nullptr, "recording action toolbar has a separate category header");
-    auto& language = snow_shot::presentation::LanguageManager::instance();
-    for (const QString& locale :
-         {QStringLiteral("en_US"), QStringLiteral("zh_CN"), QStringLiteral("zh_TW")}) {
-        require(language.setLanguage(locale), "switch recording toolbar settings language");
+    {
         drainEvents();
-        const QString title = locale == u"en_US"   ? QStringLiteral("Action toolbar")
-                              : locale == u"zh_CN" ? QString::fromUtf8("操作工具栏")
-                                                   : QString::fromUtf8("操作工具列");
+        const QString title = QString::fromUtf8("操作工具栏");
         bool hasTitle = false;
         for (auto* label : header->findChildren<QLabel*>())
             hasTitle = hasTitle || label->text() == title;
         require(hasTitle, "recording Action Toolbar retranslates in every supported language");
     }
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English recording settings");
     drainEvents();
 }
 
@@ -1363,18 +1264,16 @@ void featureLinksAdvancedControlsAndResets(const settings::SettingsRegistry& reg
     auto* link = page.findChild<adqt::widgets::AdButton*>(
         QStringLiteral("settings-link-screen-recording-files-history-screen-recording-output"));
     require(link != nullptr, "recording preferences link to the shared output settings");
-    TestTranslator translator;
-    QCoreApplication::installTranslator(&translator);
+    page.retranslateUi();
     drainEvents();
-    require(link->text() == QStringLiteral("Translated: Video export") &&
-                link->accessibleName() == QStringLiteral("Translated: Video export"),
-            "related links retranslate accessibly");
+    require(link->text() == QStringLiteral("视频导出") &&
+                link->accessibleName() == QStringLiteral("视频导出"),
+            "related links present catalog labels accessibly");
     link->click();
     require(destination == settings::SettingsLocation{QStringLiteral("files-history"),
                                                       QStringLiteral("screen-recording-output"),
                                                       {}},
             "related links navigate to the canonical section without duplicating controls");
-    QCoreApplication::removeTranslator(&translator);
     drainEvents();
 
     auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
@@ -1446,57 +1345,7 @@ void catalogResetsPreserveOtherSections(settings::SettingsRuntimeSession& sessio
     }
 }
 
-void unavailableLanguageImport(settings::BuiltInSettingsBackend& backend,
-                               const QString& archivePath) {
-    namespace storage = snow_shot::storage;
-    auto& configuration = storage::ApplicationStorage::instance().configuration();
-    const QString languageKey = QStringLiteral("interface/language");
-    const QString delayKey = QStringLiteral("screenshot/compression_level");
-    const auto previous = configuration.snapshot();
-    auto values = previous;
-    values.insert(languageKey, QStringLiteral("fr_FR"));
-    values.insert(delayKey, QStringLiteral("high"));
-    require(storage::ConfigurationArchive::write(
-                archivePath, values, storage::ConfigurationStore::currentSchemaVersion())
-                .isEmpty(),
-            "write an archive requesting an unavailable language");
 
-    bool finished = false;
-    bool succeeded = false;
-    bool languageImported = false;
-    QString error;
-    const auto result = QObject::connect(
-        &backend, &settings::SettingsBackend::actionFinished, &backend,
-        [&](settings::SettingsActionBinding binding, bool success, const QString& message) {
-            if (binding == settings::SettingsActionBinding::ImportConfiguration) {
-                finished = true;
-                succeeded = success;
-                error = message;
-            }
-        });
-    const auto committed = QObject::connect(
-        &configuration, &storage::ConfigurationStore::valuesCommitted, &backend,
-        [&](storage::ConfigurationWriteOrigin origin, const auto&, const auto& changes) {
-            if (origin == storage::ConfigurationWriteOrigin::Import &&
-                changes.contains(languageKey))
-                languageImported = true;
-        });
-    require(
-        backend.triggerAction(settings::SettingsActionBinding::ImportConfiguration, archivePath),
-        "open the archive through the settings backend");
-    drainEvents();
-    QObject::disconnect(result);
-    QObject::disconnect(committed);
-    require(finished && !succeeded && error.contains(QStringLiteral("fr_FR")) &&
-                !languageImported &&
-                configuration.value(languageKey) == previous.value(languageKey) &&
-                snow_shot::presentation::LanguageManager::instance().languagePreference() ==
-                    previous.value(languageKey).toString(),
-            "reject the unavailable language and keep the stored and active preference");
-    require(configuration.value(delayKey).toString() == QStringLiteral("high") &&
-                configuration.setValue(delayKey, previous.value(delayKey)),
-            "the import still applies an unrelated preference");
-}
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1512,10 +1361,6 @@ int main(int argc, char** argv) {
     require(temporary.isValid() &&
                 storage.initialize({temporary.path(), temporary.path(), 60000}).success,
             "initialize isolated storage");
-    auto& languageManager = snow_shot::presentation::LanguageManager::instance();
-    languageManager.initialize();
-    require(languageManager.setLanguage(QStringLiteral("en_US")),
-            "use English settings labels for deterministic filtering checks");
     snow_shot::presentation::styles::ThemeManager::instance().initialize(application);
     snow_shot::presentation::GlobalShortcutManager shortcuts;
     settings::BuiltInSettingsBackend backend(shortcuts);
@@ -1557,7 +1402,6 @@ int main(int argc, char** argv) {
     if (application.arguments().contains(QStringLiteral("--navigation-only"))) {
         inputSettingsPanelsNavigate(registry, session);
         relatedSettingsLayoutAndKeyboard(registry, session);
-        reorganizedSettingsPreserveIndependentState(registry, session);
         featureLinksAdvancedControlsAndResets(registry, session);
         storage.shutdown();
         return 0;
@@ -1572,8 +1416,6 @@ int main(int argc, char** argv) {
         storage.shutdown();
         return 0;
     }
-    unavailableLanguageImport(backend,
-                              QDir(temporary.path()).filePath(QStringLiteral("language.zip")));
     deferredSections(registry, session);
     settingsRowsHaveOnlySectionSpacing(registry, session);
     deferredStateAndKeyboard(registry, session);

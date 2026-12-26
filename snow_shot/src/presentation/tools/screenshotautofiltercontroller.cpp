@@ -14,8 +14,7 @@ namespace {
 constexpr const char* kCategories[] = {"text", "text_in_box", "image",     "avatar",
                                        "icon", "message_box", "text_block"};
 QString detectionError() {
-    return QCoreApplication::translate("ScreenshotAutoFilterController",
-                                       "Region identification failed. Try auto mosaic again");
+    return QStringLiteral("区域识别失败。请再次尝试自动马赛克");
 }
 ScreenshotExportJobHandle detect(QObject* receiver, QImage image,
                                  ScreenshotAutoFilterController::Completion completion) {

@@ -31,7 +31,7 @@ constexpr std::array<quint32, 9> SpeedPercents{25, 50, 75, 100, 125, 150, 175, 2
 constexpr std::array<const char*, 9> SpeedLabels{"0.25", "0.5",  "0.75", "1.0", "1.25",
                                                  "1.5",  "1.75", "2.0",  "3.0"};
 QString trimText(const char* text) {
-    return QCoreApplication::translate("RecordingTrimToolbar", text);
+    return QString::fromUtf8(text);
 }
 QString timecode(quint64 microseconds) {
     const quint64 milliseconds = microseconds / 1000;
@@ -119,16 +119,13 @@ RecordingTrimToolbar::RecordingTrimToolbar(QWidget* parent, QWidget* recordingAr
     m_volume->setFocusPolicy(Qt::StrongFocus);
     m_volume->setCursor(Qt::PointingHandCursor);
     ScreenshotToolPaletteNumericSliderConfig volumeSlider;
-    volumeSlider.label = QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Audio volume");
-    volumeSlider.labelContext = "RecordingTrimToolbar";
+    volumeSlider.label = "音量";
     volumeSlider.keyboardEnabled = true;
     volumeSlider.additionalEscapeWindow = recordingArea;
     volumeSlider.maximum = MaxVolumePercent;
     volumeSlider.objectName = QStringLiteral("screenRecordingTrimVolumeSlider");
     volumeSlider.readValue = [this] { return m_volumePercent; };
-    volumeSlider.tooltipFormatter = [](double value) {
-        return trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "%1%")).arg(qRound(value));
-    };
+    volumeSlider.tooltipFormatter = [](double value) { return trimText("%1%").arg(qRound(value)); };
     volumeSlider.preview = [this](double value) {
         return !volumePreviewChanged || volumePreviewChanged(static_cast<quint32>(qRound(value)));
     };
@@ -197,8 +194,7 @@ void RecordingTrimToolbar::setVolumePercent(quint32 percent) {
     updateVolumeText();
 }
 void RecordingTrimToolbar::updateVolumeText() {
-    m_volume->setAccessibleDescription(
-        trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "%1%")).arg(m_volumePercent));
+    m_volume->setAccessibleDescription(trimText("%1%").arg(m_volumePercent));
 }
 QSize RecordingTrimToolbar::sizeHint() const {
     return {qRound((480 + formatControlsWidth()) * m_scale), qRound(PanelHeight * m_scale)};
@@ -261,9 +257,7 @@ void RecordingTrimToolbar::setPlaybackAvailable(bool available) {
 void RecordingTrimToolbar::updatePlaybackControl() {
     m_playPause->setIconRef(m_playing ? adqt::icons::antd::outlined::PauseCircle()
                                       : adqt::icons::antd::outlined::PlayCircle());
-    m_playPause->setToolTip(trimText(m_playing
-                                         ? QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Pause")
-                                         : QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Play")));
+    m_playPause->setToolTip(trimText(m_playing ? "暂停" : "播放"));
     m_playPause->setAccessibleName(m_playPause->toolTip());
 }
 QRectF RecordingTrimToolbar::trackRect() const {
@@ -336,10 +330,9 @@ void RecordingTrimToolbar::retranslate() {
             {option.id.toString(), snow_shot::presentation::recordingFormatLabel(option.id)});
     m_format->setOptions(formats);
     m_format->setCurrentValue(m_exportFormat);
-    m_format->setAccessibleName(
-        trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Export format")));
+    m_format->setAccessibleName(trimText("导出格式"));
     m_format->setToolTip(m_format->accessibleName());
-    m_replay->setToolTip(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Replay")));
+    m_replay->setToolTip(trimText("重播"));
     m_replay->setAccessibleName(m_replay->toolTip());
     const quint32 percent = speedPercent() ? speedPercent() : 100;
     const QSignalBlocker speedBlock(m_speed);
@@ -347,16 +340,14 @@ void RecordingTrimToolbar::retranslate() {
     options.reserve(static_cast<qsizetype>(SpeedPercents.size()));
     for (size_t index = 0; index < SpeedPercents.size(); ++index)
         options.append(
-            {SpeedPercents[index], trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "%1x"))
-                                       .arg(QString::fromLatin1(SpeedLabels[index]))});
+            {SpeedPercents[index], trimText("%1x").arg(QString::fromLatin1(SpeedLabels[index]))});
     m_speed->setOptions(options);
     m_speed->setCurrentValue(percent);
-    m_speed->setAccessibleName(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Speed")));
-    m_speed->setToolTip(
-        trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Playback and export speed")));
+    m_speed->setAccessibleName(trimText("速度"));
+    m_speed->setToolTip(trimText("播放和导出速度"));
     m_speed->setAccessibleDescription(m_speed->toolTip());
-    m_first->setAccessibleName(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Trim start")));
-    m_end->setAccessibleName(trimText(QT_TRANSLATE_NOOP("RecordingTrimToolbar", "Trim end")));
+    m_first->setAccessibleName(trimText("裁剪起点"));
+    m_end->setAccessibleName(trimText("裁剪终点"));
     layoutHandles();
 }
 void RecordingTrimToolbar::changeEvent(QEvent* event) {

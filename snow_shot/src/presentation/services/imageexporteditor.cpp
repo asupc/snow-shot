@@ -69,7 +69,7 @@ bool samePreviewPixels(ScreenshotSaveExportOptions left, ScreenshotSaveExportOpt
 }
 
 QString translated(const char* text) {
-    return QCoreApplication::translate("ScreenshotSaveAsFileDialog", text);
+    return QString::fromUtf8(text);
 }
 
 // Wrap within the space reserved by the canvas. A normal word-wrapped QLabel propagates
@@ -129,7 +129,7 @@ ImageExportEditor::ImageExportEditor(ScreenshotSaveDialogState state, bool inclu
 void ImageExportEditor::initializeControls() {
     m_format = new AdSelect(m_form);
     m_format->setObjectName(QStringLiteral("saveFormatSelect"));
-    addField("Image format", m_format, "format");
+    addField("图像格式", m_format, "format");
 
     auto* dimensions = new QWidget(m_form);
     dimensions->setObjectName(QStringLiteral("saveDimensionsForm"));
@@ -172,10 +172,10 @@ void ImageExportEditor::initializeControls() {
     m_quality->setRange(0, 100);
     m_quality->setValue(m_state.output.quality);
     m_quality->setSingleStep(1);
-    m_qualityItem = addField("Quality", m_quality, "quality");
+    m_qualityItem = addField("质量", m_quality, "quality");
     m_compression = new AdSelect(m_form);
     m_compression->setObjectName(QStringLiteral("saveCompressionLevelSelect"));
-    m_compressionItem = addField("Compression level", m_compression, "compression-level");
+    m_compressionItem = addField("压缩级别", m_compression, "compression-level");
     connect(&adqt::theme::ThemeManager::instance(), &adqt::theme::ThemeManager::themeChanged, this,
             [this] {
                 updateSizeLabelTheme();
@@ -227,23 +227,23 @@ void ImageExportEditor::initializeControls() {
 
 void ImageExportEditor::retranslateControls() {
     if (m_previewDisabled)
-        m_previewDisabled->setText(tr("Preview disabled for large images"));
-    m_lock->setToolTip(tr("Lock aspect ratio"));
+        m_previewDisabled->setText(QStringLiteral("大尺寸图像已禁用预览"));
+    m_lock->setToolTip(QStringLiteral("锁定宽高比"));
     m_lock->setAccessibleName(m_lock->toolTip());
-    m_format->setAccessibleName(tr("Image format"));
-    m_width->setAccessibleName(tr("Width"));
-    m_height->setAccessibleName(tr("Height"));
-    m_width->setToolTip(tr("Width"));
-    m_height->setToolTip(tr("Height"));
-    m_sizeLabel->setText(tr("Size"));
-    m_sizeUnit->setAccessibleName(tr("Size unit"));
-    m_sizeUnit->setOptionLabel(0, tr("Pixels"));
-    m_sizeUnit->setOptionLabel(1, tr("Percentage"));
+    m_format->setAccessibleName(QStringLiteral("图像格式"));
+    m_width->setAccessibleName(QStringLiteral("宽度"));
+    m_height->setAccessibleName(QStringLiteral("高度"));
+    m_width->setToolTip(QStringLiteral("宽度"));
+    m_height->setToolTip(QStringLiteral("高度"));
+    m_sizeLabel->setText(QStringLiteral("尺寸"));
+    m_sizeUnit->setAccessibleName(QStringLiteral("尺寸单位"));
+    m_sizeUnit->setOptionLabel(0, QStringLiteral("像素"));
+    m_sizeUnit->setOptionLabel(1, QStringLiteral("百分比"));
     updateSizeLabelTheme();
     updateOutputDescriptionTheme();
     updateOutputDescription();
-    m_quality->setAccessibleName(tr("Quality"));
-    m_compression->setAccessibleName(tr("Compression level"));
+    m_quality->setAccessibleName(QStringLiteral("质量"));
+    m_compression->setAccessibleName(QStringLiteral("压缩级别"));
     for (auto* item : findChildren<AdFormItem*>()) {
         const QByteArray source = item->property("exportLabel").toByteArray();
         if (!source.isEmpty())
@@ -271,9 +271,9 @@ void ImageExportEditor::retranslateControls() {
     {
         const QSignalBlocker compressionBlocker(m_compression);
         m_compression->setOptions({
-            {QStringLiteral("low"), tr("Low")},
-            {QStringLiteral("medium"), tr("Medium")},
-            {QStringLiteral("high"), tr("High")},
+            {QStringLiteral("low"), QStringLiteral("低")},
+            {QStringLiteral("medium"), QStringLiteral("中")},
+            {QStringLiteral("high"), QStringLiteral("高")},
         });
         m_compression->setCurrentValue(
             ScreenshotImageFileService::compressionLevelKey(m_state.output.compressionLevel));
@@ -390,12 +390,12 @@ QString ImageExportEditor::formattedOutputBytes(qint64 bytes) const {
     constexpr qint64 mebibyte = kibibyte * 1024;
     constexpr qint64 gibibyte = mebibyte * 1024;
     if (bytes < kibibyte)
-        return tr("%1B").arg(bytes);
+        return QStringLiteral("%1B").arg(bytes);
     if (bytes < mebibyte)
-        return tr("%1KB").arg(qRound64(double(bytes) / kibibyte));
+        return QStringLiteral("%1KB").arg(qRound64(double(bytes) / kibibyte));
     if (bytes < gibibyte)
-        return tr("%1MB").arg(qRound64(double(bytes) / mebibyte));
-    return tr("%1GB").arg(qRound64(double(bytes) / gibibyte));
+        return QStringLiteral("%1MB").arg(qRound64(double(bytes) / mebibyte));
+    return QStringLiteral("%1GB").arg(qRound64(double(bytes) / gibibyte));
 }
 
 void ImageExportEditor::updateOutputDescription() {
@@ -410,7 +410,7 @@ void ImageExportEditor::updateOutputDescription() {
         scale.chop(1);
     if (scale.endsWith(QLatin1Char('.')))
         scale.chop(1);
-    m_outputDescription->setText(tr("%1x%2(%3%) · %4")
+    m_outputDescription->setText(QStringLiteral("%1x%2(%3%) · %4")
                                      .arg(size.width())
                                      .arg(size.height())
                                      .arg(scale)
@@ -475,9 +475,9 @@ void ImageExportEditor::updateControls() {
     m_compressionItem->setItemHidden(
         !ScreenshotImageFileService::supportsCompressionLevel(m_state.output.format));
     AdSlider::Mark minimumMark;
-    minimumMark.label = tr("0%");
+    minimumMark.label = QStringLiteral("0%");
     AdSlider::Mark maximumMark;
-    maximumMark.label = formatSupportsLossless(m_state.output.format) ? tr("Lossless") : tr("100%");
+    maximumMark.label = formatSupportsLossless(m_state.output.format) ? QStringLiteral("无损") : QStringLiteral("100%");
     m_quality->setMarks({{m_quality->minimum(), minimumMark}, {m_quality->maximum(), maximumMark}});
 }
 
@@ -555,14 +555,14 @@ void ImageExportEditor::startRender() {
                     return;
                 if (!result.succeeded()) {
                     m_renderGeneration.reset();
-                    exportFailed(tr("The export could not be prepared: %1").arg(result.error));
+                    exportFailed(QStringLiteral("无法准备导出：%1").arg(result.error));
                     return;
                 }
                 renderPrepared(generation, options, std::move(result.image));
             });
         if (!started) {
             m_renderGeneration.reset();
-            exportFailed(tr("The screenshot export queue is full"));
+            exportFailed(QStringLiteral("截图导出队列已满"));
         }
         return;
     }
@@ -608,7 +608,7 @@ void ImageExportEditor::renderPrepared(quint64 generation,
                                 reinterpret_cast<quintptr>(m_preparedPixels.get())));
             }
             if (!result.succeeded() || !*encoded) {
-                exportFailed(tr("The export could not be prepared: %1").arg(result.error));
+                exportFailed(QStringLiteral("无法准备导出：%1").arg(result.error));
                 return;
             }
             m_encoded = *encoded;
@@ -620,7 +620,7 @@ void ImageExportEditor::renderPrepared(quint64 generation,
         plan->workingBytes);
     if (!m_job.isValid()) {
         m_renderGeneration.reset();
-        exportFailed(tr("The screenshot export queue is full"));
+        exportFailed(QStringLiteral("截图导出队列已满"));
     }
 }
 
@@ -690,7 +690,7 @@ void ImageExportEditor::startDecode() {
             m_decodeJob = {};
             m_preview->setBusy(false);
             if (!result.succeeded()) {
-                showError(tr("The encoded preview could not be displayed: %1").arg(result.error));
+                showError(QStringLiteral("无法显示编码预览：%1").arg(result.error));
                 return;
             }
             publishPreview(std::move(result.image), options);
@@ -698,7 +698,7 @@ void ImageExportEditor::startDecode() {
         screenshot_export_memory::previewWorkingBytes(options.size));
     if (!m_decodeJob.isValid()) {
         m_preview->setBusy(false);
-        showError(tr("The screenshot export queue is full"));
+        showError(QStringLiteral("截图导出队列已满"));
     }
 }
 
@@ -746,7 +746,7 @@ void ImageExportEditor::loadSource(std::shared_ptr<ScreenshotExportArtifact> art
                 },
                 screenshot_export_memory::previewWorkingBytes(rows.size));
             if (!m_sourceJob.isValid())
-                sourceFailed(tr("The screenshot export queue is full"));
+                sourceFailed(QStringLiteral("截图导出队列已满"));
         });
     if (!started)
         sourceFailed({});
@@ -797,8 +797,8 @@ void ImageExportEditor::sourceFailed(const QString& error) {
     updateOutputDescription();
     updatePresentation();
     m_preview->setBusy(false);
-    showError(error.isEmpty() ? tr("The screenshot could not be prepared")
-                              : tr("The screenshot could not be prepared: %1").arg(error));
+    showError(error.isEmpty() ? QStringLiteral("无法准备截图")
+                              : QStringLiteral("无法准备截图：%1").arg(error));
 }
 
 void ImageExportEditor::cancelRender(bool cancelSource) {

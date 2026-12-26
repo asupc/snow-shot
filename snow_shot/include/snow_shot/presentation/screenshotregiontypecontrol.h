@@ -169,12 +169,12 @@ class ScreenshotRegionTypeControl final : public QWidget {
         m_hint->setPalette(palette);
     }
     void retranslate() {
-        const char* names[] = {QT_TRANSLATE_NOOP("ScreenshotRegionTypeControl", "Rectangle region"),
-                               QT_TRANSLATE_NOOP("ScreenshotRegionTypeControl", "Polyline region"),
-                               QT_TRANSLATE_NOOP("ScreenshotRegionTypeControl", "Curve region"),
-                               QT_TRANSLATE_NOOP("ScreenshotRegionTypeControl", "Freehand region")};
+        const char* names[] = {"矩形区域",
+                               "折线区域",
+                               "曲线区域",
+                               "自由绘制区域"};
         for (int i = 0; i < 4; ++i) {
-            const auto text = QCoreApplication::translate("ScreenshotRegionTypeControl", names[i]);
+            const auto text = QString::fromUtf8(names[i]);
             m_buttons[static_cast<std::size_t>(i)]->setToolTip(text);
             m_buttons[static_cast<std::size_t>(i)]->setAccessibleName(text);
         }
@@ -184,8 +184,7 @@ class ScreenshotRegionTypeControl final : public QWidget {
                 settings.shortcuts(QStringLiteral("next_selection_type")));
             m_hint->setText(hint.isEmpty()
                                 ? QString()
-                                : QCoreApplication::translate("ScreenshotRegionTypeControl",
-                                                              "%1 to switch region type")
+                                : QStringLiteral("按 %1 切换区域类型")
                                       .arg(hint));
             m_hint->setVisible(!hint.isEmpty());
         }

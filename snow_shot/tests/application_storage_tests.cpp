@@ -1903,8 +1903,6 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
     require(interface.themeMode() == QStringLiteral("system") &&
                 interface.setThemeMode(QStringLiteral("DARK")) &&
                 interface.themeMode() == QStringLiteral("dark") &&
-                interface.setLanguage(QStringLiteral("zh-CN")) &&
-                interface.language() == QStringLiteral("zh_CN") &&
                 interface.setSkinDisplayMode(QStringLiteral("contain")) &&
                 interface.skinDisplayMode() == QStringLiteral("contain") &&
                 interface.setSkinOpacity(80) && interface.skinOpacity() == 80 &&
@@ -2027,7 +2025,6 @@ void settingsAdaptersRoundTripAndRejectInvalidValues() {
     applicationStorage.shutdown();
     static_cast<void>(initialize(executable, temporary.path()));
     require(storage::InterfaceSettings().themeMode() == QStringLiteral("dark") &&
-                storage::InterfaceSettings().language() == QStringLiteral("zh_CN") &&
                 storage::ScreenshotSettings().doubleClickAction() == QStringLiteral("quick_save") &&
                 storage::RecordingSettings().outputFormat() == QStringLiteral("choose_at_export") &&
                 storage::ScreenshotUiSettings().selectionTransitionAnimation() ==

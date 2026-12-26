@@ -99,7 +99,7 @@ void borderWidthWheelUsesActiveValuesAndWording() {
     f.select(p.selection.normalizedSelection());
     QLabel* target = nullptr;
     for (auto* label : p.coordinator.selectionToolbar()->findChildren<QLabel*>())
-        if (label->accessibleName() == QStringLiteral("Border width"))
+        if (label->accessibleName() == QStringLiteral("边框宽度"))
             target = label;
     require(target, "border toolbar must describe the active effect");
     QWheelEvent event(target->rect().center(), target->mapToGlobal(target->rect().center()), {},
@@ -117,10 +117,10 @@ void effectWheelBurstsPreserveDeltasAndCoalesceFrames() {
     fixture.workflow->setSelectionEffectWidthFromToolbar(63);
     p.resetCounters();
     auto* toolbar = p.coordinator.selectionToolbar();
-    const auto wheel = [&](const char* source, int direction) {
+    const auto wheel = [&](const QString& source, int direction) {
         QLabel* target = nullptr;
         for (auto* label : toolbar->findChildren<QLabel*>()) {
-            if (label->accessibleName() == QLatin1String(source))
+            if (label->accessibleName() == source)
                 target = label;
         }
         require(target != nullptr, "effect wheel label must exist");
@@ -131,13 +131,13 @@ void effectWheelBurstsPreserveDeltasAndCoalesceFrames() {
         require(event.isAccepted(), "effect label must accept wheel input");
     };
     for (int i = 0; i < 10; ++i)
-        wheel("Corner radius", 1);
+        wheel(QStringLiteral("圆角半径"), 1);
     for (int i = 0; i < 7; ++i)
-        wheel("Corner radius", -1);
+        wheel(QStringLiteral("圆角半径"), -1);
     for (int i = 0; i < 5; ++i)
-        wheel("Shadow width", 1);
+        wheel(QStringLiteral("阴影宽度"), 1);
     for (int i = 0; i < 3; ++i)
-        wheel("Shadow width", -1);
+        wheel(QStringLiteral("阴影宽度"), -1);
     require(
         p.selection.cornerRadius() == 249 && p.selection.shadowWidth() == 61,
         "wheel deltas must clamp individually and reverse immediately without toolbar feedback");
@@ -152,14 +152,14 @@ void effectWheelBurstsPreserveDeltasAndCoalesceFrames() {
                 !p.services->frameSchedulerForTesting().active(),
             "one frame must publish the latest effects and leave no idle polling");
     p.resetCounters();
-    wheel("Corner radius", 1);
+    wheel(QStringLiteral("圆角半径"), 1);
     fixture.workflow->setSelectionEffectWidthFromToolbar(12);
     require(p.stateNotifications == 1 && renderer->selectionCornerRadius() == 250 &&
                 renderer->selectionEffectWidth() == 12,
             "ordinary commands must flush pending wheel edits synchronously");
     p.flushFrame();
     require(p.stateNotifications == 1, "superseded wheel frames must not publish twice");
-    wheel("Corner radius", 1);
+    wheel(QStringLiteral("圆角半径"), 1);
     p.services->resetPresentation();
     p.resetCounters();
     p.flushFrame();

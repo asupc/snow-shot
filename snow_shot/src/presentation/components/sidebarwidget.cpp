@@ -519,7 +519,7 @@ void SidebarWidget::changeEvent(QEvent* event) {
 
 void SidebarWidget::syncCollapsedPresentation() {
     if (m_globalSearch != nullptr) {
-        const QString searchText = tr("Search function");
+        const QString searchText = QStringLiteral("搜索功能");
         m_globalSearch->setPlaceholderText(searchText);
         m_globalSearch->setVisible(!m_isCollapsed);
         m_searchButton->setVisible(m_isCollapsed);
@@ -538,7 +538,7 @@ void SidebarWidget::syncCollapsedPresentation() {
     const bool expanding = m_isCollapsed;
     m_collapseButton->setIconRef(expanding ? outlined_icons::MenuUnfold()
                                            : outlined_icons::MenuFold());
-    const QString actionText = expanding ? tr("Expand navigation") : tr("Collapse navigation");
+    const QString actionText = expanding ? QStringLiteral("展开导航") : QStringLiteral("折叠导航");
     m_collapseButton->setToolTip(actionText);
     m_collapseButton->setAccessibleName(actionText);
     syncThemeToggleButton();
@@ -552,7 +552,7 @@ void SidebarWidget::syncThemeToggleButton() {
                           .themeColorScheme()
                           .appearance == snow_shot::presentation::styles::ThemeAppearance::Dark;
     m_themeToggleButton->setIconRef(dark ? outlined_icons::Sun() : outlined_icons::Moon());
-    const QString label = dark ? tr("Switch to light theme") : tr("Switch to dark theme");
+    const QString label = dark ? QStringLiteral("切换到浅色主题") : QStringLiteral("切换到深色主题");
     m_themeToggleButton->setToolTip(label);
     m_themeToggleButton->setAccessibleName(label);
 }

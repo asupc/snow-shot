@@ -68,16 +68,16 @@ constexpr std::array kAspectRatioPresets = {
     ScreenshotSelectionAspectRatioPreset::Portrait10x16,
 };
 constexpr std::array kAspectRatioLabelSources = {
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "Free"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "1:1"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "3:2"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "4:3"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "16:9"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "16:10"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "2:3"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "3:4"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "9:16"),
-    QT_TRANSLATE_NOOP("ScreenshotSelectionToolbarWidget", "10:16"),
+    "自由",
+    "1:1",
+    "3:2",
+    "4:3",
+    "16:9",
+    "16:10",
+    "2:3",
+    "3:4",
+    "9:16",
+    "10:16",
 };
 static_assert(kAspectRatioPresets.size() == kAspectRatioLabelSources.size());
 
@@ -88,7 +88,7 @@ void setTranslationSource(QLabel* label, const char* source) {
 }
 
 QString translateToolbarText(const char* source) {
-    return QCoreApplication::translate("ScreenshotSelectionToolbarWidget", source);
+    return QString::fromUtf8(source);
 }
 
 QString valueText(int value) {
@@ -287,15 +287,15 @@ ScreenshotSelectionToolbarWidget::ScreenshotSelectionToolbarWidget(
     panelLayout->setSpacing(toolbar_widgets::PanelItemSpacing);
     panelLayout->setAlignment(Qt::AlignVCenter);
 
-    m_xLabel = addValueLabel(tr("X coordinate"), Field::PositionX);
-    setTranslationSource(m_xLabel, "X coordinate");
-    m_yLabel = addValueLabel(tr("Y coordinate"), Field::PositionY);
-    setTranslationSource(m_yLabel, "Y coordinate");
+    m_xLabel = addValueLabel(QStringLiteral("X 坐标"), Field::PositionX);
+    setTranslationSource(m_xLabel, "X 坐标");
+    m_yLabel = addValueLabel(QStringLiteral("Y 坐标"), Field::PositionY);
+    setTranslationSource(m_yLabel, "Y 坐标");
     auto* positionCommaLabel = addStaticLabel(QStringLiteral(","), QString(),
                                               QMargins(toolbar_widgets::SymbolHorizontalMargin, 0,
                                                        toolbar_widgets::SymbolHorizontalMargin, 0));
     auto* positionUnitLabel =
-        addStaticLabel(tr("px"), tr("Pixels"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
+        addStaticLabel(QStringLiteral("px"), QStringLiteral("像素"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
     m_positionUnitLabel = positionUnitLabel;
     panelLayout->addWidget(m_xLabel);
     panelLayout->addWidget(positionCommaLabel);
@@ -303,20 +303,20 @@ ScreenshotSelectionToolbarWidget::ScreenshotSelectionToolbarWidget(
     panelLayout->addWidget(positionUnitLabel);
     m_positionWidgets << m_xLabel << positionCommaLabel << m_yLabel << positionUnitLabel;
 
-    m_lockIconLabel = addIconLabel(tr("Lock selection aspect ratio"));
-    setTranslationSource(m_lockIconLabel, "Lock selection aspect ratio");
+    m_lockIconLabel = addIconLabel(QStringLiteral("锁定选区宽高比"));
+    setTranslationSource(m_lockIconLabel, "锁定选区宽高比");
     m_lockIconLabel->installEventFilter(this);
     panelLayout->addWidget(m_lockIconLabel);
 
-    m_widthLabel = addValueLabel(tr("Width"), Field::Width);
-    setTranslationSource(m_widthLabel, "Width");
-    m_heightLabel = addValueLabel(tr("Height"), Field::Height);
-    setTranslationSource(m_heightLabel, "Height");
+    m_widthLabel = addValueLabel(QStringLiteral("宽度"), Field::Width);
+    setTranslationSource(m_widthLabel, "宽度");
+    m_heightLabel = addValueLabel(QStringLiteral("高度"), Field::Height);
+    setTranslationSource(m_heightLabel, "高度");
     auto* sizeSeparatorLabel = addStaticLabel(QStringLiteral("x"), QString(),
                                               QMargins(toolbar_widgets::SymbolHorizontalMargin, 0,
                                                        toolbar_widgets::SymbolHorizontalMargin, 0));
     auto* sizeUnitLabel =
-        addStaticLabel(tr("px"), tr("Pixels"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
+        addStaticLabel(QStringLiteral("px"), QStringLiteral("像素"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
     m_sizeUnitLabel = sizeUnitLabel;
     panelLayout->addWidget(m_widthLabel);
     panelLayout->addWidget(sizeSeparatorLabel);
@@ -449,10 +449,10 @@ ScreenshotSelectionToolbarWidget::ScreenshotSelectionToolbarWidget(
     QWidget* selectionSettingsSeparator = addSeparator();
     panelLayout->addWidget(selectionSettingsSeparator);
 
-    m_radiusLabel = addValueLabel(tr("Corner radius"), Field::Radius);
-    setTranslationSource(m_radiusLabel, "Corner radius");
+    m_radiusLabel = addValueLabel(QStringLiteral("圆角半径"), Field::Radius);
+    setTranslationSource(m_radiusLabel, "圆角半径");
     auto* radiusUnitLabel =
-        addStaticLabel(tr("px"), tr("Pixels"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
+        addStaticLabel(QStringLiteral("px"), QStringLiteral("像素"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
     m_canvasUnitLabels << radiusUnitLabel;
     panelLayout->addWidget(m_radiusLabel);
     panelLayout->addWidget(radiusUnitLabel);
@@ -463,10 +463,10 @@ ScreenshotSelectionToolbarWidget::ScreenshotSelectionToolbarWidget(
     radiusShadowSpacer->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     panelLayout->addWidget(radiusShadowSpacer);
 
-    m_effectLabel = addValueLabel(tr("Shadow width"), Field::EffectWidth);
-    setTranslationSource(m_effectLabel, "Shadow width");
+    m_effectLabel = addValueLabel(QStringLiteral("阴影宽度"), Field::EffectWidth);
+    setTranslationSource(m_effectLabel, "阴影宽度");
     auto* shadowUnitLabel =
-        addStaticLabel(tr("px"), tr("Pixels"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
+        addStaticLabel(QStringLiteral("px"), QStringLiteral("像素"), QMargins(toolbar_widgets::UnitLeftMargin, 0, 0, 0));
     m_canvasUnitLabels << shadowUnitLabel;
     panelLayout->addWidget(m_effectLabel);
     panelLayout->addWidget(shadowUnitLabel);
@@ -774,16 +774,16 @@ void ScreenshotSelectionToolbarWidget::changeEvent(QEvent* event) {
     } else if (event->type() == QEvent::LanguageChange) {
         retranslateUi();
         m_radiusLabel->setToolTip(m_cornerRadiusApplicable
-                                      ? tr("Corner radius")
-                                      : tr("Corner radius is unavailable for custom regions"));
+                                      ? QStringLiteral("圆角半径")
+                                      : QStringLiteral("自定义区域不支持圆角半径"));
     }
     QWidget::changeEvent(event);
 }
 
 void ScreenshotSelectionToolbarWidget::setBorderType(ScreenshotSelectionBorderType type) {
     const bool border = type == ScreenshotSelectionBorderType::Border;
-    const QString label = border ? tr("Border width") : tr("Shadow width");
-    setTranslationSource(m_effectLabel, border ? "Border width" : "Shadow width");
+    const QString label = border ? QStringLiteral("边框宽度") : QStringLiteral("阴影宽度");
+    setTranslationSource(m_effectLabel, border ? "边框宽度" : "阴影宽度");
     m_effectLabel->setToolTip(label);
     m_effectLabel->setAccessibleName(label);
     m_effectLabel->setAccessibleDescription(label);
@@ -941,8 +941,8 @@ void ScreenshotSelectionToolbarWidget::updateAspectRatioOptions() {
     options.reserve(static_cast<qsizetype>(kAspectRatioPresets.size()) + m_savedQuickSets.size());
     int widestLabel = 0;
     const QFontMetrics metrics(m_aspectRatioSelect->font());
-    const QString selectionGroup = tr("Selection presets");
-    const QString ratioGroup = tr("Aspect ratio presets");
+    const QString selectionGroup = QStringLiteral("选区预设");
+    const QString ratioGroup = QStringLiteral("宽高比预设");
     widestLabel = std::max({widestLabel, metrics.horizontalAdvance(selectionGroup),
                             metrics.horizontalAdvance(ratioGroup)});
     for (qsizetype index = 0; index < m_savedQuickSets.size(); ++index) {
@@ -961,8 +961,8 @@ void ScreenshotSelectionToolbarWidget::updateAspectRatioOptions() {
     m_aspectRatioSelect->setOptions(options);
     m_aspectRatioSelect->setCurrentValue(
         screenshotSelectionAspectRatioPresetId(m_aspectRatioPreset));
-    m_aspectRatioSelect->setToolTip(tr("Selection aspect ratio"));
-    m_aspectRatioSelect->setAccessibleName(tr("Selection aspect ratio"));
+    m_aspectRatioSelect->setToolTip(QStringLiteral("选区宽高比"));
+    m_aspectRatioSelect->setAccessibleName(QStringLiteral("选区宽高比"));
     m_aspectRatioSelect->setPopupWidth(std::clamp(widestLabel + 40, 112, 320));
 }
 
@@ -1403,6 +1403,6 @@ void ScreenshotSelectionToolbarWidget::setCornerRadiusApplicable(bool enabled) {
     }
     m_cornerRadiusApplicable = enabled;
     m_radiusLabel->setEnabled(enabled);
-    m_radiusLabel->setToolTip(enabled ? tr("Corner radius")
-                                      : tr("Corner radius is unavailable for custom regions"));
+    m_radiusLabel->setToolTip(enabled ? QStringLiteral("圆角半径")
+                                      : QStringLiteral("自定义区域不支持圆角半径"));
 }

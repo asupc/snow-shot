@@ -101,9 +101,8 @@ class ScreenRecordingSettingsBody final : public QWidget {
 
   private:
     void retranslate() {
-        m_modal.setWindowTitle(QCoreApplication::translate("ScreenRecordingSettingsDialog",
-                                                           "Screen recording settings"));
-        m_modal.setAcceptText(QCoreApplication::translate("ScreenRecordingSettingsDialog", "Done"));
+        m_modal.setWindowTitle(QStringLiteral("屏幕录制设置"));
+        m_modal.setAcceptText(QStringLiteral("完成"));
         for (auto* field : m_fields)
             field->retranslateUi();
     }

@@ -447,7 +447,7 @@ void selectedSequenceNumberToolbarEditsContinueCreationSequence() {
         } else {
             adqt::widgets::AdLineEdit* input = nullptr;
             for (auto* candidate : palette.findChildren<adqt::widgets::AdLineEdit*>()) {
-                if (candidate->toolTip() == QStringLiteral("Sequence number (scroll to adjust)")) {
+                if (candidate->toolTip() == QStringLiteral("序号（滚动调整）")) {
                     input = candidate;
                     break;
                 }
@@ -541,7 +541,7 @@ void selectedSequenceNumberSizeEditsUpdateCreationAppearance() {
         } else if (editPath == 1) {
             adqt::widgets::AdButton* preset = nullptr;
             for (auto* button : palette.findChildren<adqt::widgets::AdButton*>()) {
-                if (button->toolTip() == QStringLiteral("Sequence number font size 42px"))
+                if (button->toolTip() == QStringLiteral("序号字号 42 像素"))
                     preset = button;
             }
             require(preset != nullptr && preset->isEnabled(), "sequence size preset exists");
@@ -641,7 +641,7 @@ void selectedSequenceNumberEditsUpdateCreationAppearance() {
             "fixture sequence number is selected");
     adqt::widgets::AdLineEdit* input = nullptr;
     for (auto* candidate : palette.findChildren<adqt::widgets::AdLineEdit*>()) {
-        if (candidate->toolTip() == QStringLiteral("Sequence number (scroll to adjust)")) {
+        if (candidate->toolTip() == QStringLiteral("序号（滚动调整）")) {
             input = candidate;
             break;
         }
@@ -948,7 +948,7 @@ void textAlignmentPopupPreservesEditing(bool editExisting) {
 
     adqt::widgets::AdPopover* popover = nullptr;
     for (QWidget* control : palette.findChildren<QWidget*>()) {
-        if (control->accessibleName() == QStringLiteral("Text alignment")) {
+        if (control->accessibleName() == QStringLiteral("文本对齐")) {
             popover = control->findChild<adqt::widgets::AdPopover*>();
             if (popover != nullptr)
                 break;
@@ -967,8 +967,8 @@ void textAlignmentPopupPreservesEditing(bool editExisting) {
         auto* content = popover->contentWidget();
         require(content != nullptr, "alignment options must materialize on each open");
         const auto tooltip = alignment == SnowCanvasTextHorizontalAlign::Center
-                                 ? QStringLiteral("Align text center")
-                                 : QStringLiteral("Align text right");
+                                 ? QStringLiteral("文本居中对齐")
+                                 : QStringLiteral("文本右对齐");
         adqt::widgets::AdButton* option = nullptr;
         for (auto* button : content->findChildren<adqt::widgets::AdButton*>()) {
             if (button->toolTip() == tooltip)
@@ -1146,7 +1146,7 @@ void toolbarAndCanvasShareFontCommit() {
     QApplication::processEvents();
     adqt::widgets::AdButton* preset = nullptr;
     for (auto* button : editor.palette.findChildren<adqt::widgets::AdButton*>()) {
-        if (button->toolTip() == QStringLiteral("Text font size L (42px)"))
+        if (button->toolTip() == QStringLiteral("文本字号 L（42 像素）"))
             preset = button;
     }
     require(preset != nullptr, "text size preset exists");
@@ -1508,7 +1508,7 @@ void runScreenshotSequenceNumberRestartTests() {
     QApplication::processEvents();
     adqt::widgets::AdLineEdit* input = nullptr;
     for (auto* candidate : palette.findChildren<adqt::widgets::AdLineEdit*>()) {
-        if (candidate->toolTip() == QStringLiteral("Sequence number (scroll to adjust)")) {
+        if (candidate->toolTip() == QStringLiteral("序号（滚动调整）")) {
             input = candidate;
             break;
         }
@@ -1549,7 +1549,7 @@ void runScreenshotSequenceNumberRestartTests() {
     qint64 nextNumbers[] = {11, 12, 13, 14, 15};
     const auto numericEditorText = [&] {
         for (auto* candidate : palette.findChildren<adqt::widgets::AdLineEdit*>()) {
-            if (candidate->toolTip() == QStringLiteral("Sequence number (scroll to adjust)")) {
+            if (candidate->toolTip() == QStringLiteral("序号（滚动调整）")) {
                 return candidate->text();
             }
         }

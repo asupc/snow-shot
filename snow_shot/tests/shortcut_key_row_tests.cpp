@@ -36,7 +36,6 @@
 #include <QLabel>
 #include <QLayout>
 #include <QString>
-#include <QTranslator>
 #include <QVector>
 #include <QWheelEvent>
 
@@ -162,37 +161,6 @@ void shortcutPopupLayoutRemainsStable() {
 }
 
 void sharedShortcutFieldTracksDraftAndCommitsOnAcceptance() {
-    class ShortcutTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) == QByteArrayLiteral("ShortcutKeyRow")) {
-                if (QByteArray(source) == QByteArrayLiteral("Set shortcut for \"%1\"")) {
-                    return QStringLiteral("Translated shortcut configuration: %1");
-                }
-                if (QByteArray(source) == QByteArrayLiteral("OK")) {
-                    return QStringLiteral("Translated OK");
-                }
-                if (QByteArray(source) == QByteArrayLiteral("Cancel")) {
-                    return QStringLiteral("Translated Cancel");
-                }
-            }
-            if (QByteArray(context) != QByteArrayLiteral("QObject")) {
-                return {};
-            }
-            if (QByteArray(source) == QByteArrayLiteral("Add shortcut")) {
-                return QStringLiteral("Translated add key");
-            }
-            if (QByteArray(source) ==
-                QByteArrayLiteral("%1 cannot be used as a recording shortcut, try another key")) {
-                return QStringLiteral("Translated rejection: %1");
-            }
-            return {};
-        }
-    };
     const auto scheme = styles::ThemeManager::instance().themeColorScheme();
     ShortcutKeyRowConfig config;
     config.title = QStringLiteral("Recording");
@@ -293,29 +261,24 @@ void sharedShortcutFieldTracksDraftAndCommitsOnAcceptance() {
                         portableText(lastEdit) == QStringList{QStringLiteral("Ctrl+F4")} &&
                         !field->item()->errorMessages().isEmpty() && commits == 0,
                     "rejected recordings must leave the shared draft and show inline feedback");
-            const int validationsBeforeLanguageChange = validationCalls;
-            ShortcutTranslator translator;
-            QCoreApplication::installTranslator(&translator);
+            const int validationsBeforeRefresh = validationCalls;
             QEvent languageChange(QEvent::LanguageChange);
             QCoreApplication::sendEvent(field->viewWidget(), &languageChange);
             flush();
             auto* addButton = content->findChild<adqt::widgets::AdButton*>(
                 QStringLiteral("shortcutConfigAddButton"));
             require(addButton != nullptr &&
-                        addButton->text() == QStringLiteral("Translated add key") &&
+                        addButton->text() == QStringLiteral("添加快捷键") &&
                         field->item()
                             ->errorMessages()
                             .join(QLatin1Char(' '))
-                            .contains(QStringLiteral("Translated rejection")) &&
-                        modal->windowTitle() ==
-                            QStringLiteral("Translated shortcut configuration: Recording") &&
-                        modal->acceptButton()->text() == QStringLiteral("Translated OK") &&
-                        modal->rejectButton()->text() == QStringLiteral("Translated Cancel") &&
-                        validationCalls == validationsBeforeLanguageChange && edits == 3 &&
+                            .contains(QStringLiteral("不能用作屏幕录制快捷键")) &&
+                        modal->windowTitle() == QStringLiteral("设置“Recording”的快捷键") &&
+                        modal->acceptButton()->text() == QStringLiteral("确定") &&
+                        modal->rejectButton()->text() == QStringLiteral("取消") &&
+                        validationCalls == validationsBeforeRefresh && edits == 3 &&
                         commits == 0,
-                    "language changes must refresh cached custom feedback without validating or "
-                    "editing");
-            QCoreApplication::removeTranslator(&translator);
+                    "refreshing cached feedback must not validate or edit the draft");
             flush();
             sendKey(content, Qt::Key_F2);
             flush();
@@ -504,7 +467,7 @@ void unavailableShortcutsRemainVisibleInSettings() {
     row.show();
     QApplication::processEvents();
     auto* button = row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutKeyButton"));
-    require(button && button->text() == QStringLiteral("W (unavailable)"),
+    require(button && button->text() == QStringLiteral("W（不可用）"),
             "settings distinguish an unavailable saved shortcut from an unassigned one");
     button->click();
     QApplication::processEvents();
@@ -592,8 +555,8 @@ void statusPresentationUsesSemanticTokens() {
             "partial state should use the reference orange dashed-button color");
     require(shortcutButton->accentRole() == adqt::widgets::AdButton::AccentRole::Orange,
             "partial registrations should use the reference orange dashed-button role");
-    require(statusTrigger->tooltipText().contains(QStringLiteral("Some shortcuts")) &&
-                statusTrigger->tooltipText().contains(QStringLiteral("Already used")),
+    require(statusTrigger->tooltipText().contains(QStringLiteral("部分快捷键不可用")) &&
+                statusTrigger->tooltipText().contains(QStringLiteral("已被其他应用程序或操作使用")),
             "partial state should display an explanatory tooltip");
     require(statusTrigger->geometry().left() > 0 &&
                 statusTrigger->geometry().right() < shortcutButton->width(),
@@ -686,7 +649,7 @@ void statusPresentationUsesSemanticTokens() {
     QApplication::processEvents();
     require(!statusTrigger->isVisible() && statusTrigger->tooltipText().isEmpty(),
             "unset shortcuts should not display a registration tooltip trigger");
-    require(shortcutButton->text() == QStringLiteral("Not set") &&
+    require(shortcutButton->text() == QStringLiteral("未设置") &&
                 shortcutButton->accentRole() == adqt::widgets::AdButton::AccentRole::Neutral,
             "unset global shortcuts must show Not set with neutral styling");
 }
@@ -725,55 +688,13 @@ void disabledStatusPreservesKeysAndRetranslates() {
     require(
         statusTrigger->isVisible() &&
             statusTrigger->accessibleName() ==
-                QStringLiteral("Global shortcut status: Temporarily disabled") &&
-            statusTrigger->tooltipText().contains(QStringLiteral("released for use")) &&
-            statusTrigger->tooltipText().contains(QStringLiteral("will be restored")) &&
-            !statusTrigger->tooltipText().contains(QStringLiteral("Registration did not")) &&
+                QStringLiteral("全局快捷键状态：暂时禁用") &&
+            statusTrigger->tooltipText().contains(QStringLiteral("解除注册")) &&
+            statusTrigger->tooltipText().contains(QStringLiteral("将恢复此快捷键")) &&
+            !statusTrigger->tooltipText().contains(QStringLiteral("系统拒绝了此快捷键")) &&
             statusTrigger->accessibleDescription() == statusTrigger->tooltipText() &&
             shortcutButton->accessibleDescription() == statusTrigger->tooltipText(),
         "disabled status must explain released registrations through tooltip and accessibility");
-    const QString sourceTooltip = statusTrigger->tooltipText();
-
-    class DisabledTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (QByteArray(context) != QByteArrayLiteral("ShortcutKeyRow")) {
-                return {};
-            }
-            if (QByteArray(source) == QByteArrayLiteral("Temporarily disabled")) {
-                return QStringLiteral("Localized disabled status");
-            }
-            if (QByteArray(source) ==
-                QByteArrayLiteral(
-                    "This shortcut is temporarily disabled and released for use by "
-                    "other applications. It will be restored when global shortcuts are "
-                    "enabled and the focused window allows them")) {
-                return QStringLiteral("Localized disabled explanation");
-            }
-            return {};
-        }
-    } translator;
-    QCoreApplication::installTranslator(&translator);
-    QApplication::processEvents();
-    require(statusTrigger->accessibleName() ==
-                    QStringLiteral("Global shortcut status: Localized disabled status") &&
-                statusTrigger->tooltipText() == QStringLiteral("Localized disabled explanation") &&
-                statusTrigger->accessibleDescription() == statusTrigger->tooltipText() &&
-                shortcutButton->accessibleDescription() == statusTrigger->tooltipText() &&
-                shortcutButton->text() == displayText(released.shortcut),
-            "disabled status and explanation must retranslate without changing configured keys");
-    QCoreApplication::removeTranslator(&translator);
-    QApplication::processEvents();
-    require(statusTrigger->accessibleName() ==
-                    QStringLiteral("Global shortcut status: Temporarily disabled") &&
-                statusTrigger->tooltipText() == sourceTooltip &&
-                shortcutButton->accessibleDescription() == sourceTooltip,
-            "disabled shortcut status must restore the source language after translator removal");
 
     auto registered = released;
     registered.registered = true;
@@ -857,12 +778,12 @@ void recorderAcceptsOnlyBackendSupportedShortcuts() {
             "the recorder info trigger should sit inside the key button after its text");
     auto* const validationTooltip = validationInfo->tooltipHost();
     require(keyButton->toolTip().isEmpty() &&
-                validationInfo->tooltipText().contains(QStringLiteral("screenshot shortcut")) &&
+                validationInfo->tooltipText().contains(QStringLiteral("截图快捷键")) &&
                 validationTooltip != nullptr &&
                 validationTooltip->placement() == adqt::widgets::AdTooltip::Placement::Top &&
                 validationTooltip->hoverOpenDelayMs() == 0,
             "the recorder info icon should own an immediate upward tooltip");
-    require(keyButton->accessibleDescription().contains(QStringLiteral("screenshot shortcut")),
+    require(keyButton->accessibleDescription().contains(QStringLiteral("截图快捷键")),
             "a rejected key should expose an understandable validation reason");
     require(!actionButton->isEnabled(), "a backend-rejected key must not be confirmable");
     require(!modal->acceptButton()->isEnabled(),
@@ -1957,7 +1878,7 @@ void drawingRecorderUsesLocalValidationLanguage() {
     require(configContent != nullptr, "drawing shortcut recorder should be created");
     auto* prompt =
         row.findChild<adqt::widgets::AdButton*>(QStringLiteral("shortcutConfigKeyButton"));
-    require(prompt && prompt->text() == QStringLiteral("Press a shortcut"),
+    require(prompt && prompt->text() == QStringLiteral("请按下快捷键"),
             "the normal recorder accepts complete shortcuts");
     PhysicalKeyEvent duplicateEvent(QEvent::KeyPress, Qt::Key_S, Qt::NoModifier);
     QCoreApplication::sendEvent(configContent, &duplicateEvent);
@@ -1972,9 +1893,9 @@ void drawingRecorderUsesLocalValidationLanguage() {
         keyButton != nullptr && validationInfo != nullptr &&
             keyButton->property("shortcutValidationState").toString() ==
                 QStringLiteral("invalid") &&
-            validationInfo->accessibleName() == QStringLiteral("Invalid annotation shortcut") &&
-            validationInfo->tooltipText().contains(QStringLiteral("S is already assigned")) &&
-            !validationInfo->tooltipText().contains(QStringLiteral("Windows global shortcut")) &&
+            validationInfo->accessibleName() == QStringLiteral("无效的标注快捷键") &&
+            validationInfo->tooltipText().contains(QStringLiteral("S 已被占用")) &&
+            !validationInfo->tooltipText().contains(QStringLiteral("全局快捷键")) &&
             keyButton->accessibleDescription() == validationInfo->tooltipText(),
         "drawing shortcut conflicts must use local validation and accessibility wording");
     require(keyButton->busy(),
@@ -2036,8 +1957,8 @@ void shortcutConflictCanBeClearedWithoutAcceptingDraft() {
     auto* feedback =
         modal->contentWidget()->findChild<QLabel*>(QStringLiteral("ad-form-item-explain"));
     require(feedback &&
-                feedback->text().startsWith(QStringLiteral("S is assigned to Line &lt;tool&gt;")) &&
-                feedback->text().endsWith(QStringLiteral("Unbind</a>")) &&
+                feedback->text().startsWith(QStringLiteral("S 已被“Line &lt;tool&gt;”占用")) &&
+                feedback->text().endsWith(QStringLiteral("解除绑定</a>")) &&
                 !modal->acceptButton()->isEnabled() && QWidget::keyboardGrabber() != content,
             "a named conflict uses accessible link feedback while keeping the recording invalid");
 
@@ -2089,7 +2010,7 @@ void shortcutConflictCanBeClearedWithoutAcceptingDraft() {
     rejectWrite = true;
     QApplication::sendEvent(feedback, &unregister);
     require(clearAttempts == 1 && !modal->acceptButton()->isEnabled() &&
-                feedback->text().contains(QStringLiteral("Could not remove this binding")),
+                feedback->text().contains(QStringLiteral("无法解除此绑定")),
             "a failed write retains the conflict and explains the failure");
     rejectWrite = false;
     QApplication::sendEvent(feedback, &unregister);
@@ -2136,7 +2057,7 @@ void savedGlobalConflictExposesActionInStatusPopup() {
     auto* trigger =
         row.findChild<InfoTooltipIcon*>(QStringLiteral("shortcutRegistrationStatusTooltipTrigger"));
     require(trigger &&
-                trigger->tooltipText().contains(QStringLiteral("is assigned to Copy to clipboard")),
+                trigger->tooltipText().contains(QStringLiteral("已被“Copy to clipboard”占用")),
             "the status tooltip names the occupying action");
     QKeyEvent open(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
     QApplication::sendEvent(trigger, &open);
@@ -2145,7 +2066,7 @@ void savedGlobalConflictExposesActionInStatusPopup() {
             "the registration status icon opens its interactive popup");
     auto* message = popover->contentWidget()->findChild<QLabel*>(
         QStringLiteral("shortcutRegistrationConflictMessage"));
-    require(message && message->text().contains(QStringLiteral("Unbind</a>")) &&
+    require(message && message->text().contains(QStringLiteral("解除绑定</a>")) &&
                 QMetaObject::invokeMethod(message, "linkActivated",
                                           Q_ARG(QString, QStringLiteral("0"))) &&
                 cleared && !row.findChild<adqt::widgets::AdModal*>(),
@@ -2197,33 +2118,11 @@ void compactTitleAndKeyButtonStylesMatchReference() {
 
     row.setRegistrationState({});
     QApplication::processEvents();
-    require(shortcutButton->text() == QStringLiteral("Not set") &&
+    require(shortcutButton->text() == QStringLiteral("未设置") &&
                 shortcutButton->accentRole() == adqt::widgets::AdButton::AccentRole::Neutral &&
                 shortcutButton->property("registrationStatus").toInt() ==
                     static_cast<int>(shortcuts::GlobalShortcutStatus::Unset),
             "unset compact shortcuts must show Not set with neutral styling");
-
-    class UnsetTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            return QByteArray(context) == QByteArrayLiteral("ShortcutKeyRow") &&
-                           QByteArray(source) == QByteArrayLiteral("Not set")
-                       ? QStringLiteral("Localized unset shortcut")
-                       : QString();
-        }
-    } translator;
-    QCoreApplication::installTranslator(&translator);
-    QApplication::processEvents();
-    require(shortcutButton->text() == QStringLiteral("Localized unset shortcut"),
-            "empty shortcut labels must retranslate when the language changes");
-    QCoreApplication::removeTranslator(&translator);
-    QApplication::processEvents();
-    require(shortcutButton->text() == QStringLiteral("Not set"),
-            "empty shortcut labels must return to the source language");
 }
 
 } // namespace

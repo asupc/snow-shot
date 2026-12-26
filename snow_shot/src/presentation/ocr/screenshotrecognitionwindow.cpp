@@ -280,7 +280,7 @@ void ScreenshotRecognitionWindow::showQrContents(const QStringList& contents, bo
             .arg(contentMargins.left()));
 
     m_qrDetectLinks = detectLinks;
-    m_qrBrowser->setAccessibleName(tr("Barcode recognition result"));
+    m_qrBrowser->setAccessibleName(QStringLiteral("条码识别结果"));
     QTextDocument* document = m_qrBrowser->document();
     document->clear();
     m_qrSource = contents.join(QLatin1Char('\n'));
@@ -361,8 +361,8 @@ void ScreenshotRecognitionWindow::showRecognitionError(const QString& error) {
     alert->setText(error);
     m_recognitionRetry = new adqt::widgets::AdButton(alert);
     m_recognitionRetry->setObjectName(QStringLiteral("screenshotRecognitionRetry"));
-    m_recognitionRetry->setText(tr("Retry"));
-    m_recognitionRetry->setAccessibleName(tr("Retry recognition"));
+    m_recognitionRetry->setText(QStringLiteral("重试"));
+    m_recognitionRetry->setAccessibleName(QStringLiteral("重试识别"));
     alert->setActionsWidget(m_recognitionRetry);
     connect(m_recognitionRetry, &adqt::widgets::AdButton::clicked, this,
             &ScreenshotRecognitionWindow::recognitionRetryRequested);
@@ -441,8 +441,8 @@ void ScreenshotRecognitionWindow::showQrContextMenu(const QPoint& globalPosition
     auto* menu = new adqt::widgets::AdContextMenu(this);
     menu->setDeleteOnHide();
     menu->setObjectName(QStringLiteral("screenshotQrContextMenu"));
-    QAction* copy = menu->addItem(tr("Copy"), adqt::icons::antd::outlined::Copy());
-    QAction* selectAll = menu->addItem(tr("Select all"), adqt::icons::antd::outlined::Select());
+    QAction* copy = menu->addItem(QStringLiteral("复制"), adqt::icons::antd::outlined::Copy());
+    QAction* selectAll = menu->addItem(QStringLiteral("全选"), adqt::icons::antd::outlined::Select());
     selectAll->setEnabled(!m_qrBrowser->document()->isEmpty());
     connect(copy, &QAction::triggered, this, [this] {
         static_cast<void>(copyVisibleContentToClipboard());
@@ -629,12 +629,12 @@ void ScreenshotRecognitionWindow::paintEvent(QPaintEvent* event) {
 void ScreenshotRecognitionWindow::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
     if (event->type() == QEvent::LanguageChange && m_recognitionRetry) {
-        m_recognitionRetry->setText(tr("Retry"));
-        m_recognitionRetry->setAccessibleName(tr("Retry recognition"));
+        m_recognitionRetry->setText(QStringLiteral("重试"));
+        m_recognitionRetry->setAccessibleName(QStringLiteral("重试识别"));
     }
 #if SNOW_SHOT_ENABLE_QR_RECOGNITION
     if (event->type() == QEvent::LanguageChange && m_qrBrowser) {
-        m_qrBrowser->setAccessibleName(tr("Barcode recognition result"));
+        m_qrBrowser->setAccessibleName(QStringLiteral("条码识别结果"));
     }
 #endif
 }

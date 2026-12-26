@@ -893,7 +893,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                 QDir(state.directory).filePath(task.date.toString(Qt::ISODate));
             if (!prepareDirectory(directory)) {
                 fail(QString::fromUtf8(
-                    QT_TRANSLATE_NOOP("DiagnosticsService", "The log directory is not writable")));
+                    "无法写入日志目录"));
                 return false;
             }
             output.setFileName(QDir(directory).filePath(QStringLiteral("snow-shot-%1-%2.log")
@@ -904,7 +904,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
             if (!safePath(output.fileName()) || !outputLock->tryLock(0) ||
                 !output.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
                 fail(QString::fromUtf8(
-                    QT_TRANSLATE_NOOP("DiagnosticsService", "The log file could not be opened")));
+                    "无法打开日志文件"));
                 std::lock_guard<std::mutex> lock(stateMutex);
                 state.loggingAvailable = false;
                 return false;
@@ -922,8 +922,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (!success) {
             writeFailed = true;
             snow_diag_emergency(task.record.constData(), static_cast<size_t>(task.record.size()));
-            fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                "DiagnosticsService", "Writing the log file failed. Check available disk space")));
+            fail(QString::fromUtf8("写入日志文件失败。请检查可用磁盘空间"));
             std::lock_guard<std::mutex> lock(stateMutex);
             state.loggingAvailable = false;
         } else {
@@ -1196,9 +1195,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                 lostCapture = state.crashCaptureAvailable && !available;
                 state.crashCaptureAvailable = available;
                 if (!available && state.lastError.isEmpty())
-                    state.lastError = QString::fromUtf8(QT_TRANSLATE_NOOP(
-                        "DiagnosticsService", "The crash collector could not be started. Check the "
-                                              "application installation"));
+                    state.lastError = QString::fromUtf8("无法启动崩溃收集程序。请检查应用安装");
             }
             if (lostCapture)
                 internal(QtWarningMsg, QStringLiteral("crash.capture_unavailable"),
@@ -1283,8 +1280,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                     QDir().rmdir(parent);
             } else {
                 deletionFailed = true;
-                fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                    "DiagnosticsService", "Some expired diagnostics could not be removed")));
+                fail(QString::fromUtf8("部分过期诊断文件无法删除"));
             }
         }
         // Recount database metadata as well as dumps after Crashpad has completed deletion.
@@ -1307,17 +1303,16 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                          daily.value(reservationDate) + reservation > options.dailyBytes) ||
                         daily.value(today) > options.dailyBytes;
         if (budgetBlocked) {
-            fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                "DiagnosticsService", "The diagnostics storage limit has been reached")));
+            fail(QString::fromUtf8("诊断文件存储空间已达到上限"));
         }
         {
             std::lock_guard<std::mutex> lock(stateMutex);
             state.bytes = std::max<qint64>(total, 0);
             if (!budgetBlocked &&
                 (state.lastError ==
-                     QStringLiteral("The diagnostics storage limit has been reached") ||
+                     QStringLiteral("诊断文件存储空间已达到上限") ||
                  state.lastError ==
-                     QStringLiteral("Some expired diagnostics could not be removed")))
+                     QStringLiteral("部分过期诊断文件无法删除")))
                 state.lastError = collectorError;
         }
         lastMaintenance = std::chrono::steady_clock::now();
@@ -1430,9 +1425,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (writeFailed || (output.isOpen() && !output.flush())) {
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP(
-                        "DiagnosticsService",
-                        "Writing the log file failed. Check available disk space"))};
+                    QString::fromUtf8("写入日志文件失败。请检查可用磁盘空间")};
         }
         QByteArray combined;
         CrashReportScan reportScan;
@@ -1449,8 +1442,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
             if (!file.open(QIODevice::ReadOnly)) {
                 return {false,
                         {},
-                        QString::fromUtf8(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                            "A log file could not be read"))};
+                        QString::fromUtf8("无法读取日志文件")};
             }
             const qint64 limit = file.size();
             while (file.pos() < limit) {
@@ -1468,8 +1460,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                 if (combined.size() + line.size() > options.dailyBytes) {
                     return {false,
                             {},
-                            QString::fromUtf8(QT_TRANSLATE_NOOP(
-                                "DiagnosticsService", "Today's log exceeds the export limit"))};
+                            QString::fromUtf8("今日日志超过导出大小限制")};
                 }
                 combined += line;
             }
@@ -1512,8 +1503,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (combined.size() > options.dailyBytes + 1024 * 1024) {
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                        "Today's log exceeds the export limit"))};
+                    QString::fromUtf8("今日日志超过导出大小限制")};
         }
         if (combined.isEmpty()) {
             std::lock_guard<std::mutex> lock(mutex);
@@ -1527,8 +1517,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (budgetBlocked) {
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP(
-                        "DiagnosticsService", "There is not enough space for a log snapshot"))};
+                    QString::fromUtf8("没有足够的空间保存日志快照")};
         }
         const QString directory =
             QDir(state.directory)
@@ -1538,8 +1527,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (!prepareDirectory(directory)) {
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP(
-                        "DiagnosticsService", "The log snapshot directory could not be created"))};
+                    QString::fromUtf8("无法创建日志快照目录")};
         }
         const QString path = QDir(directory).filePath(
             QStringLiteral("snow-shot-%1.log").arg(date.toString(Qt::ISODate)));
@@ -1548,15 +1536,13 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         if (!snapshotLock->tryLock(0))
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                        "The log snapshot could not be saved"))};
+                    QString::fromUtf8("无法保存日志快照")};
         QSaveFile snapshot(path);
         if (!snapshot.open(QIODevice::WriteOnly) || snapshot.write(combined) != combined.size() ||
             !snapshot.commit()) {
             return {false,
                     {},
-                    QString::fromUtf8(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                        "The log snapshot could not be saved"))};
+                    QString::fromUtf8("无法保存日志快照")};
         }
         pendingSnapshot = path;
         maintenance();
@@ -1568,7 +1554,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
             return LogExportResult{false, {}, QString::fromUtf8(message)};
         };
         const char* saveError =
-            QT_TRANSLATE_NOOP("DiagnosticsService", "The log archive could not be saved");
+            "无法保存日志压缩包";
         if (output.isOpen() && !output.flush())
             return failure(saveError);
 
@@ -1590,8 +1576,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                               .arg(now.date().toString(Qt::ISODate),
                                    QUuid::createUuid().toString(QUuid::Id128)));
         if (!prepareDirectory(directory))
-            return failure(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                             "The log archive directory could not be created"));
+            return failure("无法创建日志压缩包目录");
         const QString path =
             QDir(directory).filePath(QStringLiteral("snow-shot-logs-%1.zip")
                                          .arg(now.toString(QStringLiteral("yyyyMMdd-HHmmss"))));
@@ -1649,8 +1634,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
 
             QFile file(entry.path);
             if (!file.open(QIODevice::ReadOnly))
-                return failure(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                 "A diagnostics file could not be read"));
+                return failure("无法读取诊断文件");
             const QByteArray encodedName = name.toUtf8();
             mz_zip_file info{};
             info.filename = encodedName.constData();
@@ -1664,8 +1648,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                 const qint64 count =
                     file.read(buffer.data(), std::min<qint64>(buffer.size(), remaining));
                 if (count <= 0)
-                    return failure(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                     "A diagnostics file could not be read"));
+                    return failure("无法读取诊断文件");
                 if (mz_zip_writer_entry_write(writer, buffer.constData(),
                                               static_cast<int32_t>(count)) != count)
                     return failure(saveError);
@@ -1703,8 +1686,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
         snapshotLock.reset();
         maintenance(QFileInfo(temporary).size());
         if (budgetBlocked)
-            return failure(QT_TRANSLATE_NOOP("DiagnosticsService",
-                                             "There is not enough space for a log archive"));
+            return failure("没有足够的空间保存日志压缩包");
         if (!QFile::rename(temporary, path))
             return failure(saveError);
         pendingSnapshot = path;
@@ -1717,8 +1699,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
     static LogExportResult exportUnavailable() {
         return {false,
                 {},
-                QString::fromUtf8(QT_TRANSLATE_NOOP(
-                    "DiagnosticsService", "Log export is unavailable or already running"))};
+                QString::fromUtf8("日志导出不可用或正在进行中")};
     }
 
     void finishExport(ExportRequest& request, LogExportResult result) {
@@ -1738,10 +1719,8 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                     result = request->date ? exportNow(*request) : exportArchive(*request);
                 } catch (...) {
                     result.error = QString::fromUtf8(
-                        request->date ? QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                          "The log snapshot could not be saved")
-                                      : QT_TRANSLATE_NOOP("DiagnosticsService",
-                                                          "The log archive could not be saved"));
+                        request->date ? "无法保存日志快照"
+                                      : "无法保存日志压缩包");
                 }
                 finishExport(*request, std::move(result));
                 notify();
@@ -1808,9 +1787,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
                                         steadyNow - lastFlush >= std::chrono::seconds(1))) {
                     if (!output.flush()) {
                         writeFailed = true;
-                        fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                            "DiagnosticsService",
-                            "Writing the log file failed. Check available disk space")));
+                        fail(QString::fromUtf8("写入日志文件失败。请检查可用磁盘空间"));
                     }
                     lastFlush = steadyNow;
                 }
@@ -1842,8 +1819,7 @@ struct DiagnosticsService::Impl : DiagnosticsStartup::Data {
             output.close();
             outputLock.reset();
         } catch (...) {
-            fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                "DiagnosticsService", "The diagnostics writer stopped unexpectedly")));
+            fail(QString::fromUtf8("诊断日志写入线程意外停止"));
             std::lock_guard<std::mutex> lock(mutex);
             stop();
             tasks.clear();
@@ -1902,14 +1878,12 @@ DiagnosticsStartup::DiagnosticsStartup(DiagnosticsOptions options)
         break;
     }
     if (impl.state.directory.isEmpty()) {
-        impl.state.lastError = QString::fromUtf8(QT_TRANSLATE_NOOP(
-            "DiagnosticsService", "No writable diagnostics directory is available"));
+        impl.state.lastError = QString::fromUtf8("没有可写入的诊断文件目录");
         return;
     }
     if (impl.state.directory != impl.roots.value(0)) {
         impl.state.fallbackReason = QString::fromUtf8(
-            QT_TRANSLATE_NOOP("DiagnosticsService",
-                              "The preferred log directory is unavailable; a fallback is in use"));
+            "首选日志目录不可用，正在使用备用目录");
     }
     impl.sessionLock = std::make_unique<QLockFile>(
         QDir(impl.state.directory)
@@ -1957,8 +1931,7 @@ DiagnosticsStartup::DiagnosticsStartup(DiagnosticsOptions options)
                 impl.options.crashCaptureDirectory = impl.captureDatabase;
             }
         } else {
-            error = QCoreApplication::translate(
-                "DiagnosticsService", "The local crash database could not be initialized");
+            error = QStringLiteral("无法初始化本地崩溃数据库");
         }
         if (!impl.state.crashCaptureAvailable)
             impl.state.lastError = error;
@@ -2361,8 +2334,7 @@ void DiagnosticsService::protectSnapshot(const QString& path) {
                      .toJson(QJsonDocument::Compact);
              if (!publication.open(QIODevice::WriteOnly) ||
                  publication.write(data) != data.size() || !publication.commit()) {
-                 session->fail(QString::fromUtf8(QT_TRANSLATE_NOOP(
-                     "DiagnosticsService", "The log snapshot could not be saved")));
+                 session->fail(QString::fromUtf8("无法保存日志快照"));
              }
              session->snapshotLock.reset();
              session->maintenance();

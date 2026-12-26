@@ -72,8 +72,6 @@ class InterfaceSettings final {
     bool setThemePrimaryColor(const QColor& color) const;
     [[nodiscard]] QString themeMode() const;
     bool setThemeMode(const QString& mode) const;
-    [[nodiscard]] QString language() const;
-    bool setLanguage(const QString& language) const;
     [[nodiscard]] QString skinPath() const;
     bool setSkinPath(const QString& path) const;
     [[nodiscard]] QString skinPosition() const;

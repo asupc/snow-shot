@@ -412,9 +412,9 @@ void ScreenshotSavePreviewCanvas::changeEvent(QEvent* event) {
     QWidget::changeEvent(event);
 }
 void ScreenshotSavePreviewCanvas::retranslate() {
-    setAccessibleName(tr("Export comparison preview"));
-    m_fitButton->setToolTip(tr("Fit image to window"));
+    setAccessibleName(QStringLiteral("导出对比预览"));
+    m_fitButton->setToolTip(QStringLiteral("适应窗口"));
     m_fitButton->setAccessibleName(m_fitButton->toolTip());
-    m_actualSizeButton->setToolTip(tr("View at actual size (100%)"));
+    m_actualSizeButton->setToolTip(QStringLiteral("以实际大小查看（100%）"));
     m_actualSizeButton->setAccessibleName(m_actualSizeButton->toolTip());
 }

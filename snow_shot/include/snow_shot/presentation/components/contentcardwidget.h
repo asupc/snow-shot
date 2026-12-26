@@ -40,7 +40,6 @@ class ContentCardWidget final : public QFrame {
     void showScreenshotSettings();
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
     void setSkinMaskOpacity(qreal opacity);
-    void retranslateUi();
 
   signals:
     void closeWindowRequested();
@@ -52,7 +51,6 @@ class ContentCardWidget final : public QFrame {
 
   protected:
     void paintEvent(QPaintEvent* event) override;
-    void changeEvent(QEvent* event) override;
 
   private:
     QWidget*

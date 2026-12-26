@@ -73,7 +73,7 @@ void recordingColorSamplerInteractions() {
     });
     adqt::widgets::AdColorPicker* picker = nullptr;
     for (auto* candidate : tools->findChildren<adqt::widgets::AdColorPicker*>()) {
-        if (candidate->accessibleName() == QStringLiteral("Stroke color"))
+        if (candidate->accessibleName() == QStringLiteral("描边颜色"))
             picker = candidate;
     }
     require(picker != nullptr, "recording stroke picker exists");

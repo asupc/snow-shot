@@ -76,11 +76,9 @@ void ScreenshotToolPaletteTextEmphasisEditor::build(
     receiver = callbackContext();
     rebind(commit);
     m_boldButton = createScreenshotToolPaletteStyleActionButton(
-        rootWidget(), QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Bold"),
-        adqt::icons::antd::outlined::Bold(), metrics);
+        rootWidget(), "粗体", adqt::icons::antd::outlined::Bold(), metrics);
     m_italicButton = createScreenshotToolPaletteStyleActionButton(
-        rootWidget(), QT_TRANSLATE_NOOP("ScreenshotToolPalette", "Italic"),
-        adqt::icons::antd::outlined::Italic(), metrics);
+        rootWidget(), "斜体", adqt::icons::antd::outlined::Italic(), metrics);
     m_boldButton->setObjectName(QStringLiteral("screenshotTextBoldButton"));
     m_italicButton->setObjectName(QStringLiteral("screenshotTextItalicButton"));
     for (auto* button : {m_boldButton, m_italicButton}) {
@@ -126,20 +124,16 @@ void ScreenshotToolPaletteTextEmphasisEditor::update(const SnowCanvasTextStyle& 
 void ScreenshotToolPaletteTextEmphasisEditor::retranslate() {
     if (m_boldButton != nullptr)
         m_boldButton->setAccessibleDescription(
-            (m_mixed & SnowCanvasTextStyleMixedBold) != 0
-                ? ScreenshotToolPaletteTranslationText("Mixed").translated()
-                : QString());
+            (m_mixed & SnowCanvasTextStyleMixedBold) != 0 ? QStringLiteral("混合") : QString());
     if (m_italicButton != nullptr)
         m_italicButton->setAccessibleDescription(
-            (m_mixed & SnowCanvasTextStyleMixedItalic) != 0
-                ? ScreenshotToolPaletteTranslationText("Mixed").translated()
-                : QString());
+            (m_mixed & SnowCanvasTextStyleMixedItalic) != 0 ? QStringLiteral("混合") : QString());
 }
 
 void ScreenshotToolPaletteTextEmphasisEditor::refreshMetrics(
     const ScreenshotToolPaletteButtonMetrics& metrics) {
-    configureScreenshotToolPaletteStyleButton(m_boldButton, "Bold", metrics);
-    configureScreenshotToolPaletteStyleButton(m_italicButton, "Italic", metrics);
+    configureScreenshotToolPaletteStyleButton(m_boldButton, "粗体", metrics);
+    configureScreenshotToolPaletteStyleButton(m_italicButton, "斜体", metrics);
     refreshRootMetrics(metrics);
 }
 
@@ -200,10 +194,8 @@ void configureStylePopupTrigger(QWidget* trigger, const QString& source) {
         return;
     }
 
-    const QByteArray sourceUtf8 = source.toUtf8();
-    setScreenshotToolPaletteAccessibleNameSource(trigger, sourceUtf8.constData());
     trigger->setToolTip(QString());
-    trigger->setAccessibleName(ScreenshotToolPaletteTranslationText(source).translated());
+    trigger->setAccessibleName(source);
 }
 
 void activateLayoutTree(QLayout* layout);
@@ -449,8 +441,7 @@ adqt::widgets::AdColorPicker* createScreenshotToolPaletteColorPicker(
                     return;
                 auto* sampler = ColorPickerSamplerButton::install(picker, callbackContext, request);
                 sampler->setObjectName(QStringLiteral("screenshot-color-picker-sampler"));
-                configureScreenshotToolPaletteTooltip(
-                    sampler, ScreenshotToolPaletteTranslationText("Pick color from canvas"));
+                configureScreenshotToolPaletteTooltip(sampler, QStringLiteral("从画布拾取颜色"));
             });
     }
     return picker;
@@ -558,9 +549,8 @@ void ScreenshotToolPaletteColorPresets::retranslate(const Tooltip& tooltip) {
     m_tooltip = tooltip;
     for (int index = 0; index < m_buttons.size(); ++index) {
         const QColor& color = m_colors.at(index);
-        configureScreenshotToolPaletteTooltip(
-            m_buttons.at(index),
-            tooltip ? tooltip(color) : ScreenshotToolPaletteTranslationText(color.name()));
+        configureScreenshotToolPaletteTooltip(m_buttons.at(index),
+                                              tooltip ? tooltip(color) : color.name());
     }
 }
 
@@ -795,9 +785,9 @@ void ScreenshotToolPaletteColorEditor::ensureRenderingStyleContent(
         button->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
         button->setAccentRole(adqt::widgets::AdButton::AccentRole::Neutral);
         configureScreenshotToolPaletteTooltip(
-            button, style == SnowCanvasStrokeRenderingStyle::Artist       ? "Artist"
-                    : style == SnowCanvasStrokeRenderingStyle::Cartoonist ? "Cartoonist"
-                                                                          : "Architect");
+            button, style == SnowCanvasStrokeRenderingStyle::Artist       ? "艺术家"
+                    : style == SnowCanvasStrokeRenderingStyle::Cartoonist ? "漫画家"
+                                                                          : "建筑师");
         row.layout->addWidget(button);
         m_renderingStyleButtons.push_back(button);
         QObject::connect(button, &adqt::widgets::AdButton::clicked, callbackContext(),
@@ -942,11 +932,10 @@ void ScreenshotToolPaletteStrokeEditor::rebind(
     m_colorPresets.rebind(config.colorValues, config.colorTooltip, config.presetSource);
     for (int index = 0; index < m_styleButtons.size() && index < m_styleValues.size(); ++index) {
         const SnowCanvasStrokeStyle style = m_styleValues.at(index);
-        configureScreenshotToolPaletteTooltip(
-            m_styleButtons.at(index),
-            config.styleTooltip
-                ? config.styleTooltip(style)
-                : ScreenshotToolPaletteTranslationText(QString::number(static_cast<int>(style))));
+        configureScreenshotToolPaletteTooltip(m_styleButtons.at(index),
+                                              config.styleTooltip
+                                                  ? config.styleTooltip(style)
+                                                  : QString::number(static_cast<int>(style)));
     }
 }
 
@@ -960,10 +949,8 @@ void ScreenshotToolPaletteStrokeEditor::ensurePopupContent(
     ColorPickerPopupLayout styleRow =
         addColorPickerPopupRow(popupContent, m_config.styleRowObjectName, metrics);
     for (SnowCanvasStrokeStyle style : std::as_const(m_styleValues)) {
-        const ScreenshotToolPaletteTranslationText tooltip =
-            m_config.styleTooltip
-                ? m_config.styleTooltip(style)
-                : ScreenshotToolPaletteTranslationText(QString::number(static_cast<int>(style)));
+        const QString tooltip = m_config.styleTooltip ? m_config.styleTooltip(style)
+                                                      : QString::number(static_cast<int>(style));
         auto* button =
             createScreenshotToolPaletteStrokeStyleButton(styleRow.widget, nullptr, style, metrics);
         configureScreenshotToolPaletteTooltip(button, tooltip);
@@ -991,9 +978,9 @@ void ScreenshotToolPaletteStrokeEditor::ensurePopupContent(
         configureScreenshotToolPaletteStyleButton(button, nullptr, metrics);
         button->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Text);
         button->setAccentRole(adqt::widgets::AdButton::AccentRole::Neutral);
-        const char* source = style == SnowCanvasStrokeRenderingStyle::Artist       ? "Artist"
-                             : style == SnowCanvasStrokeRenderingStyle::Cartoonist ? "Cartoonist"
-                                                                                   : "Architect";
+        const char* source = style == SnowCanvasStrokeRenderingStyle::Artist       ? "艺术家"
+                             : style == SnowCanvasStrokeRenderingStyle::Cartoonist ? "漫画家"
+                                                                                   : "建筑师";
         configureScreenshotToolPaletteTooltip(button, source);
         m_renderingStyleButtons.push_back(button);
         renderingRow.layout->addWidget(button);
@@ -1109,10 +1096,8 @@ void ScreenshotToolPaletteFillEditor::build(
                               });
 
     for (SnowCanvasFillStyle style : m_styleValues) {
-        const ScreenshotToolPaletteTranslationText tooltip =
-            config.styleTooltip
-                ? config.styleTooltip(style)
-                : ScreenshotToolPaletteTranslationText(QString::number(static_cast<int>(style)));
+        const QString tooltip = config.styleTooltip ? config.styleTooltip(style)
+                                                    : QString::number(static_cast<int>(style));
         auto* button = createScreenshotToolPaletteFillStyleButton(parent, nullptr, QColor(), style,
                                                                   false, metrics);
         configureScreenshotToolPaletteTooltip(button, tooltip);
@@ -1176,11 +1161,10 @@ void ScreenshotToolPaletteFillEditor::rebind(
     m_colorPresets.rebind(config.colorValues, config.colorTooltip, config.presetSource);
     for (int index = 0; index < m_styleButtons.size() && index < m_styleValues.size(); ++index) {
         const SnowCanvasFillStyle style = m_styleValues.at(index);
-        configureScreenshotToolPaletteTooltip(
-            m_styleButtons.at(index),
-            config.styleTooltip
-                ? config.styleTooltip(style)
-                : ScreenshotToolPaletteTranslationText(QString::number(static_cast<int>(style))));
+        configureScreenshotToolPaletteTooltip(m_styleButtons.at(index),
+                                              config.styleTooltip
+                                                  ? config.styleTooltip(style)
+                                                  : QString::number(static_cast<int>(style)));
     }
 }
 
@@ -1389,7 +1373,7 @@ ScreenshotToolPaletteWidthColorEditor::widthPresetConfig() const {
     config.summaryObjectName = QStringLiteral("screenshotOutlineWidthSummary");
     config.values = m_config.widthValues;
     config.presetTooltip = [source = m_config.widthPresetTooltip](int, double width) {
-        return ScreenshotToolPaletteTranslationText(source).arg(width, 0, 'g', 3);
+        return QString::fromUtf8(source).arg(QString::number(width, 'g', 3));
     };
     config.strokePreview = true;
     return config;
@@ -1468,9 +1452,8 @@ void ScreenshotToolPaletteNumericPresetEditor::buildInRow(
 
     for (int index = 0; index < m_values.size(); ++index) {
         const double value = m_values.at(index);
-        const ScreenshotToolPaletteTranslationText tooltip =
-            config.presetTooltip ? config.presetTooltip(index, value)
-                                 : ScreenshotToolPaletteTranslationText(QString::number(value));
+        const QString tooltip =
+            config.presetTooltip ? config.presetTooltip(index, value) : QString::number(value);
         adqt::widgets::AdButton* button = nullptr;
         if (config.strokePreview) {
             button = createScreenshotToolPaletteStrokeWidthButton(parent, nullptr, value, false,
@@ -1534,8 +1517,7 @@ void ScreenshotToolPaletteNumericPresetEditor::rebind(
         const double value = m_values.at(index);
         configureScreenshotToolPaletteTooltip(
             m_presets.at(index),
-            config.presetTooltip ? config.presetTooltip(index, value)
-                                 : ScreenshotToolPaletteTranslationText(QString::number(value)));
+            config.presetTooltip ? config.presetTooltip(index, value) : QString::number(value));
         m_presets.at(index)->setObjectName(config.presetObjectName ? config.presetObjectName(value)
                                                                    : QString());
     }
@@ -1578,10 +1560,9 @@ void ensureFontFamily(QStandardItemModel* model, const QString& family, bool loa
     auto* item = new QStandardItem(family);
     item->setData(family, adqt::widgets::AdSelect::DefaultValueRole);
     if (loaded) {
-        const ScreenshotToolPaletteTranslationText unavailableText =
-            ScreenshotToolPaletteTranslationText("%1 (unavailable)").arg(family);
-        item->setText(unavailableText.translated());
-        setScreenshotToolPaletteItemTranslationSource(item, unavailableText);
+        const QString unavailableText = QStringLiteral("%1（不可用）").arg(family);
+        item->setText(unavailableText);
+        item->setData(unavailableText, adqt::widgets::AdSelect::DefaultLabelRole);
         item->setEnabled(false);
     } else {
         item->setData(family, adqt::widgets::AdSelect::DefaultLabelRole);
@@ -1592,14 +1573,10 @@ void ensureFontFamily(QStandardItemModel* model, const QString& family, bool loa
 
 QStandardItemModel* createFontFamilyModel(QObject* parent, const QString& current, bool loaded) {
     auto* model = new QStandardItemModel(parent);
-    const auto appendFont = [model](const QString& label, const char* source, const QString& value,
-                                    bool enabled, bool preview) {
+    const auto appendFont = [model](const QString& label, const QString& value, bool enabled,
+                                    bool preview) {
         auto* item = new QStandardItem(label);
-        if (source != nullptr) {
-            setScreenshotToolPaletteItemTranslationSource(item, source);
-        } else {
-            item->setData(label, adqt::widgets::AdSelect::DefaultLabelRole);
-        }
+        item->setData(label, adqt::widgets::AdSelect::DefaultLabelRole);
         item->setData(value, adqt::widgets::AdSelect::DefaultValueRole);
         item->setEnabled(enabled);
         if (preview && !value.isEmpty()) {
@@ -1607,11 +1584,11 @@ QStandardItemModel* createFontFamilyModel(QObject* parent, const QString& curren
         }
         model->appendRow(item);
     };
-    appendFont(QStringLiteral("Default"), "Default", QString(), true, false);
-    appendFont(QStringLiteral("Mixed"), "Mixed", QStringLiteral("__mixed__"), false, false);
+    appendFont(QStringLiteral("默认"), QString(), true, false);
+    appendFont(QStringLiteral("混合"), QStringLiteral("__mixed__"), false, false);
     if (loaded) {
         for (const QString& family : screenshotToolPaletteFontFamilies()) {
-            appendFont(family, nullptr, family, true, true);
+            appendFont(family, family, true, true);
         }
     }
     ensureFontFamily(model, current, loaded);
@@ -1662,9 +1639,8 @@ void ScreenshotToolPaletteFontEditor::build(QBoxLayout* layout, QWidget* parent,
 
     for (int index = 0; index < m_sizeValues.size(); ++index) {
         const double value = m_sizeValues.at(index);
-        const ScreenshotToolPaletteTranslationText tooltip =
-            config.presetTooltip ? config.presetTooltip(index, value)
-                                 : ScreenshotToolPaletteTranslationText(QString::number(value));
+        const QString tooltip =
+            config.presetTooltip ? config.presetTooltip(index, value) : QString::number(value);
         auto* button = createScreenshotToolPaletteStyleActionButton(
             parent, nullptr, style_presets::sizePresetIcon(index), metrics);
         configureScreenshotToolPaletteTooltip(button, tooltip);
@@ -1680,7 +1656,7 @@ void ScreenshotToolPaletteFontEditor::build(QBoxLayout* layout, QWidget* parent,
 
     ScreenshotToolPaletteSelectEditorConfig selectConfig;
     selectConfig.accessibleName = config.accessibleName;
-    selectConfig.placeholder = QStringLiteral("Font family");
+    selectConfig.placeholder = QStringLiteral("字体");
     selectConfig.searchEnabled = true;
     const ScreenshotToolPaletteSelectEditor selectEditor =
         createScreenshotToolPaletteSelectEditor(parent, selectConfig, metrics);
@@ -1790,8 +1766,7 @@ void ScreenshotToolPaletteFontEditor::rebind(const ScreenshotToolPaletteFontEdit
         const double value = m_sizeValues.at(index);
         configureScreenshotToolPaletteTooltip(
             m_sizePresets.at(index),
-            config.presetTooltip ? config.presetTooltip(index, value)
-                                 : ScreenshotToolPaletteTranslationText(QString::number(value)));
+            config.presetTooltip ? config.presetTooltip(index, value) : QString::number(value));
     }
     configureStylePopupTrigger(m_familySelect, config.accessibleName);
 }
@@ -1845,14 +1820,10 @@ void ScreenshotToolPaletteDistanceUnitEditor::build(
     config.objectName = QStringLiteral("screenshotDistanceUnitButtonGroup");
     config.useButtonMetrics = true;
     config.options = {
-        {static_cast<int>(SnowCanvasDistanceUnit::Mm),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "mm"), unitIcons::DistanceUnitMm()},
-        {static_cast<int>(SnowCanvasDistanceUnit::Cm),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "cm"), unitIcons::DistanceUnitCm()},
-        {static_cast<int>(SnowCanvasDistanceUnit::M),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "m"), unitIcons::DistanceUnitM()},
-        {static_cast<int>(SnowCanvasDistanceUnit::Km),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "km"), unitIcons::DistanceUnitKm()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Mm), "mm", unitIcons::DistanceUnitMm()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Cm), "cm", unitIcons::DistanceUnitCm()},
+        {static_cast<int>(SnowCanvasDistanceUnit::M), "m", unitIcons::DistanceUnitM()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Km), "km", unitIcons::DistanceUnitKm()},
         {kDistanceMoreId, {}, adqt::icons::antd::outlined::More()},
     };
     const auto editor = createScreenshotToolPaletteRadioEditor(rootWidget(), config, metrics);
@@ -1861,16 +1832,11 @@ void ScreenshotToolPaletteDistanceUnitEditor::build(
     auto* more = m_group->button(kDistanceMoreId);
     more->setObjectName(QStringLiteral("screenshotDistanceMoreUnitsButton"));
     m_options = {
-        {static_cast<int>(SnowCanvasDistanceUnit::Px),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "px"), unitIcons::DistanceUnitPx()},
-        {static_cast<int>(SnowCanvasDistanceUnit::Pt),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "pt"), unitIcons::DistanceUnitPt()},
-        {static_cast<int>(SnowCanvasDistanceUnit::In),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "in"), unitIcons::DistanceUnitIn()},
-        {static_cast<int>(SnowCanvasDistanceUnit::Ft),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "ft"), unitIcons::DistanceUnitFt()},
-        {static_cast<int>(SnowCanvasDistanceUnit::Um),
-         QT_TRANSLATE_NOOP("ScreenshotToolPalette", "μm"), unitIcons::DistanceUnitUm()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Px), "px", unitIcons::DistanceUnitPx()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Pt), "pt", unitIcons::DistanceUnitPt()},
+        {static_cast<int>(SnowCanvasDistanceUnit::In), "in", unitIcons::DistanceUnitIn()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Ft), "ft", unitIcons::DistanceUnitFt()},
+        {static_cast<int>(SnowCanvasDistanceUnit::Um), "μm", unitIcons::DistanceUnitUm()},
     };
     m_popover = new adqt::widgets::AdPopover(more);
     observePopupLifecycle(m_popover, services, callbackContext());

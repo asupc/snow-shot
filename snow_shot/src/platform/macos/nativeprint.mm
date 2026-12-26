@@ -77,8 +77,7 @@ using snow_shot::print_detail::printStatusName;
                   status == ScreenshotPrintService::Status::Failed ? QtWarningMsg : QtInfoMsg);
     if (auto finished = std::move(completion))
         finished({status, status == ScreenshotPrintService::Status::Failed
-                              ? QCoreApplication::translate("ScreenshotPrintService",
-                                                            "The native print operation failed")
+                              ? QStringLiteral("系统打印操作失败")
                               : QString()});
     // Retained across the asynchronous native sheet; release only after its callback.
     (void)CFBridgingRelease(context);
@@ -114,9 +113,7 @@ ScreenshotPrintService::NativeBackend screenshotNativePrintBackend(bool legacy) 
                                    {QStringLiteral("stage"), QString::fromLatin1(stage)}},
                                   QtWarningMsg);
                     completion({ScreenshotPrintService::Status::Failed,
-                                QCoreApplication::translate(
-                                    "ScreenshotPrintService",
-                                    "The image could not be prepared for printing")});
+                                QStringLiteral("无法准备要打印的图像")});
                     return;
                 }
                 NSImage* nativeImage = nil;
@@ -183,8 +180,7 @@ ScreenshotPrintService::NativeBackend screenshotNativePrintBackend(bool legacy) 
                     (void)CFBridgingRelease(retainedDelegate);
                 if (completion)
                     completion({ScreenshotPrintService::Status::Failed,
-                                QCoreApplication::translate("ScreenshotPrintService",
-                                                            "The native print operation failed")});
+                                QStringLiteral("系统打印操作失败")});
             }
         }
     };

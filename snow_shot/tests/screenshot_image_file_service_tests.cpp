@@ -14,7 +14,6 @@
 #include <QStorageInfo>
 #include <QTemporaryDir>
 #include <QTimeZone>
-#include <QTranslator>
 #include <QUrl>
 #include <QColorSpace>
 #include <QCryptographicHash>
@@ -41,29 +40,6 @@ QImage image() {
     result.setPixelColor(2, 1, QColor(80, 100, 120, 255));
     return result;
 }
-
-class SaveDialogTranslator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* sourceText, const char*,
-                      int) const override {
-        if (QString::fromLatin1(context) != QStringLiteral("ScreenshotImageFileService")) {
-            return {};
-        }
-        const QString source = QString::fromUtf8(sourceText);
-        if (source == QStringLiteral("PNG image (*.png)")) {
-            return QStringLiteral("PNG localized (*.png)");
-        }
-        if (source == QStringLiteral("JPEG image (*.jpg *.jpeg)")) {
-            return QStringLiteral("JPEG localized (*.jpg *.jpeg)");
-        }
-        if (source == QStringLiteral("BMP image (*.bmp)")) {
-            return QStringLiteral("BMP localized (*.bmp)");
-        }
-        if (source == QStringLiteral("TIFF image (*.tif *.tiff)"))
-            return QStringLiteral("TIFF localized (*.tif *.tiff)");
-        return {};
-    }
-};
 
 void namingAndFormatSelection() {
     require(ScreenshotImageFileService::formatForKey(QStringLiteral("PDF")) ==
@@ -110,44 +86,42 @@ void namingAndFormatSelection() {
                     ScreenshotImageFileFormat::Png,
             "persisted image format keys must resolve to supported codecs with PNG fallback");
     require(ScreenshotImageFileService::formatForDialogSelection(
-                QStringLiteral("capture.unknown"), QStringLiteral("JPEG image (*.jpg *.jpeg)")) ==
+                QStringLiteral("capture.unknown"), QStringLiteral("JPEG 图像 (*.jpg *.jpeg)")) ==
                 ScreenshotImageFileFormat::Jpeg,
             "an unrecognized suffix should defer to the selected save-dialog filter");
     require(ScreenshotImageFileService::formatForDialogSelection(
-                QStringLiteral("capture.bmp"), QStringLiteral("PNG image (*.png)")) ==
+                QStringLiteral("capture.bmp"), QStringLiteral("PNG 图像 (*.png)")) ==
                 ScreenshotImageFileFormat::Bmp,
             "the BMP suffix should select BMP independently of the selected dialog filter");
 
-    SaveDialogTranslator translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "save-dialog translator must install");
-    const QString localizedPng =
+    const QString pngFilter =
         ScreenshotImageFileService::dialogFilter(ScreenshotImageFileFormat::Png);
-    const QString localizedJpeg =
+    const QString jpegFilter =
         ScreenshotImageFileService::dialogFilter(ScreenshotImageFileFormat::Jpeg);
-    const QString localizedBmp =
+    const QString bmpFilter =
         ScreenshotImageFileService::dialogFilter(ScreenshotImageFileFormat::Bmp);
-    require(localizedPng == QStringLiteral("PNG localized (*.png)") &&
-                localizedJpeg == QStringLiteral("JPEG localized (*.jpg *.jpeg)") &&
-                localizedBmp == QStringLiteral("BMP localized (*.bmp)") &&
-                ScreenshotImageFileService::saveDialogFilter().startsWith(
-                    localizedPng + QStringLiteral(";;") + localizedJpeg + QStringLiteral(";;") +
-                    localizedBmp),
-            "save-dialog format descriptions must use the active application translator");
-    require(ScreenshotImageFileService::formatForDialogSelection(QStringLiteral("capture.unknown"),
-                                                                 localizedJpeg) ==
-                ScreenshotImageFileFormat::Jpeg,
-            "localized save-dialog filters must still resolve to their image format");
-    require(ScreenshotImageFileService::formatForDialogSelection(
-                QStringLiteral("capture.unknown"), localizedBmp) == ScreenshotImageFileFormat::Bmp,
-            "the localized BMP filter must resolve to BMP output");
-    const QString localizedTiff =
+    const QString tiffFilter =
         ScreenshotImageFileService::dialogFilter(ScreenshotImageFileFormat::Tiff);
-    require(localizedTiff == QStringLiteral("TIFF localized (*.tif *.tiff)") &&
-                ScreenshotImageFileService::formatForDialogSelection(
-                    QStringLiteral("capture"), localizedTiff) == ScreenshotImageFileFormat::Tiff,
-            "localized TIFF dialog filters must retain their format mapping");
-    QCoreApplication::removeTranslator(&translator);
+    require(pngFilter == QStringLiteral("PNG 图像 (*.png)") &&
+                jpegFilter == QStringLiteral("JPEG 图像 (*.jpg *.jpeg)") &&
+                bmpFilter == QStringLiteral("BMP 图像 (*.bmp)") &&
+                tiffFilter == QStringLiteral("TIFF 图像 (*.tif *.tiff)") &&
+                ScreenshotImageFileService::saveDialogFilter().startsWith(
+                    pngFilter + QStringLiteral(";;") + jpegFilter + QStringLiteral(";;") +
+                    bmpFilter),
+            "save-dialog format descriptions must use Chinese labels with canonical patterns");
+    require(ScreenshotImageFileService::formatForDialogSelection(QStringLiteral("capture.unknown"),
+                                                                 jpegFilter) ==
+                ScreenshotImageFileFormat::Jpeg,
+            "Chinese save-dialog filters must still resolve to their image format");
+    require(ScreenshotImageFileService::formatForDialogSelection(QStringLiteral("capture.unknown"),
+                                                                 bmpFilter) ==
+                ScreenshotImageFileFormat::Bmp,
+            "the BMP filter must resolve to BMP output");
+    require(ScreenshotImageFileService::formatForDialogSelection(QStringLiteral("capture"),
+                                                                 tiffFilter) ==
+                ScreenshotImageFileFormat::Tiff,
+            "TIFF dialog filters must retain their format mapping");
 
     require(ScreenshotImageFileService::normalizedPath(QStringLiteral("capture.unknown"),
                                                        ScreenshotImageFileFormat::Png) ==

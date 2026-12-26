@@ -29,7 +29,7 @@ class NativeSaveSession final : public QObject {
         const auto defaults =
             screenshotManualSaveDefaults(QDateTime::currentDateTime(), m_source->exportContext());
         auto* dialog = new QFileDialog(
-            owner, QCoreApplication::translate("ScreenshotSaveAsFileDialog", "Save as file"));
+            owner, QStringLiteral("保存为文件"));
         m_dialog = dialog;
         dialog->setObjectName(QStringLiteral("screenshotManualSaveDialog"));
         dialog->installEventFilter(this);
@@ -87,7 +87,7 @@ class NativeSaveSession final : public QObject {
     bool eventFilter(QObject* object, QEvent* event) override {
         if (object == m_dialog && event->type() == QEvent::LanguageChange)
             m_dialog->setWindowTitle(
-                QCoreApplication::translate("ScreenshotSaveAsFileDialog", "Save as file"));
+                QStringLiteral("保存为文件"));
         return QObject::eventFilter(object, event);
     }
 
@@ -121,8 +121,7 @@ class NativeSaveSession final : public QObject {
                 m_pdf)) {
             finish(ScreenshotExportTaskResult::failure(
                 ScreenshotExportFailureStage::Queue,
-                QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                            "The screenshot export queue is full")));
+                QStringLiteral("截图导出队列已满")));
         }
     }
 

@@ -19,8 +19,7 @@ constexpr std::size_t kErrorCapacity = 1024;
 void reportError(QString* error, const char* detail) {
     if (!error)
         return;
-    *error = detail && *detail ? QCoreApplication::translate("SnowImageQtCodec",
-                                                             "Could not decode animated image")
+    *error = detail && *detail ? QStringLiteral("无法解码动图")
                                : QString{};
 }
 

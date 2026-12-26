@@ -250,7 +250,7 @@ void committedColorsReachEveryEditor() {
     auto pickers = first.palette.findChildren<adqt::widgets::AdColorPicker*>();
     adqt::widgets::AdColorPicker* strokePicker = nullptr;
     for (auto* picker : pickers) {
-        if (picker->accessibleName() == QStringLiteral("Stroke color"))
+        if (picker->accessibleName() == QStringLiteral("描边颜色"))
             strokePicker = picker;
     }
     require(strokePicker, "shape toolbar exposes its stroke color picker");

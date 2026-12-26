@@ -111,8 +111,7 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
         }
         const auto logicalBounds = capture::logicalFrameRect(geometry);
         if (!logicalBounds) {
-            result.failure = QCoreApplication::translate("DirectCaptureController",
-                                                         "The captured window geometry is invalid");
+            result.failure = QStringLiteral("捕获的窗口几何信息无效");
             return result;
         }
         result.logicalBounds = *logicalBounds;
@@ -155,8 +154,7 @@ DirectCaptureFrame captureDirectTarget(const DirectCaptureRequest& request) {
         }
         const auto candidate = capture::logicalFrameRect(geometry);
         if (!candidate) {
-            result.failure = QCoreApplication::translate(
-                "DirectCaptureController", "The captured display geometry is invalid");
+            result.failure = QStringLiteral("捕获的显示器几何信息无效");
             return result;
         }
         logicalBounds = *candidate;

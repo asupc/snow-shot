@@ -34,7 +34,6 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QTemporaryDir>
-#include <QTranslator>
 #include "theme/theme_manager.h"
 #include <QWheelEvent>
 #include <QTimer>
@@ -102,19 +101,6 @@ class ScreenRecordingAreaWindowTestAccess {
 };
 
 namespace {
-class RegionMoveTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) == "RecordingRegionDragHandle" &&
-            QByteArray(source) == "Move screen recording area")
-            return QStringLiteral("Translated recording move");
-        return {};
-    }
-};
-
 void require(bool condition, const char* message) {
     if (!condition) {
         std::cerr << message << '\n';
@@ -1261,17 +1247,9 @@ void childDragHandleOwnsCaptureAndPreservesAnnotations() {
             "the recording move button must be a child widget without an auxiliary window");
     require(button->size() == QSize(32, 32) && button->iconSize() == QSize(18, 18) &&
                 button->cursor().shape() == Qt::SizeAllCursor &&
-                button->accessibleName() == QStringLiteral("Move screen recording area"),
+                button->accessibleName() == QStringLiteral("移动屏幕录制区域") &&
+                button->toolTip() == button->accessibleName(),
             "the move control must use the pinned window's size, icon and drag affordance");
-    RegionMoveTranslator translator;
-    require(QCoreApplication::installTranslator(&translator),
-            "the recording move translation fixture must install");
-    QCoreApplication::processEvents();
-    require(button->toolTip() == QStringLiteral("Translated recording move") &&
-                button->accessibleName() == button->toolTip(),
-            "the recording move control must retranslate its tooltip and accessible name");
-    QCoreApplication::removeTranslator(&translator);
-    QCoreApplication::processEvents();
     int closeRequests = 0;
     QObject::connect(&area, &ScreenRecordingAreaWindow::closeRequested, [&] { ++closeRequests; });
     QCloseEvent close;
@@ -2546,8 +2524,8 @@ void webcamSetupGestures() {
             "screenRecordingWebcamRotateClockwise", "screenRecordingWebcamRotateCounterclockwise",
             "screenRecordingWebcamFlipHorizontal", "screenRecordingWebcamFlipVertical"};
         const std::array<QString, 4> actionLabels{
-            QStringLiteral("Rotate clockwise"), QStringLiteral("Rotate counterclockwise"),
-            QStringLiteral("Flip horizontally"), QStringLiteral("Flip vertically")};
+            QStringLiteral("顺时针旋转"), QStringLiteral("逆时针旋转"),
+            QStringLiteral("水平翻转"), QStringLiteral("垂直翻转")};
         int orientationAction = -1;
         QObject::connect(&area, &ScreenRecordingAreaWindow::webcamOrientationRequested, &area,
                          [&](int action) { orientationAction = action; });
@@ -2563,23 +2541,11 @@ void webcamSetupGestures() {
         }
         require(QGuiApplication::primaryScreen()->availableGeometry().contains(toolbar->geometry()),
                 "orientation row fits on screen even when capture begins off screen");
-        class WebcamTranslator final : public QTranslator {
-          public:
-            QString translate(const char* context, const char* source, const char*,
-                              int) const override {
-                if (QByteArray(context) == "RecordingWebcamControl")
-                    return QStringLiteral("translated:") + QString::fromUtf8(source);
-                return {};
-            }
-        } translator;
-        QCoreApplication::installTranslator(&translator);
         QEvent languageChange(QEvent::LanguageChange);
         QCoreApplication::sendEvent(control, &languageChange);
-        require(actions[0]->toolTip() == QStringLiteral("translated:Rotate clockwise") &&
-                    actions[3]->accessibleName() == QStringLiteral("translated:Flip vertically"),
-                "visible orientation actions retranslate without recreating the camera");
-        QCoreApplication::removeTranslator(&translator);
-        QCoreApplication::sendEvent(control, &languageChange);
+        require(actions[0]->toolTip() == QStringLiteral("顺时针旋转") &&
+                    actions[3]->accessibleName() == QStringLiteral("垂直翻转"),
+                "visible orientation actions keep their Chinese labels on refresh");
         require(control && control->isVisible() && button && button->width() == 32 &&
                     control->rect().contains(button->geometry()),
                 "webcam resize button fits its top-right corner");

@@ -29,7 +29,6 @@
 #include <QPaintEvent>
 #include <QScreen>
 #include <QTemporaryDir>
-#include <QTranslator>
 
 #include <cmath>
 #include <cstring>
@@ -142,20 +141,6 @@ class NoopToolbarCommands final : public ScreenshotToolbarCommandSink,
         [](ScreenshotSelectionAspectRatioPreset) {};
 };
 
-// Count observable translation requests to distinguish content rebuilding from movement.
-class HintTranslationObserver final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char*, const char*, int) const override {
-        if (context != nullptr && std::strcmp(context, "ScreenshotShortcutHintsWidget") == 0)
-            ++requests;
-        return {};
-    }
-    mutable qint64 requests = 0;
-};
-
 class FrameWakeObserver final : public QObject {
   public:
     qint64 wakeups = 0;
@@ -221,7 +206,6 @@ class Fixture final {
         : events(eventSink ? *eventSink : noopEvents),
           overlay(events, new SnowCanvasWidget(canvasRuntime)),
           coordinator(events, canvasRuntime, shortcuts), toolbar(coordinator, geometry, displays) {
-        static_cast<void>(QCoreApplication::installTranslator(&hintTranslations));
         overlay.setWindowTitle(QStringLiteral("Snow Shot selection presentation benchmark"));
         overlay.setCaptureGeometry(QRect(QPoint(), logicalSize));
         const qreal dpr = overlay.devicePixelRatioF();
@@ -326,7 +310,6 @@ class Fixture final {
         QApplication::instance()->removeEventFilter(&frameWakeObserver);
         services.reset();
         coordinator.destroyUiResources();
-        static_cast<void>(QCoreApplication::removeTranslator(&hintTranslations));
     }
 
     QRectF baseSelection() const {
@@ -412,7 +395,6 @@ class Fixture final {
     void resetCounters() {
         frameWakeObserver.wakeups = 0;
         stateNotifications = 0;
-        hintTranslations.requests = 0;
         paintObserver.reset();
 #if !defined(SNOW_SHOT_SELECTION_PRESENTATION_BASELINE)
         if (auto* picker = coordinator.colorPicker())
@@ -442,7 +424,6 @@ class Fixture final {
     ScreenshotSelectionModel selection;
     ScreenshotIntelligentSelectionModel intelligentSelection;
     ScreenshotUiPreferences preferences;
-    HintTranslationObserver hintTranslations;
     PaintObserver paintObserver;
     FrameWakeObserver frameWakeObserver;
     snow_shot::platform::PhysicalCursor physicalCursor{

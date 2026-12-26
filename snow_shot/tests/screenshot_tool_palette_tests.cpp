@@ -1,5 +1,4 @@
 #include "snow_shot/app/edition.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/screenshotcanvastoolmapping.h"
 #include "snow_shot/presentation/screenshotcanvastools.h"
 #include "snow_shot/presentation/screenshottoolpalette.h"
@@ -147,7 +146,7 @@ void paletteExposesRetainedToolsAndRemovedToolsAbsent() {
                     QStringLiteral("screenshotQrRecognitionButton")) != nullptr,
                 "QR recognition tool must remain available");
     }
-    require(widgetWithTooltip(palette, QStringLiteral("Record screen")) != nullptr,
+    require(widgetWithTooltip(palette, QStringLiteral("录制屏幕")) != nullptr,
             "screen recording entry point must remain available");
 }
 
@@ -230,39 +229,6 @@ void recordingToolbarStateAndControls() {
     palette.setRecordingSession(RecordingSession::idle());
 }
 
-void languageChangeRetranslatesToolbar() {
-    using snow_shot::presentation::LanguageManager;
-    auto& language = LanguageManager::instance();
-    require(language.setLanguage(QStringLiteral("en_US")),
-            "English must be active before retranslation checks");
-    ScreenshotToolPalette::Options options;
-    options.showDragHandle = true;
-    options.showSaveButton = true;
-    ScreenshotToolPalette palette(options);
-    palette.show();
-    palette.prepareForDisplay();
-    QCoreApplication::processEvents();
-    auto* saveButton =
-        palette.findChild<adqt::widgets::AdButton*>(QStringLiteral("screenshotSaveAsFileButton"));
-    auto* dragHandle = palette.findChild<QWidget*>(QStringLiteral("screenshotToolbarDragHandle"));
-    require(saveButton != nullptr && dragHandle != nullptr,
-            "translation fixture controls must be present");
-    const QString englishSave = saveButton->accessibleName();
-    const QString englishDrag = dragHandle->toolTip();
-    require(!englishSave.isEmpty() && !englishDrag.isEmpty(),
-            "toolbar controls must expose accessible labels");
-
-    require(language.setLanguage(QStringLiteral("zh_CN")), "Chinese toolbar language must load");
-    QCoreApplication::processEvents();
-    require(saveButton->accessibleName() != englishSave && saveButton->toolTip() != englishSave &&
-                dragHandle->toolTip() != englishDrag && !saveButton->accessibleName().isEmpty(),
-            "language change must retranslate toolbar controls in place");
-
-    require(language.setLanguage(QStringLiteral("en_US")), "restore English toolbar language");
-    QCoreApplication::processEvents();
-    require(saveButton->accessibleName() == englishSave && dragHandle->toolTip() == englishDrag,
-            "restoring English must restore original toolbar labels");
-}
 
 } // namespace
 
@@ -330,15 +296,10 @@ int main(int argc, char** argv) try {
         recordingToolbarStateAndControls();
         return 0;
     }
-    if (application.arguments().contains(QStringLiteral("--dynamic-i18n-only"))) {
-        languageChangeRetranslatesToolbar();
-        return 0;
-    }
 
     canvasToolBindingsRespectCapabilitiesAndLifetime();
     paletteExposesRetainedToolsAndRemovedToolsAbsent();
     recordingToolbarStateAndControls();
-    languageChangeRetranslatesToolbar();
     return 0;
 } catch (const std::exception& error) {
     std::cerr << error.what() << '\n';

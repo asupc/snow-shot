@@ -136,16 +136,16 @@ inline void appendScreenshotCursorMovementShortcutHintRows(
     const std::optional<snow_shot::shortcuts::ShortcutBindingMap>& configuredShortcuts) {
     appendScreenshotConfiguredShortcutHintRow(
         rows, configuredShortcuts, QStringLiteral("move_cursor_up"),
-        QCoreApplication::translate("SettingsCatalog", "Move cursor up"));
+        QStringLiteral("向上移动光标"));
     appendScreenshotConfiguredShortcutHintRow(
         rows, configuredShortcuts, QStringLiteral("move_cursor_down"),
-        QCoreApplication::translate("SettingsCatalog", "Move cursor down"));
+        QStringLiteral("向下移动光标"));
     appendScreenshotConfiguredShortcutHintRow(
         rows, configuredShortcuts, QStringLiteral("move_cursor_left"),
-        QCoreApplication::translate("SettingsCatalog", "Move cursor left"));
+        QStringLiteral("向左移动光标"));
     appendScreenshotConfiguredShortcutHintRow(
         rows, configuredShortcuts, QStringLiteral("move_cursor_right"),
-        QCoreApplication::translate("SettingsCatalog", "Move cursor right"));
+        QStringLiteral("向右移动光标"));
 }
 
 [[nodiscard]] inline QVector<ScreenshotShortcutHintRow>
@@ -160,14 +160,14 @@ screenshotShortcutHintRowsForMode(ScreenshotShortcutHintMode mode,
     const auto& display = snow_shot::shortcuts::ShortcutDisplayService::instance();
     if (mode == ScreenshotShortcutHintMode::Scrolling) {
         const QString wheel =
-            QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Mouse wheel");
+            QStringLiteral("鼠标滚轮");
         return {
-            {QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Vertical scroll"),
+            {QStringLiteral("垂直滚动"),
              wheel,
              ScreenshotShortcutHintInput::Mouse,
              {}},
-            {QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Horizontal scroll"),
-             QCoreApplication::translate("ScreenshotShortcutHintsWidget", "%1 + %2")
+            {QStringLiteral("水平滚动"),
+             QStringLiteral("%1 + %2")
                  .arg(display.modifierText(Qt::ShiftModifier), wheel),
              ScreenshotShortcutHintInput::Mouse,
              {}},
@@ -178,47 +178,46 @@ screenshotShortcutHintRowsForMode(ScreenshotShortcutHintMode mode,
     appendScreenshotCursorMovementShortcutHintRows(rows, configuredShortcuts);
     if (mode == ScreenshotShortcutHintMode::SmartSelection) {
         rows.push_back(
-            {QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Switch element level"),
-             QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Mouse wheel"),
+            {QStringLiteral("切换元素层级"),
+             QStringLiteral("鼠标滚轮"),
              ScreenshotShortcutHintInput::Mouse,
              {}});
         if (context.smartSelectionEnabled && !regionInputActive) {
             appendScreenshotConfiguredShortcutHintRow(
                 rows, configuredShortcuts,
                 QStringLiteral("switch_selection_between_window_and_window_sub_element"),
-                QCoreApplication::translate("SettingsCatalog", "Select window/window sub-element"));
+                QStringLiteral("选择窗口/窗口子元素"));
         }
     } else if (!regionInputActive) {
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("move_entire_selection"),
-            QCoreApplication::translate("SettingsCatalog", "Move entire selection"));
+            QStringLiteral("移动整个选区"));
         if (!context.multiRegionEditing) {
             appendScreenshotConfiguredShortcutHintRow(
                 rows, configuredShortcuts,
                 QStringLiteral("keep_selection_width_and_height_consistent"),
-                QCoreApplication::translate("SettingsCatalog",
-                                            "Keep selection width and height consistent"));
+                QStringLiteral("保持选区宽高一致"));
         }
     }
     if (!context.multiRegionEditing && !regionInputActive) {
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("selection_aspect_ratio_snap"),
-            QCoreApplication::translate("SettingsCatalog", "Selection aspect ratio snap"));
+            QStringLiteral("选区宽高比吸附"));
     }
     // Region operations block these configured commands in the shortcut controller.
     if (!regionInputActive) {
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("copy_color"),
-            QCoreApplication::translate("SettingsCatalog", "Copy color"));
+            QStringLiteral("复制颜色"));
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("toggle_coordinate_mode"),
-            QCoreApplication::translate("SettingsCatalog", "Toggle global/relative coordinates"));
+            QStringLiteral("切换全局/相对坐标"));
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("toggle_cursor_visibility"),
-            QCoreApplication::translate("SettingsCatalog", "Toggle cursor visibility"));
+            QStringLiteral("切换鼠标指针显示"));
     }
     rows.push_back(
-        {QCoreApplication::translate("ScreenshotShortcutHintsWidget", "Switch color format"),
+        {QStringLiteral("切换颜色格式"),
          display.modifierText(Qt::ShiftModifier),
          ScreenshotShortcutHintInput::Keyboard,
          {}});
@@ -227,8 +226,7 @@ screenshotShortcutHintRowsForMode(ScreenshotShortcutHintMode mode,
         context.activeTool == ScreenshotActiveTool::Move) {
         appendScreenshotConfiguredShortcutHintRow(
             rows, configuredShortcuts, QStringLiteral("duplicate_latest_region"),
-            QCoreApplication::translate("ScreenshotShortcutHintsWidget",
-                                        "Duplicate latest region"));
+            QStringLiteral("复制最近添加的区域"));
     }
     return rows;
 }
@@ -255,7 +253,7 @@ screenshotShortcutHintLines(const QVector<ScreenshotShortcutHintRow>& rows) {
     QStringList lines;
     lines.reserve(rows.size());
     for (const ScreenshotShortcutHintRow& row : rows) {
-        lines.push_back(QStringLiteral("%1: %2").arg(row.label, row.shortcut));
+        lines.push_back(QStringLiteral("%1：%2").arg(row.label, row.shortcut));
     }
     return lines;
 }
@@ -294,31 +292,31 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
         Qt::KeyboardModifier modifier;
     };
     constexpr ModifierHint maintainAspectRatio{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Maintain aspect ratio"),
+        "保持宽高比",
         Qt::ShiftModifier};
     constexpr ModifierHint fixedAngleRotation{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Fixed-angle rotation"),
+        "固定角度旋转",
         Qt::ShiftModifier};
     constexpr ModifierHint bindArrow{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Bind arrow"), Qt::ShiftModifier};
+        "绑定箭头", Qt::ShiftModifier};
     constexpr ModifierHint scaleFromCenter{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Scale from center"), Qt::AltModifier};
+        "从中心缩放", Qt::AltModifier};
     constexpr ModifierHint drawFromCenter{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Draw from center"), Qt::AltModifier};
+        "从中心绘制", Qt::AltModifier};
     constexpr ModifierHint autoAlign{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Auto-align"), Qt::ControlModifier};
+        "自动对齐", Qt::ControlModifier};
     constexpr ModifierHint drawStraightLine{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Draw straight line"),
+        "绘制直线",
         Qt::ShiftModifier};
     constexpr ModifierHint endpointSnapping{
-        QT_TRANSLATE_NOOP("ScreenshotShortcutHintsWidget", "Endpoint snapping"),
+        "端点吸附",
         Qt::ControlModifier};
 
     QVector<ScreenshotShortcutHintRow> rows;
     const auto append = [&rows](ModifierHint hint, bool enabled = true) {
         if (enabled) {
             rows.push_back(
-                {QCoreApplication::translate("ScreenshotShortcutHintsWidget", hint.label),
+                {QString::fromUtf8(hint.label),
                  snow_shot::shortcuts::ShortcutDisplayService::instance().modifierText(
                      hint.modifier),
                  ScreenshotShortcutHintInput::Keyboard,
@@ -328,8 +326,7 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
     const auto appendDelete = [&rows](bool enabled = true) {
         if (enabled) {
             rows.push_back(
-                {QCoreApplication::translate("ScreenshotShortcutHintsWidget",
-                                             "Delete selected elements"),
+                {QStringLiteral("删除选中元素"),
                  snow_shot::presentation::formatShortcutDisplayText(
                      snow_shot::shortcuts::bindingFromPortableText(QStringLiteral("Delete"))),
                  ScreenshotShortcutHintInput::Keyboard,
@@ -458,7 +455,7 @@ screenshotShortcutHintRows(const ScreenshotShortcutHintContext& context) {
     case ScreenshotActiveTool::Move:
         appendScreenshotConfiguredShortcutHintRow(
             rows, context.configuredShortcuts, QStringLiteral("toggle_cursor_visibility"),
-            QCoreApplication::translate("SettingsCatalog", "Toggle cursor visibility"));
+            QStringLiteral("切换鼠标指针显示"));
         break;
     case ScreenshotActiveTool::RectangleEraser:
         append(maintainAspectRatio);

@@ -143,11 +143,11 @@ bool ScreenshotSaveResult::eventFilter(QObject* object, QEvent* event) {
     return QObject::eventFilter(object, event);
 }
 void ScreenshotSaveResult::retranslate() {
-    m_result->setTitle(tr("Saved successfully"));
-    m_continue->setText(tr("Continue editing"));
-    m_copyFile->setText(tr("Copy image file"));
-    m_copyPath->setText(tr("Copy image path"));
-    m_openFolder->setText(tr("Open folder"));
+    m_result->setTitle(QStringLiteral("保存成功"));
+    m_continue->setText(QStringLiteral("继续编辑"));
+    m_copyFile->setText(QStringLiteral("复制图像文件"));
+    m_copyPath->setText(QStringLiteral("复制图像路径"));
+    m_openFolder->setText(QStringLiteral("打开文件夹"));
     updateError();
 }
 void ScreenshotSaveResult::updateError() {
@@ -156,19 +156,19 @@ void ScreenshotSaveResult::updateError() {
     case Error::None:
         break;
     case Error::MissingFile:
-        error = tr("The saved file no longer exists");
+        error = QStringLiteral("已保存的文件不存在");
         break;
     case Error::ClipboardPreparation:
-        error = tr("The image could not be prepared for the clipboard");
+        error = QStringLiteral("无法准备要复制到剪贴板的图像");
         break;
     case Error::Queue:
-        error = tr("The screenshot export queue is full");
+        error = QStringLiteral("截图导出队列已满");
         break;
     case Error::Clipboard:
-        error = tr("The clipboard could not be updated: %1").arg(m_clipboardFailure.errorString());
+        error = QStringLiteral("无法更新剪贴板：%1").arg(m_clipboardFailure.errorString());
         break;
     case Error::Folder:
-        error = tr("The folder could not be opened");
+        error = QStringLiteral("无法打开文件夹");
         break;
     }
     m_errorLabel->setText(error);

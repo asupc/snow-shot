@@ -22,7 +22,7 @@
 
 namespace {
 QString trimText(const char* text) {
-    return QCoreApplication::translate("RecordingTrimSession", text);
+    return QString::fromUtf8(text);
 }
 QString nativeError() {
     return QString::fromUtf8(snow_recording_last_error_message());
@@ -122,8 +122,7 @@ void RecordingTrimSession::open(
     m_sourceLease = snow_shot::presentation::recording::reserveRecordingPath(sourcePath, true);
     if (!m_sourceLease) {
         if (reportError)
-            reportError(trimText(QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                                   "This file is in use by another export")));
+            reportError(trimText("另一个导出任务正在使用此文件"));
         return;
     }
     m_outputPath = outputPath;
@@ -208,8 +207,7 @@ void RecordingTrimSession::setSpeed(quint32 percent) {
         if (m_panel)
             m_panel->setSpeedPercent(m_speedPercent);
         if (reportError)
-            reportError(trimText(QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                                   "Unable to preview recording: %1"))
+            reportError(trimText("无法预览录制：%1")
                             .arg(nativeError()));
         return;
     }
@@ -234,8 +232,7 @@ void RecordingTrimSession::poll() {
                                           : result.error,
                    QtWarningMsg);
             if (reportError)
-                reportError(trimText(QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                                       "Unable to preview recording: %1"))
+                reportError(trimText("无法预览录制：%1")
                                 .arg(result.error));
             return;
         }
@@ -292,8 +289,7 @@ void RecordingTrimSession::poll() {
         m_panel->setPlaying(false);
         m_panel->setPlaybackAvailable(false);
         if (reportError)
-            reportError(trimText(QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                                   "Unable to preview recording: %1"))
+            reportError(trimText("无法预览录制：%1")
                             .arg(error));
     }
 }
@@ -342,8 +338,7 @@ bool RecordingTrimSession::setPreviewPresentation(const QString& format, quint32
     const auto revision = snow_recording_clip_set_presentation(m_clip, nativeFormat, volumePercent);
     if (!revision) {
         if (reportError)
-            reportError(trimText(QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                                   "Unable to preview recording: %1"))
+            reportError(trimText("无法预览录制：%1")
                             .arg(nativeError()));
         return false;
     }
@@ -364,9 +359,8 @@ void RecordingTrimSession::chooseSavePath(const Selection& selection, bool confl
     const QString filter = QStringLiteral("%1 (*.%2)").arg(suffix.toUpper(), suffix);
     auto* dialog = new QFileDialog(
         m_area,
-        trimText(conflict ? QT_TRANSLATE_NOOP("RecordingTrimSession",
-                                              "This file is in use by another export")
-                          : QT_TRANSLATE_NOOP("RecordingTrimSession", "Save to file")),
+        trimText(conflict ? "另一个导出任务正在使用此文件"
+                          : "保存到文件"),
         snow_shot::presentation::recording::screenRecordingOutputPath(
             {QFileInfo(m_outputPath).absolutePath()}, exportBaseName(m_exportContext), suffix),
         filter);
@@ -402,9 +396,7 @@ void RecordingTrimSession::beginExport(ExportKind kind, const Selection& selecti
             (!canonicalDestination.isEmpty() &&
              canonicalDestination == source.canonicalFilePath())) {
             if (reportError)
-                reportError(trimText(QT_TRANSLATE_NOOP(
-                    "RecordingTrimSession",
-                    "Choose a different file to preserve the original recording")));
+                reportError(trimText("请选择其他文件，以保留原始录制"));
             return;
         }
     }
@@ -428,7 +420,7 @@ void RecordingTrimSession::beginExport(ExportKind kind, const Selection& selecti
             chooseSavePath(selection, true);
         else if (reportError)
             reportError(trimText(
-                QT_TRANSLATE_NOOP("RecordingTrimSession", "Unable to create an export file")));
+                "无法创建导出文件"));
         return;
     }
     if (submitted) {

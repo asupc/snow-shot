@@ -55,14 +55,14 @@ struct ScreenshotSelectionDisplayValues {
 
 inline QString screenshotSelectionDisplayUnitText(ScreenshotSelectionDisplayUnit unit) {
     return unit == ScreenshotSelectionDisplayUnit::PhysicalPixels
-               ? QCoreApplication::translate("ScreenshotSelectionToolbarWidget", "px")
-               : QCoreApplication::translate("ScreenshotSelectionToolbarWidget", "dp");
+               ? QStringLiteral("px")
+               : QStringLiteral("dp");
 }
 
 inline QString screenshotSelectionDisplayUnitDescription(ScreenshotSelectionDisplayUnit unit) {
     return unit == ScreenshotSelectionDisplayUnit::PhysicalPixels
-               ? QCoreApplication::translate("ScreenshotSelectionToolbarWidget", "Pixels")
-               : QCoreApplication::translate("ScreenshotSelectionToolbarWidget", "Logical pixels");
+               ? QStringLiteral("像素")
+               : QStringLiteral("逻辑像素");
 }
 
 #endif // SNOW_SHOT_PRESENTATION_SCREENSHOTSELECTIONDISPLAYUNIT_H

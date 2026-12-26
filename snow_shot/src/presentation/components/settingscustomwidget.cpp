@@ -10,7 +10,6 @@
 #include "snow_shot/presentation/components/toolbareditorsettingswidget.h"
 #include "snow_shot/presentation/screenshottoolbarlayoutmodel.h"
 #include "snow_shot/presentation/components/storagestatussettingswidget.h"
-#include "snow_shot/presentation/languagemanager.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/settings/settingsruntimesession.h"
 #include "snow_shot/presentation/styles/thememanager.h"
@@ -85,47 +84,34 @@ constexpr int kToolbarVerticalMargin = 4;
 constexpr int kToolbarStackSpacing = 4;
 constexpr int kDropIndicatorThickness = 3;
 [[maybe_unused]] constexpr const char* kDrawingEditorTranslations[] = {
-    QT_TRANSLATE_NOOP(
-        "DrawingToolbarEditorSettingsWidget",
-        "Drop beside a tool to create a position. Drop above a tool to stack it. The bottom "
-        "tool stays on the main toolbar row. Separator component occupies its own position"),
-    QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Annotation toolbar preview"),
-    QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Hidden tools"),
-    QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget",
-                      "Drag tools here to hide them from the screenshot toolbar"),
-    QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "No hidden tools"),
-    QT_TRANSLATE_NOOP("DrawingToolbarEditorSettingsWidget", "Hidden annotation toolbar tools"),
+    "将工具拖到旁边以创建位置，拖到上方以堆叠。最下方的工具显示在主工具栏中。分隔组件单独占据一个位置",
+    "标注工具栏预览",
+    "隐藏的工具",
+    "将工具拖到此处，即可在截图工具栏中隐藏它们",
+    "没有隐藏的工具",
+    "隐藏的标注工具栏工具",
 };
 
 [[maybe_unused]] constexpr const char* kScreenshotEditorTranslations[] = {
-    QT_TRANSLATE_NOOP(
-        "ScreenshotToolbarEditorSettingsWidget",
-        "Drop beside a tool to create a position. Drop above a tool to stack it. The bottom "
-        "tool stays on the main toolbar row"),
-    QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Screenshot toolbar preview"),
-    QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Hidden tools"),
-    QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget",
-                      "Drag tools here to hide them from the screenshot toolbar"),
-    QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "No hidden tools"),
-    QT_TRANSLATE_NOOP("ScreenshotToolbarEditorSettingsWidget", "Hidden screenshot toolbar tools"),
+    "拖放到工具旁边可新建位置；拖放到工具上方可将其堆叠。最下方的工具会保留在主工具栏上",
+    "截图工具栏预览",
+    "隐藏的工具",
+    "将工具拖到此处，即可在截图工具栏中隐藏它们",
+    "没有隐藏的工具",
+    "隐藏的截图工具栏工具",
 };
 
 [[maybe_unused]] constexpr const char* kRecordingEditorTranslations[] = {
-    QT_TRANSLATE_NOOP(
-        "RecordingToolbarEditorSettingsWidget",
-        "Drop beside a tool to create a position. Drop above a tool to stack it. The bottom "
-        "tool stays on the main toolbar row. Recording duration and separator component "
-        "occupy their own positions"),
-    QT_TRANSLATE_NOOP("RecordingToolbarEditorSettingsWidget", "Recording toolbar preview"),
-    QT_TRANSLATE_NOOP("RecordingToolbarEditorSettingsWidget", "Hidden tools"),
-    QT_TRANSLATE_NOOP("RecordingToolbarEditorSettingsWidget",
-                      "Drag tools here to hide them from the recording toolbar"),
-    QT_TRANSLATE_NOOP("RecordingToolbarEditorSettingsWidget", "No hidden tools"),
-    QT_TRANSLATE_NOOP("RecordingToolbarEditorSettingsWidget", "Hidden recording toolbar tools"),
+    "拖到工具旁边以创建新位置。拖到工具上方以堆叠工具。底部工具保留在工具栏主行中。录制时长和分隔组件各自占据独立位置",
+    "录制工具栏预览",
+    "隐藏的工具",
+    "将工具拖到此处，以在录制工具栏中隐藏它们",
+    "没有隐藏的工具",
+    "隐藏的录制工具栏工具",
 };
 
-QString translatedToolbarText(const char* context, const char* sourceText) {
-    return QApplication::translate(context, sourceText);
+QString translatedToolbarText(const char*, const char* sourceText) {
+    return QString::fromUtf8(sourceText);
 }
 
 QString cssColor(const QColor& color) {
@@ -702,33 +688,28 @@ struct ToolbarEditorSettingsWidget::Private {
         editorView->setText({
             .instruction = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
-                    ? "Drop beside a tool to create a position. Drop above a tool to stack it. The "
-                      "bottom tool stays on the main toolbar row. Recording duration and separator "
-                      "component occupy their own positions"
+                    ? "拖到工具旁边以创建新位置。拖到工具上方以堆叠工具。底部工具保留在工具栏主行中。录制时长和分隔组件各自占据独立位置"
                 : layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
-                    ? "Drop beside a tool to create a position. Drop above a tool to stack it. The "
-                      "bottom tool stays on the main toolbar row. Separator component occupies its "
-                      "own position"
-                    : "Drop beside a tool to create a position. Drop above a tool to stack it. The "
-                      "bottom tool stays on the main toolbar row"),
+                    ? "将工具拖到旁边以创建位置，拖到上方以堆叠。最下方的工具显示在主工具栏中。分隔组件单独占据一个位置"
+                    : "拖放到工具旁边可新建位置；拖放到工具上方可将其堆叠。最下方的工具会保留在主工具栏上"),
             .previewName = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
-                    ? "Annotation toolbar preview"
+                    ? "标注工具栏预览"
                 : layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
-                    ? "Recording toolbar preview"
-                    : "Screenshot toolbar preview"),
-            .hiddenTitle = translated("Hidden tools"),
+                    ? "录制工具栏预览"
+                    : "截图工具栏预览"),
+            .hiddenTitle = translated("隐藏的工具"),
             .hiddenDescription = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
-                    ? "Drag tools here to hide them from the recording toolbar"
-                    : "Drag tools here to hide them from the screenshot toolbar"),
-            .emptyText = translated("No hidden tools"),
+                    ? "将工具拖到此处，以在录制工具栏中隐藏它们"
+                    : "将工具拖到此处，即可在截图工具栏中隐藏它们"),
+            .emptyText = translated("没有隐藏的工具"),
             .hiddenZoneName = translated(
                 layoutKind == storage::ScreenshotToolbarLayoutKind::DrawingTools
-                    ? "Hidden annotation toolbar tools"
+                    ? "隐藏的标注工具栏工具"
                 : layoutKind == storage::ScreenshotToolbarLayoutKind::RecordingActionTools
-                    ? "Hidden recording toolbar tools"
-                    : "Hidden screenshot toolbar tools"),
+                    ? "隐藏的录制工具栏工具"
+                    : "隐藏的截图工具栏工具"),
         });
         for (const toolbar_layout::EditorDescriptor& descriptor : descriptors) {
             ToolLayoutDragButton* button = buttons.value(QString::fromLatin1(descriptor.id));

@@ -15,14 +15,14 @@ namespace {
 bool fail(QString* error) {
     if (error)
         *error =
-            QCoreApplication::translate("ScreenshotPdfExport", "The PDF could not be exported");
+            QStringLiteral("无法导出 PDF");
     return false;
 }
 bool isCancelled(const Cancelled& cancelled, QString* error) {
     if (!cancelled || !cancelled())
         return false;
     if (error)
-        *error = QCoreApplication::translate("ScreenshotPdfExport", "The PDF export was cancelled");
+        *error = QStringLiteral("PDF 导出已取消");
     return true;
 }
 QByteArray number(double value) {

@@ -35,23 +35,21 @@ namespace {
 QString filterForFormat(ScreenshotImageFileFormat format) {
     switch (format) {
     case ScreenshotImageFileFormat::Pdf:
-        return QCoreApplication::translate("ScreenshotImageFileService", "PDF document (*.pdf)");
+        return QStringLiteral("PDF 文档 (*.pdf)");
     case ScreenshotImageFileFormat::Png:
-        return QCoreApplication::translate("ScreenshotImageFileService", "PNG image (*.png)");
+        return QStringLiteral("PNG 图像 (*.png)");
     case ScreenshotImageFileFormat::Jpeg:
-        return QCoreApplication::translate("ScreenshotImageFileService",
-                                           "JPEG image (*.jpg *.jpeg)");
+        return QStringLiteral("JPEG 图像 (*.jpg *.jpeg)");
     case ScreenshotImageFileFormat::Bmp:
-        return QCoreApplication::translate("ScreenshotImageFileService", "BMP image (*.bmp)");
+        return QStringLiteral("BMP 图像 (*.bmp)");
     case ScreenshotImageFileFormat::Webp:
-        return QCoreApplication::translate("ScreenshotImageFileService", "WebP image (*.webp)");
+        return QStringLiteral("WebP 图像 (*.webp)");
     case ScreenshotImageFileFormat::Jxl:
-        return QCoreApplication::translate("ScreenshotImageFileService", "JPEG XL image (*.jxl)");
+        return QStringLiteral("JPEG XL 图像 (*.jxl)");
     case ScreenshotImageFileFormat::Avif:
-        return QCoreApplication::translate("ScreenshotImageFileService", "AVIF image (*.avif)");
+        return QStringLiteral("AVIF 图像 (*.avif)");
     case ScreenshotImageFileFormat::Tiff:
-        return QCoreApplication::translate("ScreenshotImageFileService",
-                                           "TIFF image (*.tif *.tiff)");
+        return QStringLiteral("TIFF 图像 (*.tif *.tiff)");
     }
     return {};
 }
@@ -112,8 +110,7 @@ ScreenshotImageFileSaveResult writeAtomically(const QString& outputPath, bool re
         file.cancelWriting();
         return {{},
                 encodeError.isEmpty()
-                    ? QCoreApplication::translate("ScreenshotImageFileService",
-                                                  "The image could not be encoded")
+                    ? QStringLiteral("无法编码图像")
                     : encodeError};
     }
     // Readers for overlapping saves must bind to their own atomic replacement. Ordinary
@@ -145,22 +142,18 @@ savePreparedAutomatically(const QStringList& directories, ScreenshotImageFileFor
     if (baseName.isEmpty() || baseName.contains(QLatin1Char('/')) ||
         baseName.contains(QLatin1Char('\\')))
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot filename format is invalid")};
-    QString lastError = QCoreApplication::translate("ScreenshotImageFileService",
-                                                    "No automatic screenshot folder is available");
+                QStringLiteral("截图文件名格式无效")};
+    QString lastError = QStringLiteral("没有可用于自动保存截图的文件夹");
     for (const QString& candidate : directories) {
         if (cancelled && cancelled())
             return {{},
-                    QCoreApplication::translate("ScreenshotImageFileService",
-                                                "The save was cancelled")};
+                    QStringLiteral("保存已取消")};
         const QString directory = QDir::cleanPath(candidate.trimmed());
         if (candidate.trimmed().isEmpty())
             continue;
         if (!QDir().mkpath(directory)) {
             lastError =
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot folder could not be created: %1")
+                QStringLiteral("无法创建截图文件夹：%1")
                     .arg(directory);
             continue;
         }
@@ -180,8 +173,7 @@ savePreparedAutomatically(const QStringList& directories, ScreenshotImageFileFor
         }
         if (cancelled && cancelled())
             return {{},
-                    QCoreApplication::translate("ScreenshotImageFileService",
-                                                "The save was cancelled")};
+                    QStringLiteral("保存已取消")};
         screenshot_export_file_transfer::StagedFile staging(target, name);
         if (staging.path().isEmpty()) {
             lastError = staging.errorString();
@@ -217,8 +209,7 @@ savePreparedAutomatically(const QStringList& directories, ScreenshotImageFileFor
         }
         if (cancelled && cancelled())
             return {{},
-                    QCoreApplication::translate("ScreenshotImageFileService",
-                                                "The save was cancelled")};
+                    QStringLiteral("保存已取消")};
     }
     return {{}, lastError};
 }
@@ -282,25 +273,21 @@ ScreenshotImageFileService::writeEncodedBytes(const QByteArray& bytes, const QSt
     const QString outputPath = normalizedPath(path, format);
     if (bytes.isEmpty())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The encoded image is empty")};
+                QStringLiteral("编码后的图像为空")};
     if (outputPath.isEmpty())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     if (cancelled && cancelled())
         return {
             {},
-            QCoreApplication::translate("ScreenshotImageFileService", "The save was cancelled")};
+            QStringLiteral("保存已取消")};
     if (!QDir().mkpath(QFileInfo(outputPath).absolutePath()))
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The output directory could not be created")};
+                QStringLiteral("无法创建输出目录")};
     return writeAtomically(outputPath, retainFile, [&](QIODevice* device, QString* error) {
         for (qsizetype offset = 0; offset < bytes.size(); offset += 1024 * 1024) {
             if (cancelled && cancelled()) {
-                *error = QCoreApplication::translate("ScreenshotImageFileService",
-                                                     "The save was cancelled");
+                *error = QStringLiteral("保存已取消");
                 return false;
             }
             const qsizetype count = qMin(qsizetype{1024 * 1024}, bytes.size() - offset);
@@ -311,7 +298,7 @@ ScreenshotImageFileService::writeEncodedBytes(const QByteArray& bytes, const QSt
         }
         if (cancelled && cancelled()) {
             *error =
-                QCoreApplication::translate("ScreenshotImageFileService", "The save was cancelled");
+                QStringLiteral("保存已取消");
             return false;
         }
         return true;
@@ -559,8 +546,7 @@ bool ScreenshotImageFileService::supportsSize(QSize size, ScreenshotImageFileFor
 }
 
 QString ScreenshotImageFileService::unsupportedSizeError() {
-    return QCoreApplication::translate("ScreenshotSaveAsFileDialog",
-                                       "The dimensions are not supported by this image format");
+    return QStringLiteral("此图像格式不支持指定的尺寸");
 }
 
 ScreenshotImageFileSaveResult
@@ -570,16 +556,14 @@ ScreenshotImageFileService::writeEncodedFile(const QString& encodedFile, const Q
     const QString outputPath = normalizedPath(path, format);
     if (outputPath.isEmpty())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     const QString cancelledMessage =
-        QCoreApplication::translate("ScreenshotImageFileService", "The save was cancelled");
+        QStringLiteral("保存已取消");
     if (cancelled && cancelled())
         return {{}, cancelledMessage};
     if (!QDir().mkpath(QFileInfo(outputPath).absolutePath()))
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The output directory could not be created")};
+                QStringLiteral("无法创建输出目录")};
     return writeAtomically(outputPath, retainFile, [&](QIODevice* device, QString* error) {
         QFile input(encodedFile);
         if (!input.open(QIODevice::ReadOnly)) {
@@ -587,8 +571,7 @@ ScreenshotImageFileService::writeEncodedFile(const QString& encodedFile, const Q
             return false;
         }
         if (input.size() == 0) {
-            *error = QCoreApplication::translate("ScreenshotImageFileService",
-                                                 "The encoded image is empty");
+            *error = QStringLiteral("编码后的图像为空");
             return false;
         }
         while (!input.atEnd()) {
@@ -618,16 +601,14 @@ ScreenshotImageFileService::writePdf(const screenshot_pdf::Payload& payload, con
     const QString outputPath = normalizedPath(path, ScreenshotImageFileFormat::Pdf);
     if (outputPath.isEmpty())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     if (cancelled && cancelled())
         return {
             {},
-            QCoreApplication::translate("ScreenshotImageFileService", "The save was cancelled")};
+            QStringLiteral("保存已取消")};
     if (!QDir().mkpath(QFileInfo(outputPath).absolutePath()))
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The output directory could not be created")};
+                QStringLiteral("无法创建输出目录")};
     if (options.title.isEmpty())
         options.title = QFileInfo(outputPath).completeBaseName();
     if (!options.creationTime.isValid())
@@ -650,16 +631,14 @@ ScreenshotImageFileService::write(const QImage& image, const QString& path,
     }
     if (image.isNull()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image is empty")};
+                QStringLiteral("截图图像为空")};
     }
     if (!supportsSize(image.size(), format))
         return {{}, unsupportedSizeError()};
     const QString outputPath = normalizedPath(path, format);
     if (outputPath.isEmpty()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     }
 
     return writeAtomically(
@@ -676,20 +655,17 @@ ScreenshotImageFileService::write(const snow_shot::storage::PreparedPngImage& pn
     const QString outputPath = normalizedPath(path, ScreenshotImageFileFormat::Png);
     if (!png.isValid())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image is empty")};
+                QStringLiteral("截图图像为空")};
     if (outputPath.isEmpty())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     const QString cancelledMessage =
-        QCoreApplication::translate("ScreenshotImageFileService", "The save was cancelled");
+        QStringLiteral("保存已取消");
     if (cancelled && cancelled())
         return {{}, cancelledMessage};
     if (!QDir().mkpath(QFileInfo(outputPath).absolutePath()))
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The output directory could not be created")};
+                QStringLiteral("无法创建输出目录")};
     return writeAtomically(
         outputPath, retainFile,
         [&png, &cancelled, &cancelledMessage](QIODevice* device, QString* error) {
@@ -716,16 +692,14 @@ ScreenshotImageFileService::write(const ScreenshotImageRowSource& source, const 
                                   ScreenshotImageEncodingOptions encoding, bool retainFile) {
     if (!source.isValid()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image source is empty")};
+                QStringLiteral("截图图像来源为空")};
     }
     if (!supportsSize(source.size, format))
         return {{}, unsupportedSizeError()};
     const QString outputPath = normalizedPath(path, format);
     if (outputPath.isEmpty()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "No output file was selected")};
+                QStringLiteral("未选择输出文件")};
     }
     if (format == ScreenshotImageFileFormat::Pdf) {
         QString error;
@@ -738,8 +712,7 @@ ScreenshotImageFileService::write(const ScreenshotImageRowSource& source, const 
     if (format == ScreenshotImageFileFormat::Tiff) {
         if (source.cancellationRequested && source.cancellationRequested())
             return {{},
-                    QCoreApplication::translate("ScreenshotImageFileService",
-                                                "The save was cancelled")};
+                    QStringLiteral("保存已取消")};
         QTemporaryDir directory(QDir::temp().filePath(QStringLiteral("snow-shot-tiff-XXXXXX")));
         if (!directory.isValid())
             return {{}, directory.errorString()};
@@ -777,8 +750,7 @@ ScreenshotImageFileSaveResult ScreenshotImageFileService::saveAutomatically(
     const snow_shot::storage::ScreenshotExportContext& names, bool retainFile) {
     if (image.isNull()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image is empty")};
+                QStringLiteral("截图图像为空")};
     }
 
     pdf.quality = qBound(0, encoding.quality, 100);
@@ -799,8 +771,7 @@ ScreenshotImageFileSaveResult ScreenshotImageFileService::saveAutomatically(
     quint64 firstSuffix) {
     if (!source.isValid()) {
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image source is empty")};
+                QStringLiteral("截图图像来源为空")};
     }
 
     pdf.quality = qBound(0, encoding.quality, 100);
@@ -820,8 +791,7 @@ ScreenshotImageFileSaveResult ScreenshotImageFileService::saveAutomatically(
     quint64 firstSuffix) {
     if (!png.isValid())
         return {{},
-                QCoreApplication::translate("ScreenshotImageFileService",
-                                            "The screenshot image is empty")};
+                QStringLiteral("截图图像为空")};
     return savePreparedAutomatically(
         candidateDirectories, ScreenshotImageFileFormat::Png, filenameFormat, timestamp, cancelled,
         names, retainFile, firstSuffix,

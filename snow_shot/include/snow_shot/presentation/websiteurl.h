@@ -5,7 +5,7 @@
 
 namespace snow_shot::presentation {
 
-// Resolve an official website page in the current application language.
+// Resolve an official Simplified Chinese website page.
 // An empty address selects the homepage. Absolute links to other sites are returned as given.
 [[nodiscard]] QUrl localizedWebsiteUrl(const QUrl& address = {});
 

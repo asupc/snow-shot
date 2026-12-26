@@ -18,7 +18,7 @@ using Action = RecordingExportState::Action;
 constexpr auto renderWindowProperty = "snowRecordingRenderWindow";
 
 QString renderText(const char* source) {
-    return QCoreApplication::translate("RecordingRenderDialog", source);
+    return QString::fromUtf8(source);
 }
 } // namespace
 
@@ -110,13 +110,11 @@ RecordingRenderDialog::RecordingRenderDialog(RecordingExportTask& task, QScreen*
 }
 
 const char* RecordingRenderDialog::presetExportFailedMessage() {
-    return QT_TRANSLATE_NOOP("RecordingRenderDialog",
-                             "Unable to export the recording with the selected preset");
+    return "无法使用所选预设导出录屏";
 }
 
 const char* RecordingRenderDialog::sourceChangedMessage() {
-    return QT_TRANSLATE_NOOP("RecordingRenderDialog",
-                             "The original recording changed or is no longer available");
+    return "原始录制文件已更改或无法访问";
 }
 
 bool RecordingRenderDialog::isRenderWindow(const QWidget* window) {
@@ -130,43 +128,43 @@ void RecordingRenderDialog::refresh() {
     const bool originalAvailable = state.actions.testFlag(Action::Original);
     const auto& error = state.error;
     modal->setWindowTitle(
-        renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering recording")));
+        renderText("渲染录制内容"));
     progress->setAccessibleName(
-        renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering progress")));
+        renderText("渲染进度"));
     progress->setPercent(std::floor(state.percent));
     progress->setStatus(retained && !error.isEmpty()      ? AdProgress::Status::Exception
                         : state.phase == Phase::Succeeded ? AdProgress::Status::Success
                                                           : AdProgress::Status::Active);
     const char* text =
         retained
-            ? (error.isEmpty() ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering canceled")
-                               : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering failed"))
+            ? (error.isEmpty() ? "渲染已取消"
+                               : "渲染失败")
         : state.phase == Phase::Queued
-            ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Waiting to render...")
+            ? "等待渲染..."
         : state.phase == Phase::Cancelling
-            ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Canceling rendering...")
+            ? "正在取消渲染..."
         : state.phase == Phase::Preparing
-            ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Preparing recording for export...")
+            ? "正在准备录制导出..."
         : state.phase == Phase::Finalizing
-            ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Finalizing recording...")
-            : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Rendering video...");
+            ? "正在完成录制导出..."
+            : "正在渲染视频...";
     status->setText(renderText(text));
     details->setVisible(retained);
     details->setText(
         (error.isEmpty() ? QString() : error + QStringLiteral("\n\n")) +
         renderText(
             originalAvailable
-                ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Original recording:\n%1")
-                : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Source files are preserved in:\n%1"))
+                ? "原始录制文件：\n%1"
+                : "源文件已保留在：\n%1")
             .arg(state.sourcePath));
-    minimizeButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Minimize")));
+    minimizeButton->setText(renderText("最小化"));
     minimizeButton->setVisible(!retained);
-    cancelButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Cancel")));
-    retryButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Retry")));
+    cancelButton->setText(renderText("取消"));
+    retryButton->setText(renderText("重试"));
     keepButton->setText(renderText(
-        originalAvailable ? QT_TRANSLATE_NOOP("RecordingRenderDialog", "Use original recording")
-                          : QT_TRANSLATE_NOOP("RecordingRenderDialog", "Keep source files")));
-    discardButton->setText(renderText(QT_TRANSLATE_NOOP("RecordingRenderDialog", "Discard")));
+        originalAvailable ? "使用原始录制文件"
+                          : "保留源文件"));
+    discardButton->setText(renderText("丢弃"));
     cancelButton->setVisible(!retained);
     cancelButton->setEnabled(state.actions.testFlag(Action::Cancel));
     retryButton->setVisible(retained);

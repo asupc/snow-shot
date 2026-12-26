@@ -606,8 +606,6 @@ void repeatedSelectionLeavesThePresentedUiIdle() {
 
     require(fixture.stateNotifications == 0,
             "repeated selections must not republish semantic state");
-    require(fixture.hintTranslations.requests == 0,
-            "repeated selections must not regenerate shortcut content");
     require(fixture.paintObserver.canvasPaints == 0 && fixture.paintObserver.uiPaints == 0,
             "repeated selections must leave the canvas and auxiliary widgets unpainted");
     require(fixture.displayedSelection() == initial,
@@ -634,8 +632,6 @@ void multipleRequestsCommitOnlyTheirLatestSelection() {
             "a presentation frame must commit the newest requested selection");
     require(fixture.stateNotifications == 1,
             "coalesced requests must publish semantic state once per committed frame");
-    require(fixture.hintTranslations.requests == 0,
-            "selection movement must reuse the existing shortcut content");
     require(fixture.paintObserver.canvasPaints > 0,
             "the newest selection must reach the real canvas paint path");
 }
@@ -775,8 +771,6 @@ void canceledRequestsLeaveTheCommittedFrameUntouched() {
             "returning to the committed target must preserve its presentation");
     require(fixture.stateNotifications == 0,
             "requests canceled before a frame must not notify semantic consumers");
-    require(fixture.hintTranslations.requests == 0,
-            "requests canceled before a frame must not regenerate auxiliary content");
     require(fixture.paintObserver.canvasPaints == 0 && fixture.paintObserver.uiPaints == 0,
             "requests canceled before a frame must not repaint unchanged UI");
 }
@@ -838,7 +832,7 @@ void endingSelectionMovementRefreshesTheDeferredToolbarContent() {
     fixture.flushFrame();
     QLabel* widthLabel = nullptr;
     for (QLabel* label : fixture.coordinator.selectionToolbar()->findChildren<QLabel*>()) {
-        if (label->accessibleName() == QStringLiteral("Width")) {
+        if (label->accessibleName() == QStringLiteral("宽度")) {
             widthLabel = label;
             break;
         }
@@ -875,7 +869,7 @@ void hiddenSelectionToolbarDefersPresentationUntilReveal() {
     fixture.processEvents();
     QLabel* width = nullptr;
     for (QLabel* label : toolbar->findChildren<QLabel*>()) {
-        if (label->accessibleName() == QStringLiteral("Width")) {
+        if (label->accessibleName() == QStringLiteral("宽度")) {
             width = label;
             break;
         }
@@ -944,8 +938,6 @@ void animationFramesOnlyChangeDisplayedGeometry() {
             "animation must finish at the exact capture target after a delayed frame");
     require(fixture.stateNotifications == 0,
             "animation frames must not notify semantic state consumers");
-    require(fixture.hintTranslations.requests == 0,
-            "animation frames must not translate and format unchanged shortcut rows");
     require(!fixture.services->frameSchedulerForTesting().active(),
             "the presentation scheduler must become idle once the transition finishes");
 }
@@ -1435,8 +1427,6 @@ void pointerBurstsDoNotPublishSemanticChanges() {
 
     require(fixture.stateNotifications == 0,
             "pointer-only frames must not notify semantic state consumers");
-    require(fixture.hintTranslations.requests == 0,
-            "pointer movement must reuse existing shortcut rows");
     require(fixture.displayedSelection() == selection,
             "pointer-only frames must preserve the selected capture target");
     auto* renderer = fixture.overlay.screenshotRendererForTesting();
@@ -1610,7 +1600,7 @@ void pointerOnlyHintVisibilityUsesTheLatestPresentedSelection() {
     fixture.flushFrame();
     require(!hints->isVisible(),
             "pointer-only frames must retain the latest selection's hint obstruction");
-    require(fixture.stateNotifications == 0 && fixture.hintTranslations.requests == 0,
+    require(fixture.stateNotifications == 0,
             "pointer-only hint visibility must reuse content without semantic notifications");
 
     fixture.requestSelection(away);
@@ -1624,7 +1614,7 @@ void pointerOnlyHintVisibilityUsesTheLatestPresentedSelection() {
     fixture.requestPointer(outside);
     fixture.flushFrame();
     require(hints->isVisible(), "the pointer-only path must restore hints after the cursor leaves");
-    require(fixture.stateNotifications == 0 && fixture.hintTranslations.requests == 0 &&
+    require(fixture.stateNotifications == 0 &&
                 fixture.displayedSelection() == away,
             "pointer-only hint changes must preserve selection and reuse semantic content");
 }
@@ -1703,24 +1693,24 @@ void shortcutHintsFollowRegionOperationTransitions() {
         auto* hints =
             fixture.overlay.findChild<QWidget*>(QStringLiteral("screenshotShortcutHints"));
         require(hints != nullptr &&
-                    hints->accessibleName().contains(QStringLiteral("Move entire selection")),
+                    hints->accessibleName().contains(QStringLiteral("移动整个选区")),
                 "the initial single selection must expose its selection controls");
 
         fixture.selection.beginRegionOperation(operation);
         fixture.services->updateOverlayState();
         fixture.flushFrame();
         const QString regionHints = hints->accessibleName();
-        require(!regionHints.contains(QStringLiteral("Move entire selection")) &&
-                    !regionHints.contains(QStringLiteral("Selection aspect ratio snap")) &&
-                    !regionHints.contains(QStringLiteral("Copy color")) &&
-                    !regionHints.contains(QStringLiteral("Switch screenshot history")) &&
-                    regionHints.contains(QStringLiteral("Duplicate latest region")),
+        require(!regionHints.contains(QStringLiteral("移动整个选区")) &&
+                    !regionHints.contains(QStringLiteral("选区宽高比吸附")) &&
+                    !regionHints.contains(QStringLiteral("复制颜色")) &&
+                    !regionHints.contains(QStringLiteral("切换全局/相对坐标")) &&
+                    regionHints.contains(QStringLiteral("复制最近添加的区域")),
                 "add and subtract operations must refresh the real widget's blocked shortcuts");
 
         fixture.selection.setDraftRegion(ScreenshotRegionGeometry(QRect(750, 120, 20, 20)));
         fixture.services->updateOverlayState();
         fixture.flushFrame();
-        require(!hints->accessibleName().contains(QStringLiteral("Duplicate latest region")),
+        require(!hints->accessibleName().contains(QStringLiteral("复制最近添加的区域")),
                 "starting a custom-region draft must hide the inactive duplicate command");
         fixture.selection.clearDraftRegion();
         fixture.services->updateOverlayState();
@@ -1733,36 +1723,21 @@ void shortcutHintsFollowRegionOperationTransitions() {
         fixture.services->updateOverlayState();
         fixture.flushFrame();
         require(
-            hints->accessibleName().contains(QStringLiteral("Copy color")) &&
-                hints->accessibleName().contains(QStringLiteral("Move entire selection")) &&
+            hints->accessibleName().contains(QStringLiteral("复制颜色")) &&
+                hints->accessibleName().contains(QStringLiteral("移动整个选区")) &&
                 !hints->accessibleName().contains(
-                    QStringLiteral("Keep selection width and height consistent")) &&
-                !hints->accessibleName().contains(QStringLiteral("Selection aspect ratio snap")),
+                    QStringLiteral("保持选区宽高一致")) &&
+                !hints->accessibleName().contains(QStringLiteral("选区宽高比吸附")),
             "committing an operation must restore whole-selection movement without resize hints");
         fixture.selection.setSelectionRect(QRect(700, 100, 200, 150));
         fixture.services->updateOverlayState();
         fixture.flushFrame();
-        require(hints->accessibleName().contains(QStringLiteral("Move entire selection")) &&
+        require(hints->accessibleName().contains(QStringLiteral("移动整个选区")) &&
                     hints->accessibleName().contains(
-                        QStringLiteral("Keep selection width and height consistent")) &&
-                    !hints->accessibleName().contains(QStringLiteral("Duplicate latest region")),
+                        QStringLiteral("保持选区宽高一致")) &&
+                    !hints->accessibleName().contains(QStringLiteral("复制最近添加的区域")),
                 "replacing the multi-region capture must restore the single-selection hints");
     }
-}
-
-void shortcutContentStillRetranslatesOnLanguageChange() {
-    Fixture fixture(QSize(1200, 800), false);
-    auto* hints = fixture.overlay.findChild<QWidget*>(QStringLiteral("screenshotShortcutHints"));
-    require(hints != nullptr, "the real UI host must own the shortcut hints");
-    QEvent event(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(hints, &event);
-    require(fixture.hintTranslations.requests > 0,
-            "cached shortcut content must still retranslate after a language change");
-    fixture.hintTranslations.requests = 0;
-    fixture.requestSelection(fixture.displayedSelection());
-    fixture.flushFrame();
-    require(fixture.hintTranslations.requests == 0,
-            "later frames must reuse the newly translated shortcut content");
 }
 ScreenshotOverlayInputActions pickerInputActions(Fixture& fixture) {
     ScreenshotOverlayInputActions actions;
@@ -2825,8 +2800,8 @@ void terminalOverlayHideReleasesCapturePopupResources() {
     fixture.coordinator.showSelectionToolbar();
     QList<QPointer<QWidget>> effectPopupWidgets;
     for (auto* label : selectionToolbar->findChildren<QLabel*>()) {
-        if (label->accessibleName() != QStringLiteral("Corner radius") &&
-            label->accessibleName() != QStringLiteral("Shadow width"))
+        if (label->accessibleName() != QStringLiteral("圆角半径") &&
+            label->accessibleName() != QStringLiteral("阴影宽度"))
             continue;
         const QPoint center = label->rect().center();
         QMouseEvent press(QEvent::MouseButtonPress, center, label->mapToGlobal(center),
@@ -3042,7 +3017,6 @@ int main(int argc, char* argv[]) {
     layoutGenerationChangesRefreshTheAnchoredPointer();
     imageRebindingKeepsAcceptedPointerPrecisionForUnchangedGeometry();
     shortcutHintsFollowRegionOperationTransitions();
-    shortcutContentStillRetranslatesOnLanguageChange();
     selectionDragsKeepTheColorPickerOpaque();
     queuedPickerInputSurvivesSelectionConfirmation();
     queuedPickerHoverYieldsToSelectionDrag();

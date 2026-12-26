@@ -26,13 +26,13 @@ QString shortcutDisplay(std::initializer_list<QString> portableText) {
 }
 
 QString shortcutLine(const QString& label, std::initializer_list<QString> portableText) {
-    return QStringLiteral("%1: %2").arg(label, shortcutDisplay(portableText));
+    return QStringLiteral("%1：%2").arg(label, shortcutDisplay(portableText));
 }
 
 QString modifierLine(const QString& label, Qt::KeyboardModifier modifier) {
     // Modifier-only rows render through the display service's modifier
     // labels; a bare "Alt"/"Ctrl" portable text does not parse as a key.
-    return QStringLiteral("%1: %2").arg(
+    return QStringLiteral("%1：%2").arg(
         label, snow_shot::shortcuts::ShortcutDisplayService::instance().modifierText(modifier));
 }
 
@@ -49,12 +49,12 @@ QStringList hintLines(ScreenshotActiveTool tool,
 
 QStringList withDefaultCursorHints(std::initializer_list<QString> remaining) {
     QStringList lines{
-        shortcutLine(QStringLiteral("Move cursor up"), {QStringLiteral("W"), QStringLiteral("Up")}),
-        shortcutLine(QStringLiteral("Move cursor down"),
+        shortcutLine(QStringLiteral("向上移动光标"), {QStringLiteral("W"), QStringLiteral("Up")}),
+        shortcutLine(QStringLiteral("向下移动光标"),
                      {QStringLiteral("S"), QStringLiteral("Down")}),
-        shortcutLine(QStringLiteral("Move cursor left"),
+        shortcutLine(QStringLiteral("向左移动光标"),
                      {QStringLiteral("A"), QStringLiteral("Left")}),
-        shortcutLine(QStringLiteral("Move cursor right"),
+        shortcutLine(QStringLiteral("向右移动光标"),
                      {QStringLiteral("D"), QStringLiteral("Right")}),
     };
     for (const QString& line : remaining) {
@@ -69,7 +69,7 @@ void enterHintsUseApplicationLabels() {
             {QStringLiteral("next_selection_type"), {QString::fromLatin1(alias)}}};
         const auto row =
             screenshotConfiguredShortcutHintRow(configured, QStringLiteral("next_selection_type"),
-                                                QStringLiteral("Switch region type"));
+                                                QStringLiteral("切换区域类型"));
         require(row.shortcut == QStringLiteral("Enter"),
                 "configured application hints must show both Enter keys uniformly");
     }
@@ -77,15 +77,15 @@ void enterHintsUseApplicationLabels() {
 
 void toolMatrixMatchesRequestedVisibility() {
     require(hintLines(ScreenshotActiveTool::Move) ==
-                QStringList{shortcutLine(QStringLiteral("Toggle cursor visibility"),
+                QStringList{shortcutLine(QStringLiteral("切换鼠标指针显示"),
                                          {QStringLiteral("`")})},
             "Move must expose the cursor visibility shortcut");
     const QStringList transformHints = withDefaultCursorHints({
-        shortcutLine(QStringLiteral("Maintain aspect ratio"), {QStringLiteral("Shift")}),
-        shortcutLine(QStringLiteral("Fixed-angle rotation"), {QStringLiteral("Shift")}),
-        modifierLine(QStringLiteral("Scale from center"), Qt::AltModifier),
-        modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
-        shortcutLine(QStringLiteral("Delete selected elements"), {QStringLiteral("Delete")}),
+        shortcutLine(QStringLiteral("保持宽高比"), {QStringLiteral("Shift")}),
+        shortcutLine(QStringLiteral("固定角度旋转"), {QStringLiteral("Shift")}),
+        modifierLine(QStringLiteral("从中心缩放"), Qt::AltModifier),
+        modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
+        shortcutLine(QStringLiteral("删除选中元素"), {QStringLiteral("Delete")}),
     });
     require(hintLines(ScreenshotActiveTool::Select) == transformHints,
             "selection tool hint matrix changed");
@@ -105,11 +105,11 @@ void toolMatrixMatchesRequestedVisibility() {
             "Smart erase uses the same rectangle gestures as Mosaic");
 
     const QString drawStraightLine =
-        shortcutLine(QStringLiteral("Draw straight line"), {QStringLiteral("Shift")});
+        shortcutLine(QStringLiteral("绘制直线"), {QStringLiteral("Shift")});
     QStringList penTransformHints = withDefaultCursorHints({drawStraightLine});
     penTransformHints.append(transformHints.mid(4));
     const QString endpointSnapping =
-        modifierLine(QStringLiteral("Endpoint snapping"), Qt::ControlModifier);
+        modifierLine(QStringLiteral("端点吸附"), Qt::ControlModifier);
     const QStringList brushCreationHints =
         withDefaultCursorHints({drawStraightLine, endpointSnapping});
     QStringList brushTransformHints = brushCreationHints;
@@ -119,57 +119,57 @@ void toolMatrixMatchesRequestedVisibility() {
     require(hintLines(ScreenshotActiveTool::BrushFilter) == penTransformHints,
             "pen-filter hint matrix changed");
     require(hintLines(ScreenshotActiveTool::BrushHighlight) ==
-                withDefaultCursorHints({shortcutLine(QStringLiteral("Delete selected elements"),
+                withDefaultCursorHints({shortcutLine(QStringLiteral("删除选中元素"),
                                                      {QStringLiteral("Delete")})}),
             "pen-highlighter hint matrix changed");
 
     const QStringList textTransformHints = withDefaultCursorHints({
-        shortcutLine(QStringLiteral("Fixed-angle rotation"), {QStringLiteral("Shift")}),
-        modifierLine(QStringLiteral("Scale from center"), Qt::AltModifier),
-        modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
-        shortcutLine(QStringLiteral("Delete selected elements"), {QStringLiteral("Delete")}),
+        shortcutLine(QStringLiteral("固定角度旋转"), {QStringLiteral("Shift")}),
+        modifierLine(QStringLiteral("从中心缩放"), Qt::AltModifier),
+        modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
+        shortcutLine(QStringLiteral("删除选中元素"), {QStringLiteral("Delete")}),
     });
     require(hintLines(ScreenshotActiveTool::Text) == textTransformHints,
             "text hint matrix changed");
     QStringList sequenceHints = textTransformHints;
-    sequenceHints.insert(4, modifierLine(QStringLiteral("Bind arrow"), Qt::ShiftModifier));
+    sequenceHints.insert(4, modifierLine(QStringLiteral("绑定箭头"), Qt::ShiftModifier));
     require(hintLines(ScreenshotActiveTool::SequenceNumber) == sequenceHints,
             "serial-number hint matrix changed");
 
     require(
         hintLines(ScreenshotActiveTool::Shape, {SnowCanvasTool::Shape}) ==
             withDefaultCursorHints({
-                shortcutLine(QStringLiteral("Maintain aspect ratio"), {QStringLiteral("Shift")}),
-                modifierLine(QStringLiteral("Scale from center"), Qt::AltModifier),
-                modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
+                shortcutLine(QStringLiteral("保持宽高比"), {QStringLiteral("Shift")}),
+                modifierLine(QStringLiteral("从中心缩放"), Qt::AltModifier),
+                modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
             }),
         "shape quick-selection suppression changed");
     require(hintLines(ScreenshotActiveTool::Arrow, {SnowCanvasTool::Arrow}) ==
                 withDefaultCursorHints({
-                    shortcutLine(QStringLiteral("Fixed-angle rotation"), {QStringLiteral("Shift")}),
-                    modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
+                    shortcutLine(QStringLiteral("固定角度旋转"), {QStringLiteral("Shift")}),
+                    modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
                 }),
             "arrow quick-selection suppression changed");
     require(hintLines(ScreenshotActiveTool::Line, {SnowCanvasTool::Line}) ==
                 withDefaultCursorHints({
-                    shortcutLine(QStringLiteral("Fixed-angle rotation"), {QStringLiteral("Shift")}),
-                    modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
+                    shortcutLine(QStringLiteral("固定角度旋转"), {QStringLiteral("Shift")}),
+                    modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
                 }),
             "line quick-selection suppression changed");
     require(
         hintLines(ScreenshotActiveTool::RectangleHighlight, {SnowCanvasTool::RectangleHighlight}) ==
             withDefaultCursorHints({
-                shortcutLine(QStringLiteral("Maintain aspect ratio"), {QStringLiteral("Shift")}),
-                modifierLine(QStringLiteral("Scale from center"), Qt::AltModifier),
-                modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
+                shortcutLine(QStringLiteral("保持宽高比"), {QStringLiteral("Shift")}),
+                modifierLine(QStringLiteral("从中心缩放"), Qt::AltModifier),
+                modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
             }),
         "rectangle-highlighter quick-selection suppression changed");
     require(
         hintLines(ScreenshotActiveTool::RectangleFilter, {SnowCanvasTool::RectangleFilter}) ==
             withDefaultCursorHints({
-                shortcutLine(QStringLiteral("Maintain aspect ratio"), {QStringLiteral("Shift")}),
-                modifierLine(QStringLiteral("Scale from center"), Qt::AltModifier),
-                modifierLine(QStringLiteral("Auto-align"), Qt::ControlModifier),
+                shortcutLine(QStringLiteral("保持宽高比"), {QStringLiteral("Shift")}),
+                modifierLine(QStringLiteral("从中心缩放"), Qt::AltModifier),
+                modifierLine(QStringLiteral("自动对齐"), Qt::ControlModifier),
             }),
         "rectangle-filter quick-selection suppression changed");
     require(hintLines(ScreenshotActiveTool::Brush, {SnowCanvasTool::FreeDraw}) ==
@@ -186,16 +186,16 @@ void toolMatrixMatchesRequestedVisibility() {
             "text hints should be suppressed when quick selection is disabled");
     require(
         hintLines(ScreenshotActiveTool::SequenceNumber, {SnowCanvasTool::SerialNumber}) ==
-            withDefaultCursorHints({modifierLine(QStringLiteral("Bind arrow"), Qt::ShiftModifier)}),
+            withDefaultCursorHints({modifierLine(QStringLiteral("绑定箭头"), Qt::ShiftModifier)}),
         "serial-number creation hint remains when quick selection is disabled");
 
     require(
         hintLines(ScreenshotActiveTool::RectangleEraser) ==
                 QStringList{
-                    modifierLine(QStringLiteral("Maintain aspect ratio"), Qt::ShiftModifier),
-                    modifierLine(QStringLiteral("Draw from center"), Qt::AltModifier)} &&
+                    modifierLine(QStringLiteral("保持宽高比"), Qt::ShiftModifier),
+                    modifierLine(QStringLiteral("从中心绘制"), Qt::AltModifier)} &&
             hintLines(ScreenshotActiveTool::BrushEraser) ==
-                QStringList{modifierLine(QStringLiteral("Draw straight line"), Qt::ShiftModifier)},
+                QStringList{modifierLine(QStringLiteral("绘制直线"), Qt::ShiftModifier)},
         "immutable erasers show only their creation modifiers");
     require(hintLines(ScreenshotActiveTool::Eraser).isEmpty() &&
                 hintLines(ScreenshotActiveTool::Qr).isEmpty() &&
@@ -230,30 +230,30 @@ void configuredShortcutRowsUseActualValues() {
 
     const QVector<ScreenshotShortcutHintRow> rows = screenshotShortcutHintRows(context);
     require(rows.size() == 11, "manual-selection configured hint row count changed");
-    require(rows.at(0).label == QStringLiteral("Move cursor up") &&
+    require(rows.at(0).label == QStringLiteral("向上移动光标") &&
                 rows.at(0).shortcut ==
                     shortcutDisplay({QStringLiteral("Ctrl+Alt+I"), QStringLiteral("Up")}) &&
-                rows.at(1).label == QStringLiteral("Move cursor down") &&
+                rows.at(1).label == QStringLiteral("向下移动光标") &&
                 rows.at(1).shortcut == shortcutDisplay({QStringLiteral("Ctrl+Alt+K")}) &&
-                rows.at(2).label == QStringLiteral("Move cursor left") &&
+                rows.at(2).label == QStringLiteral("向左移动光标") &&
                 rows.at(2).shortcut == shortcutDisplay({QStringLiteral("Ctrl+Alt+J")}) &&
-                rows.at(3).label == QStringLiteral("Move cursor right") &&
+                rows.at(3).label == QStringLiteral("向右移动光标") &&
                 rows.at(3).shortcut == shortcutDisplay({QStringLiteral("Ctrl+Alt+L")}),
             "cursor directions must use four independent configured rows");
     require(rows.at(4).shortcut == shortcutDisplay({QStringLiteral("Ctrl+M")}) &&
                 rows.at(5).shortcut == shortcutDisplay({QStringLiteral("Alt+R")}) &&
-                rows.at(6).label == QStringLiteral("Selection aspect ratio snap") &&
+                rows.at(6).label == QStringLiteral("选区宽高比吸附") &&
                 rows.at(6).shortcut ==
                     shortcutDisplay({QStringLiteral("G"), QStringLiteral("Ctrl+Alt+Q")}) &&
                 rows.at(7).shortcut == shortcutDisplay({QStringLiteral("Alt+C")}),
             "selection action hints must use configured shortcuts");
-    require(rows.at(8).label == QStringLiteral("Toggle global/relative coordinates") &&
+    require(rows.at(8).label == QStringLiteral("切换全局/相对坐标") &&
                 rows.at(8).shortcut == shortcutDisplay({QStringLiteral("Alt+P")}),
             "coordinate toggle must follow Copy color and show the configured binding");
-    require(rows.at(9).label == QStringLiteral("Toggle cursor visibility") &&
+    require(rows.at(9).label == QStringLiteral("切换鼠标指针显示") &&
                 rows.at(9).shortcut == shortcutDisplay({QStringLiteral("`")}),
             "cursor visibility must show its configurable backtick default");
-    require(rows.at(10).label == QStringLiteral("Switch color format") &&
+    require(rows.at(10).label == QStringLiteral("切换颜色格式") &&
                 rows.at(10).shortcut == shortcutDisplay({QStringLiteral("Shift")}),
             "the fixed color-format shortcut must remain visible");
 }
@@ -263,15 +263,15 @@ void coordinateHintFollowsCopyColor() {
          {ScreenshotShortcutHintMode::Selection, ScreenshotShortcutHintMode::SmartSelection}) {
         const auto rows = screenshotShortcutHintRows(mode);
         const auto snap = std::find_if(rows.cbegin(), rows.cend(), [](const auto& row) {
-            return row.label == QStringLiteral("Selection aspect ratio snap");
+            return row.label == QStringLiteral("选区宽高比吸附");
         });
         require(snap != rows.cend() && snap->shortcut == shortcutDisplay({QStringLiteral("Q")}),
                 "both selection stages must show the configurable Q snap default");
         const auto copy = std::find_if(rows.cbegin(), rows.cend(), [](const auto& row) {
-            return row.label == QStringLiteral("Copy color");
+            return row.label == QStringLiteral("复制颜色");
         });
         require(copy != rows.cend() && copy + 1 != rows.cend() &&
-                    (copy + 1)->label == QStringLiteral("Toggle global/relative coordinates") &&
+                    (copy + 1)->label == QStringLiteral("切换全局/相对坐标") &&
                     (copy + 1)->shortcut == shortcutDisplay({QStringLiteral("Shift+P")}),
                 "coordinate toggle must follow Copy color in both selection modes");
         const snow_shot::shortcuts::ShortcutBindingMap disabled{
@@ -281,7 +281,7 @@ void coordinateHintFollowsCopyColor() {
                     std::none_of(disabledRows.cbegin(), disabledRows.cend(),
                                  [](const auto& row) {
                                      return row.label ==
-                                            QStringLiteral("Toggle global/relative coordinates");
+                                            QStringLiteral("切换全局/相对坐标");
                                  }),
                 "disabled coordinate shortcut must not leave a stale hint");
     }
@@ -296,7 +296,7 @@ void printShortcutIsNotHinted() {
              {screenshotShortcutHintRows(mode), screenshotShortcutHintRows(mode, configured)}) {
             require(
                 std::none_of(rows.cbegin(), rows.cend(),
-                             [](const auto& row) { return row.label == QStringLiteral("Print"); }),
+                             [](const auto& row) { return row.label == QStringLiteral("打印"); }),
                 "selection hints must omit Print for default and configured shortcuts");
         }
     }
@@ -316,10 +316,10 @@ void previousSelectionShortcutsAreNotHinted() {
             require(std::none_of(rows.cbegin(), rows.cend(),
                                  [](const auto& row) {
                                      return row.label ==
-                                                QStringLiteral("Previous selection area") ||
-                                            row.label == QStringLiteral("Next selection area") ||
+                                                QStringLiteral("上一个选区区域") ||
+                                            row.label == QStringLiteral("下一个选区区域") ||
                                             row.label ==
-                                                QStringLiteral("Select previously selected area");
+                                                QStringLiteral("选择上一次的选区");
                                  }),
                     "selection hints must omit both previous-area navigation shortcuts");
         }
@@ -338,10 +338,10 @@ void unassignedConfiguredShortcutIsNotHinted() {
     };
 
     const QVector<ScreenshotShortcutHintRow> rows = screenshotShortcutHintRows(context);
-    require(rows.size() == 4 && rows.at(0).label == QStringLiteral("Move cursor up") &&
-                rows.at(1).label == QStringLiteral("Move cursor left") &&
-                rows.at(2).label == QStringLiteral("Move cursor right") &&
-                rows.at(3).label == QStringLiteral("Delete selected elements"),
+    require(rows.size() == 4 && rows.at(0).label == QStringLiteral("向上移动光标") &&
+                rows.at(1).label == QStringLiteral("向左移动光标") &&
+                rows.at(2).label == QStringLiteral("向右移动光标") &&
+                rows.at(3).label == QStringLiteral("删除选中元素"),
             "an unassigned shortcut action must not leave a stale default hint");
 }
 
@@ -397,8 +397,8 @@ void scrollingHintsUseMouseWheelLabels() {
             "scrolling capture should use the scrolling hint mode");
     require(screenshotShortcutHintLines(context) ==
                 QStringList{
-                    QStringLiteral("Vertical scroll: Mouse wheel"),
-                    QStringLiteral("Horizontal scroll: %1 + Mouse wheel")
+                    QStringLiteral("垂直滚动：鼠标滚轮"),
+                    QStringLiteral("水平滚动：%1 + 鼠标滚轮")
                         .arg(snow_shot::shortcuts::ShortcutDisplayService::instance().modifierText(
                             Qt::ShiftModifier)),
                 },
@@ -452,8 +452,8 @@ void disabledSmartSelectionHidesTheTargetSwitchHint() {
     context.smartSelectionEnabled = false;
 
     const QStringList lines = screenshotShortcutHintLines(context);
-    require(lines.contains(QStringLiteral("Switch element level: Mouse wheel")) &&
-                !lines.contains(shortcutLine(QStringLiteral("Select window/window sub-element"),
+    require(lines.contains(QStringLiteral("切换元素层级：鼠标滚轮")) &&
+                !lines.contains(shortcutLine(QStringLiteral("选择窗口/窗口子元素"),
                                              {QStringLiteral("Tab")})),
             "disabled Smart selection must hide only the Tab target-switch hint");
 }
@@ -484,13 +484,13 @@ void multiRegionHintsExposeMovementWithoutResizeControls() {
     require(
         screenshotShortcutHintLines(context) ==
             withDefaultCursorHints({
-                shortcutLine(QStringLiteral("Move entire selection"), {QStringLiteral("Space")}),
-                shortcutLine(QStringLiteral("Copy color"), {QStringLiteral("C")}),
-                shortcutLine(QStringLiteral("Toggle global/relative coordinates"),
+                shortcutLine(QStringLiteral("移动整个选区"), {QStringLiteral("Space")}),
+                shortcutLine(QStringLiteral("复制颜色"), {QStringLiteral("C")}),
+                shortcutLine(QStringLiteral("切换全局/相对坐标"),
                              {QStringLiteral("Shift+P")}),
-                shortcutLine(QStringLiteral("Toggle cursor visibility"), {QStringLiteral("`")}),
-                modifierLine(QStringLiteral("Switch color format"), Qt::ShiftModifier),
-                shortcutLine(QStringLiteral("Duplicate latest region"), {QStringLiteral("R")}),
+                shortcutLine(QStringLiteral("切换鼠标指针显示"), {QStringLiteral("`")}),
+                modifierLine(QStringLiteral("切换颜色格式"), Qt::ShiftModifier),
+                shortcutLine(QStringLiteral("复制最近添加的区域"), {QStringLiteral("R")}),
             }),
         "settled multi-region hints must show whole-selection movement without resize controls");
 
@@ -509,11 +509,11 @@ void regionOperationHintsMatchAvailableInputs() {
         context.captureMode = mode;
         QStringList expected = withDefaultCursorHints({});
         if (mode == ScreenshotCaptureMode::IntelligentSelecting) {
-            expected.push_back(QStringLiteral("Switch element level: Mouse wheel"));
+            expected.push_back(QStringLiteral("切换元素层级：鼠标滚轮"));
         }
-        expected.push_back(modifierLine(QStringLiteral("Switch color format"), Qt::ShiftModifier));
+        expected.push_back(modifierLine(QStringLiteral("切换颜色格式"), Qt::ShiftModifier));
         expected.push_back(
-            shortcutLine(QStringLiteral("Duplicate latest region"), {QStringLiteral("R")}));
+            shortcutLine(QStringLiteral("复制最近添加的区域"), {QStringLiteral("R")}));
         require(screenshotShortcutHintLines(context) == expected,
                 "region operations must omit shortcuts blocked by the input controller");
         context.smartSelectionEnabled = false;
@@ -525,7 +525,7 @@ void regionOperationHintsMatchAvailableInputs() {
     context.captureMode = ScreenshotCaptureMode::ManualSelecting;
     context.regionConstructionActive = true;
     const QStringList constructionHints = withDefaultCursorHints(
-        {modifierLine(QStringLiteral("Switch color format"), Qt::ShiftModifier)});
+        {modifierLine(QStringLiteral("切换颜色格式"), Qt::ShiftModifier)});
     require(screenshotShortcutHintLines(context) == constructionHints,
             "custom region construction must hide duplication until the draft is finished");
     context.multiRegionEditing = false;
@@ -551,9 +551,9 @@ void multiRegionHintsRespectConfiguredAndDisabledShortcuts() {
     };
     require(screenshotShortcutHintLines(context) ==
                 QStringList{
-                    shortcutLine(QStringLiteral("Move cursor up"), {QStringLiteral("Alt+I")}),
-                    modifierLine(QStringLiteral("Switch color format"), Qt::ShiftModifier),
-                    shortcutLine(QStringLiteral("Duplicate latest region"), {QStringLiteral("K")}),
+                    shortcutLine(QStringLiteral("向上移动光标"), {QStringLiteral("Alt+I")}),
+                    modifierLine(QStringLiteral("切换颜色格式"), Qt::ShiftModifier),
+                    shortcutLine(QStringLiteral("复制最近添加的区域"), {QStringLiteral("K")}),
                 },
             "multi-region hints must follow remapping and disabled bindings without reviving "
             "blocked actions");
@@ -565,14 +565,14 @@ void multiRegionHintsRespectConfiguredAndDisabledShortcuts() {
          {ScreenshotCaptureMode::ManualSelecting, ScreenshotCaptureMode::MovingSelection}) {
         context.captureMode = mode;
         require(screenshotShortcutHintLines(context).contains(shortcutLine(
-                    QStringLiteral("Move entire selection"), {QStringLiteral("Alt+M")})),
+                    QStringLiteral("移动整个选区"), {QStringLiteral("Alt+M")})),
                 "settled multi-region hints must show the configured whole-selection shortcut");
     }
     context.configuredShortcuts->insert(QStringLiteral("move_entire_selection"), {});
     const auto rows = screenshotShortcutHintRows(context);
     require(std::none_of(rows.cbegin(), rows.cend(),
                          [](const auto& row) {
-                             return row.label == QStringLiteral("Move entire selection");
+                             return row.label == QStringLiteral("移动整个选区");
                          }),
             "disabling whole-selection movement must remove its multi-region hint");
 }
@@ -582,7 +582,7 @@ void duplicateHintFollowsEditingContextAndConfiguration() {
     context.captureMode = ScreenshotCaptureMode::MovingSelection;
     const auto hasDuplicate = [](const auto& rows) {
         return std::any_of(rows.begin(), rows.end(), [](const auto& row) {
-            return row.label == QStringLiteral("Duplicate latest region");
+            return row.label == QStringLiteral("复制最近添加的区域");
         });
     };
     require(!hasDuplicate(screenshotShortcutHintRows(context)),
@@ -622,7 +622,7 @@ int main(int argc, char** argv) {
             const snow_shot::shortcuts::ShortcutBindingMap configured{
                 {QStringLiteral("move_cursor_up"), {QStringLiteral("W")}}};
             const auto row = screenshotConfiguredShortcutHintRow(
-                configured, QStringLiteral("move_cursor_up"), QStringLiteral("Move cursor up"));
+                configured, QStringLiteral("move_cursor_up"), QStringLiteral("向上移动光标"));
             require(row.shortcut == legend, "hints follow the current legend at physical W");
         });
     enterHintsUseApplicationLabels();

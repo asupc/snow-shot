@@ -126,19 +126,19 @@ QWidget* ContentCardWidget::createPage(
     QPointer<SettingsPageWidget> pageGuard(settingsPage);
     connect(settingsPage, &SettingsPageWidget::commandRequested, this,
             &ContentCardWidget::handleCommand);
-    connect(settingsPage, &SettingsPageWidget::visibleSectionChanged, this,
-            [this, pageGuard](const QString& sectionId) {
-                if (pageGuard == nullptr || sectionId.isEmpty() || m_stack == nullptr ||
-                    m_activePage != pageGuard || m_stack->currentWidget() != pageGuard ||
-                    m_currentLocation.pageId != pageGuard->pageId() ||
-                    (m_currentLocation.sectionId == sectionId &&
-                     m_currentLocation.itemId.isEmpty())) {
-                    return;
-                }
-                m_currentLocation.sectionId = sectionId;
-                m_currentLocation.itemId.clear();
-                emit locationChanged(m_currentLocation);
-            });
+    connect(
+        settingsPage, &SettingsPageWidget::visibleSectionChanged, this,
+        [this, pageGuard](const QString& sectionId) {
+            if (pageGuard == nullptr || sectionId.isEmpty() || m_stack == nullptr ||
+                m_activePage != pageGuard || m_stack->currentWidget() != pageGuard ||
+                m_currentLocation.pageId != pageGuard->pageId() ||
+                (m_currentLocation.sectionId == sectionId && m_currentLocation.itemId.isEmpty())) {
+                return;
+            }
+            m_currentLocation.sectionId = sectionId;
+            m_currentLocation.itemId.clear();
+            emit locationChanged(m_currentLocation);
+        });
     return settingsPage;
 }
 
@@ -204,11 +204,6 @@ void ContentCardWidget::applyTheme(
     update();
 }
 
-void ContentCardWidget::retranslateUi() {
-    // SettingsPageWidget handles its own LanguageChange event.
-    emit sectionListChanged();
-}
-
 void ContentCardWidget::setSkinMaskOpacity(qreal opacity) {
     const qreal normalized = std::isfinite(opacity) ? std::clamp(opacity, 0.0, 1.0) : 1.0;
     if (m_skinMaskOpacity == normalized) {
@@ -225,13 +220,6 @@ void ContentCardWidget::updateBackgroundBrush() {
         background.setAlphaF(background.alphaF() * static_cast<float>(m_skinMaskOpacity));
     }
     m_backgroundBrush = QBrush(background);
-}
-
-void ContentCardWidget::changeEvent(QEvent* event) {
-    QFrame::changeEvent(event);
-    if (event->type() == QEvent::LanguageChange) {
-        retranslateUi();
-    }
 }
 
 void ContentCardWidget::paintEvent(QPaintEvent* event) {

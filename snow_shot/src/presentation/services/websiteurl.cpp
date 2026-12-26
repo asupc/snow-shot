@@ -1,7 +1,5 @@
 #include "snow_shot/presentation/websiteurl.h"
 
-#include "snow_shot/presentation/languagemanager.h"
-
 namespace snow_shot::presentation {
 
 QUrl localizedWebsiteUrl(const QUrl& address) {
@@ -13,21 +11,13 @@ QUrl localizedWebsiteUrl(const QUrl& address) {
         return url;
     }
 
-    const bool useChinese =
-        LanguageManager::instance().currentLocale().language() == QLocale::Chinese;
     QString path = url.path(QUrl::FullyEncoded);
-    const bool hasChinesePrefix =
-        path == QStringLiteral("/zh") || path.startsWith(QStringLiteral("/zh/"));
-    if (useChinese == hasChinesePrefix) {
+    if (path == QStringLiteral("/zh") || path.startsWith(QStringLiteral("/zh/"))) {
         return url;
     }
 
-    if (useChinese) {
-        path.prepend(path.isEmpty() ? QStringLiteral("/zh/") : QStringLiteral("/zh"));
-    } else {
-        path.remove(0, 3);
-    }
-    url.setPath(path.isEmpty() ? QStringLiteral("/") : path, QUrl::StrictMode);
+    path.prepend(path.isEmpty() ? QStringLiteral("/zh/") : QStringLiteral("/zh"));
+    url.setPath(path, QUrl::StrictMode);
     return url;
 }
 

@@ -78,7 +78,7 @@ endif()
 snow_enable_clang_tidy()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/SnowQt.cmake")
-snow_find_qt(COMPONENTS Widgets LinguistTools Svg Network)
+snow_find_qt(COMPONENTS Widgets Svg Network)
 
 add_library(snow_shot_runtime_activity STATIC
     include/snow_shot/runtime/runtimeactivitytracker.h
@@ -733,7 +733,6 @@ if(APPLE)
     target_link_libraries(snow_shot_window_shortcuts PRIVATE "-framework AppKit" "-framework CoreGraphics")
 endif()
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/../cmake/SnowShotTranslations.cmake")
 
 set(SNOW_SHOT_SETTINGS_CATALOG_SOURCES
     include/snow_shot/presentation/settings/settingscatalog.h
@@ -753,10 +752,8 @@ target_link_libraries(snow_shot_settings_catalog PUBLIC
 
 set(SNOW_SHOT_SETTINGS_SEARCH_SOURCES
     include/snow_shot/presentation/components/applicationsearchwidget.h
-    include/snow_shot/presentation/languagemanager.h
     include/snow_shot/presentation/settings/settingssearchindex.h
     src/presentation/components/applicationsearchwidget.cpp
-    src/presentation/services/languagemanager.cpp
     src/presentation/settings/settingssearchindex.cpp
 )
 add_library(snow_shot_settings_search STATIC ${SNOW_SHOT_SETTINGS_SEARCH_SOURCES})
@@ -1541,11 +1538,6 @@ if(SNOW_SHOT_BUILD_TESTS)
                 -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-installer.ps1")
         set_tests_properties(snow-shot-installer-running-app-tests PROPERTIES
             LABELS "unit;windows" TIMEOUT 180)
-        add_test(NAME snow-shot-installer-i18n-tests
-            COMMAND "${SNOW_SHOT_INSTALLER_TEST_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
-                -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-installer-i18n.ps1")
-        set_tests_properties(snow-shot-installer-i18n-tests PROPERTIES
-            LABELS "unit;windows" TIMEOUT 180)
         add_test(NAME snow-shot-package-compression-tests
             COMMAND "${SNOW_SHOT_INSTALLER_TEST_POWERSHELL}" -NoProfile -ExecutionPolicy Bypass
                 -File "${CMAKE_CURRENT_SOURCE_DIR}/../scripts/test-snow-shot-package-compression.ps1")
@@ -2120,31 +2112,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     snow_shot_import_offscreen_platform(snow-shot-canvas-color-sampler-tests)
     add_test(NAME snow-shot-canvas-color-sampler-tests
              COMMAND snow-shot-canvas-color-sampler-tests -platform offscreen)
-    add_executable(snow-shot-language-manager-tests
-        tests/language_manager_tests.cpp
-        include/snow_shot/presentation/languagemanager.h
-        src/presentation/services/languagemanager.cpp
-    )
-    target_include_directories(snow-shot-language-manager-tests PRIVATE
-        "${CMAKE_CURRENT_SOURCE_DIR}/include"
-    )
-    target_link_libraries(snow-shot-language-manager-tests PRIVATE
-        ant_design_qt
-        snow_draw_qt
-        Qt6::Widgets
-    )
-    snow_shot_import_offscreen_platform(snow-shot-language-manager-tests)
-    snow_shot_add_translations(snow-shot-language-manager-tests)
-    add_test(
-        NAME snow-shot-language-manager-tests
-        COMMAND snow-shot-language-manager-tests
-    )
-    set_tests_properties(snow-shot-language-manager-tests PROPERTIES
-        ENVIRONMENT
-            "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION
-            "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
-    )
     if(APPLE)
         # Settings link unused export factories; discard those sections in this UI fixture.
     endif()
@@ -2215,7 +2182,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         src/presentation/services/screenshotclipboardservice.cpp)
     target_link_libraries(snow-shot-skin-settings-tests PRIVATE snow_shot_settings snow_shot_image_codec)
     snow_shot_import_offscreen_platform(snow-shot-skin-settings-tests)
-    snow_shot_add_translations(snow-shot-skin-settings-tests)
     add_test(NAME snow-shot-skin-settings-tests COMMAND snow-shot-skin-settings-tests)
     set_tests_properties(snow-shot-skin-settings-tests PROPERTIES LABELS unit TIMEOUT 60
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
@@ -2237,7 +2203,6 @@ if(SNOW_SHOT_BUILD_TESTS)
             "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
     )
     snow_shot_import_offscreen_platform(snow-shot-theme-primary-color-tests)
-    snow_shot_add_translations(snow-shot-theme-primary-color-tests)
     add_executable(snow-shot-settings-color-commit-tests
         tests/settings_color_commit_tests.cpp
         src/presentation/services/screenshotclipboardservice.cpp
@@ -2282,7 +2247,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     target_link_libraries(snow-shot-settings-page-loading-tests PRIVATE
         snow_shot_settings snow_shot_image_codec Qt6::Test)
     snow_shot_import_offscreen_platform(snow-shot-settings-page-loading-tests)
-    snow_shot_add_translations(snow-shot-settings-page-loading-tests)
     add_test(NAME snow-shot-cursor-scenario-settings-tests
         COMMAND snow-shot-settings-page-loading-tests --cursor-scenarios-only)
     add_test(NAME snow-shot-shutter-sound-settings-tests
@@ -2427,7 +2391,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_executable(snow-shot-permission-guide-tests tests/permission_guide_tests.cpp
         src/presentation/services/screenshotclipboardservice.cpp)
     target_link_libraries(snow-shot-permission-guide-tests PRIVATE snow_shot_settings)
-    snow_shot_add_translations(snow-shot-permission-guide-tests)
     add_test(NAME snow-shot-permission-guide-tests COMMAND snow-shot-permission-guide-tests)
     set_tests_properties(snow-shot-permission-guide-tests PROPERTIES
         LABELS "unit" TIMEOUT 60 ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}")
@@ -2449,7 +2412,6 @@ if(SNOW_SHOT_BUILD_TESTS)
             src/presentation/services/screenshotclipboardservice.cpp)
         target_link_libraries(snow-shot-macos-permission-guide-tests PRIVATE
             snow_shot_settings "-framework AppKit")
-        snow_shot_add_translations(snow-shot-macos-permission-guide-tests)
         set_target_properties(snow-shot-macos-permission-guide-tests PROPERTIES
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.snowshot.tests.permission-guide"
             MACOSX_BUNDLE_BUNDLE_NAME "Snow Shot Permission Guide")
@@ -2565,9 +2527,7 @@ if(SNOW_SHOT_BUILD_TESTS)
     )
     add_executable(snow-shot-system-tray-controller-tests
         tests/system_tray_controller_tests.cpp
-        include/snow_shot/presentation/languagemanager.h
         include/snow_shot/presentation/systemtraycontroller.h
-        src/presentation/services/languagemanager.cpp
         src/presentation/services/systemtraycontroller.cpp
     )
     target_include_directories(snow-shot-system-tray-controller-tests PRIVATE
@@ -2594,7 +2554,6 @@ if(SNOW_SHOT_BUILD_TESTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/snow-shot-tray-snow-light.png"
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/snow-shot-tray-snow-dark.png"
     )
-    snow_shot_add_translations(snow-shot-system-tray-controller-tests)
     add_test(
         NAME snow-shot-system-tray-controller-tests
         COMMAND snow-shot-system-tray-controller-tests
@@ -2845,11 +2804,9 @@ if(SNOW_SHOT_BUILD_TESTS)
     add_executable(snow-shot-selection-resize-workflow-tests
         tests/screenshot_selection_resize_workflow_tests.cpp
         include/snow_shot/presentation/screenshotselectioneditworkflowports.h
-        include/snow_shot/presentation/languagemanager.h
         include/snow_shot/presentation/screenshotselectionresizemodalcontent.h
         include/snow_shot/presentation/screenshotselectionresizeworkflow.h
         include/snow_shot/presentation/screenshotselectionsettingsstore.h
-        src/presentation/services/languagemanager.cpp
         src/presentation/selection/screenshotselectionparams.cpp
         src/presentation/selection/screenshotselectionresizemodalcontent.cpp
         src/presentation/selection/screenshotselectionresizeworkflow.cpp
@@ -2864,7 +2821,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         snow_shot_window_shortcuts
         Qt6::Widgets
     )
-    snow_shot_add_translations(snow-shot-selection-resize-workflow-tests)
     add_test(
         NAME snow-shot-selection-resize-workflow-tests
         COMMAND snow-shot-selection-resize-workflow-tests
@@ -3796,7 +3752,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         src/presentation/services/screenshotclipboardservice.cpp)
     target_link_libraries(snow-shot-hidpi-image-scaling-settings-tests PRIVATE
         snow_shot_settings snow_shot_image_codec)
-    snow_shot_add_translations(snow-shot-hidpi-image-scaling-settings-tests)
     snow_shot_import_offscreen_platform(snow-shot-hidpi-image-scaling-settings-tests)
     add_test(NAME snow-shot-hidpi-image-scaling-settings-tests
         COMMAND snow-shot-hidpi-image-scaling-settings-tests -platform offscreen)
@@ -3948,7 +3903,6 @@ if(SNOW_SHOT_BUILD_TESTS)
         target_include_directories(snow-shot-export-dialog-workflow-tests PRIVATE ../cmake/test-support)
         target_link_libraries(snow-shot-export-dialog-workflow-tests PRIVATE "-framework AppKit")
     endif()
-    snow_shot_add_translations(snow-shot-export-dialog-workflow-tests)
     snow_shot_import_offscreen_platform(snow-shot-export-dialog-workflow-tests)
     foreach(_snow_save_preview_dpr IN ITEMS 1 1.25 1.5 2)
         set(_snow_save_preview_detail_test
@@ -4195,12 +4149,10 @@ if(SNOW_SHOT_BUILD_TESTS)
         tests/screenshot_style_binding_tests.cpp
         tests/sync_tool_colors_tests.cpp
         tests/screenshot_selected_filter_style_tests.cpp
-        include/snow_shot/presentation/languagemanager.h
         include/snow_shot/presentation/screenshottoolpalette.h
         include/snow_shot/presentation/styles/thememanager.h
         src/presentation/core/screenshotcanvastoolstyles.cpp
         src/presentation/core/screenshotstylebinding.cpp
-        src/presentation/services/languagemanager.cpp
         src/presentation/tools/screenshottoolbarmainpanel.cpp
         src/presentation/tools/screenshottoolpalettebuttons.cpp
         src/presentation/tools/screenshottoolpalettestylecontrols.cpp
@@ -4229,7 +4181,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     )
     target_sources(snow-shot-screenshot-tool-palette-tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../test-support/fonts/recording_test_fonts.qrc")
-    snow_shot_add_translations(snow-shot-screenshot-tool-palette-tests)
     add_test(NAME snow-shot-selection-display-unit-toolbar-tests
         COMMAND snow-shot-floating-toolbar-drag-tests --selection-unit-only -platform offscreen)
     set_tests_properties(snow-shot-selection-display-unit-toolbar-tests PROPERTIES LABELS "unit" TIMEOUT 60)
@@ -4258,11 +4209,7 @@ if(SNOW_SHOT_BUILD_TESTS)
         COMMAND snow-shot-screenshot-tool-palette-tests --watermark-persistence-only -platform offscreen)
     add_test(NAME snow-shot-screen-recording-toolbar-tests
         COMMAND snow-shot-screenshot-tool-palette-tests --recording-controls-only -platform offscreen)
-    add_test(
-        NAME snow-shot-screenshot-toolbar-i18n-tests
-        COMMAND snow-shot-screenshot-tool-palette-tests --dynamic-i18n-only
-    )
-set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screenshot-tool-palette-tests snow-shot-screenshot-tool-palette-bracket-tests snow-shot-screenshot-tool-palette-angle-tests snow-shot-text-alignment-editing-tests snow-shot-style-commit-tests snow-shot-sync-tool-colors-tests snow-shot-canvas-tool-bindings-tests snow-shot-watermark-persistence-tests snow-shot-screen-recording-toolbar-tests snow-shot-screenshot-toolbar-i18n-tests PROPERTIES
+set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screenshot-tool-palette-tests snow-shot-screenshot-tool-palette-bracket-tests snow-shot-screenshot-tool-palette-angle-tests snow-shot-text-alignment-editing-tests snow-shot-style-commit-tests snow-shot-sync-tool-colors-tests snow-shot-canvas-tool-bindings-tests snow-shot-watermark-persistence-tests snow-shot-screen-recording-toolbar-tests PROPERTIES
         LABELS "unit"
         TIMEOUT 90
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
@@ -6033,9 +5980,6 @@ set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screensh
         target_link_libraries(snow-shot-screen-recording-controller-tests PRIVATE "${SNOW_SHOT_APPKIT_FRAMEWORK}")
     endif()
     target_compile_definitions(snow-shot-screen-recording-controller-tests PRIVATE SNOW_SHOT_TEST_HOOKS=1)
-    target_compile_definitions(snow-shot-screen-recording-controller-tests PRIVATE
-        SNOW_SHOT_TEST_TRANSLATIONS_DIR="${CMAKE_CURRENT_BINARY_DIR}")
-    add_dependencies(snow-shot-screen-recording-controller-tests snow_shot_release_translations)
     target_sources(snow-shot-screen-recording-controller-tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../test-support/fonts/recording_test_fonts.qrc")
     # Override only the test executable: exercise the real controller without
@@ -6701,7 +6645,7 @@ set_tests_properties(snow-shot-screenshot-serial-number-tests snow-shot-screensh
         )
     endif()
 
-foreach(_offscreen_qpa_test_target IN ITEMS snow-shot-floating-toolbar-drag-tests snow-shot-language-manager-tests snow-shot-shortcut-key-row-tests snow-shot-form-layout-tests snow-shot-selection-resize-workflow-tests snow-shot-screenshot-canvas-renderer-tests snow-shot-screenshot-tool-palette-tests snow-shot-application-icon-tests snow-shot-toolbar-main-panel-tests snow-shot-screen-recording-geometry-tests snow-shot-screen-recording-area-window-tests snow-shot-screen-recording-shortcut-tests snow-shot-window-capture-exclusion-tests)
+foreach(_offscreen_qpa_test_target IN ITEMS snow-shot-floating-toolbar-drag-tests snow-shot-shortcut-key-row-tests snow-shot-form-layout-tests snow-shot-selection-resize-workflow-tests snow-shot-screenshot-canvas-renderer-tests snow-shot-screenshot-tool-palette-tests snow-shot-application-icon-tests snow-shot-toolbar-main-panel-tests snow-shot-screen-recording-geometry-tests snow-shot-screen-recording-area-window-tests snow-shot-screen-recording-shortcut-tests snow-shot-window-capture-exclusion-tests)
         snow_shot_import_offscreen_platform(${_offscreen_qpa_test_target})
     endforeach()
     if(NOT WIN32)
@@ -6711,7 +6655,7 @@ foreach(_offscreen_qpa_test_target IN ITEMS snow-shot-system-tray-controller-tes
     endif()
 
     foreach(_storage_test_target IN ITEMS
-        snow-shot-language-manager-tests
+       
         snow-shot-system-tray-controller-tests
         snow-shot-shortcut-key-row-tests
         snow-shot-selection-resize-workflow-tests
@@ -6829,7 +6773,6 @@ if(SNOW_SHOT_BUILD_BENCHMARKS)
     target_link_libraries(snow-shot-main-window-no-skin-performance-benchmark PRIVATE
         snow_shot_settings snow_shot_image_codec )
     snow_shot_import_offscreen_platform(snow-shot-main-window-no-skin-performance-benchmark)
-    snow_shot_add_translations(snow-shot-main-window-no-skin-performance-benchmark)
 
     
     
@@ -7569,7 +7512,6 @@ if(APPLE AND SNOW_APPS_BUILD_BENCHMARKS)
     endif()
 endif()
 
-snow_shot_add_translations(snow_shot)
 
 if(SNOW_SHOT_BUILD_BENCHMARKS)
     add_executable(snow-shot-qr-performance-benchmark
@@ -7931,18 +7873,13 @@ if(WIN32 AND NOT SNOW_SHOT_QT_STATIC)
     )
     install(SCRIPT "${SNOW_SHOT_QT_DEPLOY_SCRIPT}")
 
-    # Qt's deployment helper copies every Qt base translation catalog. Snow
-    # Shot ships only en_US, zh_CN, zh_TW, and ru application catalogs, so retain
-    # only the corresponding Qt catalogs in the final install tree.
+    # Qt's deployment helper copies every Qt base translation catalog. Keep only
+    # the Simplified Chinese Qt catalog in the final install tree.
     install(CODE [=[
         set(_snow_shot_qt_translation_dir
             "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/translations")
         set(_snow_shot_allowed_qt_translations
-            qt_en.qm
             qt_zh_CN.qm
-            qt_zh_TW.qm
-            qt_ru.qm
-            qt_ru_RU.qm
         )
         if(IS_DIRECTORY "${_snow_shot_qt_translation_dir}")
             file(GLOB _snow_shot_qt_translation_catalogs
@@ -8597,7 +8534,6 @@ if(APPLE AND SNOW_SHOT_BUILD_TESTS)
     target_link_libraries(snow-shot-login-item-settings-tests PRIVATE snow_shot_settings
         snow_shot_image_codec snow_shot_export_scheduling)
     snow_shot_import_offscreen_platform(snow-shot-login-item-settings-tests)
-    snow_shot_add_translations(snow-shot-login-item-settings-tests)
     add_test(NAME snow-shot-login-item-settings-tests COMMAND snow-shot-login-item-settings-tests)
     set_tests_properties(snow-shot-login-item-settings-tests PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen" LABELS "unit;macos")
@@ -8763,12 +8699,10 @@ endif()
 if(SNOW_SHOT_BUILD_BENCHMARKS)
     add_executable(snow-shot-skin-surface-performance-benchmark
         tests/skin_surface_performance_benchmark.cpp
-        include/snow_shot/presentation/languagemanager.h
         include/snow_shot/presentation/styles/thememanager.h
         include/snow_shot/presentation/systemtraycontroller.h
         src/presentation/tools/screenshottoolbarmainpanel.cpp
         src/presentation/tools/screenshottoolpalettebuttons.cpp
-        src/presentation/services/languagemanager.cpp
         src/presentation/services/systemtraycontroller.cpp
         src/presentation/styles/thememanager.cpp
         src/presentation/styles/themecolorscheme.cpp)
@@ -8796,7 +8730,6 @@ if(SNOW_SHOT_BUILD_BENCHMARKS)
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/snow-shot-tray-snow-default.png"
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/snow-shot-tray-snow-light.png"
             "${CMAKE_CURRENT_SOURCE_DIR}/resources/snow-shot-tray-snow-dark.png")
-    snow_shot_add_translations(snow-shot-skin-surface-performance-benchmark)
     snow_shot_import_offscreen_platform(snow-shot-skin-surface-performance-benchmark)
 endif()
 

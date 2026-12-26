@@ -5,7 +5,6 @@
 #include <QImage>
 #include <QPainter>
 #include <QTimer>
-#include <QTranslator>
 #include <QtMath>
 
 #include <array>
@@ -33,25 +32,6 @@ class TransparentCanvas final : public QWidget {
 
   protected:
     void paintEvent(QPaintEvent*) override {}
-};
-
-class ReadoutTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (qstrcmp(context, "CanvasStatusReadout") != 0)
-            return {};
-        if (qstrcmp(source, "Scale: %1%") == 0)
-            return QStringLiteral("Translated scale: %1%");
-        if (qstrcmp(source, "Locked") == 0)
-            return QStringLiteral("Translated locked");
-        if (qstrcmp(source, "Thinking…") == 0)
-            return QStringLiteral("Translated thinking…");
-        return {};
-    }
 };
 
 QImage render(TransparentCanvas& canvas, CanvasStatusReadout& readout, qreal dpr, bool overlay) {
@@ -110,13 +90,13 @@ void messagesRemainPassiveAndAccessible() {
                               Message::ResultPreview,
                               Message::RenderingPreview,
                               Message::ScrollingSelectionMove};
-    const std::array expected{QStringLiteral("Scale: 125%"),
-                              QStringLiteral("Opacity: 125%"),
-                              QStringLiteral("Locked"),
-                              QStringLiteral("Motion preview in progress"),
-                              QStringLiteral("Result preview in progress"),
-                              QStringLiteral("Rendering preview"),
-                              QStringLiteral("Release to resume capture")};
+    const std::array expected{QStringLiteral("缩放：125%"),
+                              QStringLiteral("不透明度：125%"),
+                              QStringLiteral("已锁定"),
+                              QStringLiteral("动效预览中"),
+                              QStringLiteral("正在预览结果"),
+                              QStringLiteral("正在渲染预览"),
+                              QStringLiteral("停止拖动后恢复捕获")};
     for (size_t i = 0; i < messages.size(); ++i) {
         readout.setMessage(messages[i], 125);
         require(readout.message() == messages[i] && readout.text() == expected[i] &&
@@ -124,15 +104,15 @@ void messagesRemainPassiveAndAccessible() {
                 "all messages must share formatting and complete tooltip/accessibility text");
     }
     readout.setMessage(Message::Scale, 8.75, 1);
-    require(readout.text() == QStringLiteral("Scale: 8.8%"),
+    require(readout.text() == QStringLiteral("缩放：8.8%"),
             "export scale messages must retain requested decimal precision");
     readout.setMessage(Message::Scale, qRound(82.5));
-    require(readout.text() == QStringLiteral("Scale: 83%"),
+    require(readout.text() == QStringLiteral("缩放：83%"),
             "pinned/original consumers must retain their integer percentage rounding");
     readout.setMessage(Message::MotionPreview);
     readout.layoutIn(QRectF(10.25, 20.25, 80.5, 28.5));
     require(readout.x() == 19 && readout.width() <= 63 && readout.text() != readout.toolTip() &&
-                readout.toolTip() == QStringLiteral("Motion preview in progress") &&
+                readout.toolTip() == QStringLiteral("动效预览中") &&
                 readout.accessibleName() == readout.toolTip(),
             "fractional content bounds must round inward and elide only visible text");
     readout.layoutIn(QRectF(25, 30, 210, 150), Corner::TopLeft);
@@ -197,7 +177,7 @@ void deadlinesAndSnapshotsAreDeterministic() {
     readout.dismiss();
     readout.restoreState(persistent);
     require(!readout.isHidden() && readout.message() == Message::Locked &&
-                readout.text() == QStringLiteral("Locked") &&
+                readout.text() == QStringLiteral("已锁定") &&
                 readout.captureState().anchor == persistent.anchor &&
                 readout.captureState().corner == persistent.corner &&
                 !readout.dismissalTimer()->isActive(),
@@ -222,14 +202,12 @@ void presentationChangesPreserveLifetimeAndVisibility() {
     const auto deadline = readout.captureState().deadline;
     int changes = 0;
     QObject::connect(&readout, &CanvasStatusReadout::presentationChanged, [&] { ++changes; });
-    ReadoutTranslator translator;
-    require(QApplication::installTranslator(&translator), "the test translator must install");
     QEvent languageChange(QEvent::LanguageChange);
     QApplication::sendEvent(&readout, &languageChange);
-    require(readout.toolTip() == QStringLiteral("Translated scale: 115%") &&
+    require(readout.toolTip() == QStringLiteral("缩放：115%") &&
                 readout.accessibleName() == readout.toolTip() &&
                 readout.captureState().deadline == deadline && !readout.isHidden() && changes > 0,
-            "retranslation must refresh complete copy without restarting or hiding the hint");
+            "presentation refresh must update copy without restarting or hiding the hint");
     const int oldHeight = readout.height();
     QFont larger = readout.font();
     larger.setPixelSize(30);
@@ -241,11 +219,10 @@ void presentationChangesPreserveLifetimeAndVisibility() {
     require(readout.captureState().deadline == deadline,
             "style changes must preserve the dismissal deadline");
     readout.dismiss();
-    QApplication::removeTranslator(&translator);
     QApplication::sendEvent(&readout, &languageChange);
     require(readout.isHidden() && !readout.dismissalTimer()->isActive() &&
-                readout.toolTip() == QStringLiteral("Scale: 115%"),
-            "hidden readouts must retranslate without being revealed");
+                readout.toolTip() == QStringLiteral("缩放：115%"),
+            "hidden readouts must refresh without being revealed");
     larger.setPixelSize(20);
     readout.setFont(larger);
     QApplication::sendEvent(&readout, &styleChange);
@@ -253,12 +230,10 @@ void presentationChangesPreserveLifetimeAndVisibility() {
             "font and style changes must also preserve explicit invisibility");
     readout.setMessage(Message::Thinking);
     readout.showPersistent();
-    require(QApplication::installTranslator(&translator), "reinstall the readout translator");
     QApplication::sendEvent(&readout, &languageChange);
-    require(readout.accessibleName() == QStringLiteral("Translated thinking…") &&
+    require(readout.accessibleName() == QStringLiteral("思考中…") &&
                 !readout.isHidden() && !readout.dismissalTimer()->isActive(),
-            "language changes preserve the thinking indicator's persistent lifetime");
-    QApplication::removeTranslator(&translator);
+            "language change events must preserve the thinking indicator's persistent lifetime");
 }
 } // namespace
 

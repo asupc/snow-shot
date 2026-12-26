@@ -56,13 +56,11 @@ struct SettingsOptionDefinition {
 
 enum class SettingsSelectSource {
     Fixed,
-    LanguageCatalog,
     FontFamilies,
 };
 
 enum class SettingsSelectBinding {
     Theme,
-    Language,
     ScreenshotApiMode,
     WindowElementApi,
     SmartSelection,
@@ -409,7 +407,6 @@ enum class SettingsSectionReset {
     ScreenshotCaptureBehavior,
     ScreenshotCaptureCompatibility,
     ScreenRecordingAnimation,
-    Language,
     ScreenshotActionToolbar,
     ScreenRecordingActionToolbar,
 };

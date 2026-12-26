@@ -4,7 +4,6 @@
 #include "widgets/button.h"
 #include "widgets/scroll_area.h"
 #include <QHBoxLayout>
-#include <QTranslator>
 #include "snow_shot/presentation/settings/settingsregistry.h"
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/storage/applicationstorage.h"
@@ -99,8 +98,8 @@ void sidebarPlacesSearchAboveNavigation() {
                 search->mapTo(&sidebar, QPoint()).x() == metric.paddingSM &&
                 search->mapTo(&sidebar, QPoint()).y() == metric.paddingXS,
             "sidebar search should have compact top spacing and balanced side spacing");
-    require(select->placeholder() == QStringLiteral("Search function") &&
-                select->accessibleName() == QStringLiteral("Search function"),
+    require(select->placeholder() == QStringLiteral("搜索功能") &&
+                select->accessibleName() == QStringLiteral("搜索功能"),
             "the search placeholder and accessible name should use the requested copy");
     require(header.findChild<ApplicationSearchWidget*>() == nullptr,
             "the page header should only contain page tabs");
@@ -121,23 +120,23 @@ void sidebarPlacesSearchAboveNavigation() {
     const QString descriptionRole = QStringLiteral("__role_%1").arg(Qt::UserRole + 101);
     const QString categoryRole = QStringLiteral("__role_%1").arg(Qt::UserRole + 102);
     require(searchOptions.constFirst().metadata.value(descriptionRole).toString() ==
-                    QStringLiteral("Global shortcuts page") &&
+                    QStringLiteral("全局快捷键页面") &&
                 searchOptions.constFirst().metadata.value(categoryRole).toString() ==
-                    QStringLiteral("Pages"),
+                    QStringLiteral("页面"),
             "search rows should expose their description and right-aligned category context");
     for (const auto& option : searchOptions) {
-        require(option.metadata.value(categoryRole).toString() == QStringLiteral("Pages"),
+        require(option.metadata.value(categoryRole).toString() == QStringLiteral("页面"),
                 "default search results should contain only the Pages category");
     }
 
-    select->setSearchText(QStringLiteral("theme"));
+    select->setSearchText(QStringLiteral("主题"));
     flushEvents();
     const auto filteredOptions = select->options();
     require(!filteredOptions.isEmpty() &&
                 filteredOptions.constFirst().value.toString() ==
                     QStringLiteral("item:interface.theme") &&
                 filteredOptions.constFirst().metadata.value(categoryRole).toString() ==
-                    QStringLiteral("Appearance / Theme configuration"),
+                    QStringLiteral("外观 / 主题配置"),
             "typed searches should still include matching section and item entries");
     select->setSearchText(QString());
     flushEvents();
@@ -308,34 +307,6 @@ void tabsRequestCategoriesWithoutChangingPages() {
             "section tabs should become visible again with their original header spacing");
 }
 
-void searchRetranslatesWithNavigation() {
-    class SearchTranslator final : public QTranslator {
-      public:
-        bool isEmpty() const override {
-            return false;
-        }
-        QString translate(const char* context, const char* source, const char*,
-                          int) const override {
-            if (qstrcmp(context, "SidebarWidget") == 0 && qstrcmp(source, "Search function") == 0) {
-                return QStringLiteral("Translated search");
-            }
-            return {};
-        }
-    } translator;
-    SidebarWidget sidebar(registry());
-    auto* select = sidebar.findChild<adqt::widgets::AdSelect*>();
-    auto* button =
-        sidebar.findChild<adqt::widgets::AdButton*>(QStringLiteral("sidebarSearchButton"));
-    QCoreApplication::installTranslator(&translator);
-    QEvent languageChange(QEvent::LanguageChange);
-    QCoreApplication::sendEvent(&sidebar, &languageChange);
-    require(select->placeholder() == QStringLiteral("Translated search") &&
-                button->accessibleName() == select->placeholder() &&
-                button->toolTip() == select->placeholder(),
-            "search copy should retranslate in both expanded and collapsed navigation");
-    QCoreApplication::removeTranslator(&translator);
-}
-
 void headerSurfaceFollowsTheme() {
     using snow_shot::presentation::styles::ThemeAppearance;
     using snow_shot::presentation::styles::ThemeManager;
@@ -427,7 +398,6 @@ int main(int argc, char** argv) {
 
     sidebarPlacesSearchAboveNavigation();
     tabsRequestCategoriesWithoutChangingPages();
-    searchRetranslatesWithNavigation();
     headerSurfaceFollowsTheme();
     searchTagsLeaveDescriptionsFullWidth();
     snow_shot::storage::ApplicationStorage::instance().shutdown();

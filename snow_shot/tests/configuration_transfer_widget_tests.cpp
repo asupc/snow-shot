@@ -28,7 +28,6 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QThread>
-#include <QTranslator>
 #include <QWidget>
 
 #include <iostream>
@@ -59,18 +58,6 @@ QMap<QString, QJsonValue> configuredDirectories() {
             {QStringLiteral("screenshot/last_manual_save_directory"),
              QStringLiteral("D:/configuration-transfer-tests/manual")}};
 }
-
-class SettingsCatalogButtonTranslator final : public QTranslator {
-  public:
-    QString translate(const char* context, const char* sourceText, const char*,
-                      int) const override {
-        if (QLatin1String(context) == QLatin1String("SettingsCatalog") &&
-            QLatin1String(sourceText) == QLatin1String("Export")) {
-            return QStringLiteral("Translated export button");
-        }
-        return {};
-    }
-};
 
 class RecordingSettingsBackend final : public settings::SettingsBackend {
   public:
@@ -247,11 +234,11 @@ void configurationItemsRenderAsButtons() {
     auto* const exportButton = page.findChild<adqt::widgets::AdButton*>(
         QStringLiteral("settings-control-configuration-export"));
     require(exportButton != nullptr, "export configuration must render an action button");
-    require(exportButton->text() == QStringLiteral("Export"),
+    require(exportButton->text() == QStringLiteral("导出"),
             "export configuration must carry its button text");
     require(exportButton->toolTip().isEmpty(),
             "action buttons must not carry tooltips without a backend hint");
-    require(exportButton->accessibleName() == QStringLiteral("Export configuration"),
+    require(exportButton->accessibleName() == QStringLiteral("导出配置"),
             "export configuration must expose the item title as the accessible name");
     require(adqt::icons::describeIcon(exportButton->iconRef()).key.pack ==
                     QStringLiteral("snow-shot") &&
@@ -262,11 +249,11 @@ void configurationItemsRenderAsButtons() {
     auto* const importButton = page.findChild<adqt::widgets::AdButton*>(
         QStringLiteral("settings-control-configuration-import"));
     require(importButton != nullptr, "import configuration must render an action button");
-    require(importButton->text() == QStringLiteral("Import"),
+    require(importButton->text() == QStringLiteral("导入"),
             "import configuration must carry its button text");
     require(importButton->toolTip().isEmpty(),
             "action buttons must not carry tooltips without a backend hint");
-    require(importButton->accessibleName() == QStringLiteral("Import configuration"),
+    require(importButton->accessibleName() == QStringLiteral("导入配置"),
             "import configuration must expose the item title as the accessible name");
     require(adqt::icons::describeIcon(importButton->iconRef()).key.pack ==
                     QStringLiteral("snow-shot") &&
@@ -293,11 +280,11 @@ void configurationItemsRenderAsButtons() {
             "clicking export configuration must open an options modal");
     require(modal->mode() == adqt::widgets::AdModal::Mode::Overlay &&
                 modal->preset() == adqt::widgets::AdModal::Preset::Plain &&
-                modal->windowTitle() == QStringLiteral("Export configuration"),
+                modal->windowTitle() == QStringLiteral("导出配置"),
             "export options must use a titled modal inside the settings window");
     auto* modalTitle = page.findChild<QLabel*>(QStringLiteral("ad-modal-title"));
     require(modalTitle != nullptr && !modalTitle->isHidden() &&
-                modalTitle->text() == QStringLiteral("Export configuration"),
+                modalTitle->text() == QStringLiteral("导出配置"),
             "the export modal title must be visible above its form");
     require(backend.triggeredActions().isEmpty(),
             "opening the export options must not start an export");
@@ -306,7 +293,7 @@ void configurationItemsRenderAsButtons() {
     auto* styleSwitch = modal->contentWidget()->findChild<adqt::widgets::AdSwitch*>(
         QStringLiteral("includeToolbarStyles"));
     require(styleSwitch != nullptr, "export options must contain a switch field");
-    require(styleSwitch->accessibleName() == QStringLiteral("Canvas style configuration"),
+    require(styleSwitch->accessibleName() == QStringLiteral("画布样式配置"),
             "the switch field must use the canvas style configuration label");
     require(!styleSwitch->isChecked(), "toolbar style export must default to off");
     modal->reject();
@@ -367,29 +354,6 @@ void configurationBusyStateDisablesBothButtons() {
     flushEvents();
     require(exportButton->isEnabled() && importButton->isEnabled(),
             "finishing a configuration transfer must re-enable both buttons");
-}
-
-void buttonTextsRetranslate() {
-    const settings::SettingsRegistry& registry = settings::builtInSettingsRegistry();
-    RecordingSettingsBackend backend;
-    settings::SettingsRuntimeSession session(registry, backend);
-    SettingsPageWidget page(registry, QStringLiteral("files-history"), session);
-    page.reveal({page.pageId(), registry.field(QStringLiteral("configuration.export"))->sectionId,
-                 QStringLiteral("configuration.export")});
-
-    auto* const exportButton = page.findChild<adqt::widgets::AdButton*>(
-        QStringLiteral("settings-control-configuration-export"));
-    require(exportButton != nullptr, "export configuration must render an action button");
-
-    SettingsCatalogButtonTranslator translator;
-    QCoreApplication::installTranslator(&translator);
-    page.retranslateUi();
-    require(exportButton->text() == QStringLiteral("Translated export button"),
-            "button texts must follow language changes");
-    QCoreApplication::removeTranslator(&translator);
-    page.retranslateUi();
-    require(exportButton->text() == QStringLiteral("Export"),
-            "removing the translator must restore the source button text");
 }
 
 void sessionDelegatesConfigurationImports() {
@@ -564,7 +528,6 @@ int main(int argc, char** argv) {
 
     configurationItemsRenderAsButtons();
     configurationBusyStateDisablesBothButtons();
-    buttonTextsRetranslate();
     sessionDelegatesConfigurationImports();
     realBackendExportFiltersToolbarStyles();
     realBackendImportReplacesConfiguration();

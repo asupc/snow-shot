@@ -1,7 +1,5 @@
 #include "snow_shot/presentation/settings/settingssearchindex.h"
 
-#include "snow_shot/presentation/languagemanager.h"
-
 #include <QCoreApplication>
 #include <QRegularExpression>
 
@@ -10,7 +8,7 @@
 
 namespace snow_shot::presentation::settings {
 namespace {
-constexpr const char* PAGES_SOURCE = QT_TRANSLATE_NOOP("SettingsCatalog", "Pages");
+constexpr const char* PAGES_SOURCE = "页面";
 
 QString normalized(QString value) {
     value = value.normalized(QString::NormalizationForm_KC).toCaseFolded().trimmed();
@@ -129,11 +127,6 @@ QStringList selectOptionLabels(const SettingsSelectDefinition& select) {
     for (const SettingsOptionDefinition& option : select.options) {
         result.push_back(option.label.translated());
     }
-    if (select.source == SettingsSelectSource::LanguageCatalog) {
-        for (const LanguageCatalog& catalog : LanguageManager::instance().availableLanguages()) {
-            result.push_back(catalog.nativeName);
-        }
-    }
     return result;
 }
 
@@ -158,7 +151,7 @@ void SettingsSearchIndex::rebuild() {
     m_postings.clear();
     m_trigramPostings.clear();
     int order = 0;
-    const QString pages = QCoreApplication::translate("SettingsCatalog", PAGES_SOURCE);
+    const QString pages = QString::fromUtf8(PAGES_SOURCE);
     for (const SettingsPageDefinition& page : m_registry.pages()) {
         m_entries.push_back({
             QStringLiteral("page:%1").arg(page.id),

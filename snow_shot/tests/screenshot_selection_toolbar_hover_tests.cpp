@@ -32,7 +32,6 @@
 #include <QPointF>
 #include <QScreen>
 #include <QTimer>
-#include <QTranslator>
 #include <QWidget>
 #include <QWheelEvent>
 
@@ -115,46 +114,6 @@ class NoOpSelectionToolbarCommands final : public ScreenshotSelectionToolbarComm
     std::vector<bool> popupVisibility;
     std::function<void(bool)> popupVisibilityObserver;
     bool toolbarHovered = false;
-};
-
-class PixelUnitTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-
-    QString translate(const char*, const char* sourceText, const char*, int) const override {
-        const QByteArray source(sourceText);
-        if (source == "Pixels" || source == "Logical pixels") {
-            return QStringLiteral("translated-unit");
-        }
-        return {};
-    }
-};
-
-class AspectRatioTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QByteArray(context) != "ScreenshotSelectionToolbarWidget") {
-            return {};
-        }
-        if (QByteArray(source) == "Free") {
-            return QStringLiteral("Unconstrained selection");
-        }
-        if (QByteArray(source) == "Selection aspect ratio") {
-            return QStringLiteral("Translated aspect ratio");
-        }
-        if (QByteArray(source) == "Selection presets") {
-            return QStringLiteral("Translated selection presets");
-        }
-        if (QByteArray(source) == "Aspect ratio presets") {
-            return QStringLiteral("Translated ratio presets");
-        }
-        return {};
-    }
 };
 
 void require(bool condition, const char* message) {
@@ -692,22 +651,22 @@ void selectionToolbarCursorsFollowEditAvailability() {
     ScreenshotSelectionToolbarWidget toolbar(commands);
     const QRect selection(80, 70, 317, 181);
     toolbar.setSelectionState(selection, false, 0, 0);
-    const auto field = [&](const char* name) -> QLabel* {
+    const auto field = [&](const QString& name) -> QLabel* {
         for (QLabel* label : toolbar.findChildren<QLabel*>()) {
-            if (label->accessibleName() == QLatin1String(name)) {
+            if (label->accessibleName() == name) {
                 return label;
             }
         }
         require(false, "selection toolbar field missing");
         return nullptr;
     };
-    auto* x = field("X coordinate");
-    auto* y = field("Y coordinate");
-    auto* width = field("Width");
-    auto* height = field("Height");
-    auto* radius = field("Corner radius");
-    auto* shadow = field("Shadow width");
-    auto* lock = field("Lock selection aspect ratio");
+    auto* x = field(QStringLiteral("X 坐标"));
+    auto* y = field(QStringLiteral("Y 坐标"));
+    auto* width = field(QStringLiteral("宽度"));
+    auto* height = field(QStringLiteral("高度"));
+    auto* radius = field(QStringLiteral("圆角半径"));
+    auto* shadow = field(QStringLiteral("阴影宽度"));
+    auto* lock = field(QStringLiteral("锁定选区宽高比"));
     const QList<QLabel*> fields{x, y, width, height, radius, shadow};
     const auto wheel = snow_shot::presentation::wheelAdjustmentCursor(toolbar.devicePixelRatioF());
     const auto press = [](QWidget* target) {
@@ -796,30 +755,30 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
     toolbar.setSelectionState(selection, false, 10, 5, Mode::SizeOnly, true);
 
     const auto labels = toolbar.findChildren<QLabel*>();
-    const auto field = [&](const char* name) -> QLabel* {
+    const auto field = [&](const QString& name) -> QLabel* {
         for (QLabel* label : labels) {
-            if (label->accessibleName() == QString::fromLatin1(name)) {
+            if (label->accessibleName() == name) {
                 return label;
             }
         }
         require(false, "selection toolbar field missing");
         return nullptr;
     };
-    QLabel* width = field("Width");
-    QLabel* height = field("Height");
+    QLabel* width = field(QStringLiteral("宽度"));
+    QLabel* height = field(QStringLiteral("高度"));
     const auto checkUnits = [&](int logicalPixels, int pixels) {
         int logicalPixelLabels = 0;
         int pixelLabels = 0;
         for (QLabel* label : labels) {
             if (label->text() == QStringLiteral("dp")) {
                 ++logicalPixelLabels;
-                require(label->toolTip() == QStringLiteral("Logical pixels") &&
-                            label->accessibleName() == QStringLiteral("Logical pixels"),
+                require(label->toolTip() == QStringLiteral("逻辑像素") &&
+                            label->accessibleName() == QStringLiteral("逻辑像素"),
                         "logical pixel units need descriptive accessibility text");
             } else if (label->text() == QStringLiteral("px")) {
                 ++pixelLabels;
-                require(label->toolTip() == QStringLiteral("Pixels") &&
-                            label->accessibleName() == QStringLiteral("Pixels"),
+                require(label->toolTip() == QStringLiteral("像素") &&
+                            label->accessibleName() == QStringLiteral("像素"),
                         "pixel units need descriptive accessibility text");
             }
         }
@@ -831,9 +790,9 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
     checkUnits(4, 0);
     toolbar.setSelectionState(selection, false, 10, 5, Mode::Full, true);
     require(width->text() == QStringLiteral("317") && height->text() == QStringLiteral("181") &&
-                field("X coordinate")->text() == QStringLiteral("80") &&
-                field("Corner radius")->text() == QStringLiteral("10") &&
-                field("Shadow width")->text() == QStringLiteral("5"),
+                field(QStringLiteral("X 坐标"))->text() == QStringLiteral("80") &&
+                field(QStringLiteral("圆角半径"))->text() == QStringLiteral("10") &&
+                field(QStringLiteral("阴影宽度"))->text() == QStringLiteral("5"),
             "editable values must match the canvas and resize dialog units");
     checkUnits(4, 0);
 
@@ -859,24 +818,23 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
     require(width->text() == QStringLiteral("317"), "editing must restore canvas dimensions");
     checkUnits(4, 0);
 
-    PixelUnitTranslator translator;
-    require(QApplication::installTranslator(&translator), "pixel-unit translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(&toolbar, &languageChange);
     QCoreApplication::processEvents();
     for (QLabel* label : labels) {
         if (label->text() == QStringLiteral("dp")) {
-            require(label->toolTip() == QStringLiteral("translated-unit") &&
-                        label->accessibleName() == QStringLiteral("translated-unit"),
-                    "unit descriptions must follow language changes");
+            require(label->toolTip() == QStringLiteral("逻辑像素") &&
+                        label->accessibleName() == QStringLiteral("逻辑像素"),
+                    "unit descriptions must stay Chinese after language refresh");
         }
     }
     toolbar.setSelectionState(selection, false, 10, 5, Mode::SizeOnly, true);
     for (QLabel* label : labels) {
         if (label->text() == QStringLiteral("dp")) {
-            require(label->accessibleName() == QStringLiteral("translated-unit"),
-                    "smart-selection unit descriptions must follow language changes");
+            require(label->accessibleName() == QStringLiteral("逻辑像素"),
+                    "smart-selection unit descriptions must stay Chinese");
         }
     }
-    QApplication::removeTranslator(&translator);
     QCoreApplication::processEvents();
 
     // Converted labels must never change geometry-edit commands or effect units.
@@ -885,9 +843,9 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
         false};
     toolbar.setSelectionState(selection, false, 10, 5, Mode::Full, false, logicalValues);
     require(width->text() == QStringLiteral("254") && height->text() == QStringLiteral("145") &&
-                field("X coordinate")->text() == QStringLiteral("64") &&
-                field("Corner radius")->text() == QStringLiteral("10") &&
-                field("Shadow width")->text() == QStringLiteral("5"),
+                field(QStringLiteral("X 坐标"))->text() == QStringLiteral("64") &&
+                field(QStringLiteral("圆角半径"))->text() == QStringLiteral("10") &&
+                field(QStringLiteral("阴影宽度"))->text() == QStringLiteral("5"),
             "unit toggles must update position and size while retaining effect values");
     const QSize stableSize = toolbar.contentSizeHint();
     auto fractionalChange = logicalValues;
@@ -895,7 +853,7 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
     fractionalChange.size = QSizeF(254.2, 145.1);
     toolbar.setSelectionState(selection, false, 10, 5, Mode::Full, false, fractionalChange);
     require(width->text() == QStringLiteral("254") && height->text() == QStringLiteral("145") &&
-                field("X coordinate")->text() == QStringLiteral("64") &&
+                field(QStringLiteral("X 坐标"))->text() == QStringLiteral("64") &&
                 toolbar.contentSizeHint() == stableSize,
             "fractional changes within the same rounded pixel must keep labels and layout stable");
     checkUnits(2, 2);
@@ -911,7 +869,7 @@ void selectionToolbarUsesCanvasUnitsForEditingAndSmartSelection() {
         QPointF(160, 140), QSizeF(634, 362), ScreenshotSelectionDisplayUnit::PhysicalPixels, true};
     toolbar.setSelectionState(selection, false, 10, 5, Mode::Full, true, physicalValues);
     require(width->text() == QStringLiteral("634") &&
-                field("Corner radius")->text() == QStringLiteral("10"),
+                field(QStringLiteral("圆角半径"))->text() == QStringLiteral("10"),
             "physical macOS readout must not scale editable effect values");
     checkUnits(2, 2);
 
@@ -935,19 +893,19 @@ void smartSelectionDefersHiddenFieldsUntilEditing() {
     using Preset = ScreenshotSelectionAspectRatioPreset;
     const QRect initial(80, 70, 317, 181);
     toolbar.setSelectionState(initial, false, 4, 2);
-    const auto field = [&](const char* name) -> QLabel* {
+    const auto field = [&](const QString& name) -> QLabel* {
         for (QLabel* label : toolbar.findChildren<QLabel*>()) {
-            if (label->accessibleName() == QString::fromLatin1(name)) {
+            if (label->accessibleName() == name) {
                 return label;
             }
         }
         require(false, "selection toolbar field missing");
         return nullptr;
     };
-    const auto* x = field("X coordinate");
-    const auto* y = field("Y coordinate");
-    const auto* radius = field("Corner radius");
-    const auto* shadow = field("Shadow width");
+    const auto* x = field(QStringLiteral("X 坐标"));
+    const auto* y = field(QStringLiteral("Y 坐标"));
+    const auto* radius = field(QStringLiteral("圆角半径"));
+    const auto* shadow = field(QStringLiteral("阴影宽度"));
     toolbar.setSelectionState(initial, false, 4, 2, Mode::SizeOnly);
     const QSize sizeOnlySize = toolbar.contentSizeHint();
     const auto* select = toolbar.findChild<adqt::widgets::AdSelect*>(
@@ -966,8 +924,8 @@ void smartSelectionDefersHiddenFieldsUntilEditing() {
     const QRect latest(10099, -10099, 1024, 576);
     toolbar.setSelectionState(latest, true, 12, 8, Mode::SizeOnly, false, std::nullopt,
                               Preset::Square);
-    require(field("Width")->text() == QStringLiteral("1024") &&
-                field("Height")->text() == QStringLiteral("576"),
+    require(field(QStringLiteral("宽度"))->text() == QStringLiteral("1024") &&
+                field(QStringLiteral("高度"))->text() == QStringLiteral("576"),
             "smart-selection dimensions must continue to update immediately");
     toolbar.setSelectionState(latest, true, 12, 8, Mode::Full, false, std::nullopt, Preset::Square);
     require(x->text() == QStringLiteral("10099") && y->text() == QStringLiteral("-10099") &&
@@ -1076,15 +1034,15 @@ void selectionEffectSliderPopoversFollowTheirControls() {
     toolbar.prewarm();
     toolbar.setSelectionState(selection, false, 12, 7);
     toolbar.moveContentTo(QPoint(24, 120));
-    const auto field = [&](const char* name) -> QLabel* {
+    const auto field = [&](const QString& name) -> QLabel* {
         for (QLabel* label : toolbar.findChildren<QLabel*>()) {
-            if (label->accessibleName() == QLatin1String(name))
+            if (label->accessibleName() == name)
                 return label;
         }
         return nullptr;
     };
-    auto* radius = field("Corner radius");
-    auto* width = field("Shadow width");
+    auto* radius = field(QStringLiteral("圆角半径"));
+    auto* width = field(QStringLiteral("阴影宽度"));
     require(radius && width && !radius->findChild<AdPopover*>() && !width->findChild<AdPopover*>(),
             "prewarming and setting the selection must leave both effect popovers unallocated");
     toolbar.setSelectionEditCapabilities(false, false);
@@ -1200,7 +1158,7 @@ void selectionEffectSliderPopoversFollowTheirControls() {
             "the width slider must dispatch only the effect width");
     toolbar.setBorderType(ScreenshotSelectionBorderType::Border);
     toolbar.setSelectionState(selection, false, 25, 6);
-    require(widthSlider->accessibleName() == QStringLiteral("Border width") &&
+    require(widthSlider->accessibleName() == QStringLiteral("边框宽度") &&
                 widthPopup->surfaceWidget()->accessibleName() == widthSlider->accessibleName() &&
                 widthSlider->value() == 6 && commands.widthEdits.size() == 1,
             "the open width slider must follow the active border type and its stored width");
@@ -1467,11 +1425,11 @@ void selectionQuickSetsApplyFullParamsAndRefreshOnOpen() {
     QCoreApplication::processEvents();
     const auto options = select->options();
     require(options.size() == 12 && options[0].value == QStringLiteral("selection:preset:0") &&
-                !options[0].disabled && options[0].group == QStringLiteral("Selection presets") &&
+                !options[0].disabled && options[0].group == QStringLiteral("选区预设") &&
                 options[1].label == QStringLiteral("Compound") &&
                 options[1].group == options[0].group &&
                 options[2].value == QStringLiteral("free") &&
-                options[2].group == QStringLiteral("Aspect ratio presets"),
+                options[2].group == QStringLiteral("宽高比预设"),
             "the refreshed dropdown must put selection presets above ratio presets");
 
     auto* view = select->view();
@@ -1595,7 +1553,7 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
     QCoreApplication::processEvents();
     auto* select = ratioSelect(toolbar);
     using Preset = ScreenshotSelectionAspectRatioPreset;
-    const QStringList expectedLabels = {QStringLiteral("Free"), QStringLiteral("1:1"),
+    const QStringList expectedLabels = {QStringLiteral("自由"), QStringLiteral("1:1"),
                                         QStringLiteral("3:2"),  QStringLiteral("4:3"),
                                         QStringLiteral("16:9"), QStringLiteral("16:10"),
                                         QStringLiteral("2:3"),  QStringLiteral("3:4"),
@@ -1606,16 +1564,17 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
     for (qsizetype index = 0; index < expectedLabels.size(); ++index) {
         require(options[index].label == expectedLabels[index] &&
                     (index == 0 || options[index].value == expectedLabels[index]) &&
-                    options[index].group == QStringLiteral("Aspect ratio presets"),
+                    options[index].group == QStringLiteral("宽高比预设"),
                 "aspect-ratio option order, identifier or group changed");
     }
-    require(select->currentValue() == QStringLiteral("free") && select->currentText() == "Free",
+    require(select->currentValue() == QStringLiteral("free") &&
+                select->currentText() == QStringLiteral("自由"),
             "new captures must default to Free");
     require(!select->searchEnabled() && !select->allowClear() &&
                 select->mode() == adqt::widgets::AdSelect::Mode::Single &&
                 select->popupLayerMode() == adqt::widgets::AdSelect::PopupLayerMode::QtTool,
             "aspect-ratio control must use a compact single-selection popup");
-    require(select->accessibleName() == "Selection aspect ratio" &&
+    require(select->accessibleName() == QStringLiteral("选区宽高比") &&
                 select->toolTip() == select->accessibleName(),
             "aspect-ratio Select must identify its purpose to accessibility and tooltips");
 
@@ -1639,16 +1598,17 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
             "selection frames must not rebuild ratio options or reapply identical Select styles");
     const QSize initialToolbarSize = toolbar.contentSizeHint();
     const int initialSelectWidth = select->width();
-    const int initialTextWidth = select->lineEdit()->fontMetrics().horizontalAdvance("Free");
+    const int initialTextWidth =
+        select->lineEdit()->fontMetrics().horizontalAdvance(expectedLabels[0]);
     requireUnclippedRatioText(select->lineEdit());
     QLabel* widthLabel = nullptr;
     QLabel* sizeUnitLabel = nullptr;
     QLabel* lockLabel = nullptr;
     for (QLabel* label : toolbar.findChildren<QLabel*>()) {
-        if (label->accessibleName() == "Width") {
+        if (label->accessibleName() == QStringLiteral("宽度")) {
             widthLabel = label;
         }
-        if (label->accessibleName() == "Lock selection aspect ratio") {
+        if (label->accessibleName() == QStringLiteral("锁定选区宽高比")) {
             lockLabel = label;
         }
         if (label->text() == "px" && label->geometry().right() < select->geometry().left() &&
@@ -1689,31 +1649,31 @@ void aspectRatioSelectSynchronizesWithoutDispatchingCommands() {
                 select->width() == initialSelectWidth && renderWidget(lockLabel) == unlockedIcon,
             "capture reset must restore Free and the unhighlighted lock");
 
-    AspectRatioTranslator translator;
-    require(QApplication::installTranslator(&translator), "aspect-ratio translator unavailable");
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(&toolbar, &languageChange);
     QCoreApplication::processEvents();
-    require(select->currentText() == "Unconstrained selection" &&
-                select->accessibleName() == "Translated aspect ratio" &&
-                select->width() > initialSelectWidth,
-            "language changes must retranslate Free, accessibility, and measured trigger width");
-    require(select->options()[0].label == "Unconstrained selection" &&
-                select->options()[0].group == "Translated ratio presets" &&
-                select->options()[1].group == "Translated ratio presets",
-            "language changes must retranslate the ratio popup group");
-    require(select->options()[4].label == "16:9" && select->options()[0].value == "free",
-            "language changes must preserve ratio labels and stable option identifiers");
+    require(select->currentText() == QStringLiteral("自由") &&
+                select->accessibleName() == QStringLiteral("选区宽高比") &&
+                select->width() == initialSelectWidth,
+            "language refresh must keep Chinese Free, accessibility, and measured trigger width");
+    require(select->options()[0].label == QStringLiteral("自由") &&
+                select->options()[0].group == QStringLiteral("宽高比预设") &&
+                select->options()[1].group == QStringLiteral("宽高比预设"),
+            "language refresh must keep Chinese ratio popup group labels");
+    require(select->options()[4].label == QStringLiteral("16:9") &&
+                select->options()[0].value == QStringLiteral("free"),
+            "language refresh must preserve ratio labels and stable option identifiers");
     toolbar.setSelectionState(selection, true, 4, 2,
                               ScreenshotSelectionToolbarWidget::DisplayMode::Full, false,
                               std::nullopt, Preset::Square);
     require(select->width() == initialSelectWidth +
                                    select->lineEdit()->fontMetrics().horizontalAdvance("1:1") -
                                    initialTextWidth,
-            "a short ratio must shrink even when another translated option is much longer");
+            "a short ratio must shrink even when another option is much longer");
     toolbar.setSelectionState(selection, false, 4, 2);
-    QApplication::removeTranslator(&translator);
-    QCoreApplication::processEvents();
-    require(select->width() == initialSelectWidth && select->currentText() == "Free",
-            "restoring language must restore the compact trigger width");
+    require(select->width() == initialSelectWidth &&
+                select->currentText() == QStringLiteral("自由"),
+            "selecting Free must restore the compact trigger width");
 }
 
 void disabledAspectRatioSelectPreservesItsTextColor() {

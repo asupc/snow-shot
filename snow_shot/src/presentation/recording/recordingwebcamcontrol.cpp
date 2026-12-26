@@ -104,11 +104,11 @@ RecordingWebcamControl::RecordingWebcamControl(QWidget* parent)
 }
 
 void RecordingWebcamControl::retranslateUi() {
-    setAccessibleName(tr("Move webcam preview"));
-    m_resize->setToolTip(tr("Resize webcam preview"));
-    m_resize->setAccessibleName(tr("Resize webcam preview"));
-    const std::array<QString, 4> labels{tr("Rotate clockwise"), tr("Rotate counterclockwise"),
-                                        tr("Flip horizontally"), tr("Flip vertically")};
+    setAccessibleName(QStringLiteral("移动摄像头画面"));
+    m_resize->setToolTip(QStringLiteral("调整摄像头画面大小"));
+    m_resize->setAccessibleName(QStringLiteral("调整摄像头画面大小"));
+    const std::array<QString, 4> labels{QStringLiteral("顺时针旋转"), QStringLiteral("逆时针旋转"),
+                                        QStringLiteral("水平翻转"), QStringLiteral("垂直翻转")};
     for (std::size_t i = 0; i < labels.size(); ++i) {
         m_orientationButtons[i]->setToolTip(labels[i]);
         m_orientationButtons[i]->setAccessibleName(labels[i]);

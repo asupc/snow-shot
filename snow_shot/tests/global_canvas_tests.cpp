@@ -33,7 +33,6 @@
 #include <QScopeGuard>
 #include <QTemporaryDir>
 #include <QTimer>
-#include <QTranslator>
 #include <qpa/qplatformscreen.h>
 #include <qpa/qwindowsysteminterface.h>
 #include <cstdlib>
@@ -222,19 +221,6 @@ void displayLifecycle() {
     controller.shutdown();
 }
 
-class CanvasTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (QString::fromLatin1(context) == QStringLiteral("ScreenshotToolPalette") &&
-            (QString::fromLatin1(source) == QStringLiteral("Click-through") ||
-             QString::fromLatin1(source) == QStringLiteral("Exit")))
-            return QStringLiteral("Translated ") + QString::fromLatin1(source);
-        return {};
-    }
-};
 #ifdef Q_OS_WIN
 void settle() {
     QElapsedTimer timer;
@@ -1346,7 +1332,7 @@ void canvasClickThroughButtonStyle(QApplication& app) {
     auto* toggle = palette->findChild<AdButton*>(QStringLiteral("globalCanvasClickThroughButton"));
     AdButton* select = nullptr;
     for (auto* button : palette->findChildren<AdButton*>()) {
-        if (button->accessibleName() == QStringLiteral("Select elements"))
+        if (button->accessibleName() == QStringLiteral("选择元素"))
             select = button;
     }
     require(toggle && select, "click-through style test requires both toolbar buttons");
@@ -1674,24 +1660,24 @@ int main(int argc, char** argv) {
     require(toggle && exit && toggle->isVisible() && exit->isVisible(), "canvas actions visible");
     require(toggle->mapToGlobal(QPoint()).x() < exit->mapToGlobal(QPoint()).x(),
             "exit follows click-through");
-    require(toggle->toolTip() == QStringLiteral("Click-through"), "unset shortcut has no hint");
+    require(toggle->toolTip() == QStringLiteral("鼠标穿透"), "unset shortcut has no hint");
     const QString escapeHint = presentation::formatShortcutListDisplayText({QStringLiteral("Esc")});
-    require(exit->toolTip() == QStringLiteral("Exit (%1)").arg(escapeHint),
+    require(exit->toolTip() == QStringLiteral("退出 (%1)").arg(escapeHint),
             "exit tooltip displays the fixed Escape shortcut");
     require(storage::ShortcutSettings().setGlobalCanvas({QStringLiteral("Ctrl+F8")}),
             "set shortcut");
-    require(toggle->toolTip().contains(presentation::formatShortcutListDisplayText(
-                storage::ShortcutSettings().globalCanvas())),
+    const QString clickThroughHint = presentation::formatShortcutListDisplayText(
+        storage::ShortcutSettings().globalCanvas());
+    require(toggle->toolTip().contains(clickThroughHint),
             "shortcut hint updates immediately");
-    CanvasTranslator translator;
-    app.installTranslator(&translator);
+    QEvent languageChange(QEvent::LanguageChange);
+    QApplication::sendEvent(palette, &languageChange);
     app.processEvents();
-    require(toggle->toolTip().startsWith(QStringLiteral("Translated Click-through")) &&
-                exit->accessibleName() == QStringLiteral("Translated Exit") &&
-                exit->toolTip() == QStringLiteral("Translated Exit (%1)").arg(escapeHint),
-            "live toolbar retranslation");
-    app.removeTranslator(&translator);
-    app.processEvents();
+    require(toggle->toolTip().startsWith(QStringLiteral("鼠标穿透")) &&
+                toggle->accessibleName() == QStringLiteral("鼠标穿透") &&
+                exit->accessibleName() == QStringLiteral("退出") &&
+                exit->toolTip() == QStringLiteral("退出 (%1)").arg(escapeHint),
+            "toolbar refresh keeps labels and shortcut hints");
     const QImage emptyCanvas = canvas->grab().toImage();
     require(emptyCanvas.pixelColor(10, 10).alpha() <= 2,
             "canvas background is transparent, not a screenshot");

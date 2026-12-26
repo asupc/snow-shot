@@ -30,7 +30,7 @@ void RecordingRegionDragHandle::cancelDrag() {
 }
 
 void RecordingRegionDragHandle::retranslateUi() {
-    const QString text = tr("Move screen recording area");
+    const QString text = QStringLiteral("移动屏幕录制区域");
     setToolTip(text);
     setAccessibleName(text);
 }

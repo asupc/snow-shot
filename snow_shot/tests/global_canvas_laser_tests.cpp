@@ -13,7 +13,6 @@
 #include <QPainter>
 #include <QScreen>
 #include <QScopeGuard>
-#include <QTranslator>
 #include <algorithm>
 #include <thread>
 #ifdef Q_OS_WIN
@@ -33,18 +32,6 @@ bool nativeCanvasLaserPointer(QApplication& app);
 #endif
 
 namespace {
-class LaserTranslator final : public QTranslator {
-  public:
-    bool isEmpty() const override {
-        return false;
-    }
-    QString translate(const char* context, const char* source, const char*, int) const override {
-        if (qstrcmp(context, "ScreenshotToolPalette") == 0 && qstrcmp(source, "Laser pointer") == 0)
-            return QStringLiteral("Translated laser pointer");
-        return {};
-    }
-};
-
 QColor buttonBackground(adqt::widgets::AdButton* button) {
     QImage image(button->size(), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
@@ -102,17 +89,9 @@ void canvasLaserPointer(QApplication& app) {
     requirePlacement();
     require(laser->isCheckable() && !laser->isChecked() && factories == 0,
             "new sessions do not create native observers until the laser is enabled");
-    require(laser->toolTip() == QStringLiteral("Laser pointer") &&
-                laser->accessibleName() == QStringLiteral("Laser pointer"),
+    require(laser->toolTip() == QStringLiteral("激光笔") &&
+                laser->accessibleName() == QStringLiteral("激光笔"),
             "laser has a tooltip and accessible name without an invented shortcut");
-    LaserTranslator translator;
-    app.installTranslator(&translator);
-    app.processEvents();
-    require(laser->toolTip() == QStringLiteral("Translated laser pointer") &&
-                laser->accessibleName() == QStringLiteral("Translated laser pointer"),
-            "laser text retranslates live");
-    app.removeTranslator(&translator);
-    app.processEvents();
 
     laser->click();
     require(laser->isChecked() && state->active && factories == 1 && state->starts == 1,

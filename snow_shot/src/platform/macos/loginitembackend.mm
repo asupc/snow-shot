@@ -11,7 +11,7 @@
 namespace snow_shot::platform::macos {
 namespace {
 QString text(const char* source) {
-    return QCoreApplication::translate("LoginItemService", source);
+    return QString::fromUtf8(source);
 }
 bool initialLoginLaunch = false;
 id launchObserver = nil;
@@ -44,8 +44,7 @@ LoginItemOperations nativeLoginItemOperations() {
                                 : [SMAppService.mainAppService unregisterAndReturnError:&error];
                     if (success)
                         return {};
-                    return {false, text(QT_TRANSLATE_NOOP("LoginItemService",
-                                                          "Could not change launch at login: %1"))
+                    return {false, text("无法更改登录时启动设置：%1")
                                        .arg(QString::fromNSString(error.localizedDescription))};
                 }
             },
