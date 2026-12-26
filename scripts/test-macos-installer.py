@@ -18,7 +18,7 @@ import unittest
 
 SCRIPT = Path(__file__).resolve().with_name('install-snow-shot-macos.sh')
 PREFLIGHT = SCRIPT.with_name('prepare-snow-shot-homebrew.sh')
-FINGERPRINT = re.search(r"PROJECT_SIGNING_CERTIFICATE_SHA1='([A-F0-9]{40})'", SCRIPT.read_text())[1]
+FINGERPRINT = re.search(r"PROJECT_SIGNING_CERTIFICATE_SHA1='([A-F0-9]{40})'", SCRIPT.read_text(encoding='utf-8'))[1]
 REQUIREMENT = 'identifier "com.snowshot.snow_shot" and anchor = H"' + FINGERPRINT + '"'
 API = 'https://api.github.com/repos/asupc/snow-shot/releases?per_page=100&page=1'
 GITEE_API = 'https://gitee.com/api/v5/repos/asupc/snow-shot/releases?per_page=100&page=1'
@@ -220,7 +220,7 @@ class InstallerTests(unittest.TestCase):
             'work=' + shlex.quote(str(self.work)),
             'state=' + shlex.quote(str(self.state)),
             'destination=' + shlex.quote(str(self.destination)),
-            'arch=arm64; asset_arch=arm64; os_version=15.5; language=en',
+            'arch=arm64; asset_arch=arm64; os_version=15.5',
         ])
         result = subprocess.run(['/bin/bash', '-c', setup + '\n' + code], env=env, text=True, capture_output=True, timeout=30)
         if success:
@@ -244,30 +244,25 @@ class InstallerTests(unittest.TestCase):
         self.destination.mkdir()
         (self.destination / 'old-marker').write_text('previous application')
 
-    def test_help_all_languages(self):
-        for language, expected in [('en', 'Usage:'), ('zh-CN', '用法：'), ('zh-TW', '用法：')]:
-            result = subprocess.run(['/bin/bash', str(SCRIPT), '--lang', language, '--help'], capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0)
-            self.assertIn(expected, result.stdout)
-            self.assertNotIn('\x1b', result.stdout)
+    def test_help_outputs_simplified_chinese(self):
+        result = subprocess.run(['/bin/bash', str(SCRIPT), '--help'], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('用法：', result.stdout)
+        self.assertIn('下载、验证并安装', result.stdout)
+        self.assertNotIn('--lang', result.stdout)
+        self.assertNotIn('\x1b', result.stdout)
 
     def test_invalid_arguments(self):
-        for args in [['--lang'], ['--lang', 'fr'], ['--dmg'], ['--prepare-app'], ['--prepare-app', '/tmp/snow-shot-test.app'], ['--repair', '--dmg', '/tmp/package.dmg'], ['--unexpected']]:
+        for args in [['--lang'], ['--lang', 'fr'], ['--lang', 'en'], ['--lang', 'zh-CN'], ['--dmg'], ['--prepare-app'], ['--prepare-app', '/tmp/snow-shot-test.app'], ['--repair', '--dmg', '/tmp/package.dmg'], ['--unexpected']]:
             self.assertNotEqual(subprocess.run(['/bin/bash', str(SCRIPT)] + args, capture_output=True).returncode, 0)
 
-    def test_language_detection(self):
-        for locale, preference, expected in [('zh_CN.UTF-8', 'en-US', 'zh-CN'), ('zh_TW.UTF-8', 'en-US', 'zh-TW'), ('C', 'zh-Hant-TW', 'zh-TW'), ('C', 'zh-Hans-CN', 'zh-CN'), ('de_DE.UTF-8', 'en-US', 'en')]:
-            # LC_ALL drives the installer; no tools rely on these locales being installed.
-            result = self.shell('language=auto; LC_ALL="$TEST_LOCALE"; select_language; echo "$language"', TEST_LOCALE=locale, APPLE_LANGUAGE=preference)
-            self.assertEqual(result.stdout.strip(), expected)
-
-    def test_all_message_keys_have_three_translations(self):
-        result = self.shell("for key in usage help arguments platform root primary fallback unavailable verify invalid signing continuity install sudo quit running done permissions failed rollback recovery eject_failed detach state launch repairing not_installed repaired signature_preserved; do for language in en zh-CN zh-TW; do message \"$key\"; done; done")
+    def test_all_message_keys_have_simplified_chinese(self):
+        result = self.shell("for key in usage help arguments platform root primary fallback unavailable verify invalid signing continuity install sudo quit running done permissions failed rollback recovery eject_failed detach state launch repairing not_installed repaired signature_preserved; do message \"$key\"; done")
         lines = result.stdout.splitlines()
-        self.assertEqual(len(lines), 29 * 3)
-        for offset in range(0, len(lines), 3):
-            self.assertTrue(all(lines[offset:offset+3]))
-            self.assertNotEqual(lines[offset], lines[offset+1])
+        self.assertEqual(len(lines), 29)
+        self.assertTrue(all(lines))
+        self.assertIn('用法：', lines[0])
+        self.assertIn('安装失败', '\n'.join(lines))
 
     def test_native_architecture_and_rosetta(self):
         for machine, capable, expected in [('arm64', '1', 'arm64 arm64'), ('x86_64', '1', 'arm64 arm64'), ('x86_64', '0', 'x64 x86_64')]:
@@ -403,7 +398,7 @@ class InstallerTests(unittest.TestCase):
         self.info['CFBundleIdentifier'] = 'other.app'
         self.write_info()
         result = self.shell('trap cleanup EXIT; local_dmg="$FIXTURE/package.dmg"; obtain_package', success=False)
-        self.assertIn('Package validation failed', result.stderr)
+        self.assertIn('安装包验证失败', result.stderr)
         self.assertFalse((self.root / 'mounted').exists())
         self.assertFalse(self.work.exists())
 
@@ -457,9 +452,9 @@ class InstallerTests(unittest.TestCase):
     def test_detach_failure_preserves_mount_and_reports_device(self):
         result = self.shell('trap cleanup EXIT; local_dmg="$FIXTURE/package.dmg"; obtain_package',
                             success=False, FAIL_DETACH='1')
-        self.assertIn('could not be ejected', result.stderr)
+        self.assertIn('无法推出安装镜像', result.stderr)
         self.assertIn('diskutil eject /dev/disk99', result.stderr)
-        self.assertNotIn('Package validation failed', result.stderr)
+        self.assertNotIn('安装包验证失败', result.stderr)
         self.assertTrue(self.work.exists())
         self.assertTrue((self.root / 'mounted').exists())
 
@@ -467,8 +462,8 @@ class InstallerTests(unittest.TestCase):
     def test_detach_failure_does_not_switch_download_channels(self):
         result = self.shell('trap cleanup EXIT; obtain_package', success=False,
                             BLOCK_URL=GITEE_API, WAIT_FOR_BLOCK_URL=API, FAIL_DETACH='1')
-        self.assertIn('could not be ejected', result.stderr)
-        self.assertNotIn('trying the same release', result.stdout)
+        self.assertIn('无法推出安装镜像', result.stderr)
+        self.assertNotIn('正在从另一渠道获取相同版本', result.stdout)
         self.assertNotIn(GITEE, [call[-1] for call in self.calls('curl')])
 
     def test_project_signature_preserves_every_file_without_keychain_access(self):
@@ -546,7 +541,7 @@ class InstallerTests(unittest.TestCase):
         for fault in ('FAIL_XATTR_LIST', 'FAIL_XATTR', 'KEEP_QUARANTINE'):
             with self.subTest(fault=fault):
                 result = self.shell('repair_application', success=False, HAS_QUARANTINE='1', **{fault: '1'})
-                self.assertNotIn('Download quarantine metadata has been removed.', result.stdout)
+                self.assertNotIn('下载隔离标记已清除', result.stdout)
         self.assertFalse(self.calls('open'))
 
     def test_repair_rejects_wrong_signer_without_removing_quarantine(self):
@@ -751,8 +746,8 @@ exit 1''', success=False)
         result = self.shell('''uname() { echo Darwin; }
 id() { echo 0; }
 unset SUDO_USER
-main --lang en''', success=False)
-        self.assertIn('desktop user', result.stderr)
+main''', success=False)
+        self.assertIn('请以当前桌面用户运行脚本', result.stderr)
         self.assertFalse(self.calls('security'))
 
     def test_sudo_handoff_precedes_keychain_operations(self):
@@ -763,7 +758,7 @@ sudo() { [[ "$1 $2 $3 $4" == '-H -u alice --' ]]; exit $?; }
 exec() { "$@"; }
 SUDO_USER=alice
 '''
-        self.shell(bootstrap + 'main --lang en')
+        self.shell(bootstrap + 'main --no-launch')
         self.shell(bootstrap + 'main')
         self.assertFalse(self.calls('security'))
 

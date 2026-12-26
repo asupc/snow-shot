@@ -19,12 +19,12 @@ homebrew_verify_prepared() (
 )
 
 homebrew_prepare_application() {
-    [[ $# -ge 2 && $# -le 3 ]] || { printf '%s\n' 'Expected a DMG path and staged application path.' >&2; return 1; }
+    [[ $# -ge 2 && $# -le 3 ]] || { printf '%s\n' '需要 DMG 路径和暂存应用路径。' >&2; return 1; }
     local dmg="$1" bundle="$2" edition="${3:-full}"
     if [[ -e "$bundle" || -L "$bundle" ]]; then
         # A prepared copy or rollback keeps the publisher's bytes and identity.
         # Historical releases restore using their own archived wrapper.
-        [[ -d "$bundle" && ! -L "$bundle" ]] || { printf '%s\n' 'Invalid staged Snow Shot application.' >&2; return 1; }
+        [[ -d "$bundle" && ! -L "$bundle" ]] || { printf '%s\n' '暂存的 Snow Shot 应用无效。' >&2; return 1; }
         homebrew_verify_prepared "$bundle" "$edition"
     else
         /bin/bash "$(dirname "${BASH_SOURCE[0]}")/install-snow-shot-macos.sh" \

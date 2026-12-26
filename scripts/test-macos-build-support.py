@@ -529,8 +529,8 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
         resources = ROOT / 'snow_shot/packaging/macos'
         plist = plistlib.loads((resources / 'Info.plist.in').read_bytes())
         background = ET.parse(resources / 'dmg-background.svg').getroot()
-        background_source = (resources / 'dmg-background.svg').read_text()
-        package_source = (ROOT / 'cmake/SnowShotMacOSPackage.cmake').read_text()
+        background_source = (resources / 'dmg-background.svg').read_text(encoding='utf-8')
+        package_source = (ROOT / 'cmake/SnowShotMacOSPackage.cmake').read_text(encoding='utf-8')
         self.assertIn('@SNOW_DMG_WORDMARK@', background_source)
         self.assertNotIn('>Snow Shot</', background_source)
         self.assertIn('icons/resources/snow-shot-logo.svg', package_source)
@@ -546,8 +546,6 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
                 self.assertEqual(len(lines), 2, 'Both install and launch instructions are required')
                 self.assertTrue(all(line and 'Snow Shot' in line for line in lines))
         self.assertIn('应用程序', ''.join(groups['zh-Hans'].itertext()))
-        self.assertIn('應用程式', ''.join(groups['zh-Hant'].itertext()))
-        self.assertIn('Программы', ''.join(groups['ru'].itertext()))
 
     def test_product_metadata_and_native_translations(self):
         resources = ROOT / 'snow_shot/packaging/macos'
@@ -560,13 +558,13 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
         self.assertIs(plist['LSUIElement'], True)
         self.assertEqual(plist['NSHumanReadableCopyright'], '${SNOW_SHOT_COPYRIGHT}')
         for language in plist['CFBundleLocalizations']:
-            strings = (resources / (language + '.lproj') / 'InfoPlist.strings').read_text()
+            strings = (resources / (language + '.lproj') / 'InfoPlist.strings').read_text(encoding='utf-8')
             for key in ('CFBundleName', 'CFBundleDisplayName', 'NSAppleEventsUsageDescription',
                         'NSCameraUsageDescription', 'NSMicrophoneUsageDescription',
                         'NSAudioCaptureUsageDescription'):
                 self.assertIn('"' + key + '" = "', strings)
         self.assertTrue(plist['NSCameraUsageDescription'])
-        main = (ROOT / 'snow_shot/src/app/main.cpp').read_text()
+        main = (ROOT / 'snow_shot/src/app/main.cpp').read_text(encoding='utf-8')
         self.assertIn('setApplicationDisplayName(', main)
         self.assertIn('QString applicationName = snow_shot::app::edition::applicationName()', main)
         edition = (ROOT / 'snow_shot/include/snow_shot/app/edition.h').read_text(encoding='utf-8')
@@ -610,7 +608,7 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
             files.extend([bundle / 'Contents/Resources/snow-shot.icns',
                           bundle / 'Contents/Resources/Assets.car'])
             files.extend(bundle / ('Contents/Resources/' + language + '.lproj/InfoPlist.strings')
-                         for language in ('en', 'zh-Hans', 'zh-Hant', 'ru'))
+                         for language in ('zh-Hans',))
             files.extend(bundle / ('Contents/Resources/snow-shot-mini/licenses/' + relative)
                          for relative in ('LICENSE', 'components/snow_rust_ffi/COPYRIGHT',
                                           'third-party/qt/LICENSES/Qt-GPL-exception-1.0.txt',
@@ -679,12 +677,8 @@ include([==[{(ROOT / 'cmake/SnowShotMiniMacOS.cmake').as_posix()}]==])
 
     def test_native_languages_match_the_application_catalogs(self):
         plist = plistlib.loads((ROOT / 'snow_shot/packaging/macos/Info.plist.in').read_bytes())
-        native_languages = {'en_US': 'en', 'zh_CN': 'zh-Hans', 'zh_TW': 'zh-Hant', 'ru': 'ru'}
-        catalog_languages = {ET.parse(path).getroot().attrib['language']
-                             for path in (ROOT / 'snow_shot/i18n').rglob('*.ts')}
-        self.assertEqual(set(plist['CFBundleLocalizations']),
-                         {native_languages[language] for language in catalog_languages})
-        self.assertEqual(plist['CFBundleDevelopmentRegion'], native_languages['en_US'])
+        self.assertEqual(plist['CFBundleLocalizations'], ['zh-Hans'])
+        self.assertEqual(plist['CFBundleDevelopmentRegion'], 'zh-Hans')
 
     def test_pkg_config_apple_framework_options_are_removed_as_pairs(self):
         module = ROOT / 'cmake/SnowPkgConfigAppleFrameworks.cmake'
@@ -895,7 +889,7 @@ elif name == 'lipo':
                 path.write_text(command)
                 path.chmod(0o755)
             (source / 'configure').write_text('exec snow-configure "$@"\n')
-            script = (ROOT / 'cmake/vcpkg-overlay-ports/ffmpeg/build.sh.in').read_text()
+            script = (ROOT / 'cmake/vcpkg-overlay-ports/ffmpeg/build.sh.in').read_text(encoding='utf-8')
             values = {'BUILD_DIR': build, 'SOURCE_PATH': source, 'INST_PREFIX': package,
                       'VCPKG_CONCURRENCY': 2, 'OSX_ARCHS': ' '.join(architectures),
                       'OSX_ARCH_COUNT': len(architectures), 'VCPKG_CMAKE_SYSTEM_NAME': 'Darwin',
@@ -1464,10 +1458,10 @@ if name == 'openssl':
                                     for arg in call) for call in calls))
 
     def test_arm_assembler_objects_keep_the_macos_deployment_target(self):
-        x264 = (ROOT / 'cmake/vcpkg-overlay-ports/x264/portfile.cmake').read_text()
-        x265 = (ROOT / 'cmake/vcpkg-overlay-ports/x265/portfile.cmake').read_text()
+        x264 = (ROOT / 'cmake/vcpkg-overlay-ports/x264/portfile.cmake').read_text(encoding='utf-8')
+        x265 = (ROOT / 'cmake/vcpkg-overlay-ports/x265/portfile.cmake').read_text(encoding='utf-8')
         x265_patch = (ROOT / 'cmake/vcpkg-overlay-ports/x265/'
-                      'macos-arm64-deployment-target.patch').read_text()
+                      'macos-arm64-deployment-target.patch').read_text(encoding='utf-8')
         self.assertIn('--extra-asflags=-mmacosx-version-min=', x264)
         self.assertIn('macos-arm64-deployment-target.patch', x265)
         self.assertIn('-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}', x265_patch)
@@ -1494,7 +1488,7 @@ if name == 'openssl':
         self.assertFalse(any(c[0] in ('cmake', 'cpack') for c in calls))
 
     def test_release_presets_use_static_qt_and_isolated_dependencies(self):
-        presets = json.loads((ROOT / 'CMakePresets.json').read_text())['configurePresets']
+        presets = json.loads((ROOT / 'CMakePresets.json').read_text(encoding='utf-8'))['configurePresets']
         by_name = {preset['name']: preset for preset in presets}
         release_base = by_name['macos-release-base']['cacheVariables']
         self.assertEqual(by_name['macos-base']['cacheVariables']
@@ -1513,17 +1507,17 @@ if name == 'openssl':
                              f'{arch}-osx-snow-shot-static')
 
     def test_static_package_contract_avoids_dynamic_deployment(self):
-        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text()
-        deployment = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
+        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text(encoding='utf-8')
+        deployment = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text(encoding='utf-8')
         self.assertIn('Qt6::QCocoaIntegrationPlugin',
-                      (ROOT / 'snow_shot/CMakeLists.txt').read_text())
+                      (ROOT / 'snow_shot/CMakeLists.txt').read_text(encoding='utf-8'))
         self.assertIn('if(NOT SNOW_SHOT_QT_STATIC)', macos)
         self.assertIn('if(NOT @SNOW_SHOT_QT_STATIC@)', deployment)
         self.assertIn('Static package contains a non-system dependency', deployment)
         self.assertNotIn('--static-runtime', deployment)
 
     def test_development_builds_provision_and_sign_a_stable_debug_identity(self):
-        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text()
+        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text(encoding='utf-8')
         self.assertIn('SNOW_MACOS_CODESIGN_IDENTITY STREQUAL "AUTO"', macos)
         self.assertIn('ensure-macos-codesign-identity.sh', macos)
         self.assertIn('--identifier com.snowshot.snow_shot', macos)
@@ -1601,7 +1595,7 @@ if name == 'openssl':
                 self.assertIn('The installed Qt targets', self.last_result.stderr)
 
     def test_static_qt_builder_supports_command_line_tools_without_full_xcode(self):
-        builder = (ROOT / 'scripts/build-static-qt.sh').read_text()
+        builder = (ROOT / 'scripts/build-static-qt.sh').read_text(encoding='utf-8')
         self.assertIn('if ! xcodebuild -version >/dev/null 2>&1; then', builder)
         self.assertIn('xcrun --show-sdk-path', builder)
         self.assertIn('qt_apple_options+=(-DQT_NO_XCODE_MIN_VERSION_CHECK=ON)', builder)
@@ -1768,26 +1762,26 @@ if name == 'openssl':
         self.assertFalse(any(c[0] in ('cmake', 'open') for c in calls))
 
     def test_deployment_uses_the_matching_vcpkg_library_configuration(self):
-        deployment = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
+        deployment = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text(encoding='utf-8')
         self.assertIn('if(_snow_install_config STREQUAL "debug")', deployment)
         self.assertIn('set(_snow_vcpkg_library_dir "@SNOW_FFMPEG_ROOT@/debug/lib")', deployment)
         self.assertIn('set(_snow_vcpkg_library_dir "@SNOW_FFMPEG_ROOT@/lib")', deployment)
         self.assertEqual(deployment.count('"-libpath=${_snow_vcpkg_library_dir}"'), 1)
 
     def test_macos_icon_uses_native_visual_bounds_and_bundle_metadata(self):
-        generator = (ROOT / 'cmake/GenerateMacOSIcon.cmake').read_text()
+        generator = (ROOT / 'cmake/GenerateMacOSIcon.cmake').read_text(encoding='utf-8')
         bounds = 'x=\\"100\\" y=\\"100\\" width=\\"824\\" height=\\"824\\"'
         self.assertIn(bounds, generator)
 
-        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text()
+        macos = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text(encoding='utf-8')
         self.assertIn('snow_shot/resources/app-icon.svg', macos)
         self.assertNotIn('packaging/macos/app-icon.svg', macos)
 
-        plist = (ROOT / 'snow_shot/packaging/macos/Info.plist.in').read_text()
+        plist = (ROOT / 'snow_shot/packaging/macos/Info.plist.in').read_text(encoding='utf-8')
         self.assertIn('<key>CFBundleIconFile</key>', plist)
         self.assertIn('${MACOSX_BUNDLE_ICON_FILE}', plist)
 
-        main = (ROOT / 'snow_shot/src/app/main.cpp').read_text()
+        main = (ROOT / 'snow_shot/src/app/main.cpp').read_text(encoding='utf-8')
         self.assertNotIn('installApplicationIconFromBundle', main)
         self.assertNotIn('setApplicationIconImage', main)
         self.assertIn('#ifndef Q_OS_MACOS\n    QApplication::setWindowIcon(', main)
@@ -1808,12 +1802,12 @@ if name == 'openssl':
 
         self.assertEqual(mark(foreground), mark(shared))
 
-        cmake = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text()
+        cmake = (ROOT / 'cmake/SnowShotMacOS.cmake').read_text(encoding='utf-8')
         self.assertIn(f'--app-icon {icon.stem}', cmake)
         entry = f'<key>CFBundleIconName</key><string>{icon.stem}</string>'
         self.assertIn(entry, cmake)
         for name in ('Info.plist.in', 'Info-mini.plist.in'):
-            template = (packaging / name).read_text()
+            template = (packaging / name).read_text(encoding='utf-8')
             for icon_entry in ('', entry):
                 xml = template.replace('${SNOW_SHOT_ICON_PLIST_ENTRY}', icon_entry)
                 plist = plistlib.loads(xml.encode())
@@ -1965,7 +1959,7 @@ if name == 'codesign' and '--verify' in sys.argv and os.environ.get('SNOW_TEST_F
             resources = runtime.parent / 'Resources'
             resources.mkdir()
             (resources / 'note.txt').write_text('resource fixture')
-            script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
+            script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text(encoding='utf-8')
             if mini:
                 script = script.replace('snow_shot.app', 'snow_shot_mini.app')
             values = {'SNOW_MACOS_CODESIGN_IDENTITY': identity,
@@ -2068,7 +2062,7 @@ class MacOSPackageStripping(unittest.TestCase):
                     'CFBundleExecutable': product, 'CFBundleIdentifier': 'com.snowshot.' + product,
                     'CFBundlePackageType': 'APPL', 'CFBundleName': 'Snow Shot Fixture',
                     'CFBundleVersion': '1.0'}))
-                script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text()
+                script = (ROOT / 'cmake/DeploySnowShotMacOS.cmake.in').read_text(encoding='utf-8')
                 script = script.replace('snow_shot.app', product + '.app')
                 values = {'SNOW_MACOS_CODESIGN_IDENTITY': '-',
                           'SNOW_MACDEPLOYQT': '',

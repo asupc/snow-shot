@@ -184,10 +184,10 @@ class NativeSigning(unittest.TestCase):
         staged = work / 'snow_shot.app'
         shutil.copytree(original, staged)
         installer = self.directory / 'install-snow-shot-macos.sh'
-        source = (ROOT / 'scripts/install-snow-shot-macos.sh').read_text()
+        source = (ROOT / 'scripts/install-snow-shot-macos.sh').read_text(encoding='utf-8')
         source = re.sub(r"PROJECT_SIGNING_CERTIFICATE_SHA1='[A-F0-9]+'",
                         f"PROJECT_SIGNING_CERTIFICATE_SHA1='{self.identities[0]}'", source)
-        installer.write_text(source)
+        installer.write_text(source, encoding='utf-8')
         wrapper = self.directory / 'prepare-snow-shot-homebrew.sh'
         shutil.copyfile(ROOT / 'scripts/prepare-snow-shot-homebrew.sh', wrapper)
         prepared = self.directory / 'Prepared.app'

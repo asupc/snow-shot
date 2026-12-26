@@ -63,7 +63,7 @@ def project_identity():
         raise ValueError('Project certificate is missing; restore release-signing.pem')
     value = fingerprint()
     match = re.search(r"^PROJECT_SIGNING_CERTIFICATE_SHA1='([A-F0-9]{40})'$",
-                      INSTALLER.read_text(), re.MULTILINE)
+                      INSTALLER.read_text(encoding='utf-8'), re.MULTILINE)
     if not match or match[1] != value:
         raise ValueError('Installer certificate pin differs from the project certificate')
     return value
@@ -273,12 +273,12 @@ def initialize():
         shutil.copyfile(cert, state / 'release-signing.pem')
         CERTIFICATE.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(cert, CERTIFICATE)
-        source = INSTALLER.read_text()
+        source = INSTALLER.read_text(encoding='utf-8')
         source, count = re.subn(r"^PROJECT_SIGNING_CERTIFICATE_SHA1='[^']*'$",
                                f"PROJECT_SIGNING_CERTIFICATE_SHA1='{value}'", source, flags=re.MULTILINE)
         if count != 1:
             raise ValueError('Missing installer certificate pin slot; restore it before retrying')
-        INSTALLER.write_text(source)
+        INSTALLER.write_text(source, encoding='utf-8')
     marker.unlink()
     return value
 
