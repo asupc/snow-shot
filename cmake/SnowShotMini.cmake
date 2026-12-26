@@ -75,13 +75,11 @@ function(_snow_mini_copy_build_properties original target)
     endforeach()
 endfunction()
 
-# Share only edition-neutral resources. Full translations retain their original
-# owner; Mini embeds its own catalogs without Full-only feature contexts.
+# Share edition-neutral resources with Mini targets.
 function(_snow_mini_share_resources target)
     get_target_property(_sources ${target} SOURCES)
     set(_resources ${_sources})
     list(FILTER _resources INCLUDE REGEX "/qrc_[^/]+\\.cpp$")
-    list(FILTER _resources EXCLUDE REGEX "/qrc_snow_shot_translations\\.cpp$")
     if(_resources)
         list(REMOVE_ITEM _sources ${_resources})
         set_property(TARGET ${target} PROPERTY SOURCES "${_sources}")
@@ -115,7 +113,6 @@ if(SNOW_SHOT_BUILD_TESTS)
     # Full's generated plugin-import source is deliberately excluded above.
     snow_shot_import_offscreen_platform(snow_shot_mini)
 endif()
-snow_shot_add_translations(snow_shot_mini MINI)
 set_target_properties(snow_shot_mini PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/snow_shot_mini"
     MACOSX_BUNDLE TRUE WIN32_EXECUTABLE TRUE

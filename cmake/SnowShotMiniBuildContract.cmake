@@ -28,17 +28,12 @@ set(SNOW_SHOT_MINI_EXCLUDED_TARGETS
     snow_shot_storage snow_shot_main_window_skin snow_shot_settings_catalog snow_shot_settings_search
     snow_shot_settings snow_shot_login_item
     snow_shot_permissions
-    snow_shot_diagnostics snow_shot_crash_bridge snow_shot_print snow_shot_airdrop
-    snow_shot_release_translations)
+    snow_shot_diagnostics snow_shot_crash_bridge snow_shot_print snow_shot_airdrop)
 
 function(snow_shot_mini_filter_sources output)
     set(_sources ${ARGN})
     list(FILTER _sources EXCLUDE REGEX "${SNOW_SHOT_MINI_EXCLUDED_SOURCE_PATTERN}")
-    list(FILTER _sources EXCLUDE REGEX "qrc_snow_shot_translations\\.cpp$|/snow_shot_translations\\.qrc$")
     list(FILTER _sources EXCLUDE REGEX "(^|/)(qrc_snow_shot_microtex\\.cpp|snow_shot_microtex\\.qrc)$")
-    # Qt also attaches generated .qm inputs as header-only target sources. Do
-    # not copy these, or building Mini still invokes Full's lrelease commands.
-    list(FILTER _sources EXCLUDE REGEX "(^|/)snow_shot_(en_US|zh_CN|zh_TW|ru)\\.qm$")
     set(${output} "${_sources}" PARENT_SCOPE)
 endfunction()
 
@@ -71,10 +66,7 @@ function(snow_shot_assert_mini_build_contract root)
                 foreach(_source IN LISTS _items)
                     string(REPLACE "\\" "/" _source "${_source}")
                     if(_source MATCHES "${SNOW_SHOT_MINI_EXCLUDED_SOURCE_PATTERN}" OR
-                            _source MATCHES "qrc_snow_shot_translations\\.cpp$|/snow_shot_translations\\.qrc$" OR
-                            _source MATCHES "(^|/)(qrc_snow_shot_microtex\\.cpp|snow_shot_microtex\\.qrc)$" OR
-                            (_source MATCHES "(^|/)snow_shot_(en_US|zh_CN|zh_TW|ru)\\.qm$" AND
-                                NOT _source MATCHES "(^|/)i18n/mini/snow_shot_[^/]+\\.qm$"))
+                            _source MATCHES "(^|/)(qrc_snow_shot_microtex\\.cpp|snow_shot_microtex\\.qrc)$")
                         message(FATAL_ERROR "Mini build includes Full-only source: ${_source} (${_target})")
                     endif()
                 endforeach()

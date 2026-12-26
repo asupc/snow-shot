@@ -35,10 +35,7 @@ endif()
 set(_mini_expected_assets)
 set(_mini_resources "${SNOW_SHOT_MINI_APP}/Contents/Resources")
 set(_mini_allowed_resources snow-shot.icns Assets.car
-    en.lproj en.lproj/InfoPlist.strings
     zh-Hans.lproj zh-Hans.lproj/InfoPlist.strings
-    zh-Hant.lproj zh-Hant.lproj/InfoPlist.strings
-    ru.lproj ru.lproj/InfoPlist.strings
     snow-shot-mini snow-shot-mini/licenses)
 if(NOT SNOW_SHOT_MINI_STATIC)
     # macdeployqt can generate this configuration for its deployed Qt plugins.

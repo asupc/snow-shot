@@ -21,7 +21,6 @@ string(REPLACE "${_snow_nsis_init}" [=[Function .onInit
   !insertmacro SnowShotCheckArchitecture
   SetRegView 64
   !insertmacro SnowShotRestoreInstallDirectory "Software\@CPACK_PACKAGE_VENDOR@\@CPACK_PACKAGE_INSTALL_REGISTRY_KEY@" "@CPACK_NSIS_INSTALL_ROOT@\@CPACK_PACKAGE_INSTALL_DIRECTORY@"
-  !insertmacro MUI_LANGDLL_DISPLAY
   Push $0
   ReadRegStr $0 HKLM "Software\@CPACK_PACKAGE_VENDOR@\@CPACK_PACKAGE_INSTALL_REGISTRY_KEY@" ""
   StrCmp $0 "" +3
@@ -33,7 +32,7 @@ string(REPLACE "${_snow_nsis_init}" [=[Function .onInit
     Call SnowShotEnsureInstallationClosed
   Pop $0
 ]=] _snow_nsis_template "${_snow_nsis_template}")
-# Restrict the wizard to languages with complete Snow Shot catalogs.
+# Restrict the wizard to Simplified Chinese only.
 string(REGEX MATCHALL "!insertmacro MUI_LANGUAGE \"[A-Za-z]+\"[^\n]*" _snow_nsis_languages
     "${_snow_nsis_template}")
 if(NOT _snow_nsis_languages)
@@ -43,8 +42,6 @@ foreach(_snow_nsis_language IN LISTS _snow_nsis_languages)
     string(REPLACE "${_snow_nsis_language}" "" _snow_nsis_template "${_snow_nsis_template}")
 endforeach()
 snow_shot_nsis_replace(";Languages" ";Languages\n  !insertmacro SnowShotInstallerLanguages")
-snow_shot_nsis_replace("!insertmacro MUI_RESERVEFILE_INSTALLOPTIONS"
-    "!insertmacro MUI_RESERVEFILE_INSTALLOPTIONS\n  !insertmacro MUI_RESERVEFILE_LANGDLL")
 string(FIND "${_snow_nsis_template}" "Function un.onInit\n" _snow_nsis_uninit_start)
 if(_snow_nsis_uninit_start EQUAL -1)
     message(FATAL_ERROR "The CPack NSIS un.onInit hook changed.")
@@ -203,11 +200,7 @@ string(APPEND CPACK_NSIS_DEFINES "\nUnicode true\n!include \"${_snow_nsis_guard_
     "!include \"${_snow_nsis_payload_native}\"\n"
     "!define SNOW_SHOT_INSTALLER_ARCHITECTURE \"${SNOW_WINDOWS_ARCHITECTURE}\"\n"
     "!include \"${_snow_nsis_architecture_native}\"\n"
-    "!define MUI_LANGDLL_REGISTRY_ROOT SHCTX\n"
-    "!define MUI_LANGDLL_REGISTRY_KEY \"Software\\${CPACK_PACKAGE_VENDOR}\\${CPACK_PACKAGE_INSTALL_REGISTRY_KEY}\"\n"
-    "!define MUI_LANGDLL_REGISTRY_VALUENAME \"InstallerLanguage\"\n")
-# MUI normally saves on the visible progress page; also persist silent installs.
-string(APPEND CPACK_NSIS_EXTRA_INSTALL_COMMANDS "\n!insertmacro MUI_LANGDLL_SAVELANGUAGE\n")
+)
 set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS
     "Push \"$INSTDIR\"\nCall SnowShotEnsureInstallationClosed")
 # OwnedCleanup guards before deletion; a second check after deletion is too late.
