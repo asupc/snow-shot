@@ -9396,6 +9396,11 @@ add_library(snow_shot_image_rendering STATIC
     src/presentation/overlay/screenshotimagerendering.cpp)
 target_include_directories(snow_shot_image_rendering PUBLIC include)
 target_link_libraries(snow_shot_image_rendering PUBLIC Qt6::Widgets snow_canvas_image)
+# Defined after SnowShotReleaseOptimization.cmake; keep overlay rendering on speed
+# while still enabling /Gy and LTO like the other static libraries.
+if(SNOW_SHOT_ENABLE_AGGRESSIVE_RELEASE_OPTIMIZATION OR SNOW_SHOT_RELEASE_STATIC)
+    snow_apply_release_options(snow_shot_image_rendering POLICY speed)
+endif()
 snow_shot_register_source_capability(image_rendering
     FULL_TARGET snow_shot_image_rendering MINI_TARGET snow_shot_image_rendering)
 snow_shot_source_requires(image_rendering SOURCES

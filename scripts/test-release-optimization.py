@@ -325,6 +325,23 @@ foreach(source IN ITEMS src/storage/preparedpngimage.cpp
         message(FATAL_ERROR "Hot source unexpectedly skips the PCH: ${{source}}")
     endif()
 endforeach()
+# Libraries linked into the app must carry function-level linking and LTO
+# properties explicitly instead of relying on directory-level IPO variables.
+foreach(required_speed_target IN ITEMS
+        snow_draw_qt snow_image_static snow_canvas_image snow_shot_image_codec)
+    list(FIND SNOW_SHOT_RELEASE_SPEED_TARGETS "${{required_speed_target}}" _speed_idx)
+    if(_speed_idx LESS 0)
+        message(FATAL_ERROR "Library is missing from speed release policy: ${{required_speed_target}}")
+    endif()
+endforeach()
+if(MSVC)
+    get_target_property(snow_shot_links snow_shot LINK_OPTIONS)
+    get_target_property(snow_shot_static_links snow_shot STATIC_LIBRARY_OPTIONS)
+    string(FIND "${{snow_shot_links}};${{snow_shot_static_links}}" "/OPT:ICF=5" _icf_pos)
+    if(_icf_pos LESS 0)
+        message(FATAL_ERROR "Main executable is missing the multi-pass ICF link option")
+    endif()
+endif()
 '''
         self.configure(fixture=fixture)
         self.configure(compiler="AppleClang", apple=True,
