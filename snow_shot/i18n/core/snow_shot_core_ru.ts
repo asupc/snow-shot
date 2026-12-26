@@ -180,17 +180,6 @@
         </message>
     </context>
     <context>
-        <name>MainContentHeaderWidget</name>
-        <message>
-            <source>Live preview</source>
-            <translation>Живой предпросмотр</translation>
-        </message>
-        <message>
-            <source>Show or hide the live preview panel</source>
-            <translation>Показать или скрыть панель предпросмотра в реальном времени</translation>
-        </message>
-    </context>
-    <context>
         <name>MainWindow</name>
         <message>
             <source>Grant the required permission to continue</source>

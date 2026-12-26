@@ -180,17 +180,6 @@
         </message>
     </context>
     <context>
-        <name>MainContentHeaderWidget</name>
-        <message>
-            <source>Live preview</source>
-            <translation>即時預覽</translation>
-        </message>
-        <message>
-            <source>Show or hide the live preview panel</source>
-            <translation>顯示或隱藏即時預覽面板</translation>
-        </message>
-    </context>
-    <context>
         <name>MainWindow</name>
         <message>
             <source>Grant the required permission to continue</source>

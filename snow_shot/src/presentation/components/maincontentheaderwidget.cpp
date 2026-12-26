@@ -3,11 +3,9 @@
 #include "snow_shot/presentation/styles/thememanager.h"
 #include "snow_shot/presentation/styles/opticslabtheme.h"
 
-#include "widgets/button.h"
 #include "widgets/tabs.h"
 
 #include <QEvent>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QPalette>
 #include <QPainter>
@@ -39,24 +37,9 @@ MainContentHeaderWidget::MainContentHeaderWidget(
     m_descriptionLabel = new QLabel(this);
     m_descriptionLabel->setObjectName(QStringLiteral("headerPageDescription"));
 
-    m_previewToggleButton = new adqt::widgets::AdButton(this);
-    m_previewToggleButton->setObjectName(QStringLiteral("previewDockToggleButton"));
-    m_previewToggleButton->setButtonStyle(adqt::widgets::AdButton::ButtonStyle::Outline);
-    m_previewToggleButton->setAccentRole(adqt::widgets::AdButton::AccentRole::Primary);
-    m_previewToggleButton->setSizeClass(adqt::widgets::AdButton::SizeClass::Small);
-    m_previewToggleButton->setCheckable(true);
-    m_previewToggleButton->setChecked(true);
-
-    auto* titleRow = new QHBoxLayout();
-    titleRow->setContentsMargins(0, 0, 0, 0);
-    titleRow->setSpacing(metric.padding);
-    titleRow->addWidget(m_titleLabel, 0, Qt::AlignVCenter);
-    titleRow->addStretch(1);
-    titleRow->addWidget(m_previewToggleButton, 0, Qt::AlignVCenter);
-
     rootLayout->addWidget(m_routeLabel, 0);
     rootLayout->addSpacing(2);
-    rootLayout->addLayout(titleRow, 0);
+    rootLayout->addWidget(m_titleLabel, 0);
     rootLayout->addWidget(m_descriptionLabel, 0);
     rootLayout->addSpacing(4);
 
@@ -73,8 +56,6 @@ MainContentHeaderWidget::MainContentHeaderWidget(
 
     connect(m_tabs, &adqt::widgets::AdTabs::tabClicked, this,
             [this](const QString& sectionId) { emit sectionRequested(sectionId); });
-    connect(m_previewToggleButton, &QAbstractButton::toggled, this,
-            [this](bool checked) { emit previewDockToggled(checked); });
 
     const auto& themeManager = snow_shot::presentation::styles::ThemeManager::instance();
     connect(&themeManager, &snow_shot::presentation::styles::ThemeManager::themeChanged, this,
@@ -135,14 +116,6 @@ void MainContentHeaderWidget::setPageInfo(const QString& title, const QString& d
         m_descriptionLabel->setVisible(!description.isEmpty());
     }
     retranslateUi();
-}
-
-void MainContentHeaderWidget::setPreviewDockVisible(bool visible) {
-    if (m_previewToggleButton == nullptr || m_previewToggleButton->isChecked() == visible) {
-        return;
-    }
-    const QSignalBlocker blocker(m_previewToggleButton);
-    m_previewToggleButton->setChecked(visible);
 }
 
 void MainContentHeaderWidget::applyTheme(
@@ -210,11 +183,6 @@ void MainContentHeaderWidget::changeEvent(QEvent* event) {
 void MainContentHeaderWidget::retranslateUi() {
     if (m_routeLabel != nullptr) {
         m_routeLabel->setText(QStringLiteral("+ ") + m_route);
-    }
-    if (m_previewToggleButton != nullptr) {
-        m_previewToggleButton->setText(tr("Live preview"));
-        m_previewToggleButton->setToolTip(tr("Show or hide the live preview panel"));
-        m_previewToggleButton->setAccessibleName(m_previewToggleButton->text());
     }
 }
 

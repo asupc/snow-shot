@@ -17,8 +17,6 @@ class QWidget;
 class SidebarWidget;
 class ContentCardWidget;
 class MainContentHeaderWidget;
-class SettingsPreviewDock;
-class QSplitter;
 class TitleBarWidget;
 namespace snow_shot::presentation::styles {
 struct ThemeColorScheme;
@@ -62,7 +60,7 @@ class MainWindow : public QMainWindow {
   private:
     void buildUi();
     void applyTheme(const snow_shot::presentation::styles::ThemeColorScheme& scheme);
-    void syncHeaderAndPreview();
+    void syncHeader();
     void syncSkinBackground();
     void applySkinAppearance();
     void syncTitleBarBottomShadowGeometry();
@@ -74,8 +72,6 @@ class MainWindow : public QMainWindow {
     SidebarWidget* m_sidebar = nullptr;
     MainContentHeaderWidget* m_contentHeader = nullptr;
     ContentCardWidget* m_contentCard = nullptr;
-    SettingsPreviewDock* m_previewDock = nullptr;
-    QSplitter* m_previewSplitter = nullptr;
     const snow_shot::presentation::settings::SettingsRegistry& m_settingsRegistry;
     snow_shot::presentation::settings::SettingsRuntimeSession& m_runtimeSession;
     QWidget* m_titleBarBottomShadow = nullptr;

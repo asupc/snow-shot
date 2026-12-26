@@ -826,10 +826,6 @@ set(SNOW_SHOT_SETTINGS_SOURCES
     src/presentation/components/toollayouteditor_p.h
     src/presentation/components/toollayouteditor.cpp
     src/presentation/components/settingspagewidget.cpp
-    include/snow_shot/presentation/components/settingspreviewdock.h
-    src/presentation/components/settingspreviewdock.cpp
-    src/presentation/components/settingspreviewpanels_a.cpp
-    src/presentation/components/settingspreviewpanels_b.cpp
     include/snow_shot/presentation/components/screenrecordingsettingsdialog.h
     include/snow_shot/presentation/components/screenrecordingmodal.h
     src/presentation/components/screenrecordingsettingsdialog.cpp
@@ -2334,19 +2330,6 @@ if(SNOW_SHOT_BUILD_TESTS)
              COMMAND snow-shot-annotation-shortcut-settings-tests)
     set_tests_properties(snow-shot-annotation-shortcut-settings-tests PROPERTIES
         LABELS "unit" TIMEOUT 30
-        ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
-        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
-    add_executable(snow-shot-settings-preview-dock-tests
-        tests/settings_preview_dock_tests.cpp
-        src/presentation/services/screenshotclipboardservice.cpp)
-    target_link_libraries(snow-shot-settings-preview-dock-tests PRIVATE
-        snow_shot_settings snow_shot_image_codec)
-    snow_shot_import_offscreen_platform(snow-shot-settings-preview-dock-tests)
-    snow_shot_add_translations(snow-shot-settings-preview-dock-tests)
-    add_test(NAME snow-shot-settings-preview-dock-tests
-             COMMAND snow-shot-settings-preview-dock-tests)
-    set_tests_properties(snow-shot-settings-preview-dock-tests PROPERTIES
-        LABELS "unit" TIMEOUT 60
         ENVIRONMENT "${_SNOW_SHOT_OFFSCREEN_QPA_ENVIRONMENT}"
         ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>")
     add_executable(snow-shot-screen-recording-shortcut-settings-tests

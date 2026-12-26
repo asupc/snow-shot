@@ -9,7 +9,6 @@
 #endif
 #include "snow_shot/presentation/components/contentcardwidget.h"
 #include "snow_shot/presentation/components/maincontentheaderwidget.h"
-#include "snow_shot/presentation/components/settingspreviewdock.h"
 #include "snow_shot/presentation/components/sidebarwidget.h"
 #include "snow_shot/presentation/components/titlebarwidget.h"
 #include "snow_shot/presentation/settings/settingsregistry.h"
@@ -33,7 +32,6 @@
 #include <QPointer>
 #include <QResizeEvent>
 #include <QScopedValueRollback>
-#include <QSplitter>
 #include <QStatusBar>
 #include <QAbstractButton>
 #include <QVBoxLayout>
@@ -144,7 +142,7 @@ bool MainWindow::event(QEvent* event) {
     return handled;
 }
 
-void MainWindow::syncHeaderAndPreview() {
+void MainWindow::syncHeader() {
     if (m_contentCard == nullptr) {
         return;
     }
@@ -154,16 +152,13 @@ void MainWindow::syncHeaderAndPreview() {
         m_contentHeader->setPageInfo(page->title.translated(), page->description.translated(),
                                      page->route);
     }
-    if (m_previewDock != nullptr) {
-        m_previewDock->setPageId(location.pageId);
-    }
 }
 
 void MainWindow::changeEvent(QEvent* event) {
     QMainWindow::changeEvent(event);
 
     if (event->type() == QEvent::LanguageChange) {
-        syncHeaderAndPreview();
+        syncHeader();
     }
     if (event->type() == QEvent::PaletteChange ||
         event->type() == QEvent::ApplicationPaletteChange) {
@@ -265,23 +260,9 @@ void MainWindow::buildUi() {
     contentAreaLayout->setContentsMargins(metric.padding, metric.padding, metric.padding,
                                           metric.padding);
     contentAreaLayout->setSpacing(0);
-    auto* splitter = new QSplitter(Qt::Horizontal, contentArea);
-    splitter->setObjectName(QStringLiteral("settingsPreviewSplitter"));
-    splitter->setHandleWidth(4);
-    splitter->setChildrenCollapsible(false);
-    auto* contentCard = new ContentCardWidget(m_settingsRegistry, m_runtimeSession, splitter);
+    auto* contentCard = new ContentCardWidget(m_settingsRegistry, m_runtimeSession, contentArea);
     m_contentCard = contentCard;
-    splitter->addWidget(contentCard);
-
-    auto* previewDock = new SettingsPreviewDock(m_settingsRegistry, m_runtimeSession, splitter);
-    previewDock->setObjectName(QStringLiteral("settingsPreviewDockWidget"));
-    m_previewDock = previewDock;
-    splitter->addWidget(previewDock);
-    splitter->setStretchFactor(0, 1);
-    splitter->setStretchFactor(1, 0);
-    splitter->setSizes({640, 356});
-    m_previewSplitter = splitter;
-    contentAreaLayout->addWidget(splitter, 1);
+    contentAreaLayout->addWidget(contentCard, 1);
     contentShellLayout->addWidget(contentArea, 1);
     bodyLayout->addWidget(contentShell, 1);
     rootLayout->addWidget(body, 1);
@@ -306,13 +287,7 @@ void MainWindow::buildUi() {
                 if (m_contentHeader != nullptr) {
                     m_contentHeader->setCurrentSection(location.sectionId);
                 }
-                syncHeaderAndPreview();
-            });
-    connect(m_contentHeader, &MainContentHeaderWidget::previewDockToggled, this,
-            [this](bool visible) {
-                if (m_previewDock != nullptr) {
-                    m_previewDock->setVisible(visible);
-                }
+                syncHeader();
             });
     connect(m_contentCard, &ContentCardWidget::screenshotRequested, this,
             &MainWindow::screenshotRequested);
@@ -322,7 +297,7 @@ void MainWindow::buildUi() {
     m_contentCard->setCurrentRoute(m_sidebar->currentRoute());
     m_contentHeader->setSections(m_contentCard->currentSections());
     m_contentHeader->setCurrentSection(m_contentCard->currentLocation().sectionId);
-    syncHeaderAndPreview();
+    syncHeader();
     auto& configuration = snow_shot::storage::ApplicationStorage::instance().configuration();
     connect(&configuration, &snow_shot::storage::ConfigurationStore::valueChanged, this,
             [this](const QString& key) {
@@ -504,11 +479,6 @@ void MainWindow::applyTheme(const snow_shot::presentation::styles::ThemeColorSch
 
     if (m_contentHeader != nullptr) {
         m_contentHeader->applyTheme(scheme);
-    }
-    if (m_previewSplitter != nullptr) {
-        m_previewSplitter->setStyleSheet(
-            QStringLiteral("QSplitter#settingsPreviewSplitter::handle { background-color: %1; }")
-                .arg(scheme.map.colorBorderSecondary.name()));
     }
 
     update();
