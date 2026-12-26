@@ -222,7 +222,7 @@ class SerialToolbarButton final : public QToolButton {
 
   private:
     void retranslate() {
-        const QString label = QCoreApplication::translate("SerialNumberToolbar", m_toolTipSource);
+        const QString label = QString::fromUtf8(m_toolTipSource);
         setToolTip(label);
         setAccessibleName(label);
     }
@@ -969,15 +969,15 @@ void SnowCanvasWidget::Impl::initializeSerialNumberToolbar() {
     serialNumberDecreaseButton = serialNumberToolbar->addButton(
         QStringLiteral("snowSerialNumberToolbarDecreaseButton"),
         snow::draw_engine::icons::toolbar::SerialDecrease(),
-        QT_TRANSLATE_NOOP("SerialNumberToolbar", "Decrease sequence number"));
+        "减小序号");
     serialNumberIncreaseButton = serialNumberToolbar->addButton(
         QStringLiteral("snowSerialNumberToolbarIncreaseButton"),
         snow::draw_engine::icons::toolbar::SerialIncrease(),
-        QT_TRANSLATE_NOOP("SerialNumberToolbar", "Increase sequence number"));
+        "增大序号");
     serialNumberCreateTextButton =
         serialNumberToolbar->addButton(QStringLiteral("snowSerialNumberToolbarCreateTextButton"),
                                        snow::draw_engine::icons::toolbar::SerialTextFields(),
-                                       QT_TRANSLATE_NOOP("SerialNumberToolbar", "Create text"));
+                                       "创建文本");
 
     QObject::connect(serialNumberDecreaseButton, &QToolButton::clicked, &widget, [this]() {
         adjustSelectedSerialNumbers(-1);
